@@ -1,0 +1,65 @@
+# v1.0.0 验证记录
+
+日期：2026-11-25
+
+## 环境
+
+- macOS / Node 22
+- DSH profile：`desktop`，ArcVista 插件已安装并重装到最新工作区
+- 临时 MySQL 8.0.28：`127.0.0.1:3308`，独立 datadir `/tmp/arcvista-mysql`（未使用本机 3306 实例）
+- 测试项目：CloudMall 的 `git archive HEAD` 副本（不修改原仓库）
+
+## 自动化
+
+```bash
+pnpm test      # 插件 5/5，平台同步 1/1
+pnpm check     # 插件/库语法检查
+pnpm build:web # Vite 生产构建
+```
+
+## 插件 → 平台 → 前端
+
+1. 通过实时插件 API 注册 CloudMall 副本：
+   `POST /arcvista/api/projects` → `created: true`
+2. DSH 模型增强分析：
+   `POST /arcvista/api/projects/cloudmall-e2e/analyze`
+   - `model.provider = deepseek-official`
+   - `model.model = deepseek-flash`
+   - 调用耗时约 2.7s
+   - 快照 `#1`，58 接口、14 模块、4 风险、健康度 68
+3. 推送到平台：
+   `POST /arcvista/api/projects/cloudmall-e2e/sync`
+   - 返回 `projectId: 7`、`snapshotId: 19`
+4. 平台 MySQL 查询：
+   - `GET /api/projects/cloudmall-e2e` 返回真实快照摘要与技术栈
+   - `GET /api/projects/cloudmall-e2e/snapshots` 返回 `#1`
+5. React 平台：
+   - 启动 `platform/server`（连 3308）+ `platform/web` dev server
+   - 项目详情读取真实快照 `#18 / #17 / #16` 与 4 个需求
+   - 截图：[platform-mysql.png](screenshots/platform-mysql.png)
+
+## 平台「添加项目」桥
+
+React 平台（5173）中的「添加项目」表单已实际走通：
+
+1. 在平台填写本地目录 `/tmp/arcvista-ui-e2e`；
+2. 表单调用本地插件（`127.0.0.1:63771/arcvista`）注册项目；
+3. 插件执行确定性扫描（测试时关闭模型开关）；
+4. 插件将快照同步到平台（`127.0.0.1:8787`）；
+5. 平台刷新项目列表并打开项目详情，显示快照 `#1`、健康度 59、1 个接口、2 个模块。
+
+截图：[add-project.png](screenshots/add-project.png)
+
+该流程同时验证了插件 CORS 对 `http://127.0.0.1:5173` 的放行，以及平台 `POST /api/sync/ingest` 的实时写入。
+
+## 其他证据
+
+- 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。
+- 同步隐私：请求 body 不含本地绝对路径、README 原文或 Git 状态；有测试覆盖。
+- 平台同步测试使用注入 DB，不依赖本机 MySQL；另有上述真实 MySQL 联调。
+
+## 清理
+
+- 已删除实时测试项目 `live-fixture` / `cloudmall-e2e` 的插件注册项；
+- 临时 MySQL 与测试副本位于 `/tmp`，验证后停止并清理；
+- 本机已有的 3306 MySQL 实例未被修改。

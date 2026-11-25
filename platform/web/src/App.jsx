@@ -315,18 +315,112 @@ function Settings({ plugins, onToggle, onBack }) {
   );
 }
 
-function AddProjectModal({ onClose }) {
+async function postJson(url, body, timeoutMs = 120_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+    return data;
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('请求超时，请确认插件/平台是否在运行');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function AddProjectModal({ onClose, onImported }) {
+  const [projectPath, setProjectPath] = useState('');
+  const [name, setName] = useState('');
+  const [pluginBase, setPluginBase] = useState(import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista');
+  const [platformBase, setPlatformBase] = useState(import.meta.env.VITE_PLATFORM_URL || 'http://127.0.0.1:8787');
+  const [useModel, setUseModel] = useState(true);
+  const [commit, setCommit] = useState(false);
+  const [phase, setPhase] = useState('idle');
+  const [error, setError] = useState('');
+
+  const running = phase !== 'idle' && phase !== 'error';
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!projectPath.trim()) return;
+    setError('');
+    setPhase('import');
+    const plugin = pluginBase.trim().replace(/\/+$/, '');
+    const platform = platformBase.trim().replace(/\/+$/, '');
+    try {
+      const created = await postJson(`${plugin}/api/projects`, {
+        path: projectPath.trim(),
+        name: name.trim() || undefined,
+      }, 30_000);
+      const id = created.project.id;
+      setPhase('analyze');
+      const analyzed = await postJson(`${plugin}/api/projects/${encodeURIComponent(id)}/analyze`, {
+        useModel,
+        commit,
+      }, 180_000);
+      setPhase('sync');
+      await postJson(`${plugin}/api/projects/${encodeURIComponent(id)}/sync`, {
+        platformUrl: platform,
+      }, 30_000);
+      setPhase('done');
+      await onImported?.({ id, project: analyzed.project, analysis: analyzed });
+    } catch (failure) {
+      setPhase('error');
+      setError(String(failure.message || failure));
+    }
+  };
+
+  const steps = [
+    ['import', '注册本地目录'],
+    ['analyze', useModel ? '扫描 + DSH 模型分析' : '扫描 + 确定性分析'],
+    ['sync', '推送快照到平台'],
+    ['done', '完成'],
+  ];
+  const phaseIndex = steps.findIndex(([key]) => key === phase);
+
   return (
-    <div className="modal-scrim" onClick={onClose}>
-      <div className="add-modal" onClick={(event) => event.stopPropagation()}>
-        <div className="compare-head"><div><div className="eyebrow">ADD PROJECT</div><h2>添加项目</h2><p>项目由本机 DSH 插件导入与分析，平台接收快照与需求元数据。</p></div><button className="icon-btn" onClick={onClose}><Icon name="close" size={15} /></button></div>
+    <div className="modal-scrim" onClick={running ? undefined : onClose}>
+      <form className="add-modal" onSubmit={submit} onClick={(event) => event.stopPropagation()}>
+        <div className="compare-head"><div><div className="eyebrow">ADD PROJECT</div><h2>添加项目</h2><p>平台发起，本机 DSH 插件执行导入与分析；源码与 README 不会上传。</p></div><button type="button" className="icon-btn" onClick={onClose}><Icon name="close" size={15} /></button></div>
         <div className="add-body">
-          <div className="add-option"><Icon name="folder" size={16} /><div><b>在 DSH 中选择目录</b><span>打开 ArcVista 插件 → 添加项目 → 选择本地目录。</span></div></div>
-          <div className="add-option"><Icon name="git" size={16} /><div><b>或从 Git 地址导入</b><span>插件端克隆到工作区，分析完成后自动同步到平台。</span></div></div>
-          <pre>dsh plugin --profile web add dsh-arcvista</pre>
+          <label className="field"><span>本地目录（绝对路径）</span><input value={projectPath} onChange={(event) => setProjectPath(event.target.value)} placeholder="/Users/you/projects/cloud-mall" autoFocus required /></label>
+          <div className="add-grid">
+            <label className="field"><span>项目名称（可选）</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="自动使用目录名" /></label>
+            <label className="field"><span>DSH 插件地址</span><input value={pluginBase} onChange={(event) => setPluginBase(event.target.value)} /></label>
+          </div>
+          <label className="field"><span>平台 API 地址</span><input value={platformBase} onChange={(event) => setPlatformBase(event.target.value)} /></label>
+          <div className="add-checks">
+            <label><input type="checkbox" checked={useModel} onChange={(event) => setUseModel(event.target.checked)} /> 使用 DSH 模型增强</label>
+            <label><input type="checkbox" checked={commit} onChange={(event) => setCommit(event.target.checked)} /> 生成 Git 提交（仅 .arcvista）</label>
+          </div>
+          <div className="add-flow">
+            {steps.map(([key, label], index) => (
+              <div className={`add-step ${phaseIndex > index || phase === 'done' ? 'done' : ''} ${phase === key ? 'active' : ''}`} key={key}>
+                <i>{phaseIndex > index || phase === 'done' ? '✓' : index + 1}</i><span>{label}</span>
+              </div>
+            ))}
+          </div>
+          {error && <div className="add-error"><Icon name="alert" size={13} /><span>{error}</span></div>}
+          {phase === 'done' && <div className="add-success"><Icon name="check" size={13} /><span>项目已加入平台，看板已刷新。</span></div>}
         </div>
-        <div className="compare-foot"><span className="hint">源码不会上传</span><button className="btn primary" onClick={onClose}>知道了</button></div>
-      </div>
+        <div className="compare-foot">
+          <span className="hint">只读取目录；模型调用走 DSH 当前默认模型</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn" onClick={onClose} disabled={running}>取消</button>
+            <button type="submit" className="btn primary" disabled={running || !projectPath.trim()}>{running ? '处理中…' : '导入并分析'}</button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }
@@ -347,26 +441,28 @@ export default function App() {
   const [snapshots, setSnapshots] = useState([]);
   const [requirements, setRequirements] = useState([]);
 
+  const loadProjects = async () => {
+    const response = await fetch('/api/projects');
+    if (!response.ok) return [];
+    const data = await response.json();
+    if (!Array.isArray(data.items) || !data.items.length) return [];
+    const mapped = data.items.map((item) => ({
+      ...item,
+      id: item.slug,
+      owner: item.ownerName || item.owner || '',
+      latestVersion: item.latestVersion || '远程',
+      lastSnapshotAt: item.lastSnapshotAt || '等待同步',
+      requirementCount: item.requirementCount || 0,
+      coverage: item.coverage ?? 0,
+      risk: item.riskCount ?? item.risk ?? 0,
+      stack: item.stack || [],
+    }));
+    setProjects(mapped);
+    return mapped;
+  };
+
   useEffect(() => {
-    let mounted = true;
-    fetch('/api/projects')
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline'))))
-      .then((data) => {
-        if (!mounted || !Array.isArray(data.items) || !data.items.length) return;
-        setProjects(data.items.map((item) => ({
-          ...item,
-          id: item.slug,
-          owner: item.ownerName || item.owner || '',
-          latestVersion: item.latestVersion || '远程',
-          lastSnapshotAt: item.lastSnapshotAt || '等待同步',
-          requirementCount: item.requirementCount || 0,
-          coverage: item.coverage ?? 0,
-          risk: item.riskCount ?? item.risk ?? 0,
-          stack: item.stack || [],
-        })));
-      })
-      .catch(() => {});
-    return () => { mounted = false; };
+    loadProjects().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -420,6 +516,21 @@ export default function App() {
     setToast({ title: '插件状态已更新', message: '演示状态，未写入后端。', type: 'ok' });
   };
 
+  const handleImported = async (result) => {
+    setAddOpen(false);
+    const items = await loadProjects().catch(() => []);
+    const created = items.find((project) => project.slug === result.id);
+    if (created) {
+      setSelected(created);
+      setView('project');
+    }
+    setToast({
+      title: '项目已加入平台',
+      message: `${result.project?.name || result.id} · 快照 ${result.analysis?.snapshot?.version || '—'}`,
+      type: 'ok',
+    });
+  };
+
   return (
     <div className="app">
       <Topbar
@@ -442,7 +553,7 @@ export default function App() {
       )}
       {view === 'settings' && <Settings plugins={plugins} onToggle={togglePlugin} onBack={goHome} />}
       {compareFrom && selected && <CompareModal project={selected} snapshots={snapshots} initialVersion={compareFrom} onClose={() => setCompareFrom(null)} />}
-      {addOpen && <AddProjectModal onClose={() => setAddOpen(false)} />}
+      {addOpen && <AddProjectModal onClose={() => setAddOpen(false)} onImported={handleImported} />}
       <Toast toast={toast} />
     </div>
   );
