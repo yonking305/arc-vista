@@ -2,35 +2,65 @@
 
 ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvista`。
 
-## 当前状态（1.0.0）
+## 当前能力（1.0.0）
 
-这是 v1 的插件端基础：
+- 注册本地项目目录；
+- 只读扫描：单元 / 模块 / 接口 / 规范线索 / DDD 线索 / 风险；
+- 可选调用 DSH 当前默认模型补充摘要与观察项；
+- 写入项目 `.arcvista/` 快照（profile / snapshot / manifest）；
+- 可选 Git 提交（仅 `commit: true`）；
+- 向平台推送项目、快照与需求元数据（不含源码）。
 
-- 可在 DSH 中安装并挂载 `/arcvista` 路由；
-- 暴露最小健康面，供平台端与后续客户端发现版本；
-- **分析能力、快照产物、平台同步将在后续版本按插件逐个接入**。
-
-## 安装（本地开发）
+## 安装
 
 ```bash
 dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
+```
+
+装好后 DSH Host 会挂载 `/arcvista`。
+
+## HTTP API
+
+```text
+GET  /arcvista/health
+GET  /arcvista/api/projects
+POST /arcvista/api/projects              { path, name? }
+POST /arcvista/api/projects/:id/analyze  { useModel?, commit? }
+GET  /arcvista/api/projects/:id
+GET  /arcvista/api/projects/:id/snapshots
+GET  /arcvista/api/projects/:id/snapshots/:version
+POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
+GET  /arcvista/api/directory?path=...
+GET  /arcvista/api/capabilities
+```
+
+分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
+
+## 快照位置
+
+```text
+<project>/.arcvista/
+├─ profile.json
+├─ manifest.json
+└─ snapshots/
+   └─ v001.json
 ```
 
 ## 发布到 npm
 
 ```bash
 cd plugin
+npm test
 npm publish
 ```
 
-发布前会自动执行 `node --check index.js`。包内仅包含入口、DSH patch、README 和 LICENSE。
+`prepack` 会检查入口与库文件语法。包内只包含 `index.js`、`lib/`、`locale/`、`docs/`、`icon.svg`、DSH patch 与 LICENSE。
 
-## 目录
+## 开发
 
-```text
-plugin/
-├─ index.js           # Host 插件入口
-├─ cordis.patch.yml   # DSH bundle patch
-├─ package.json
-└─ README.md
+```bash
+npm test
+npm run check
 ```
+
+测试覆盖扫描器、快照、注册表、模型桥与 HTTP API。

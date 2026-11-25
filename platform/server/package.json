@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "ArcVista 平台端 API — Node.js + MySQL",
+  "description": "ArcVista \u5e73\u53f0\u7aef API \u2014 Node.js + MySQL",
   "main": "src/index.js",
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/app.js && node --check src/db.js"
+    "check": "node --check src/index.js && node --check src/app.js && node --check src/db.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

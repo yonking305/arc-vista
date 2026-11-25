@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { ProjectRegistry } from '../lib/registry.js';
+import { createLlmBridge } from '../lib/llm.js';
+import { createArcVistaHandler } from '../lib/http.js';
+import { scanProject } from '../lib/scanner.js';
+
+async function fixtureProject() {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-project-'));
+  const write = async (rel, content) => {
+    const file = path.join(root, rel);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  };
+  await write('README.md', '# Acme\n\nA small commerce project used by ArcVista tests.\n');
+  await write('package.json', JSON.stringify({ name: 'acme-workspace', private: true, workspaces: ['apps/*'] }, null, 2));
+  await write('apps/web/package.json', JSON.stringify({ name: '@acme/web', dependencies: { react: '^19.0.0', vite: '^6.0.0' } }, null, 2));
+  await write('apps/mini/package.json', JSON.stringify({ name: '@acme/mini', dependencies: { '@tarojs/taro': '^4.0.0' } }, null, 2));
+  await write('server/pom.xml', '<project><artifactId>acme-api</artifactId><dependencies><dependency><artifactId>spring-boot-starter-web</artifactId></dependency></dependencies></project>');
+  await write('server/src/main/java/com/acme/order/OrderController.java', [
+    'package com.acme.order;',
+    'import org.springframework.web.bind.annotation.*;',
+    '@RestController',
+    '@RequestMapping("/api/orders")',
+    'public class OrderController {',
+    '  @GetMapping("/{id}")',
+    '  public String get() { return "ok"; }',
+    '  @PostMapping',
+    '  public String create() { return "ok"; }',
+    '}',
+  ].join('\n'));
+  await write('server/src/test/java/com/acme/order/OrderControllerTest.java', 'class OrderControllerTest {}');
+  await write('docs/comet/specs/order/spec.md', '# Order\n');
+  await write('pnpm-lock.yaml', 'lockfileVersion: 9\n');
+  return root;
+}
+
+test('scanner identifies units, endpoints and comet without source upload', async () => {
+  const root = await fixtureProject();
+  try {
+    const scan = await scanProject(root);
+    assert.equal(scan.kind, '多项目组合');
+    assert.equal(scan.units.filter((unit) => unit.type === 'backend').length, 1);
+    assert.equal(scan.units.filter((unit) => unit.type === 'frontend').length, 1);
+    assert.equal(scan.units.filter((unit) => unit.type === 'mini').length, 1);
+    assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders/{id}'));
+    assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders'));
+    assert.equal(scan.comet.detected, true);
+    assert.ok(scan.health > 0 && scan.health <= 96);
+    assert.ok(scan.counts.files >= 8);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('analyzer writes .arcvista snapshot and registry entry', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-data-'));
+  try {
+    const registry = new ProjectRegistry(dataDir);
+    const { project } = await registry.add({ projectPath: root, name: 'acme' });
+    const { analyzeProject } = await import('../lib/analyzer.js');
+    const result = await analyzeProject({ project, registry, llm: null, useModel: false, commit: false });
+    assert.equal(result.snapshot.version, '#1');
+    assert.equal(result.snapshot.kind, '多项目组合');
+    assert.equal(result.artifactCommit.committed, false);
+    const artifact = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
+    assert.equal(artifact.version, '#1');
+    assert.match(artifact.payload.readme, /Acme/);
+    const updated = await registry.get(project.id);
+    assert.equal(updated.latestVersion, '#1');
+    assert.equal(updated.kind, '多项目组合');
+    const second = await analyzeProject({ project, registry, llm: null, useModel: false, commit: false });
+    assert.equal(second.snapshot.version, '#2');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('llm bridge accepts a DSH-shaped stream', async () => {
+  const fakeCtx = {
+    get(name) {
+      if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-flash' }) };
+      if (name === 'llm') {
+        return {
+          async *stream() {
+            yield { type: 'text-delta', text: '{"summary":"一个有订单域的商城","kind":"多项目组合","confidence":91,"dddLevel":"部分落地","risks":["需要补充接口契约"]}' };
+            yield { type: 'finish', reason: { kind: 'stop' } };
+          },
+        };
+      }
+      return undefined;
+    },
+  };
+  const bridge = createLlmBridge(fakeCtx);
+  const result = await bridge.enrich({ name: 'acme', kind: '多项目组合', frameworks: [], units: [], endpoints: [], risks: [], readme: '' });
+  assert.equal(result.meta.status, 'ok');
+  assert.equal(result.summary, '一个有订单域的商城');
+  assert.equal(result.confidence, 91);
+});
+
+test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-api-'));
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const health = await fetch(`${base}/health`).then((response) => response.json());
+    assert.equal(health.ok, true);
+
+    const created = await fetch(`${base}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'acme' }),
+    });
+    assert.equal(created.status, 201);
+    const createdBody = await created.json();
+    assert.equal(createdBody.project.id, 'acme');
+
+    const analyzed = await fetch(`${base}/api/projects/acme/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ useModel: false }),
+    });
+    assert.equal(analyzed.status, 200);
+    const analyzedBody = await analyzed.json();
+    assert.equal(analyzedBody.snapshot.version, '#1');
+    assert.equal(analyzedBody.model, null);
+
+    const snapshots = await fetch(`${base}/api/projects/acme/snapshots`).then((response) => response.json());
+    assert.equal(snapshots.items.length, 1);
+    assert.equal(snapshots.items[0].version, '#1');
+
+    const detail = await fetch(`${base}/api/projects/acme/snapshots/%231`).then((response) => response.json());
+    assert.equal(detail.version, '#1');
+    assert.equal(detail.payload.readme.length > 0, true);
+
+    const projects = await fetch(`${base}/api/projects`).then((response) => response.json());
+    assert.equal(projects.items[0].latestSnapshot.version, '#1');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('sync sends metadata without local paths or README content', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-sync-'));
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  let received = null;
+  const platform = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      received = JSON.parse(body);
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  await new Promise((resolve) => platform.listen(0, '127.0.0.1', resolve));
+  try {
+    await fetch(`${base}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'acme' }),
+    });
+    await fetch(`${base}/api/projects/acme/analyze`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ useModel: false }),
+    });
+    const response = await fetch(`${base}/api/projects/acme/sync`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ platformUrl: `http://127.0.0.1:${platform.address().port}` }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(received.project.slug, 'acme');
+    assert.equal(received.project.path, undefined);
+    assert.equal(received.snapshot.payload.readme, null);
+    assert.equal(received.snapshot.payload.git, null);
+  } finally {
+    await new Promise((resolve) => platform.close(resolve));
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});

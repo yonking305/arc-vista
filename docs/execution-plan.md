@@ -1,0 +1,60 @@
+# v1.0.0 执行计划
+
+> 目标：完成可运行的垂直切片——本地目录导入 → 插件扫描 / 可选 DSH 模型增强 → `.arcvista` 快照与 Git 提交 → 平台 API / MySQL 接收 → React 看板显示真实版本与需求。
+
+## 已完成
+
+### 阶段 0 · 结构与版本
+
+- [x] 创建 `v1.0.0` 分支，旧实现保留在 `main`；
+- [x] 版本统一为 `1.0.0`：根工作区、插件、平台前端、平台后端；
+- [x] 拆分为 `plugin/` + `platform/web` + `platform/server` + `design/prototype`；
+- [x] 插件保留 npm 发布配置与本地 DSH 安装能力。
+
+### 阶段 1 · 插件端本地能力
+
+- [x] 项目注册表 `~/.dsh/arcvista/projects.json`；
+- [x] 本地目录添加 / 去重 / 更新 / 删除；
+- [x] 只读扫描：单元、模块、接口、规范线索、DDD 线索、风险、健康度；
+- [x] 可选 DSH 模型增强：摘要、类型、置信度、DDD 描述、补充观察项；
+- [x] `.arcvista/profile.json`、`snapshots/vNNN.json`、`manifest.json`；
+- [x] 可选 Git 提交（默认关闭）；
+- [x] HTTP API + CORS 白名单 + 目录选择器接入；
+- [x] 5 个 `node:test` 测试通过（扫描 / 快照 / 模型桥 / API / 同步隐私）。
+
+### 阶段 2 · 平台接收
+
+- [x] MySQL schema：projects / snapshots / requirements / plugin_catalog / project_plugins / sync_tokens；
+- [x] seed 数据；
+- [x] 项目列表、项目详情、快照列表、版本 diff API；
+- [x] `POST /api/sync/ingest`：插件元数据 upsert，支持 `SYNC_TOKEN`；
+- [x] 使用注入 DB 的同步测试通过。
+
+### 阶段 3 · 平台前端
+
+- [x] React 项目总看板（无侧栏）；
+- [x] 项目详情 + 快照版本切换；
+- [x] 版本对比；
+- [x] 设置 / 插件管理；
+- [x] 后端可用时读取真实快照与需求，不可用回退演示数据；
+- [x] 生产构建通过；
+- [ ] 项目详情五个插件数据 Tab（当前占位）；
+- [ ] 添加项目直连本地插件。
+
+## 待办
+
+1. **MySQL 联调**：建库 → seed → 插件 sync → React 显示。
+2. **添加项目桥**：平台 web → 本地插件 API，支持路径输入 / 目录浏览与一键分析。
+3. **能力插件深化**：系统画像、接口清单、规范、业务 Wiki、工作流由扫描摘要升级为看板数据。
+4. **版本 diff**：从指标 delta 扩展到端点 / 模块级。
+5. **插件平台侧安装/升级**：版本、离线包、启用状态。
+6. **发布**：npm pack / GitHub release / 内网离线安装包。
+
+## 验证记录
+
+- `pnpm test`：插件 5/5，平台 1/1；
+- `pnpm build:web`：通过；
+- 本机 DSH 安装：`/arcvista/health` 正常；
+- CloudMall 副本分析：7 后端 + 3 公共库 + 3 前端 + 1 小程序，58 接口，14 模块，多项目组合，DSH 模型调用 2 秒返回；
+- 可选 Git 提交：临时仓库生成 `chore(arcvista): snapshot #3`；
+- 同步隐私测试：请求体不含本地路径、README 原文或 Git 状态（非仓库时）。

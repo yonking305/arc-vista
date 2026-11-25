@@ -1,0 +1,292 @@
+import { readSnapshot, readSnapshots } from './artifacts.js';
+import { analyzeProject } from './analyzer.js';
+
+const JSON_LIMIT = 1_000_000;
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...headers,
+  });
+  res.end(JSON.stringify(body));
+}
+
+async function readBody(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > JSON_LIMIT) throw new Error('request body too large');
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new Error('invalid JSON body');
+  }
+}
+
+function allowedOrigins() {
+  const configured = (process.env.ARCVISTA_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return new Set([
+    'http://127.0.0.1:5173',
+    'http://localhost:5173',
+    ...configured,
+  ]);
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  if (allowedOrigins().has(origin)) {
+    res.setHeader('access-control-allow-origin', origin);
+    res.setHeader('vary', 'Origin');
+    res.setHeader('access-control-allow-methods', 'GET,POST,DELETE,OPTIONS');
+    res.setHeader('access-control-allow-headers', 'content-type,authorization');
+  }
+}
+
+function snapshotSummary(snapshot) {
+  return {
+    version: snapshot.version,
+    createdAt: snapshot.createdAt,
+    commit: snapshot.commit,
+    health: snapshot.health,
+    endpointCount: snapshot.endpointCount,
+    moduleCount: snapshot.moduleCount,
+    riskCount: snapshot.riskCount,
+    coverage: snapshot.coverage,
+    kind: snapshot.kind,
+    file: snapshot.file,
+  };
+}
+
+async function syncSnapshot({ project, snapshot, platformUrl, token }) {
+  const base = String(platformUrl || process.env.ARCVISTA_PLATFORM_URL || '').replace(/\/+$/, '');
+  if (!base) throw new Error('platformUrl is not configured');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch(`${base}/api/sync/ingest`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { 'x-arcvista-token': token } : {}),
+      },
+      body: JSON.stringify({ project, snapshot, requirements: [] }),
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = { raw: text.slice(0, 500) }; }
+    if (!response.ok) throw new Error(body.error || `platform returned ${response.status}`);
+    return body;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function createArcVistaHandler({ registry, llm, dataDir, picker }) {
+  return async function handleArcVista(req, res) {
+    applyCors(req, res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const url = new URL(req.url || '/', 'http://localhost');
+    let pathname = url.pathname;
+    if (pathname.startsWith('/arcvista')) pathname = pathname.slice('/arcvista'.length) || '/';
+    const segments = pathname.split('/').filter(Boolean);
+
+    try {
+      if (req.method === 'GET' && (segments.length === 0 || (segments[0] === 'health' && segments.length === 1))) {
+        const selection = llm?.selection?.() || null;
+        send(res, 200, {
+          ok: true,
+          name: 'ArcVista',
+          cn: '观界',
+          version: '1.0.0',
+          dataDir,
+          model: selection ? { provider: selection.provider, model: selection.model } : null,
+          localFirst: true,
+        });
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'projects' && segments.length === 2) {
+        const projects = await registry.list();
+        const items = [];
+        for (const project of projects) {
+          const snapshots = await readSnapshots(project.path);
+          items.push({
+            ...project,
+            snapshotCount: snapshots.length,
+            latestSnapshot: snapshots[0] ? snapshotSummary(snapshots[0]) : null,
+          });
+        }
+        send(res, 200, { items });
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'projects' && segments.length === 2) {
+        const body = await readBody(req);
+        if (!body.path) {
+          send(res, 400, { error: 'path_required', message: '请求体需要 path（本地项目目录）' });
+          return;
+        }
+        const result = await registry.add({ projectPath: body.path, name: body.name });
+        send(res, result.created ? 201 : 200, result);
+        return;
+      }
+
+      if (segments[0] === 'api' && segments[1] === 'projects' && segments[2]) {
+        const project = await registry.get(decodeURIComponent(segments[2]));
+        if (!project) {
+          send(res, 404, { error: 'project_not_found' });
+          return;
+        }
+
+        if (req.method === 'GET' && segments.length === 3) {
+          const snapshots = await readSnapshots(project.path);
+          send(res, 200, {
+            ...project,
+            snapshots: snapshots.map(snapshotSummary),
+          });
+          return;
+        }
+
+        if (req.method === 'DELETE' && segments.length === 3) {
+          const removed = await registry.remove(project.id);
+          send(res, removed ? 200 : 404, { removed });
+          return;
+        }
+
+        if (segments[3] === 'analyze' && req.method === 'POST' && segments.length === 4) {
+          const body = await readBody(req);
+          const result = await analyzeProject({
+            project,
+            registry,
+            llm,
+            useModel: body.useModel !== false,
+            commit: body.commit === true,
+          });
+          send(res, 200, {
+            project: result.project,
+            snapshot: snapshotSummary(result.snapshot),
+            model: result.model,
+            artifactCommit: result.artifactCommit,
+            artifacts: result.artifacts,
+            risks: result.scan.risks,
+            warnings: result.scan.scan.truncated ? ['扫描达到文件上限，结果可能不完整'] : [],
+          });
+          return;
+        }
+
+        if (segments[3] === 'snapshots' && req.method === 'GET' && segments.length === 4) {
+          const snapshots = await readSnapshots(project.path);
+          send(res, 200, { items: snapshots.map(snapshotSummary) });
+          return;
+        }
+
+        if (segments[3] === 'snapshots' && req.method === 'GET' && segments[4]) {
+          const snapshot = await readSnapshot(project.path, decodeURIComponent(segments[4]));
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_not_found' });
+            return;
+          }
+          send(res, 200, snapshot);
+          return;
+        }
+
+        if (segments[3] === 'sync' && req.method === 'POST' && segments.length === 4) {
+          const body = await readBody(req);
+          const snapshots = await readSnapshots(project.path);
+          if (!snapshots.length) {
+            send(res, 409, { error: 'snapshot_required', message: '先分析一次，再同步' });
+            return;
+          }
+          const snapshot = body.version
+            ? snapshots.find((item) => item.version === body.version)
+            : snapshots[0];
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_not_found' });
+            return;
+          }
+          try {
+            const safeProject = {
+              slug: project.id,
+              name: project.name,
+              kind: project.kind,
+              status: project.status,
+              stack: snapshot.payload?.frameworks || [],
+            };
+            const safeSnapshot = {
+              ...snapshot,
+              payload: {
+                ...snapshot.payload,
+                readme: null,
+                git: snapshot.payload?.git?.isRepo ? {
+                  isRepo: true,
+                  commit: snapshot.payload.git.commit,
+                  branch: snapshot.payload.git.branch,
+                  dirty: snapshot.payload.git.dirty,
+                } : null,
+              },
+            };
+            const result = await syncSnapshot({
+              project: safeProject,
+              snapshot: safeSnapshot,
+              platformUrl: body.platformUrl,
+              token: body.token || process.env.ARCVISTA_PLATFORM_TOKEN,
+            });
+            send(res, 200, { ok: true, version: snapshot.version, platform: result });
+          } catch (error) {
+            send(res, 502, { ok: false, error: 'sync_failed', message: String(error?.message || error) });
+          }
+          return;
+        }
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory') {
+        if (!picker) {
+          send(res, 501, { error: 'directory_picker_unavailable' });
+          return;
+        }
+        if (picker.kind === 'browse') {
+          const listing = await picker.list(url.searchParams.get('path') || undefined);
+          send(res, 200, listing);
+          return;
+        }
+        send(res, 409, { error: 'native_picker', message: '使用 DSH 界面选择目录' });
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'capabilities') {
+        send(res, 200, {
+          items: [
+            { id: 'portrait', name: '系统画像', state: 'core' },
+            { id: 'api-inventory', name: '接口清单', state: 'core' },
+            { id: 'conventions', name: '规范', state: 'core' },
+            { id: 'biz-wiki', name: '业务 Wiki', state: 'core' },
+            { id: 'workflow', name: '工作流', state: 'optional' },
+          ],
+        });
+        return;
+      }
+
+      send(res, 404, { error: 'not_found', path: pathname });
+    } catch (error) {
+      send(res, 500, {
+        error: 'internal_error',
+        message: String(error?.message || error),
+      });
+    }
+  };
+}

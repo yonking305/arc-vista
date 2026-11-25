@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ArcVista",
+    "description": "A local-first system observatory: import projects, scan portraits, write .arcvista snapshots, and sync metadata to the platform.",
+    "detail": "docs/DETAIL.md"
+  }
+}

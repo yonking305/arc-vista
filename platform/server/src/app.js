@@ -20,8 +20,8 @@ function normalizeProject(row) {
   return { ...row, stack: Array.isArray(stack) ? stack : [] };
 }
 
-export async function buildApp() {
-  const app = Fastify({ logger: true });
+export async function buildApp({ db = pool, logger = true } = {}) {
+  const app = Fastify({ logger });
   await app.register(cors, { origin: true });
 
   app.get('/api/health', async () => ({
@@ -31,8 +31,101 @@ export async function buildApp() {
     storage: 'mysql',
   }));
 
+  app.post('/api/sync/ingest', async (req, reply) => {
+    const expected = process.env.SYNC_TOKEN || '';
+    if (expected && req.headers['x-arcvista-token'] !== expected) {
+      return reply.code(401).send({ error: 'invalid_sync_token' });
+    }
+    const { project, snapshot, requirements = [] } = req.body || {};
+    if (!project?.slug || !snapshot?.version) {
+      return reply.code(400).send({ error: 'project_slug_and_snapshot_version_required' });
+    }
+
+    const connection = await db.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [existing] = await connection.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [project.slug]);
+      let projectId;
+      if (existing.length) {
+        projectId = existing[0].id;
+        await connection.query(
+          `UPDATE projects SET name = ?, kind = ?, status = ?, stack = ?, updated_at = NOW() WHERE id = ?`,
+          [project.name || project.slug, project.kind || 'unknown', project.status || 'idle', JSON.stringify(project.stack || []), projectId],
+        );
+      } else {
+        const [inserted] = await connection.query(
+          `INSERT INTO projects (slug, name, kind, status, stack) VALUES (?, ?, ?, ?, ?)`,
+          [project.slug, project.name || project.slug, project.kind || 'unknown', project.status || 'idle', JSON.stringify(project.stack || [])],
+        );
+        projectId = inserted.insertId;
+      }
+
+      await connection.query(
+        `INSERT INTO snapshots
+          (project_id, version, commit_sha, file_path, health, endpoint_count, module_count, risk_count, coverage, payload, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE
+           commit_sha = VALUES(commit_sha),
+           file_path = VALUES(file_path),
+           health = VALUES(health),
+           endpoint_count = VALUES(endpoint_count),
+           module_count = VALUES(module_count),
+           risk_count = VALUES(risk_count),
+           coverage = VALUES(coverage),
+           payload = VALUES(payload),
+           created_at = VALUES(created_at)`,
+        [
+          projectId,
+          snapshot.version,
+          snapshot.commit || null,
+          snapshot.file || null,
+          snapshot.health ?? null,
+          snapshot.endpointCount ?? null,
+          snapshot.moduleCount ?? null,
+          snapshot.riskCount ?? null,
+          snapshot.coverage ?? null,
+          snapshot.payload ? JSON.stringify(snapshot.payload) : null,
+          snapshot.createdAt ? new Date(snapshot.createdAt) : new Date(),
+        ],
+      );
+      const [rows] = await connection.query(
+        'SELECT id FROM snapshots WHERE project_id = ? AND version = ? LIMIT 1',
+        [projectId, snapshot.version],
+      );
+      await connection.query(
+        'UPDATE projects SET latest_snapshot_id = ?, updated_at = NOW() WHERE id = ?',
+        [rows[0].id, projectId],
+      );
+
+      for (const item of Array.isArray(requirements) ? requirements : []) {
+        if (!item?.id || !item?.title) continue;
+        await connection.query(
+          `INSERT INTO requirements (id, project_id, title, stage, progress, owner_name)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             project_id = VALUES(project_id),
+             title = VALUES(title),
+             stage = VALUES(stage),
+             progress = VALUES(progress),
+             owner_name = VALUES(owner_name),
+             updated_at = NOW()`,
+          [item.id, projectId, item.title, item.stage || '分析', item.progress ?? 0, item.ownerName || item.owner || ''],
+        );
+      }
+
+      await connection.commit();
+      return reply.code(201).send({ ok: true, projectId, snapshotId: rows[0].id, version: snapshot.version });
+    } catch (error) {
+      await connection.rollback();
+      req.log.error(error);
+      return reply.code(500).send({ error: 'sync_failed', message: String(error?.message || error) });
+    } finally {
+      connection.release();
+    }
+  });
+
   app.get('/api/projects', async () => {
-    const [rows] = await pool.query(
+    const [rows] = await db.query(
       `SELECT ${projectColumns}
        FROM projects p
        LEFT JOIN snapshots s ON s.id = p.latest_snapshot_id
@@ -42,7 +135,7 @@ export async function buildApp() {
   });
 
   app.get('/api/projects/:slug', async (req, reply) => {
-    const [rows] = await pool.query(
+    const [rows] = await db.query(
       `SELECT ${projectColumns}
        FROM projects p
        LEFT JOIN snapshots s ON s.id = p.latest_snapshot_id
@@ -52,7 +145,7 @@ export async function buildApp() {
     );
     if (!rows.length) return reply.code(404).send({ error: 'project_not_found' });
     const project = normalizeProject(rows[0]);
-    const [requirements] = await pool.query(
+    const [requirements] = await db.query(
       `SELECT id, title, stage, progress, owner_name AS ownerName, updated_at AS updatedAt
        FROM requirements WHERE project_id = ? ORDER BY updated_at DESC`,
       [project.id],
@@ -61,9 +154,9 @@ export async function buildApp() {
   });
 
   app.get('/api/projects/:slug/snapshots', async (req, reply) => {
-    const [projects] = await pool.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    const [projects] = await db.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
     if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
-    const [rows] = await pool.query(
+    const [rows] = await db.query(
       `SELECT id, version, commit_sha AS commit, file_path AS filePath, health,
               endpoint_count AS endpointCount, module_count AS moduleCount,
               risk_count AS riskCount, coverage, created_at AS createdAt
@@ -76,9 +169,9 @@ export async function buildApp() {
   app.get('/api/projects/:slug/diff', async (req, reply) => {
     const { from, to } = req.query || {};
     if (!from || !to) return reply.code(400).send({ error: 'from_and_to_required' });
-    const [projects] = await pool.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    const [projects] = await db.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
     if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
-    const [rows] = await pool.query(
+    const [rows] = await db.query(
       `SELECT version, health, endpoint_count AS endpointCount, module_count AS moduleCount,
               risk_count AS riskCount, coverage, created_at AS createdAt
        FROM snapshots WHERE project_id = ? AND version IN (?, ?)`,
@@ -109,10 +202,10 @@ export async function buildApp() {
     if (required.some((key) => !body[key])) {
       return reply.code(400).send({ error: 'version_required' });
     }
-    const [projects] = await pool.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    const [projects] = await db.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
     if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
     const projectId = projects[0].id;
-    const connection = await pool.getConnection();
+    const connection = await db.getConnection();
     try {
       await connection.beginTransaction();
       const [result] = await connection.query(

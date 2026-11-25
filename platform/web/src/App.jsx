@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   demoProjects,
   demoSnapshots,
@@ -31,6 +31,23 @@ function Icon({ name, size = 15 }) {
       {ICONS[name] || ICONS.grid}
     </svg>
   );
+}
+
+function formatSnapshot(item) {
+  const date = item.createdAt ? new Date(item.createdAt) : null;
+  const at = date && !Number.isNaN(date.getTime())
+    ? date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : (item.at || '等待快照');
+  return {
+    version: item.version,
+    at,
+    commit: item.commit || '—',
+    health: item.health ?? null,
+    endpoints: item.endpointCount ?? null,
+    modules: item.moduleCount ?? null,
+    risks: item.riskCount ?? null,
+    coverage: item.coverage ?? null,
+  };
 }
 
 const AVATAR_COLORS = {
@@ -327,6 +344,8 @@ export default function App() {
   const [addOpen, setAddOpen] = useState(false);
   const [plugins, setPlugins] = useState(demoPlugins);
   const [toast, setToast] = useState(null);
+  const [snapshots, setSnapshots] = useState([]);
+  const [requirements, setRequirements] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -356,15 +375,35 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const snapshots = useMemo(() => {
-    if (!selected) return [];
-    return demoSnapshots[selected.slug] || [];
-  }, [selected]);
-
-  const requirements = useMemo(() => {
-    if (!selected) return [];
-    return demoRequirements[selected.slug] || [];
-  }, [selected]);
+  useEffect(() => {
+    if (view !== 'project' || !selected) return undefined;
+    let alive = true;
+    const fallbackProject = demoProjects.find((project) => project.slug === selected.slug);
+    setSnapshots(demoSnapshots[selected.slug] || []);
+    setRequirements(demoRequirements[selected.slug] || []);
+    Promise.all([
+      fetch(`/api/projects/${encodeURIComponent(selected.slug)}`).then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline')))),
+      fetch(`/api/projects/${encodeURIComponent(selected.slug)}/snapshots`).then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline')))),
+    ]).then(([detail, versionList]) => {
+      if (!alive) return;
+      if (Array.isArray(versionList.items) && versionList.items.length) {
+        setSnapshots(versionList.items.map(formatSnapshot));
+      }
+      if (Array.isArray(detail.requirements)) {
+        setRequirements(detail.requirements.map((item) => ({
+          id: item.id,
+          title: item.title,
+          stage: item.stage,
+          progress: item.progress,
+          owner: item.ownerName || item.owner || '',
+        })));
+      }
+      if (!selected.stack?.length && fallbackProject?.stack?.length) {
+        setSelected((current) => current ? { ...current, stack: fallbackProject.stack } : current);
+      }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [view, selected?.slug]);
 
   const openProject = (project) => {
     setSelected(project);

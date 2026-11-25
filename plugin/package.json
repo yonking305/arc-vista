@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": false,
   "type": "module",
-  "description": "ArcVista 观界 — DSH 插件端：本地项目分析、快照生产与平台同步",
+  "description": "ArcVista 观界 — DSH 插件端：本地项目导入、只读扫描、可选模型增强、.arcvista 快照与平台同步",
   "license": "MIT",
   "author": "yonking305",
   "homepage": "https://github.com/yonking305/arc-vista",
@@ -26,17 +26,24 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "lib/**",
     "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js",
-    "prepack": "node --check index.js"
+    "check": "node --check index.js && node --check lib/http.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/util.js && node --check lib/walk.js",
+    "test": "node --test tests/*.test.js",
+    "prepack": "npm run check"
   },
   "dsh": {
     "bundle": {
@@ -50,5 +57,6 @@
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "icon": "./icon.svg"
 }

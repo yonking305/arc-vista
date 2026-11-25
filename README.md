@@ -46,12 +46,20 @@ arc-vista/
 | 模块 | 状态 |
 |---|---|
 | `design/prototype` | 可交互，已按最新反馈调整（无侧栏、版本切换/对比、五插件入口、插件管理迁移） |
-| `plugin` | v1 基础：DSH Host 路由 + npm 发布配置；**分析能力按插件后续迁入** |
-| `platform/web` | React 骨架：项目看板、项目详情、版本切换/对比、设置/插件；插件数据 Tab 暂为占位 |
-| `platform/server` | 可运行 API 骨架 + MySQL schema/seed：项目、快照、需求、插件状态、版本 diff |
-| 插件安装 / 模型分析 / 同步鉴权 | 待后续版本 |
+| `plugin` | 已实现：项目注册、只读扫描、可选 DSH 模型增强、`.arcvista/` 快照、可选 Git 提交、平台同步 API；已在本机 DSH 安装并跑通 |
+| `platform/web` | 项目看板、项目详情、版本切换/对比、设置/插件；接入后端时读真实快照/需求，不可用时回退演示数据；接口/规范/Wiki/工作流 Tab 仍为插件数据占位 |
+| `platform/server` | 项目/快照/需求/版本 diff/同步 ingest API + MySQL schema/seed；同步流程用注入 DB 测试覆盖 |
+| 五类能力插件 | 系统画像 / 接口清单 / 规范 / 业务 Wiki / 工作流：入口已定，深度规则与产品化仍在后续 |
+| 插件安装/升级 UI | 插件已可安装到 DSH；插件的平台侧安装/升级控制台待后续 |
 
-> 本分支先定结构与需求，不把旧分析器直接搬进来。旧版仍可从 `main` 检出。
+**已验证**
+
+- `pnpm test`：插件 5 个测试 + 平台同步 1 个测试通过；
+- `pnpm build:web`：React 生产构建通过；
+- 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
+- MySQL 实例当前不可用，因此同步链路用注入 DB 测试验证，真实 MySQL 建库后还需一次联调。
+
+> 本分支是 v1 重写，不把旧分析器直接搬进来。旧版仍可从 `main` 检出。
 
 ## 快速开始
 
@@ -89,7 +97,19 @@ pnpm dev              # http://127.0.0.1:8787
 dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 ```
 
-安装后 DSH Host 会挂载 `/arcvista`（v1 基础健康面）。发布 npm：
+安装后 DSH Host 会挂载 `/arcvista`。可用 DSH Web 的 origin 验证：
+
+```bash
+curl http://127.0.0.1:63771/arcvista/health
+curl -X POST http://127.0.0.1:63771/arcvista/api/projects \
+  -H 'content-type: application/json' \
+  -d '{"path":"/absolute/path/to/project","name":"my-project"}'
+curl -X POST http://127.0.0.1:63771/arcvista/api/projects/my-project/analyze \
+  -H 'content-type: application/json' \
+  -d '{"useModel":true,"commit":false}'
+```
+
+发布 npm：
 
 ```bash
 cd plugin
@@ -110,11 +130,11 @@ npm publish
 
 ## 下一步
 
-1. 插件端：目录导入 + 扫描 + 模型分析 + `.arcvista/` + Git。
-2. 平台：同步令牌、快照接收、项目/需求写入。
-3. 五个能力插件依次接入；每个插件独立版本、可安装/升级。
+1. 用真实 MySQL 建库，跑通「插件 sync → 平台 ingest → React 看板」。
+2. 平台 web 的「添加项目」接本地插件桥（目录选择 / 路径输入），并支持一键分析。
+3. 五类能力插件逐个从扫描摘要升级为真正的看板数据（模块 / 接口 / 规范 / Wiki / 工作流）。
 4. 版本对比补端点级 / 模块级 diff。
-5. 内网离线安装与 npm 发布流水线。
+5. 插件平台侧安装/升级、离线包与 npm 发布流水线。
 
 ## 名字
 

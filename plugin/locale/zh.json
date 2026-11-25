@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ArcVista 观界",
+    "description": "本地优先的系统观测台：导入项目、扫描系统画像、生成 .arcvista 快照，并向平台同步元数据。",
+    "detail": "docs/DETAIL.md"
+  }
+}

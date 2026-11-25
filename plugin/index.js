@@ -1,49 +1,42 @@
 /**
  * ArcVista v1 · Host half.
  *
- * v1.0.0 is the plugin/platform split foundation. This host plugin mounts the
- * stable ArcVista HTTP surface so the platform and future client can talk to
- * the local side; analyzers are migrated in subsequent iterations.
+ * Local project registry, read-only scan, optional DSH model enrichment,
+ * .arcvista snapshot artifacts and platform sync, exposed under /arcvista.
  */
+import os from 'node:os';
+import path from 'node:path';
+import { ProjectRegistry } from './lib/registry.js';
+import { createLlmBridge } from './lib/llm.js';
+import { createArcVistaHandler } from './lib/http.js';
+
 export const inject = ['webServer'];
 
-const VERSION = '1.0.0';
-
-function json(res, status, body) {
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-  });
-  res.end(JSON.stringify(body));
-}
-
 export function apply(ctx, config = {}) {
-  const handler = async (req, res) => {
-    const url = new URL(req.url || '/', 'http://localhost');
-    if (!url.pathname.startsWith('/arcvista')) {
-      json(res, 404, { error: 'not_found' });
-      return;
-    }
+  const dataDir = path.resolve(
+    config.dataDir ||
+    process.env.ARCVISTA_DATA ||
+    path.join(os.homedir(), '.dsh', 'arcvista'),
+  );
+  const registry = new ProjectRegistry(dataDir);
+  const llm = createLlmBridge(ctx);
 
-    const path = url.pathname.replace(/^\/arcvista/, '') || '/';
-    if (path === '/' || path === '/health') {
-      json(res, 200, {
-        name: 'ArcVista',
-        cn: '观界',
-        version: VERSION,
-        status: 'foundation',
-        localFirst: true,
-        capabilities: [],
-        message: '插件端 v1 基础已挂载；分析能力按插件逐步接入。',
-      });
-      return;
-    }
+  let picker = null;
+  try {
+    picker = ctx.get('directoryPicker')?.capability?.() || null;
+  } catch {
+    picker = null;
+  }
 
-    json(res, 404, { error: 'not_found', path });
-  };
+  const handler = createArcVistaHandler({ registry, llm, dataDir, picker });
 
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: '/arcvista', handler }),
-    'arcvista:http-surface',
+    'arcvista:http',
   );
+
+  // Warm the registry early; requests also await init(), so this is best-effort.
+  registry.init().catch((error) => {
+    ctx.logger?.warn?.('arcvista registry init failed: %s', error?.message || error);
+  });
 }
