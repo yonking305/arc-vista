@@ -38,7 +38,7 @@ arc-vista/
 
 - 运行形态：DSH Host 插件，随 DSH 启动加载，不单独起服务。
 - 发布形态：npm 包 `dsh-arcvista`，保留独立版本号与发布流程。
-- 当前 v1 基础：挂载 `/arcvista` 路由，暴露健康面；分析器按插件逐步迁入。
+- 当前 v1：项目注册、只读扫描、可选 DSH 模型增强、`.arcvista/` 快照、可选 Git 提交与平台同步 API；更深的能力规则按插件迭代。
 - 职责边界：
   - 读本地项目（只读）；
   - 调用 DSH 当前模型；
@@ -107,6 +107,7 @@ GET  /api/projects/:slug
 GET  /api/projects/:slug/snapshots
 GET  /api/projects/:slug/diff?from=#17&to=#18
 POST /api/projects/:slug/snapshots
+POST /api/sync/ingest
 ```
 
 插件端向平台推送时，使用平台令牌 + 白名单字段。鉴权、重试、离线队列在后续版本补齐。
