@@ -1,89 +1,18 @@
 {
-  "name": "dsh-arcvista",
-  "version": "0.3.1",
-  "private": false,
-  "type": "module",
-  "description": "ArcVista 观界 —— DSH 内的架构观测台：本地项目、Git 克隆或批量 Git 导入，架构图、安全守护、知识图谱、复杂度与快照对比",
+  "name": "arcvista",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ArcVista 观界 v1 — DSH 插件端 + 平台端",
   "license": "MIT",
-  "author": "yonking305",
-  "homepage": "https://github.com/yonking305/arc-vista",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/yonking305/arc-vista.git"
-  },
-  "bugs": {
-    "url": "https://github.com/yonking305/arc-vista/issues"
-  },
-  "keywords": [
-    "deepseek-harness",
-    "dsh",
-    "dsh-plugin",
-    "architecture",
-    "architecture-visualization",
-    "security",
-    "knowledge-graph",
-    "complexity",
-    "code-analysis",
-    "git"
-  ],
+  "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+    "node": "^22.19.0 || >=24.0.0"
   },
-  "main": "./index.js",
-  "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
-    "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
-  },
-  "files": [
-    "index.js",
-    "client.js",
-    "server.js",
-    "lib/**",
-    "public/**",
-    "cordis.patch.yml",
-    "icon.svg",
-    "locale/*.json",
-    "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
-  ],
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
-    "prepack": "node --disable-warning=ExperimentalWarning scripts/check-package.mjs",
-    "package:intranet": "node --disable-warning=ExperimentalWarning scripts/build-intranet-package.mjs",
-    "package:security-review": "node --disable-warning=ExperimentalWarning scripts/build-intranet-package.mjs && node --disable-warning=ExperimentalWarning scripts/build-security-review.mjs",
-    "release": "node scripts/release.mjs",
-    "release:dry": "node scripts/release.mjs --dry-run",
-    "package:tgz": "node scripts/package-tgz.mjs",
-    "package:tgz:quick": "node scripts/package-tgz.mjs --skip-tests",
-    "restore:tgz": "node scripts/restore-tgz.mjs",
-    "package:source": "node scripts/package-source-zip.mjs"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-sidebar",
-        "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-locale"
-      ]
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.0-rc.2": "compatible"
-      }
-    }
-  },
-  "publishConfig": {
-    "access": "public"
+    "dev:web": "pnpm --filter @arcvista/platform-web dev",
+    "dev:server": "pnpm --filter @arcvista/platform-server dev",
+    "build:web": "pnpm --filter @arcvista/platform-web build",
+    "check": "pnpm --filter dsh-arcvista check && pnpm --filter @arcvista/platform-server check",
+    "test": "pnpm -r --if-present test"
   }
 }

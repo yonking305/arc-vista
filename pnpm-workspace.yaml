@@ -1,0 +1,4 @@
+packages:
+  - plugin
+  - platform/web
+  - platform/server

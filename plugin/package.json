@@ -1,0 +1,54 @@
+{
+  "name": "dsh-arcvista",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "ArcVista 观界 — DSH 插件端：本地项目分析、快照生产与平台同步",
+  "license": "MIT",
+  "author": "yonking305",
+  "homepage": "https://github.com/yonking305/arc-vista",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yonking305/arc-vista.git"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "architecture",
+    "analysis",
+    "snapshot"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check index.js",
+    "prepack": "node --check index.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.2-rc.5": "compatible"
+      }
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
