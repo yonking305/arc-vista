@@ -366,6 +366,12 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               platformUrl: body.platformUrl,
               token: body.token || process.env.ARCVISTA_PLATFORM_TOKEN,
             });
+            if (registry) {
+              await registry.update(project.id, {
+                lastSyncedAt: new Date().toISOString(),
+                platformUrl: body.platformUrl || process.env.ARCVISTA_PLATFORM_URL || null,
+              });
+            }
             send(res, 200, { ok: true, version: snapshot.version, platform: result });
           } catch (error) {
             send(res, 502, { ok: false, error: 'sync_failed', message: String(error?.message || error) });

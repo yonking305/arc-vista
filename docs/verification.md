@@ -229,7 +229,7 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ## React + Ant Design 管理端
 
-平台前端已从深色展示型界面改为 React + Ant Design 管理系统：
+三个独立部分：DSH 插件端（用户本地）、平台后端（API + MySQL）、平台前端（管理员）。平台前端已从深色展示型界面改为 React + Ant Design 管理系统：
 
 - 登录页：管理员登录；
 - 左侧导航：总览 / 项目接入 / SDD 工作流 / 插件管理 / 设置；

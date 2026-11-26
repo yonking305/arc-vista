@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
       .av-collapse summary { cursor:pointer; padding:9px 13px; display:flex; justify-content:space-between; gap:10px; color:var(--dsw-alias-label-primary,#eef1f7); font-size:11px; }
       .av-collapse summary em { color:var(--dsw-alias-label-secondary,#98a2b3); font-style:normal; }
       .av-collapse-body { padding:0 13px 10px; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10.5px; line-height:1.6; }
+      .av-sync-note { margin:10px 0 0; padding:7px 10px; border-radius:6px; border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 30%,transparent); background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 7%,transparent); color:var(--dsw-alias-state-success-primary,#46a758); font-size:11px; }
       .av-foot { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; margin-top:14px; line-height:1.6; }
       .av-loading { padding:38px; text-align:center; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:12px; }
       @media (max-width:760px) { .av-page { padding:18px; } .av-stats { grid-template-columns:repeat(2,1fr); } .av-row { grid-template-columns:1fr 80px; } .av-row > :nth-child(3), .av-row > :nth-child(4) { display:none; } .av-project-head { flex-direction:column; } .av-kv { grid-template-columns:repeat(2,1fr); } }
@@ -109,6 +110,8 @@ window.__ModuleLoader__.load({
       const [tab, setTab] = useState('overview');
       const [loading, setLoading] = useState(true);
       const [busy, setBusy] = useState(false);
+      const [syncing, setSyncing] = useState(false);
+      const [syncMessage, setSyncMessage] = useState('');
       const [error, setError] = useState('');
 
       const loadDetail = async (preferLatest = false) => {
@@ -145,6 +148,24 @@ window.__ModuleLoader__.load({
           setTab('overview');
         } catch (failure) { setError(String(failure.message || failure)); }
         finally { setBusy(false); }
+      };
+
+      const syncPlatform = async () => {
+        if (!version) return;
+        setSyncing(true); setSyncMessage('');
+        try {
+          const platformUrl = window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787';
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/sync`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ platformUrl, version }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || '同步失败');
+          setSyncMessage(`已同步 ${version} 到平台`);
+          onChanged?.();
+        } catch (failure) { setSyncMessage(String(failure.message || failure)); }
+        finally { setSyncing(false); }
       };
 
       const payload = snapshot?.payload || null;
@@ -249,8 +270,10 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-chips' }, (payload?.frameworks || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
           h('div', { className: 'av-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
-            h('button', { className: 'av-btn primary', type: 'button', disabled: busy, onClick: analyze }, busy ? '分析中…' : '重新分析'))),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? '分析中…' : '重新分析'),
+            h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? '同步中…' : '同步到平台'))),
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
+        syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
         loading ? h('div', { className: 'av-loading' }, '读取快照…') : !payload ? h('div', { className: 'av-empty' }, '还没有快照。点击「重新分析」生成第一份系统画像。') : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
     }
