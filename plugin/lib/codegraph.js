@@ -97,3 +97,51 @@ export async function indexProject(root, name) {
     output: `${stdout || ''}${stderr || ''}`.trim().split('\n').slice(-6).join('\n'),
   };
 }
+
+function normalizePath(value) {
+  return String(value || '')
+    .replace(/\{[^}]+\}/g, ':param')
+    .replace(/:[A-Za-z0-9_]+/g, ':param')
+    .replace(/\/+$/, '') || '/';
+}
+
+function unitName(units, file) {
+  const unit = unitForFile(units, file);
+  return unit ? { name: unit.name, type: unit.type } : null;
+}
+
+export async function interfaceImpact(root, units, { path: targetPath, method = 'GET' } = {}) {
+  const { name, meta } = await findRepo(root);
+  const routes = await query(root, name, "MATCH (r:Route) RETURN r.name AS route LIMIT 500");
+  const normalized = normalizePath(targetPath);
+  const match = routes.find((row) => normalizePath(row.route) === normalized);
+  if (!match) {
+    return { available: false, reason: 'route_not_indexed', targetPath, normalized, routes: routes.length };
+  }
+  const route = String(match.route).replace(/'/g, "\\'");
+  const consumers = await query(root, name, `MATCH (a)-[r:CodeRelation {type:'FETCHES'}]->(b:Route {name:'${route}'}) RETURN a.filePath AS file LIMIT 100`);
+  const handlers = await query(root, name, `MATCH (a)-[r:CodeRelation {type:'HANDLES_ROUTE'}]->(b:Route {name:'${route}'}) RETURN a.filePath AS file LIMIT 100`);
+  const downstream = [];
+  for (const handler of handlers.slice(0, 8)) {
+    const file = String(handler.file).replace(/'/g, "\\'");
+    const rows = await query(root, name, `MATCH (a:Function)-[r:CodeRelation {type:'CALLS'}]->(b:Function) WHERE a.filePath = '${file}' AND b.filePath <> '${file}' RETURN b.filePath AS file, count(*) AS count ORDER BY count DESC LIMIT 50`);
+    for (const row of rows) {
+      const unit = unitName(units, row.file);
+      if (!unit) continue;
+      const current = downstream.find((item) => item.unit === unit.name);
+      if (current) current.calls += Number(row.count || 0);
+      else downstream.push({ unit: unit.name, type: unit.type, file: row.file, calls: Number(row.count || 0) });
+    }
+  }
+  return {
+    available: true,
+    method,
+    targetPath,
+    route: match.route,
+    normalized,
+    consumers: consumers.map((row) => ({ file: row.file, unit: unitName(units, row.file) })).filter((row) => row.unit),
+    handlers: handlers.map((row) => ({ file: row.file, unit: unitName(units, row.file) })).filter((row) => row.unit),
+    downstream: downstream.sort((a, b) => b.calls - a.calls),
+    indexedAt: meta.indexedAt || null,
+  };
+}

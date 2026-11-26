@@ -1,6 +1,6 @@
 import { readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
-import { indexProject } from './codegraph.js';
+import { indexProject, interfaceImpact } from './codegraph.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -250,6 +250,30 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 200, { ok: true, ...result });
           } catch (error) {
             send(res, 502, { ok: false, error: 'codegraph_index_failed', message: String(error?.message || error) });
+          }
+          return;
+        }
+
+        if (segments[3] === 'impact' && req.method === 'GET' && segments.length === 4) {
+          const targetPath = url.searchParams.get('path');
+          if (!targetPath) {
+            send(res, 400, { error: 'path_required' });
+            return;
+          }
+          const snapshots = await readSnapshots(project.path);
+          const units = snapshots[0]?.payload?.units || [];
+          if (!units.length) {
+            send(res, 409, { error: 'snapshot_required', message: '先分析项目，再查询接口影响面。' });
+            return;
+          }
+          try {
+            const result = await interfaceImpact(project.path, units, {
+              path: targetPath,
+              method: url.searchParams.get('method') || 'GET',
+            });
+            send(res, 200, result);
+          } catch (error) {
+            send(res, 200, { available: false, reason: 'codegraph_unavailable', message: String(error?.message || error) });
           }
           return;
         }

@@ -167,6 +167,19 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![节点影响面](screenshots/platform-impact.png)
 
+## 接口级影响面
+
+接口清单每行提供「影响」按钮：
+
+- 通过 `/api/projects/:id/impact?path=...&method=...` 查询；
+- 匹配 GitNexus `Route`，路径参数归一化；
+- 返回 `FETCHES` 调用方、`HANDLES_ROUTE` 处理单元、跨文件 `CALLS` 下游；
+- 平台弹窗展示处理单元、调用方、下游调用。
+
+用 ArcVista 自身索引验证 `/api/projects`：处理单元 1、调用方 1、下游 0。
+
+![接口影响面](screenshots/platform-endpoint-impact.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

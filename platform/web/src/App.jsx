@@ -188,10 +188,10 @@ function RiskList({ risks }) {
   );
 }
 
-function EndpointTable({ endpoints }) {
+function EndpointTable({ endpoints, onImpact }) {
   return (
     <div className="data-table endpoints">
-      <div className="data-row head"><span>方法</span><span>路径</span><span>服务</span><span>鉴权</span><span>契约</span></div>
+      <div className="data-row head"><span>方法</span><span>路径</span><span>服务</span><span>鉴权</span><span>契约</span><span>影响</span></div>
       {endpoints.map((endpoint) => (
         <div className="data-row" key={`${endpoint.method}-${endpoint.path}`}>
           <span className={`method-tag ${endpoint.method}`}>{endpoint.method}</span>
@@ -199,8 +199,51 @@ function EndpointTable({ endpoints }) {
           <span className="muted-cell">{endpoint.service}</span>
           <span className="muted-cell">{endpoint.auth || '—'}</span>
           <span className="muted-cell">{endpoint.contract || '—'}</span>
+          <button className="endpoint-impact" onClick={() => onImpact?.(endpoint)}>影响</button>
         </div>
       ))}
+    </div>
+  );
+}
+
+function EndpointImpactModal({ endpoint, data, loading, error, onClose }) {
+  const unavailable = data && !data.available;
+  return (
+    <div className="modal-scrim" onClick={onClose}>
+      <div className="impact-modal" onClick={(event) => event.stopPropagation()}>
+        <div className="compare-head"><div><div className="eyebrow">ENDPOINT IMPACT / {endpoint.method}</div><h2>{endpoint.path}</h2><p>{endpoint.service} · 查询 GitNexus 的调用方、处理单元与下游依赖。</p></div><button className="icon-btn" onClick={onClose}><Icon name="close" size={15} /></button></div>
+        <div className="impact-modal-body">
+          {loading && <div className="diff-loading">查询接口影响面…</div>}
+          {error && <div className="settings-error"><Icon name="alert" size={13} />{error}</div>}
+          {unavailable && <div className="compare-note"><Icon name="alert" size={13} />{data.reason === 'route_not_indexed' ? 'GitNexus 索引里没有匹配这个路径的路由；确认接口路径来自 Express / 已建索引。' : (data.message || '该接口没有可用的代码图谱路由。')}</div>}
+          {data?.available && (
+            <>
+              <div className="impact-stats endpoint-stats">
+                <div><span>处理单元</span><b>{data.handlers?.length || 0}</b></div>
+                <div><span>调用方</span><b>{data.consumers?.length || 0}</b></div>
+                <div><span>下游单元</span><b>{data.downstream?.length || 0}</b></div>
+                <div><span>索引</span><b>{data.indexedAt ? new Date(data.indexedAt).toLocaleDateString('zh-CN') : '—'}</b></div>
+              </div>
+              <div className="endpoint-impact-grid">
+                <section className="impact-col"><h4>处理单元</h4>
+                  {(data.handlers || []).map((item) => <div className="impact-file" key={item.file}><b>{item.unit?.name || item.file}</b><span>{item.file}</span></div>)}
+                  {!data.handlers?.length && <div className="impact-empty">没有匹配到 HANDLES_ROUTE</div>}
+                </section>
+                <section className="impact-col"><h4>调用方</h4>
+                  {(data.consumers || []).map((item) => <div className="impact-file" key={item.file}><b>{item.unit?.name || item.file}</b><span>{item.file}</span></div>)}
+                  {!data.consumers?.length && <div className="impact-empty">没有 FETCHES 调用记录</div>}
+                </section>
+                <section className="impact-col"><h4>下游调用</h4>
+                  {(data.downstream || []).map((item) => <div className="impact-file" key={item.unit}><b>{item.unit}</b><span>{item.calls} 次 · {item.file}</span></div>)}
+                  {!data.downstream?.length && <div className="impact-empty">没有跨文件调用</div>}
+                </section>
+              </div>
+              <div className="compare-note"><Icon name="check" size={13} />路由 {data.route} · 路径参数已归一化匹配；结果来自 GitNexus CALLS / FETCHES / HANDLES_ROUTE。</div>
+            </>
+          )}
+        </div>
+        <div className="compare-foot"><span className="hint">只读分析 · 不修改代码</span><button className="btn" onClick={onClose}>关闭</button></div>
+      </div>
     </div>
   );
 }
@@ -463,6 +506,10 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
   const [graphBusy, setGraphBusy] = useState(false);
   const [graphNotice, setGraphNotice] = useState('');
   const [graphTargetVersion, setGraphTargetVersion] = useState(null);
+  const [impactEndpoint, setImpactEndpoint] = useState(null);
+  const [endpointImpact, setEndpointImpact] = useState(null);
+  const [endpointImpactLoading, setEndpointImpactLoading] = useState(false);
+  const [endpointImpactError, setEndpointImpactError] = useState('');
   const snap = snapshots.find((item) => item.version === version) || snapshots[0];
   const history = snap && snapshots[0] && snap.version !== snapshots[0].version;
   const payload = snapshotPayload(detail);
@@ -537,6 +584,24 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
       setGraphNotice(String(failure.message || failure));
     } finally {
       setGraphBusy(false);
+    }
+  };
+
+  const openEndpointImpact = async (endpoint) => {
+    setImpactEndpoint(endpoint);
+    setEndpointImpact(null);
+    setEndpointImpactError('');
+    setEndpointImpactLoading(true);
+    const plugin = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+    try {
+      const response = await fetch(`${plugin}/api/projects/${encodeURIComponent(project.slug)}/impact?path=${encodeURIComponent(endpoint.path)}&method=${encodeURIComponent(endpoint.method)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+      setEndpointImpact(data);
+    } catch (failure) {
+      setEndpointImpactError(String(failure.message || failure));
+    } finally {
+      setEndpointImpactLoading(false);
     }
   };
 
@@ -642,7 +707,7 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
       {tab === '接口清单' && (
         <section className="panel">
           <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />接口清单<span>/ ENDPOINTS</span></div><span className="hint">{visibleEndpoints.length} 个端点</span></div>
-          {visibleEndpoints.length ? <EndpointTable endpoints={visibleEndpoints} /> : <EmptyTab icon="grid" title="没有接口明细" copy="当前快照没有 payload 或未提取到端点。" />}
+          {visibleEndpoints.length ? <EndpointTable endpoints={visibleEndpoints} onImpact={openEndpointImpact} /> : <EmptyTab icon="grid" title="没有接口明细" copy="当前快照没有 payload 或未提取到端点。" />}
         </section>
       )}
 
@@ -663,6 +728,7 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
           </div>
         )) : <div className="inline-empty">这个项目还没有同步需求。</div>}
       </section>
+      {impactEndpoint && <EndpointImpactModal endpoint={impactEndpoint} data={endpointImpact} loading={endpointImpactLoading} error={endpointImpactError} onClose={() => { setImpactEndpoint(null); setEndpointImpact(null); }} />}
     </div>
   );
 }
@@ -937,6 +1003,24 @@ function Settings({ projects, initialProject, onBack }) {
       setGraphNotice(String(failure.message || failure));
     } finally {
       setGraphBusy(false);
+    }
+  };
+
+  const openEndpointImpact = async (endpoint) => {
+    setImpactEndpoint(endpoint);
+    setEndpointImpact(null);
+    setEndpointImpactError('');
+    setEndpointImpactLoading(true);
+    const plugin = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+    try {
+      const response = await fetch(`${plugin}/api/projects/${encodeURIComponent(project.slug)}/impact?path=${encodeURIComponent(endpoint.path)}&method=${encodeURIComponent(endpoint.method)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+      setEndpointImpact(data);
+    } catch (failure) {
+      setEndpointImpactError(String(failure.message || failure));
+    } finally {
+      setEndpointImpactLoading(false);
     }
   };
 
