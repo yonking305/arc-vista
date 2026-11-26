@@ -327,7 +327,7 @@ function SystemMap({ map, selectedId, onSelect }) {
   const busY = 482;
   const label = (text) => <text className="map-layer-label" x="18" y={text.y}>{text.label}</text>;
   const node = (item, kind) => (
-    <g className={`map-node ${selectedId === item.id ? 'selected' : ''} ${kind}`} key={`${kind}-${item.id}`} onClick={() => onSelect?.(item)} role="button" tabIndex="0">
+    <g className={`map-node ${selectedId === item.id ? 'selected' : ''} ${kind}`} key={`${kind}-${item.id}`} onClick={() => onSelect?.({ ...item, kind })} role="button" tabIndex="0">
       <rect x={item.x} y={item.y} width={item.w} height={item.h} rx="2" />
       <text className="map-node-kind" x={item.x + 9} y={item.y + 14}>{kind === 'client' ? 'CLIENT' : kind === 'gateway' ? 'GATEWAY' : kind === 'library' ? 'LIBRARY' : 'SERVICE'}</text>
       <text className="map-node-title" x={item.x + 9} y={item.y + 31}>{String(item.name).slice(0, 22)}</text>
@@ -368,6 +368,87 @@ function SystemMap({ map, selectedId, onSelect }) {
           </>
         )}
       </svg>
+    </div>
+  );
+}
+
+function MapImpact({ unit, map, modules, endpoints, onSelect, onClear }) {
+  const nodes = [
+    ...(map.clients || []),
+    ...(map.gateway ? [map.gateway] : []),
+    ...(map.services || []),
+    ...(map.libraries || []),
+  ];
+  const byId = Object.fromEntries(nodes.map((node) => [node.id, node]));
+  const codeEdges = (map.edges || []).filter((edge) => edge.kind === 'calls' || edge.kind === 'imports');
+  const structuralEdges = (map.edges || []).filter((edge) => edge.kind !== 'calls' && edge.kind !== 'imports');
+  const outgoing = codeEdges.filter((edge) => edge.from === unit.id);
+  const incoming = codeEdges.filter((edge) => edge.to === unit.id);
+  const impacted = new Set();
+  let frontier = [unit.id];
+  for (let depth = 0; depth < 2; depth += 1) {
+    const next = [];
+    for (const id of frontier) {
+      for (const edge of codeEdges) {
+        if (edge.to === id && !impacted.has(edge.from) && edge.from !== unit.id) {
+          impacted.add(edge.from);
+          next.push(edge.from);
+        }
+      }
+    }
+    frontier = next;
+  }
+  const codeAvailable = codeEdges.length > 0;
+  const unitModules = modules.filter((module) => module.name === unit.name || module.unit === unit.name);
+  const unitEndpoints = endpoints.filter((endpoint) => endpoint.service === unit.name);
+  const nameOf = (id) => byId[id]?.name || id;
+  const nodeOf = (id) => byId[id];
+  const weight = (items) => items.reduce((sum, edge) => sum + Number(edge.weight || 0), 0);
+  const edgeList = (items, direction) => (
+    <div className="impact-links">
+      {items.length ? items.map((edge) => {
+        const target = nodeOf(direction === 'out' ? edge.to : edge.from);
+        return (
+          <button key={`${direction}-${edge.from}-${edge.to}`} onClick={() => target && onSelect(target)}>
+            <span>{nameOf(direction === 'out' ? edge.to : edge.from)}</span>
+            <em>{edge.weight} {edge.kind === 'imports' ? '导入' : '调用'}</em>
+          </button>
+        );
+      }) : <div className="impact-empty">无</div>}
+    </div>
+  );
+
+  return (
+    <div className="impact-panel">
+      <div className="impact-head">
+        <div><span>SELECTED UNIT</span><b>{unit.name}</b><small>{unit.tech || ''} · {unit.kind || 'service'}</small></div>
+        <button className="text-link" onClick={onClear}>清除选中</button>
+      </div>
+      <div className="impact-stats">
+        <div><span>模块</span><b>{unitModules.length}</b></div>
+        <div><span>接口</span><b>{unitEndpoints.length}</b></div>
+        <div><span>直接下游</span><b>{outgoing.length}</b></div>
+        <div><span>直接上游</span><b>{incoming.length}</b></div>
+        <div><span>影响面</span><b>{impacted.size}</b></div>
+      </div>
+      {codeAvailable ? (
+        <div className="impact-columns">
+          <div className="impact-col"><h4>调用下游 <em>{weight(outgoing)} 次</em></h4>{edgeList(outgoing, 'out')}</div>
+          <div className="impact-col"><h4>被调用 / 影响 <em>{weight(incoming)} 次</em></h4>{edgeList(incoming, 'in')}</div>
+          <div className="impact-col impact-summary">
+            <h4>影响范围 <em>2 跳</em></h4>
+            <b>{impacted.size} 个单元</b>
+            <span>{impacted.size ? [...impacted].map(nameOf).join('、') : '没有发现上游依赖'}</span>
+            <small>来源：GitNexus CALLS / IMPORTS · {map.codeGraph?.indexedAt ? new Date(map.codeGraph.indexedAt).toLocaleString('zh-CN') : '已索引'}</small>
+          </div>
+        </div>
+      ) : (
+        <div className="impact-columns">
+          <div className="impact-col"><h4>结构上游 <em>推断</em></h4>{edgeList(structuralEdges.filter((edge) => edge.to === unit.id), 'in')}</div>
+          <div className="impact-col"><h4>结构下游 <em>推断</em></h4>{edgeList(structuralEdges.filter((edge) => edge.from === unit.id), 'out')}</div>
+          <div className="impact-col impact-summary"><h4>代码图谱</h4><b>未接入</b><span>构建代码图谱后可查看真实调用链与影响面。</span></div>
+        </div>
+      )}
     </div>
   );
 }
@@ -498,7 +579,8 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
         <section className="panel map-panel">
           <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><div className="map-head-actions"><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · {payload.map?.stats?.libraries ?? 0} 公共库 · {payload.map?.inferred ? '结构推断' : `调用链 ${payload.map?.codeGraph?.crossUnitEdges ?? 0} 条`}</span><button className="btn sm" disabled={graphBusy} onClick={buildCodeGraph}>{graphBusy ? '构建中…' : payload.map?.codeGraph ? '刷新代码图谱' : '构建代码图谱'}</button></div></div>
           <SystemMap map={payload.map} selectedId={selectedUnit?.id} onSelect={setSelectedUnit} />
-          <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{payload.map?.stats?.libraries > 0 && <span><i className="library" />公共库</span>}{!payload.map?.inferred && <span><i className="call" />调用链</span>}{selectedUnit && <button className="text-link" onClick={() => setSelectedUnit(null)}>清除选中 · {selectedUnit.name}</button>}</div>
+          <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{payload.map?.stats?.libraries > 0 && <span><i className="library" />公共库</span>}{!payload.map?.inferred && <span><i className="call" />调用链</span>}</div>
+          {selectedUnit && <MapImpact unit={selectedUnit} map={payload.map} modules={modules} endpoints={endpoints} onSelect={setSelectedUnit} onClear={() => setSelectedUnit(null)} />}
           {graphNotice && <div className="map-notice">{graphNotice}</div>}
         </section>
       )}
