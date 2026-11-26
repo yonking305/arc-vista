@@ -201,6 +201,17 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![版本对比影响](screenshots/platform-diff-impact.png)
 
+## DSH 侧栏入口
+
+插件新增 Client half，注册到 `sidebar.footer.action`：
+
+- 宽侧栏显示 ArcVista 名称；
+- 折叠栏显示图标；
+- 点击打开平台，默认 `http://127.0.0.1:5173`；
+- 平台地址可用 `localStorage.arcvista.platformUrl` 覆盖。
+
+运行时 Slot 检查：`sidebar.footer.action` 的 occupants 包含 `arcvista`，状态 `active`。
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

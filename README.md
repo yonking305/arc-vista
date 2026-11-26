@@ -73,6 +73,16 @@ arc-vista/
 
 > 本分支是 v1 重写，不把旧分析器直接搬进来。旧版仍可从 `main` 检出。
 
+## DSH 左侧栏入口
+
+插件安装后，DSH 左侧栏底部 Settings 旁会出现 ArcVista 图标 / 名称，点击打开平台。
+
+默认打开 `http://127.0.0.1:5173`；可在浏览器控制台设置部署地址：
+
+```js
+localStorage.setItem("arcvista.platformUrl", "https://your-arcvista.example.com")
+```
+
 ## 快速开始
 
 ### 1. 看交互原型

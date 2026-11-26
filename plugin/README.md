@@ -12,6 +12,10 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 可选 Git 提交（仅 `commit: true`）；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 
+## DSH UI 入口
+
+插件包含 Client half，在 DSH 左侧栏底部注册 `sidebar.footer.action`：宽栏显示 ArcVista 名称，折叠栏显示图标。点击打开平台，默认 `http://127.0.0.1:5173`，可用 `localStorage.arcvista.platformUrl` 覆盖。
+
 ## 安装
 
 ```bash

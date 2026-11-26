@@ -106,3 +106,9 @@ v1 重写分支。
 - 开启模型分析时，概览 / 接口 / 领域 / 风险 / 工作流条目由 DSH 模型改写；
 - Wiki 快照记录 `source=model+scan` 与模型元信息；
 - 模型不可用或输出不合法时回退确定性 Wiki。
+
+### DSH 侧栏入口
+
+- 新增 Client half 注册 `sidebar.footer.action`；
+- 宽栏显示 ArcVista，折叠栏显示图标，点击打开平台；
+- 平台地址支持 localStorage 覆盖。

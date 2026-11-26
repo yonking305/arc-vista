@@ -2,6 +2,10 @@
 
 ArcVista 在本地看清系统，在平台让组织看清项目。
 
+## 侧栏入口
+
+安装后 DSH 左侧栏底部出现 ArcVista 入口；打开平台地址可通过 `localStorage.arcvista.platformUrl` 配置。
+
 ## 当前版本（1.0.0）
 
 插件端提供本地项目注册、只读扫描、可选 DSH 模型增强、`.arcvista/` 快照与平台同步 API。
@@ -11,6 +15,10 @@ ArcVista 在本地看清系统，在平台让组织看清项目。
 - 可选调用 DSH 当前默认模型补充摘要与观察项；
 - 快照写入项目 `.arcvista/`，可选 Git 提交；
 - 通过平台 API 同步项目与快照元数据（不含源码）。
+
+## 侧栏入口
+
+安装后 DSH 左侧栏底部出现 ArcVista 入口；打开平台地址可通过 `localStorage.arcvista.platformUrl` 配置。
 
 ## 接口
 
@@ -26,6 +34,10 @@ GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
 POST /arcvista/api/projects/:id/sync    { platformUrl?, token?, version? }
 ```
+
+## 侧栏入口
+
+安装后 DSH 左侧栏底部出现 ArcVista 入口；打开平台地址可通过 `localStorage.arcvista.platformUrl` 配置。
 
 ## 边界
 
