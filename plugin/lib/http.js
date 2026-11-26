@@ -343,6 +343,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               name: project.name,
               kind: project.kind,
               status: project.status,
+              ownerName: snapshot.payload?.git?.author || project.ownerName || '',
               stack: snapshot.payload?.frameworks || [],
             };
             const safeSnapshot = {
@@ -355,6 +356,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   commit: snapshot.payload.git.commit,
                   branch: snapshot.payload.git.branch,
                   dirty: snapshot.payload.git.dirty,
+                  author: snapshot.payload.git.author || null,
                 } : null,
               },
             };

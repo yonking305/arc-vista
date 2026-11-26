@@ -7,6 +7,8 @@ const projectColumns = `
   p.id, p.slug, p.name, p.kind, p.owner_name AS ownerName,
   p.status, p.repo_url AS repoUrl, p.stack, p.updated_at AS updatedAt,
   (SELECT COUNT(*) FROM requirements r WHERE r.project_id = p.id) AS requirementCount,
+  (SELECT COUNT(*) FROM project_plugins pp WHERE pp.project_id = p.id) AS pluginCount,
+  (SELECT COUNT(*) FROM project_plugins pp WHERE pp.project_id = p.id AND pp.state = 'enabled') AS enabledPluginCount,
   s.version AS latestVersion, s.health AS health,
   s.endpoint_count AS endpointCount, s.module_count AS moduleCount,
   s.risk_count AS riskCount, s.coverage AS coverage,
@@ -231,13 +233,13 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
       if (existing.length) {
         projectId = existing[0].id;
         await connection.query(
-          `UPDATE projects SET name = ?, kind = ?, status = ?, stack = ?, updated_at = NOW() WHERE id = ?`,
-          [project.name || project.slug, project.kind || 'unknown', project.status || 'idle', JSON.stringify(project.stack || []), projectId],
+          `UPDATE projects SET name = ?, kind = ?, status = ?, owner_name = COALESCE(NULLIF(?, ''), owner_name), stack = ?, updated_at = NOW() WHERE id = ?`,
+          [project.name || project.slug, project.kind || 'unknown', project.status || 'idle', project.ownerName || '', JSON.stringify(project.stack || []), projectId],
         );
       } else {
         const [inserted] = await connection.query(
-          `INSERT INTO projects (slug, name, kind, status, stack) VALUES (?, ?, ?, ?, ?)`,
-          [project.slug, project.name || project.slug, project.kind || 'unknown', project.status || 'idle', JSON.stringify(project.stack || [])],
+          `INSERT INTO projects (slug, name, kind, status, owner_name, stack) VALUES (?, ?, ?, ?, ?, ?)`,
+          [project.slug, project.name || project.slug, project.kind || 'unknown', project.status || 'idle', project.ownerName || '', JSON.stringify(project.stack || [])],
         );
         projectId = inserted.insertId;
       }

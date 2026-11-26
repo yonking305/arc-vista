@@ -7,16 +7,18 @@ export async function gitInfo(root) {
   if (!inside.ok || inside.stdout !== 'true') {
     return { isRepo: false, branch: null, commit: null, dirty: null };
   }
-  const [branch, commit, status] = await Promise.all([
+  const [branch, commit, status, author] = await Promise.all([
     execSafe('git', ['-C', root, 'rev-parse', '--abbrev-ref', 'HEAD']),
     execSafe('git', ['-C', root, 'rev-parse', '--short', 'HEAD']),
     execSafe('git', ['-C', root, 'status', '--porcelain']),
+    execSafe('git', ['-C', root, 'log', '-1', '--format=%an']),
   ]);
   return {
     isRepo: true,
     branch: branch.ok ? branch.stdout : null,
     commit: commit.ok ? commit.stdout : null,
     dirty: status.ok ? status.stdout.length > 0 : null,
+    author: author.ok ? author.stdout : null,
   };
 }
 

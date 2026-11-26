@@ -76,9 +76,9 @@ arc-vista/
 
 ## DSH 左侧栏入口
 
-插件安装后，DSH 左侧栏底部 Settings 旁会出现 ArcVista 图标 / 名称，点击打开平台。
+插件安装后，DSH 左侧栏底部 Settings 旁会出现 ArcVista 图标 / 名称，点击打开 DSH 内的 ArcVista 面板。
 
-默认打开 `http://127.0.0.1:5173`；可在浏览器控制台设置部署地址：
+面板直接读取插件本地数据，不跳转外部管理端。外部 React 管理端仍可独立访问：
 
 ```js
 localStorage.setItem("arcvista.platformUrl", "https://your-arcvista.example.com")

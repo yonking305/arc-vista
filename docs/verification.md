@@ -207,8 +207,8 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 - 宽侧栏显示 ArcVista 名称；
 - 折叠栏显示图标；
-- 点击打开平台，默认 `http://127.0.0.1:5173`；
-- 平台地址可用 `localStorage.arcvista.platformUrl` 覆盖。
+- 点击打开 DSH 内的 ArcVista 面板（`shell.overlay`），不跳转外部页面；
+- 面板读取 `/arcvista/api/projects`，支持导入并分析本地项目。
 
 运行时 Slot 检查：`sidebar.footer.action` 的 occupants 包含 `arcvista`，状态 `active`。
 
