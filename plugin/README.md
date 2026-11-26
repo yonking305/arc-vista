@@ -8,7 +8,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 只读扫描：单元 / 模块 / 接口 / 规范线索 / DDD 线索 / 风险；
 - 可选调用 DSH 当前默认模型补充摘要与观察项；
 - 写入项目 `.arcvista/` 快照（profile / snapshot / manifest）；
-- 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；
+- 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；开启模型分析时对核心条目做中文改写，失败回退确定性内容；
 - 可选 Git 提交（仅 `commit: true`）；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 

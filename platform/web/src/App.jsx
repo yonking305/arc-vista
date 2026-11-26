@@ -313,10 +313,10 @@ function BusinessWikiView({ wiki }) {
         ))}
       </aside>
       <article className="wiki-doc">
-        <div className="article-kicker">{active.category} <span>/ DETERMINISTIC SCAN</span></div>
+        <div className="article-kicker">{active.category} <span>/ {active.rewritten ? 'DSH MODEL' : 'DETERMINISTIC SCAN'}</span></div>
         <h2>{active.title}</h2>
         <p className="wiki-summary">{active.summary}</p>
-        <div className="wiki-meta"><span>生成于 {new Date(active.updatedAt).toLocaleString('zh-CN')}</span><span>{active.references?.length || 0} 个引用</span><span>可追溯</span></div>
+        <div className="wiki-meta"><span>生成于 {new Date(active.updatedAt).toLocaleString('zh-CN')}</span><span>{active.references?.length || 0} 个引用</span><span>{wiki.source === 'model+scan' ? 'DSH 模型增强' : '确定性扫描'}</span><span>可追溯</span></div>
         {active.sections.map((section) => (
           <section className="wiki-section" key={section.heading}>
             <h3>{section.heading}</h3>

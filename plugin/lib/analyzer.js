@@ -35,6 +35,11 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   }
 
   const wiki = buildWiki(scan, { projectName: project.name });
+  if (useModel && llm?.enrichWiki && model?.meta?.status === 'ok') {
+    const enriched = await llm.enrichWiki(wiki, scan, { projectName: project.name });
+    wiki.model = enriched?.meta || null;
+    if (enriched?.changed) wiki.source = 'model+scan';
+  }
   const snapshotVersion = version || (await nextVersion(project.path));
   const artifacts = await writeSnapshot({
     root: project.path,

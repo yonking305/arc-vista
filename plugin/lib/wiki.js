@@ -192,6 +192,7 @@ export function buildWiki(scan, { generatedAt = new Date().toISOString(), projec
     version: 1,
     generatedAt,
     source: 'deterministic-scan',
+    model: null,
     count: articles.length,
     articles,
   };
@@ -219,7 +220,7 @@ export async function writeWiki(root, wiki) {
   const dir = path.join(root, '.arcvista', 'wiki');
   await mkdir(dir, { recursive: true });
   const files = [];
-  const index = { version: wiki.version, generatedAt: wiki.generatedAt, count: wiki.articles.length, articles: [] };
+  const index = { version: wiki.version, generatedAt: wiki.generatedAt, source: wiki.source, model: wiki.model || null, count: wiki.articles.length, articles: [] };
   for (const article of wiki.articles) {
     const fileName = `${article.id}.md`;
     await writeFile(path.join(dir, fileName), `${renderMarkdown(article)}\n`, 'utf8');

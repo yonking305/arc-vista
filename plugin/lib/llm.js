@@ -38,7 +38,7 @@ export function createLlmBridge(ctx) {
       '字段：summary（中文，80字以内）、kind（项目类型，如 多项目组合/后端服务/前端应用/单体+小程序）、confidence（0-100）、dddLevel（DDD 采用程度）、risks（0-3 条中文风险字符串）。',
       '不要编造不存在的技术；不确定时降低 confidence。',
       '',
-      `项目：${scan.name}`,
+      `项目：${options.projectName || scan.name}`,
       `扫描类型：${scan.kind}`,
       `框架：${(scan.frameworks || []).join(', ') || 'unknown'}`,
       `单元：${(scan.units || []).map((unit) => `${unit.type}:${unit.name}`).join(', ')}`,
@@ -106,5 +106,105 @@ export function createLlmBridge(ctx) {
     }
   }
 
-  return { enrich, selection };
+  async function enrichWiki(wiki, scan, options = {}) {
+    const current = selection();
+    if (!llm || !current) {
+      return { changed: false, meta: { used: false, status: 'unavailable', provider: null, model: null } };
+    }
+    const selected = (wiki?.articles || []).filter((article) => ['overview', 'interfaces', 'domain', 'risks', 'workflow'].includes(article.id));
+    if (!selected.length) return { changed: false, meta: { used: false, status: 'no-articles', provider: current.provider, model: current.model } };
+    const started = Date.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 45_000);
+    const prompt = [
+      '你是业务知识编辑。根据给定的扫描事实与 Wiki 草稿，重写这 5 个条目的 summary 和 sections。',
+      '只使用提供的事实，不编造接口、模块、依赖或业务规则；不确定的内容保持简短或删除。',
+      '输出一个 JSON 对象，键为条目 id，值为：{"summary":"中文一句话","sections":[{"heading":"小节","paragraphs":["..."],"bullets":["..."]}]}。',
+      '每个条目最多 4 个小节；paragraphs 最多 2 段；bullets 最多 6 条；不要输出 Markdown 代码围栏。',
+      '',
+      `项目：${options.projectName || scan.name}`,
+      `类型：${scan.kind}`,
+      `摘要：${scan.summary}`,
+      `单元：${(scan.units || []).map((unit) => `${unit.type}:${unit.name}`).join(', ')}`,
+      `风险：${(scan.risks || []).map((risk) => risk.title).join('；') || '无'}`,
+      '',
+      '现有条目：',
+      JSON.stringify(selected.map((article) => ({ id: article.id, title: article.title, summary: article.summary, sections: article.sections }))),
+    ].join('\n');
+
+    let text = '';
+    let finished = false;
+    try {
+      const stream = llm.stream({
+        provider: current.provider,
+        model: current.model,
+        reasoningEffort: current.reasoningEffort,
+        system: '你是严谨的业务 Wiki 编辑，只输出请求的 JSON。',
+        messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+        temperature: 0.3,
+        maxTokens: 2400,
+        signal: controller.signal,
+      });
+      for await (const chunk of stream) {
+        if (chunk.type === 'text-delta') text += chunk.text;
+        if (chunk.type === 'finish') {
+          finished = true;
+          if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted') {
+            const failure = chunk.reason.failure;
+            throw new Error(failure?.message || failure?.code || 'model call failed');
+          }
+          if (chunk.reason.kind !== 'stop') throw new Error(`model finished with ${chunk.reason.kind}`);
+        }
+      }
+      if (!finished) throw new Error('model stream ended without finish');
+      const parsed = extractJson(text);
+      if (!parsed) throw new Error('model returned no JSON object');
+      let changed = false;
+      for (const article of selected) {
+        const rewrite = parsed[article.id];
+        if (!rewrite || typeof rewrite !== 'object') continue;
+        if (typeof rewrite.summary === 'string' && rewrite.summary.trim()) {
+          article.summary = rewrite.summary.trim().slice(0, 320);
+        }
+        if (Array.isArray(rewrite.sections)) {
+          const sections = rewrite.sections.slice(0, 4).map((section) => ({
+            heading: String(section.heading || '').slice(0, 80),
+            paragraphs: Array.isArray(section.paragraphs) ? section.paragraphs.filter((item) => typeof item === 'string').slice(0, 2).map((item) => item.slice(0, 500)) : [],
+            bullets: Array.isArray(section.bullets) ? section.bullets.filter((item) => typeof item === 'string').slice(0, 6).map((item) => item.slice(0, 500)) : [],
+          })).filter((section) => section.heading && (section.paragraphs.length || section.bullets.length));
+          if (sections.length) {
+            article.sections = sections;
+            article.rewritten = true;
+            changed = true;
+          }
+        }
+      }
+      return {
+        changed,
+        meta: {
+          used: true,
+          provider: current.provider,
+          model: current.model,
+          status: changed ? 'ok' : 'unchanged',
+          durationMs: Date.now() - started,
+        },
+      };
+    } catch (error) {
+      return {
+        changed: false,
+        meta: {
+          used: false,
+          provider: current.provider,
+          model: current.model,
+          status: 'fallback',
+          error: String(error?.message || error).slice(0, 300),
+          durationMs: Date.now() - started,
+        },
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  return { enrich, enrichWiki, selection };
 }

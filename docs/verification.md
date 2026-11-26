@@ -80,7 +80,7 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 ## 业务 Wiki
 
-插件端新增确定性 Wiki 生成器，按快照产出 13 个条目：
+插件端新增 Wiki 生成器，按快照产出 13 个条目；开启模型分析时核心条目会由 DSH 模型改写：
 
 - 系统概览
 - 接口地图（按服务分组）
@@ -91,6 +91,8 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 - 每个后端服务一条服务说明
 
 产物写入 `.arcvista/wiki/*.md` 与 `index.json`，同时进入快照 payload。平台「业务 Wiki」读取真实条目并渲染列表、段落、引用。
+
+模型增强实测：wiki-model 项目模型调用约 7.3 秒，`source = model+scan`，重写 overview / domain / risks / workflow 四个条目；模型失败时保留 `deterministic-scan`。
 
 ![业务 Wiki](screenshots/platform-wiki.png)
 
