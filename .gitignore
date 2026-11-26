@@ -9,3 +9,5 @@ coverage/
 data/
 .arcvista/
 playwright-report/
+
+.gitnexus/

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gitInfo } from './git.js';
+import { loadCodeGraph } from './codegraph.js';
 import { walkProject } from './walk.js';
 import { clamp, readTextSafe, unique } from './util.js';
 
@@ -29,6 +30,12 @@ function prefixMatch(rel, prefix) {
   return rel === prefix || rel.startsWith(`${prefix}/`);
 }
 
+function nextUnitId(units, prefix) {
+  let index = 1;
+  while (units.some((unit) => unit.id === `${prefix}-${index}`)) index += 1;
+  return `${prefix}-${index}`;
+}
+
 async function detectUnits(root, walk) {
   const units = [];
   const packageFiles = walk.files.filter((file) => file.name === 'package.json' && file.depth <= 8);
@@ -48,7 +55,7 @@ async function detectUnits(root, walk) {
     const isMini = frameworks.includes('Taro') || /miniapp|mini-program/i.test(dir || pkg.name || '');
     const type = isMini ? 'mini' : 'frontend';
     units.push({
-      id: `ui-${units.filter((unit) => unit.type !== 'backend').length + 1}`,
+      id: nextUnitId(units, 'ui'),
       type,
       name: pkg.name || path.basename(dir || root) || 'frontend',
       path: dir,
@@ -72,7 +79,7 @@ async function detectUnits(root, walk) {
     if (/quarkus/i.test(text)) frameworks.push('Quarkus');
     if (!frameworks.length) frameworks.push('Java');
     units.push({
-      id: `svc-${units.filter((unit) => unit.type === 'backend').length + 1}`,
+      id: nextUnitId(units, 'svc'),
       type: isLibrary ? 'library' : 'backend',
       name: folderName,
       path: dir,
@@ -86,7 +93,7 @@ async function detectUnits(root, walk) {
     const dir = file.rel.includes('/') ? file.rel.slice(0, file.rel.lastIndexOf('/')) : '';
     if (units.some((unit) => unit.type === 'backend' && unit.path === dir)) continue;
     units.push({
-      id: `svc-${units.filter((unit) => unit.type === 'backend').length + 1}`,
+      id: nextUnitId(units, 'svc'),
       type: 'backend',
       name: path.basename(dir || root) || 'service',
       path: dir,
@@ -360,6 +367,22 @@ export async function scanProject(root, options = {}) {
   const conventions = makeConventions(units, walk);
   const ddd = makeDdd(units, walk);
   const map = await buildMap(units, walk, root);
+  const codeGraph = await loadCodeGraph(root, units);
+  if (codeGraph?.edges?.length) {
+    map.structuralEdges = map.edges;
+    map.edges = [...codeGraph.edges, ...map.structuralEdges];
+    map.inferred = false;
+  }
+  if (codeGraph) {
+    map.codeGraph = {
+      name: codeGraph.name,
+      indexedAt: codeGraph.indexedAt,
+      stats: codeGraph.stats,
+      calls: codeGraph.calls,
+      imports: codeGraph.imports,
+      crossUnitEdges: codeGraph.edges.length,
+    };
+  }
   const cometSpecs = walk.files.filter((file) => /(^|\/)docs\/comet\/specs\/[^/]+\/spec\.md$/.test(file.rel)).length;
   const comet = {
     detected: cometSpecs > 0 || walk.dirs.some((dir) => /(^|\/)(docs\/comet|\.comet|\.spec-kit)(\/|$)/.test(dir.rel)),
@@ -427,6 +450,7 @@ export async function scanProject(root, options = {}) {
     modules,
     endpoints,
     map,
+    codeGraph,
     conventions,
     ddd,
     comet,

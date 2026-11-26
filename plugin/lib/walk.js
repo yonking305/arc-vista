@@ -4,7 +4,7 @@ import { toPosix } from './util.js';
 
 const DEFAULT_IGNORES = new Set([
   '.git', 'node_modules', 'dist', 'build', 'target', 'out', '.next', '.nuxt',
-  '.turbo', '.cache', 'coverage', 'vendor', '.pnpm-store', 'logs', '.arcvista',
+  '.turbo', '.cache', 'coverage', 'vendor', '.pnpm-store', 'logs', '.arcvista', '.gitnexus',
   '.idea', '.vscode', '.gradle', '.mvn', 'tmp', 'temp',
 ]);
 

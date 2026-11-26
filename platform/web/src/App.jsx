@@ -295,10 +295,11 @@ function SystemMap({ map, selectedId, onSelect }) {
   const clients = map.clients || [];
   const gateway = map.gateway;
   const services = map.services || [];
+  const libraries = map.libraries || [];
   const data = map.data || [];
   const edges = map.edges || [];
   const width = 1000;
-  const height = data.length ? 570 : 430;
+  const height = data.length ? 610 : 470;
   const place = (items, y, h, gap, maxWidth) => {
     if (!items.length) return [];
     const itemWidth = Math.min(maxWidth, (920 - gap * (items.length - 1)) / items.length);
@@ -309,9 +310,10 @@ function SystemMap({ map, selectedId, onSelect }) {
   const clientNodes = place(clients, 54, 54, 20, 170);
   const gatewayNode = gateway ? { ...gateway, x: width / 2 - 110, y: 170, w: 220, h: 56 } : null;
   const serviceNodes = place(services, 310, 62, 18, 140);
-  const dataNodes = place(data, 476, 50, 42, 190);
+  const libraryNodes = place(libraries, 398, 42, 18, 170);
+  const dataNodes = place(data, 514, 50, 42, 190);
   const byId = {};
-  for (const node of [...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes]) byId[node.id] = node;
+  for (const node of [...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes, ...libraryNodes]) byId[node.id] = node;
   const path = (from, to) => {
     const a = byId[from];
     const b = byId[to];
@@ -322,12 +324,12 @@ function SystemMap({ map, selectedId, onSelect }) {
     const y2 = b.y;
     return `M${x1} ${y1} C${x1} ${y1 + 34} ${x2} ${y2 - 34} ${x2} ${y2}`;
   };
-  const busY = 440;
+  const busY = 482;
   const label = (text) => <text className="map-layer-label" x="18" y={text.y}>{text.label}</text>;
   const node = (item, kind) => (
     <g className={`map-node ${selectedId === item.id ? 'selected' : ''} ${kind}`} key={`${kind}-${item.id}`} onClick={() => onSelect?.(item)} role="button" tabIndex="0">
       <rect x={item.x} y={item.y} width={item.w} height={item.h} rx="2" />
-      <text className="map-node-kind" x={item.x + 9} y={item.y + 14}>{kind === 'client' ? 'CLIENT' : kind === 'gateway' ? 'GATEWAY' : 'SERVICE'}</text>
+      <text className="map-node-kind" x={item.x + 9} y={item.y + 14}>{kind === 'client' ? 'CLIENT' : kind === 'gateway' ? 'GATEWAY' : kind === 'library' ? 'LIBRARY' : 'SERVICE'}</text>
       <text className="map-node-title" x={item.x + 9} y={item.y + 31}>{String(item.name).slice(0, 22)}</text>
       <text className="map-node-tech" x={item.x + 9} y={item.y + 45}>{String(item.tech || '').slice(0, 30)}</text>
     </g>
@@ -339,19 +341,21 @@ function SystemMap({ map, selectedId, onSelect }) {
         {label({ x: 18, y: 42, label: '01 / 接入' })}
         {label({ x: 18, y: 166, label: gateway ? '02 / 网关' : '02 / 入口' })}
         {label({ x: 18, y: 298, label: '03 / 服务' })}
-        {data.length > 0 && label({ x: 18, y: 466, label: '04 / 数据' })}
+        {libraries.length > 0 && label({ x: 18, y: 386, label: '04 / 公共库' })}
+        {data.length > 0 && label({ x: 18, y: 502, label: libraries.length ? '05 / 数据' : '04 / 数据' })}
         {edges.map((edge, index) => {
           const d = path(edge.from, edge.to);
-          return d ? <path className="map-edge" key={`${edge.from}-${edge.to}-${index}`} d={d} /> : null;
+          return d ? <path className={`map-edge ${edge.kind === 'calls' || edge.kind === 'imports' ? 'codegraph' : ''}`} style={edge.kind === 'calls' || edge.kind === 'imports' ? { strokeWidth: Math.min(2.2, 0.8 + Number(edge.weight || 1) * 0.06) } : undefined} key={`${edge.from}-${edge.to}-${index}`} d={d} /> : null;
         })}
         {clientNodes.map((item) => node(item, 'client'))}
         {gatewayNode && node(gatewayNode, 'gateway')}
         {serviceNodes.map((item) => node(item, 'service'))}
+        {libraryNodes.map((item) => node(item, 'library'))}
         {data.length > 0 && (
           <>
             <line className="map-bus" x1="70" y1={busY} x2="930" y2={busY} />
             <text className="map-bus-label" x="76" y={busY - 6}>DATABASE · CACHE · EVENTS</text>
-            {serviceNodes.map((item) => <line className="map-edge faint" key={`bus-${item.id}`} x1={item.x + item.w / 2} y1={item.y + item.h} x2={item.x + item.w / 2} y2={busY} />)}
+            {[...serviceNodes, ...libraryNodes].map((item) => <line className="map-edge faint" key={`bus-${item.id}`} x1={item.x + item.w / 2} y1={item.y + item.h} x2={item.x + item.w / 2} y2={busY} />)}
             {dataNodes.map((item) => (
               <g className="map-data" key={item.id}>
                 <rect x={item.x} y={item.y} width={item.w} height={item.h} rx="2" />
@@ -458,9 +462,9 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
 
       {tab === '系统画像' && payload && (
         <section className="panel map-panel">
-          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · 结构推断</span></div>
+          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · {payload.map?.stats?.libraries ?? 0} 公共库 · {payload.map?.inferred ? '结构推断' : `调用链 ${payload.map?.codeGraph?.crossUnitEdges ?? 0} 条`}</span></div>
           <SystemMap map={payload.map} selectedId={selectedUnit?.id} onSelect={setSelectedUnit} />
-          <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{selectedUnit && <button className="text-link" onClick={() => setSelectedUnit(null)}>清除选中 · {selectedUnit.name}</button>}</div>
+          <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{payload.map?.stats?.libraries > 0 && <span><i className="library" />公共库</span>}{!payload.map?.inferred && <span><i className="call" />调用链</span>}{selectedUnit && <button className="text-link" onClick={() => setSelectedUnit(null)}>清除选中 · {selectedUnit.name}</button>}</div>
         </section>
       )}
 

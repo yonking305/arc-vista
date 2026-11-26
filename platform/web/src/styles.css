@@ -494,3 +494,8 @@ h1 em { font-style: italic; font-weight: 400; color: var(--rust); }
 .runtime-install input { flex: 1; height: 28px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--bg); color: var(--ink-2); padding: 0 8px; font: 9px var(--mono); outline: 0; }
 .runtime-install input:focus { border-color: var(--line-3); }
 .runtime-install > span { font: 7.5px var(--mono); color: var(--faint); white-space: nowrap; }
+.map-edge.codegraph { stroke: rgba(174,194,116,.55); opacity: .75; }
+.map-legend i.call { background: var(--sage); box-shadow: 0 0 0 2px rgba(174,194,116,.12); }
+.map-node.library rect { fill: rgba(145,176,205,.035); stroke: rgba(145,176,205,.22); }
+.map-node.library .map-node-kind { fill: #91b0cd; }
+.map-legend i.library { background: #91b0cd; }

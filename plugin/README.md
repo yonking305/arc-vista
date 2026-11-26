@@ -31,6 +31,7 @@ GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
 POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
+POST /arcvista/api/projects/:id/codegraph  # GitNexus 按需索引
 GET  /arcvista/api/dsh/bundles
 GET  /arcvista/api/dsh/bundles/:name/versions
 POST /arcvista/api/dsh/bundles/:name/enabled  { enabled }
@@ -41,6 +42,16 @@ GET  /arcvista/api/capabilities
 ```
 
 分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
+
+## 代码图谱（可选）
+
+安装 GitNexus 后可在项目根目录建索引：
+
+```bash
+npx gitnexus analyze . --index-only --skip-git --name my-project
+```
+
+ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。
 
 ## DSH 运行时桥
 

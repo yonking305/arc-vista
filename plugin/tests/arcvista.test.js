@@ -52,6 +52,8 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders/{id}'));
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders'));
     assert.equal(scan.comet.detected, true);
+    const ids = scan.units.map((unit) => unit.id);
+    assert.equal(new Set(ids).size, ids.length);
     assert.equal(scan.map.clients.length, 2);
     assert.equal(scan.map.services.length, 1);
     assert.equal(scan.map.data.length, 3);

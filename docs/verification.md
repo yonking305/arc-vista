@@ -132,6 +132,17 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 ![DSH 运行时](screenshots/platform-dsh-runtime.png)
 
+## 代码图谱
+
+ArcVista 插件可选读取 GitNexus 索引：
+
+- 给 CloudMall 副本建立索引：4,917 nodes / 11,394 edges / 300 flows；
+- 扫描时读取跨单元 CALLS / IMPORTS，过滤跨语言误报后写入 `map.edges`；
+- 平台显示「调用链 N 条」和真实索引统计；无索引时仍标注「结构推断」；
+- 插件新增 `POST /api/projects/:id/codegraph` 按需建索引。
+
+![代码图谱架构图](screenshots/platform-codegraph.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

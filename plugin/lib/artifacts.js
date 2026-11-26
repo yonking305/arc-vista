@@ -85,6 +85,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki 
       modules: scan.modules,
       endpoints: scan.endpoints,
       map: scan.map,
+      codeGraph: scan.codeGraph || null,
       conventions: scan.conventions,
       ddd: scan.ddd,
       comet: scan.comet,

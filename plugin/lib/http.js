@@ -1,5 +1,6 @@
 import { readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
+import { indexProject } from './codegraph.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -240,6 +241,16 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             risks: result.scan.risks,
             warnings: result.scan.scan.truncated ? ['扫描达到文件上限，结果可能不完整'] : [],
           });
+          return;
+        }
+
+        if (segments[3] === 'codegraph' && req.method === 'POST' && segments.length === 4) {
+          try {
+            const result = await indexProject(project.path, project.id);
+            send(res, 200, { ok: true, ...result });
+          } catch (error) {
+            send(res, 502, { ok: false, error: 'codegraph_index_failed', message: String(error?.message || error) });
+          }
           return;
         }
 

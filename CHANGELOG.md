@@ -64,3 +64,10 @@ v1 重写分支。
 - ArcVista 插件新增 `/api/dsh/bundles` 等端点，桥接真实 `pluginManager`；
 - 平台设置页新增 DSH 运行时区：列表、检查更新、启用/停用、升级、受控安装；
 - 安装使用 allowlist，避免平台任意执行 profile 变更。
+
+### 代码图谱
+
+- 可选接入 GitNexus：读取 `.gitnexus/` 的 CALLS / IMPORTS 跨单元边；
+- 架构图显示真实调用链与公共库层，过滤跨语言误报；
+- 新增 `POST /api/projects/:id/codegraph` 按需索引端点；
+- 修复扫描器后端/公共库单元 ID 冲突。
