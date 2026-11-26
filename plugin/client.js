@@ -536,6 +536,9 @@ window.__ModuleLoader__.load({
         loading ? h('div', { className: 'av-loading' }, '读取快照…') : !payload ? h('div', { className: 'av-empty' }, '还没有快照。点击「重新分析」生成第一份系统画像。') : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
     }
 
+    const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
+    const PageStyle = () => [h('style', { key: 'av-css' }, css), h('link', { key: 'av-font', rel: 'stylesheet', href: FONT_HREF })];
+
     function ArcVistaMain() {
       const [projects, setProjects] = useState([]);
       const [loading, setLoading] = useState(false);
@@ -651,7 +654,7 @@ window.__ModuleLoader__.load({
             folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
           h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '选择此文件夹'))));
 
-      const settingsView = h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' },
+      const settingsView = h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' },
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, '← 返回项目列表'),
         h('div', { className: 'av-kicker' }, 'PLUGIN SETTINGS · 本地配置'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '插件设置。'), h('p', null, '这些配置只保存在本机浏览器；同步地址决定插件把元数据推送到哪个平台后端。'))),
@@ -664,7 +667,7 @@ window.__ModuleLoader__.load({
       );
 
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' }, h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
+      if (selected) return h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' }, h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -681,7 +684,7 @@ window.__ModuleLoader__.load({
                 h('button', { className: 'av-btn sm', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')))))
           : h('div', { className: 'av-empty' }, '还没有项目。填一个本地目录开始。');
 
-      return h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' },
+      return h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' },
         h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '本地系统，集中查看。'), h('p', null, '项目与源码留在本机；ArcVista 只读取目录，分析结果写入 .arcvista 快照。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
         h('div', { className: 'av-stats' },

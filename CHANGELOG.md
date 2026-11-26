@@ -158,3 +158,8 @@ v1 重写分支。
 - 支持原生目录选择器（native）与 Web 浏览式选择器（browse）；
 - 新增插件设置页：平台 API、DSH 模型、Git 提交；
 - 分析选项持久化到 localStorage。
+
+### DSH 面板样式作用域
+
+- 样式改为随主面板一起渲染，兼容 DSH 的 Shadow DOM；
+- 修复样式写在 document.head 时插件面板不生效、看起来像默认 HTML 的问题。
