@@ -234,6 +234,45 @@ function ConventionsView({ conventions }) {
   );
 }
 
+function BusinessWikiView({ wiki }) {
+  const articles = wiki?.articles || [];
+  const [activeId, setActiveId] = useState(null);
+  const active = articles.find((article) => article.id === activeId) || articles[0];
+  if (!articles.length) {
+    return <EmptyTab icon="book" title="还没有 Wiki 条目" copy="当前快照没有 wiki payload；插件端生成 Wiki 后这里会出现业务条目。" />;
+  }
+  return (
+    <div className="wiki-layout">
+      <aside className="wiki-index">
+        <div className="wiki-index-head"><span>条目</span><b>{articles.length}</b></div>
+        {articles.map((article) => (
+          <button key={article.id} className={article.id === active.id ? 'on' : ''} onClick={() => setActiveId(article.id)}>
+            <span className="wiki-cat">{article.category}</span>
+            <b>{article.title}</b>
+            <small>{article.summary}</small>
+          </button>
+        ))}
+      </aside>
+      <article className="wiki-doc">
+        <div className="article-kicker">{active.category} <span>/ DETERMINISTIC SCAN</span></div>
+        <h2>{active.title}</h2>
+        <p className="wiki-summary">{active.summary}</p>
+        <div className="wiki-meta"><span>生成于 {new Date(active.updatedAt).toLocaleString('zh-CN')}</span><span>{active.references?.length || 0} 个引用</span><span>可追溯</span></div>
+        {active.sections.map((section) => (
+          <section className="wiki-section" key={section.heading}>
+            <h3>{section.heading}</h3>
+            {(section.paragraphs || []).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            {(section.bullets || []).length > 0 && <ul>{(section.bullets || []).map((item, index) => <li key={index}>{item}</li>)}</ul>}
+          </section>
+        ))}
+        {active.references?.length > 0 && (
+          <div className="wiki-refs"><span>引用来源</span>{active.references.map((reference) => <code key={reference}>{reference}</code>)}</div>
+        )}
+      </article>
+    </div>
+  );
+}
+
 function WorkflowView({ comet }) {
   if (!comet?.detected) {
     return <EmptyTab icon="comet" title="这个项目还没有工作流" copy="插件检测到没有 Comet / SDD 产物；在 DSH 插件端启用工作流并重新分析后，这里会出现规范与需求映射。" />;
@@ -470,7 +509,7 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
 
       {tab === '规范' && <ConventionsView conventions={payload?.conventions} />}
       {tab === '工作流' && <WorkflowView comet={payload?.comet} />}
-      {tab === '业务 Wiki' && <EmptyTab icon="book" title="业务 Wiki 还在下一阶段" copy="插件端尚未生成 Wiki 条目；等 Wiki 能力接入后，这里会按领域展示可追溯条目。" />}
+      {tab === '业务 Wiki' && <BusinessWikiView wiki={payload?.wiki} />}
 
       <section className="panel requirements">
         <div className="panel-head"><div className="panel-title"><Icon name="clock" size={13} />在途需求</div><span className="hint">{requirements.length} 个</span></div>

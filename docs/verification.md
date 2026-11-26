@@ -78,6 +78,22 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 |---|---|
 | ![规范](screenshots/platform-conventions.png) | ![工作流](screenshots/platform-workflow.png) |
 
+## 业务 Wiki
+
+插件端新增确定性 Wiki 生成器，按快照产出 13 个条目：
+
+- 系统概览
+- 接口地图（按服务分组）
+- 领域边界与 DDD 判定
+- 架构风险与建议
+- 交付工作流
+- 接入端与页面单元
+- 每个后端服务一条服务说明
+
+产物写入 `.arcvista/wiki/*.md` 与 `index.json`，同时进入快照 payload。平台「业务 Wiki」读取真实条目并渲染列表、段落、引用。
+
+![业务 Wiki](screenshots/platform-wiki.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

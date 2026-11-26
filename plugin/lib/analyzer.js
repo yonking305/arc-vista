@@ -2,6 +2,7 @@ import path from 'node:path';
 import { scanProject } from './scanner.js';
 import { nextVersion, writeSnapshot } from './artifacts.js';
 import { commitSnapshot } from './git.js';
+import { buildWiki } from './wiki.js';
 
 function statusForHealth(health) {
   if (health >= 80) return 'ok';
@@ -33,12 +34,14 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     }
   }
 
+  const wiki = buildWiki(scan, { projectName: project.name });
   const snapshotVersion = version || (await nextVersion(project.path));
   const artifacts = await writeSnapshot({
     root: project.path,
     project,
     scan,
     model,
+    wiki,
     version: snapshotVersion,
   });
   const artifactCommit = commit
@@ -67,5 +70,6 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     },
     artifactCommit,
     scan,
+    wiki,
   };
 }

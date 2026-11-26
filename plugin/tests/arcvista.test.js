@@ -76,6 +76,10 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     const artifact = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
     assert.equal(artifact.version, '#1');
     assert.match(artifact.payload.readme, /Acme/);
+    assert.ok(artifact.payload.wiki.articles.length >= 4);
+    assert.ok(result.wiki.articles.some((article) => article.id === 'overview'));
+    const overview = await readFile(path.join(root, '.arcvista', 'wiki', 'overview.md'), 'utf8');
+    assert.match(overview, /系统概览/);
     const updated = await registry.get(project.id);
     assert.equal(updated.latestVersion, '#1');
     assert.equal(updated.kind, '多项目组合');

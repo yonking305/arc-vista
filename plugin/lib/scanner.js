@@ -395,13 +395,22 @@ export async function scanProject(root, options = {}) {
     ...unique(units.flatMap((unit) => unit.frameworks)).slice(0, 4),
   ];
 
+  const readmeSummary = readme
+    ? readme
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/[#>*`_]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 240)
+    : null;
+
   return {
     root,
     name: path.basename(root),
     kind,
     confidence: 88,
     summary: buildSummary({ units, endpoints, modules, comet, kind }),
-    readme: readme ? readme.replace(/\s+/g, ' ').slice(0, 240) : null,
+    readme: readmeSummary,
     units: units.map((unit) => ({
       id: unit.id, type: unit.type, name: unit.name, path: unit.path, tech: unit.tech,
       files: unit.fileCount, sourceFiles: unit.sourceCount, tests: unit.testCount, frameworks: unit.frameworks,

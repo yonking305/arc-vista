@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { writeWiki } from './wiki.js';
 
 export const ARTIFACT_DIR = '.arcvista';
 
@@ -49,10 +50,11 @@ export async function nextVersion(root) {
   return `#${max + 1}`;
 }
 
-export async function writeSnapshot({ root, project, scan, model, version }) {
+export async function writeSnapshot({ root, project, scan, model, version, wiki }) {
   const dir = path.join(root, ARTIFACT_DIR);
   const snapshotsDir = path.join(dir, 'snapshots');
   await mkdir(snapshotsDir, { recursive: true });
+  const wikiArtifacts = wiki ? await writeWiki(root, wiki) : { files: [], index: null };
   const normalized = normalizeVersion(version || (await nextVersion(root)));
   const fileName = snapshotFileName(normalized);
   const relativeFile = `${ARTIFACT_DIR}/snapshots/${fileName}`;
@@ -92,6 +94,7 @@ export async function writeSnapshot({ root, project, scan, model, version }) {
       readme: scan.readme,
       git: scan.git,
       scan: scan.scan,
+      wiki: wiki || null,
     },
   };
 
@@ -107,13 +110,14 @@ export async function writeSnapshot({ root, project, scan, model, version }) {
     },
     scan,
     model: model?.meta || null,
+    wiki: wiki ? { count: wiki.count, generatedAt: wiki.generatedAt, index: '.arcvista/wiki/index.json' } : null,
   };
   const manifest = {
     version: 1,
     project: project.id,
     snapshot: snapshot.version,
     generatedAt: snapshot.createdAt,
-    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`],
+    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`, ...wikiArtifacts.files],
   };
 
   await writeFile(path.join(root, relativeFile), `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
