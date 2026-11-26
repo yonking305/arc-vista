@@ -655,6 +655,26 @@ function Settings({ projects, initialProject, onBack }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [runtime, setRuntime] = useState([]);
+  const [runtimeError, setRuntimeError] = useState('');
+  const [runtimeNotice, setRuntimeNotice] = useState('');
+  const [runtimeBusy, setRuntimeBusy] = useState('');
+  const [versions, setVersions] = useState({});
+  const [runtimeSpec, setRuntimeSpec] = useState('');
+  const [runtimeInstalling, setRuntimeInstalling] = useState(false);
+  const pluginBase = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+
+  const loadRuntime = async () => {
+    try {
+      const response = await fetch(`${pluginBase}/api/dsh/bundles`);
+      if (!response.ok) throw new Error('offline');
+      const data = await response.json();
+      setRuntime((data.items || []).filter((bundle) => bundle.installed));
+      setRuntimeError('');
+    } catch {
+      setRuntimeError('DSH 插件桥不可用；确认 ArcVista 插件已安装且 DSH 正在运行。');
+    }
+  };
 
   const loadProjectPlugins = async (nextSlug = slug) => {
     if (!nextSlug) return;
@@ -689,6 +709,10 @@ function Settings({ projects, initialProject, onBack }) {
   }, []);
 
   useEffect(() => {
+    loadRuntime();
+  }, []);
+
+  useEffect(() => {
     loadProjectPlugins(slug);
   }, [slug]);
 
@@ -718,6 +742,54 @@ function Settings({ projects, initialProject, onBack }) {
       setError(String(failure.message || failure));
     } finally {
       setBusy('');
+    }
+  };
+
+  const checkRuntimeVersions = async (bundle) => {
+    setRuntimeBusy(bundle.name);
+    setRuntimeNotice('');
+    try {
+      const response = await fetch(`${pluginBase}/api/dsh/bundles/${encodeURIComponent(bundle.name)}/versions`);
+      const data = await response.json();
+      setVersions((current) => ({ ...current, [bundle.name]: data }));
+      if (data.status !== 'listed' || !data.versions?.length) setRuntimeNotice(`${bundle.name}: 没有可用的新版本`);
+    } catch (failure) {
+      setRuntimeNotice(`${bundle.name}: ${String(failure.message || failure)}`);
+    } finally {
+      setRuntimeBusy('');
+    }
+  };
+
+  const mutateRuntime = async (bundle, action, payload, success) => {
+    setRuntimeBusy(bundle.name);
+    setRuntimeNotice('');
+    try {
+      const path = action === 'update'
+        ? `/api/dsh/bundles/${encodeURIComponent(bundle.name)}/update`
+        : `/api/dsh/bundles/${encodeURIComponent(bundle.name)}/enabled`;
+      await mutateJson(`${pluginBase}${path}`, 'POST', payload, 120_000);
+      setRuntimeNotice(success);
+      await loadRuntime();
+    } catch (failure) {
+      setRuntimeNotice(`${bundle.name}: ${String(failure.message || failure)}`);
+    } finally {
+      setRuntimeBusy('');
+    }
+  };
+
+  const installRuntime = async () => {
+    if (!runtimeSpec.trim()) return;
+    setRuntimeInstalling(true);
+    setRuntimeNotice('');
+    try {
+      await mutateJson(`${pluginBase}/api/dsh/bundles/install`, 'POST', { spec: runtimeSpec.trim() }, 180_000);
+      setRuntimeNotice(`${runtimeSpec.trim()} 安装完成`);
+      setRuntimeSpec('');
+      await loadRuntime();
+    } catch (failure) {
+      setRuntimeNotice(String(failure.message || failure));
+    } finally {
+      setRuntimeInstalling(false);
     }
   };
 
@@ -763,6 +835,37 @@ function Settings({ projects, initialProject, onBack }) {
               </div>
             );
           })}
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />DSH 运行时<span>/ BUNDLES</span></div><span className="hint">{runtime.length} 个已安装 bundle</span></div>
+        <div className="runtime-note">这里操作真实 DSH profile 里的 bundle；项目能力插件是平台侧的逻辑状态。</div>
+        {runtimeError && <div className="settings-error"><Icon name="alert" size={13} />{runtimeError}</div>}
+        {runtimeNotice && <div className="runtime-notice">{runtimeNotice}</div>}
+        <div className="runtime-list">
+          {runtime.map((bundle) => {
+            const versionInfo = versions[bundle.name];
+            const next = versionInfo?.versions?.[0];
+            const isBusy = runtimeBusy === bundle.name;
+            return (
+              <div className="runtime-row" key={bundle.name}>
+                <div className="runtime-main"><b>{bundle.name}</b><span>{bundle.description || 'DSH bundle'}</span></div>
+                <span className="runtime-version">v{bundle.version || '—'}</span>
+                <span className={`plugin-state ${bundle.enabled ? 'enabled' : 'disabled'}`}>{bundle.enabled ? '已启用' : '已停用'}</span>
+                <div className="runtime-actions">
+                  <button className="btn sm" disabled={isBusy} onClick={() => checkRuntimeVersions(bundle)}>检查更新</button>
+                  {next && <button className="btn sm primary" disabled={isBusy} onClick={() => mutateRuntime(bundle, 'update', { version: next.version }, `${bundle.name} 已更新到 v${next.version}`)}>升级到 v{next.version}</button>}
+                  <button className="btn sm" disabled={isBusy || bundle.name === 'dsh-arcvista'} onClick={() => mutateRuntime(bundle, 'enabled', { enabled: !bundle.enabled }, `${bundle.name} 已${bundle.enabled ? '停用' : '启用'}`)}>{bundle.name === 'dsh-arcvista' ? '当前插件' : bundle.enabled ? '停用' : '启用'}</button>
+                </div>
+              </div>
+            );
+          })}
+          {!runtime.length && !runtimeError && <div className="inline-empty">没有读取到已安装的 DSH bundle。</div>}
+        </div>
+        <div className="runtime-install">
+          <input value={runtimeSpec} onChange={(event) => setRuntimeSpec(event.target.value)} placeholder="npm spec 或本地路径，例如 dsh-plugin-name@1.2.0" />
+          <button className="btn sm" disabled={runtimeInstalling || !runtimeSpec.trim()} onClick={installRuntime}>{runtimeInstalling ? '安装中…' : '安装 bundle'}</button>
+          <span>受 ARCVISTA_DSH_ALLOWLIST 限制</span>
         </div>
       </section>
       <section className="panel">

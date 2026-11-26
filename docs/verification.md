@@ -120,6 +120,18 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 ![插件控制台](screenshots/platform-plugins.png)
 
+## DSH 运行时桥
+
+平台设置页的「DSH 运行时」已通过 ArcVista 插件桥接真实 DSH `pluginManager`：
+
+- 读取已安装 bundle（本机为 `dsh-arcvista@1.0.0`）；
+- 检查版本：因当前是本地 link 安装，DSH 返回 `not-updatable`，这是预期结果；
+- 支持启用 / 停用（ArcVista 自身按钮标记「当前插件」）；
+- 升级与安装走真实 `updateBundle` / `installBundle`；
+- 安装默认被拒绝，需要 `ARCVISTA_DSH_ALLOWLIST` 或 `ARCVISTA_DSH_ALLOW_INSTALL=1`。
+
+![DSH 运行时](screenshots/platform-dsh-runtime.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

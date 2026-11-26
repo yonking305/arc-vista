@@ -91,7 +91,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token }) {
   }
 }
 
-export function createArcVistaHandler({ registry, llm, dataDir, picker }) {
+export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null }) {
   return async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -117,6 +117,60 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker }) {
           model: selection ? { provider: selection.provider, model: selection.model } : null,
           localFirst: true,
         });
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments.length === 3) {
+        if (!dsh?.available()) {
+          send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
+          return;
+        }
+        send(res, 200, { items: await dsh.listBundles() });
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments[4] === 'versions' && segments.length === 5) {
+        if (!dsh?.available()) {
+          send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
+          return;
+        }
+        const name = decodeURIComponent(segments[3]);
+        send(res, 200, await dsh.listVersions(name));
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments[3] === 'install' && segments.length === 4) {
+        if (!dsh?.available()) {
+          send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
+          return;
+        }
+        const body = await readBody(req);
+        const result = await dsh.install(body.spec);
+        send(res, 200, { ok: true, result });
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments[4] === 'enabled' && segments.length === 5) {
+        if (!dsh?.available()) {
+          send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
+          return;
+        }
+        const body = await readBody(req);
+        const name = decodeURIComponent(segments[3]);
+        const result = await dsh.setEnabled(name, Boolean(body.enabled));
+        send(res, 200, { ok: true, result });
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments[4] === 'update' && segments.length === 5) {
+        if (!dsh?.available()) {
+          send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
+          return;
+        }
+        const body = await readBody(req);
+        const name = decodeURIComponent(segments[3]);
+        const result = await dsh.update(name, body.version);
+        send(res, 200, { ok: true, result });
         return;
       }
 

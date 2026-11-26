@@ -7,6 +7,7 @@ import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createLlmBridge } from '../lib/llm.js';
 import { createArcVistaHandler } from '../lib/http.js';
+import { createDshBridge } from '../lib/dsh.js';
 import { scanProject } from '../lib/scanner.js';
 
 async function fixtureProject() {
@@ -207,4 +208,25 @@ test('sync sends metadata without local paths or README content', async () => {
     await rm(root, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
   }
+});
+
+
+test('DSH bridge normalizes profile bundles', async () => {
+  const manager = {
+    async listBundles() {
+      return [
+        { name: 'dsh-arcvista', version: '1.0.0', installed: true, enabled: true, removable: true, official: false, availability: 'profile', meta: { description: { zh: '观界插件', en: 'ArcVista' } }, rows: [] },
+        { name: '@deepseek-ai/dsh-base', version: '0.2.0', installed: false, enabled: true, removable: false, official: true, availability: 'installation', rows: [] },
+      ];
+    },
+    async setBundleEnabled(name, enabled) { return { target: name, enabled }; },
+  };
+  const ctx = { get: (name) => (name === 'pluginManager' ? manager : null) };
+  const bridge = createDshBridge(ctx);
+  assert.equal(bridge.available(), true);
+  const items = await bridge.listBundles();
+  assert.equal(items.length, 2);
+  assert.equal(items[0].name, 'dsh-arcvista');
+  assert.equal(items[0].description, '观界插件');
+  assert.equal(items[0].installed, true);
 });

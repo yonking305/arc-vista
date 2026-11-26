@@ -9,6 +9,7 @@ import path from 'node:path';
 import { ProjectRegistry } from './lib/registry.js';
 import { createLlmBridge } from './lib/llm.js';
 import { createArcVistaHandler } from './lib/http.js';
+import { createDshBridge } from './lib/dsh.js';
 
 export const inject = ['webServer'];
 
@@ -28,7 +29,8 @@ export function apply(ctx, config = {}) {
     picker = null;
   }
 
-  const handler = createArcVistaHandler({ registry, llm, dataDir, picker });
+  const dsh = createDshBridge(ctx);
+  const handler = createArcVistaHandler({ registry, llm, dataDir, picker, dsh });
 
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: '/arcvista', handler }),

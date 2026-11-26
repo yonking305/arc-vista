@@ -31,11 +31,26 @@ GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
 POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
+GET  /arcvista/api/dsh/bundles
+GET  /arcvista/api/dsh/bundles/:name/versions
+POST /arcvista/api/dsh/bundles/:name/enabled  { enabled }
+POST /arcvista/api/dsh/bundles/:name/update   { version }
+POST /arcvista/api/dsh/bundles/install        { spec }  # 需 allowlist
 GET  /arcvista/api/directory?path=...
 GET  /arcvista/api/capabilities
 ```
 
 分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
+
+## DSH 运行时桥
+
+插件通过 `ctx.get("pluginManager")` 暴露真实 bundle 操作。安装新包默认拒绝，需配置：
+
+```bash
+ARCVISTA_DSH_ALLOWLIST=dsh-arcvista,other-bundle
+# 或仅限开发环境：
+ARCVISTA_DSH_ALLOW_INSTALL=1
+```
 
 ## 快照位置
 
