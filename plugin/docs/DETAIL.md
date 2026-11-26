@@ -4,7 +4,7 @@ ArcVista 在本地看清系统，在平台让组织看清项目。
 
 ## 侧栏入口
 
-安装后 DSH 左侧栏全局面板列表出现 ArcVista 图标。点击切换到 DSH 中央主面板：查看项目、导入目录并分析、切换快照，以及概览 / 系统画像 / 接口 / 规范 / Wiki / 工作流视图；不跳转外部页面，也不使用侧边抽屉。
+安装后 DSH 左侧栏全局面板列表出现 ArcVista 图标。点击切换到 DSH 中央主面板：查看项目、导入/移除、模型与 Git 选项、分析、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统画像 / 接口 / 规范 / Wiki / 工作流视图；同步按钮推送元数据到平台。
 
 ## 当前版本（1.0.0）
 
@@ -29,6 +29,7 @@ POST /arcvista/api/projects/:id/analyze { useModel?, commit? }
 GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
+GET  /arcvista/api/projects/:id/diff?from=...&to=...
 GET  /arcvista/api/projects/:id/impact?path=...&method=...
 POST /arcvista/api/projects/:id/codegraph
 POST /arcvista/api/projects/:id/sync    { platformUrl?, token?, version? }

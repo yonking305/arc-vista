@@ -8,6 +8,7 @@ import { ProjectRegistry } from '../lib/registry.js';
 import { createLlmBridge } from '../lib/llm.js';
 import { createArcVistaHandler } from '../lib/http.js';
 import { createDshBridge } from '../lib/dsh.js';
+import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
 
 async function fixtureProject() {
@@ -236,4 +237,16 @@ test('DSH bridge normalizes profile bundles', async () => {
   assert.equal(items[0].name, 'dsh-arcvista');
   assert.equal(items[0].description, '观界插件');
   assert.equal(items[0].installed, true);
+});
+
+
+test('local snapshot diff reports endpoint and module changes', () => {
+  const from = { version: '#1', health: 70, endpointCount: 1, moduleCount: 1, riskCount: 0, coverage: 0, payload: { endpoints: [{ method: 'GET', path: '/api/a', service: 'api', auth: '登录' }], modules: [{ name: 'api', files: 1 }], risks: [] } };
+  const to = { version: '#2', health: 74, endpointCount: 2, moduleCount: 2, riskCount: 0, coverage: 0, payload: { endpoints: [{ method: 'GET', path: '/api/a', service: 'api', auth: '公开' }, { method: 'POST', path: '/api/b', service: 'api', auth: '登录' }], modules: [{ name: 'api', files: 2 }, { name: 'web', files: 1 }], risks: [{ title: 'risk' }] } };
+  const result = diffSnapshots(from, to);
+  assert.equal(result.delta.endpointsAdded, 1);
+  assert.equal(result.delta.endpointsChanged, 1);
+  assert.equal(result.delta.modulesAdded, 1);
+  assert.equal(result.delta.risksAdded, 1);
+  assert.equal(result.changes.endpoints.changed[0].fields[0], 'auth');
 });

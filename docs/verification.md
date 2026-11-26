@@ -208,7 +208,7 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 宽侧栏显示 ArcVista 名称；
 - 折叠栏显示图标；
 - 点击切换到 DSH 中央 ArcVista 主面板（`sidebar.panellist` + `main` key `arcvista`），不跳转外部页面、不使用抽屉；
-- 主面板提供项目列表、导入并分析、快照切换和六类详情视图。
+- 主面板提供项目列表、导入/移除、模型与 Git 选项、分析、快照切换、版本对比、代码图谱、接口影响面、平台同步和六类详情视图。
 - 面板读取 `/arcvista/api/projects`，支持导入并分析本地项目。
 
 运行时 Slot 检查：`sidebar.footer.action` 的 occupants 包含 `arcvista`，状态 `active`。
