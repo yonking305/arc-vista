@@ -110,8 +110,8 @@ v1 重写分支。
 ### DSH 侧栏入口
 
 - 新增 Client half 注册 `sidebar.footer.action`；
-- 宽栏显示 ArcVista，折叠栏显示图标，点击打开 DSH 内的 ArcVista 面板；
-- 面板展示本地项目、导入与分析，不再跳转外部管理端。
+- 注册 `sidebar.panellist` + `main`，点击打开 DSH 中央独立主面板；
+- 面板展示本地项目、导入与分析，不使用抽屉、不跳转外部管理端。
 
 ### 管理端登录
 
