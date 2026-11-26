@@ -354,6 +354,25 @@ window.__ModuleLoader__.load({
       .av-page .av-folder-head h2 { font-size:26px; }
       .av-page .av-folder-path, .av-page .av-folder-crumbs button, .av-page .av-folder-entry, .av-page .av-folder-foot { font-size:12px; }
       .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 110px 120px 50px 60px 70px minmax(165px,auto); }
+      .av-page .av-overview { display:flex; flex-direction:column; gap:14px; }
+      .av-page .av-rail { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 100px 100px 48px 55px 60px minmax(170px,auto); }
+      .av-page .av-actions { flex-wrap:nowrap; }
+      .av-page .av-section-title { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:18px 0 8px; }
+      .av-page .av-section-title h2 { margin:0; color:var(--av-ink); font:400 22px var(--av-serif); }
+      .av-page .av-section-title span { color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.12em; }
+      .av-page .av-info-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+      .av-page .av-info-card { padding:16px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-info-card h3 { margin:10px 0 5px; color:var(--av-ink-2); font:400 17px var(--av-serif); }
+      .av-page .av-info-card p { margin:0; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-heading h1 { font-size:clamp(32px,3.4vw,40px); }
+      .av-page .av-heading { margin:8px 0 4px; }
+      .av-page .av-heading p { font-size:13px; max-width:820px; }
+      .av-page .av-stats { margin:14px 0 12px; }
+      .av-page .av-stat { padding:14px 18px; }
+      .av-page .av-stat b { font-size:31px; }
+      @media (max-width:980px) { .av-page .av-rail { grid-template-columns:1fr; } .av-page .av-info-grid { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 90px 45px minmax(150px,auto); } .av-page .av-matrix .av-row > :nth-child(2), .av-page .av-matrix .av-row > :nth-child(3), .av-page .av-matrix .av-row > :nth-child(5) { display:none; } }
+
 
     `;
 
@@ -893,7 +912,12 @@ window.__ModuleLoader__.load({
           h('button', { className: 'av-btn', type: 'button', disabled: folderBusy, onClick: chooseFolder }, folderBusy ? '选择中…' : '选择文件夹'),
           h('button', { className: 'av-btn primary', type: 'button', disabled: !path.trim() || Boolean(busy), onClick: importProject }, busy === 'import' ? '导入中…' : busy === 'analyze' ? '分析中…' : '导入并分析')),
         error && h('div', { className: 'av-error' }, error),
+        h('div', { className: 'av-section-title' }, h('h2', null, '系统矩阵'), h('span', null, 'LOCAL WORKSPACES')),
         projectList,
+        h('div', { className: 'av-info-grid' },
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, '源码不离开本机'), h('p', null, '插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。')),
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, '每次分析都是一份快照'), h('p', null, '版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。')),
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, '元数据同步到管理端'), h('p', null, '管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。'))),
         h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), folderModal));
     }
 
