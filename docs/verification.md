@@ -64,6 +64,10 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 本次用 `payload-demo` 项目验证：3 个接口、2 个模块、1 条风险、Java 60 / React 65、1 份 Comet spec。
 
+架构图用 CloudMall 副本验证：4 客户端、1 网关、6 服务、4 数据组件；点击 `mall-order-service` 后模块表收敛到该单元。
+
+![平台架构图](screenshots/platform-architecture.png)
+
 截图：
 
 | 系统画像 | 接口清单 |

@@ -186,6 +186,58 @@ async function collectEndpoints(root, walk, units) {
   return endpoints;
 }
 
+async function detectData(walk, root) {
+  const compose = walk.files.find((file) => /^docker-compose.*\.(ya?ml)$/.test(file.name));
+  const found = [];
+  if (compose) {
+    const text = await readTextSafe(path.join(root, ...compose.rel.split('/')), 120 * 1024);
+    if (text) {
+      const known = [
+        ['mysql', 'MySQL', '关系型数据库'],
+        ['postgres', 'PostgreSQL', '关系型数据库'],
+        ['redis', 'Redis', '缓存 / 会话'],
+        ['kafka', 'Kafka', '事件流'],
+        ['rabbitmq', 'RabbitMQ', '消息队列'],
+        ['clickhouse', 'ClickHouse', '分析型数据库'],
+        ['mongo', 'MongoDB', '文档数据库'],
+        ['oracle', 'Oracle', '关系型数据库'],
+      ];
+      for (const [key, name, tech] of known) {
+        if (new RegExp(`(^|\\s|-)${key}([\\s:-]|$)`, 'i').test(text)) found.push({ id: key, name, tech });
+      }
+    }
+  }
+  return found;
+}
+
+async function buildMap(units, walk, root) {
+  const clients = units.filter((unit) => unit.type === 'frontend' || unit.type === 'mini');
+  const libraries = units.filter((unit) => unit.type === 'library');
+  const backend = units.filter((unit) => unit.type === 'backend');
+  const gatewayUnit = backend.find((unit) => /gateway/i.test(unit.name) || /gateway/i.test(unit.path));
+  const services = backend.filter((unit) => unit !== gatewayUnit);
+  const data = await detectData(walk, root);
+  const edges = [];
+  if (gatewayUnit) {
+    for (const client of clients) edges.push({ from: client.id, to: gatewayUnit.id, kind: 'client' });
+    for (const service of services) edges.push({ from: gatewayUnit.id, to: service.id, kind: 'route' });
+  } else {
+    for (const client of clients) {
+      for (const service of services) edges.push({ from: client.id, to: service.id, kind: 'client' });
+    }
+  }
+  return {
+    clients: clients.map((unit) => ({ id: unit.id, name: unit.name, tech: unit.tech, files: unit.files })),
+    gateway: gatewayUnit ? { id: gatewayUnit.id, name: gatewayUnit.name, tech: gatewayUnit.tech, files: gatewayUnit.files } : null,
+    services: services.map((unit) => ({ id: unit.id, name: unit.name, tech: unit.tech, files: unit.files, apis: 0 })),
+    libraries: libraries.map((unit) => ({ id: unit.id, name: unit.name, tech: unit.tech, files: unit.files })),
+    data,
+    edges,
+    inferred: true,
+    stats: { clients: clients.length, gateway: gatewayUnit ? 1 : 0, services: services.length, libraries: libraries.length, data: data.length, deps: edges.length },
+  };
+}
+
 function makeModules(units, walk) {
   return units.map((unit) => {
     const files = walk.files.filter((file) => prefixMatch(file.rel, unit.path));
@@ -307,6 +359,7 @@ export async function scanProject(root, options = {}) {
   const endpoints = await collectEndpoints(root, walk, units);
   const conventions = makeConventions(units, walk);
   const ddd = makeDdd(units, walk);
+  const map = await buildMap(units, walk, root);
   const cometSpecs = walk.files.filter((file) => /(^|\/)docs\/comet\/specs\/[^/]+\/spec\.md$/.test(file.rel)).length;
   const comet = {
     detected: cometSpecs > 0 || walk.dirs.some((dir) => /(^|\/)(docs\/comet|\.comet|\.spec-kit)(\/|$)/.test(dir.rel)),
@@ -364,6 +417,7 @@ export async function scanProject(root, options = {}) {
     signals,
     modules,
     endpoints,
+    map,
     conventions,
     ddd,
     comet,

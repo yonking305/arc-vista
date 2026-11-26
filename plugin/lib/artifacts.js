@@ -82,6 +82,7 @@ export async function writeSnapshot({ root, project, scan, model, version }) {
       kindCounts: scan.kindCounts,
       modules: scan.modules,
       endpoints: scan.endpoints,
+      map: scan.map,
       conventions: scan.conventions,
       ddd: scan.ddd,
       comet: scan.comet,

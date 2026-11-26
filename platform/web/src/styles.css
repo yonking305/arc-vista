@@ -386,3 +386,28 @@ h1 em { font-style: italic; font-weight: 400; color: var(--rust); }
   .rule-evidence { display: none; }
   .workflow-grid { grid-template-columns: 1fr; }
 }
+.map-panel { margin-bottom: 16px; overflow: hidden; }
+.system-map { padding: 0 4px; background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(226,108,61,.04), transparent 70%); }
+.system-map svg { width: 100%; height: auto; display: block; }
+.map-layer-label { fill: var(--faint); font: 7.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.map-node { cursor: pointer; }
+.map-node rect { fill: var(--bg-soft); stroke: var(--line-3); stroke-width: 1; transition: fill .15s, stroke .15s; }
+.map-node:hover rect { fill: var(--panel-2); stroke: var(--rust); }
+.map-node.selected rect { stroke: var(--rust); fill: rgba(226,108,61,.06); }
+.map-node-kind { fill: var(--faint); font: 6.5px var(--mono); letter-spacing: .08em; }
+.map-node-title { fill: var(--ink); font: 10px var(--mono); }
+.map-node-tech { fill: var(--muted); font: 7px var(--mono); }
+.map-edge { fill: none; stroke: var(--line-3); stroke-width: 1; opacity: .45; }
+.map-edge.faint { opacity: .25; stroke-dasharray: 2 4; }
+.map-bus { stroke: var(--line-3); stroke-width: 1; stroke-dasharray: 2 4; opacity: .5; }
+.map-bus-label { fill: var(--faint); font: 6.5px var(--mono); letter-spacing: .08em; }
+.map-data rect { fill: var(--bg-soft); stroke: var(--line-2); }
+.map-data .map-node-kind { fill: var(--amber); }
+.map-legend { display: flex; align-items: center; gap: 16px; padding: 8px 18px; border-top: 1px solid var(--line); font: 8px var(--mono); color: var(--faint); }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.map-legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-3); }
+.map-legend i.client { background: #91b0cd; }
+.map-legend i.service { background: var(--sage); }
+.map-legend i.data { background: var(--amber); }
+.map-legend .text-link { margin-left: auto; }
+@media (max-width: 900px) { .map-legend { flex-wrap: wrap; } }

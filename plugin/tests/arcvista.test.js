@@ -36,6 +36,7 @@ async function fixtureProject() {
   await write('server/src/test/java/com/acme/order/OrderControllerTest.java', 'class OrderControllerTest {}');
   await write('docs/comet/specs/order/spec.md', '# Order\n');
   await write('pnpm-lock.yaml', 'lockfileVersion: 9\n');
+  await write('docker-compose.yml', 'services:\n  mysql:\n    image: mysql:8\n  redis:\n    image: redis:7\n  kafka:\n    image: kafka\n');
   return root;
 }
 
@@ -50,6 +51,10 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders/{id}'));
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders'));
     assert.equal(scan.comet.detected, true);
+    assert.equal(scan.map.clients.length, 2);
+    assert.equal(scan.map.services.length, 1);
+    assert.equal(scan.map.data.length, 3);
+    assert.ok(scan.map.edges.length >= 1);
     assert.ok(scan.health > 0 && scan.health <= 96);
     assert.ok(scan.counts.files >= 8);
   } finally {

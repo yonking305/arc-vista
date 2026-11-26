@@ -251,11 +251,90 @@ function WorkflowView({ comet }) {
   );
 }
 
+function SystemMap({ map, selectedId, onSelect }) {
+  if (!map) return <EmptyTab icon="grid" title="这个快照没有画像目录" copy="快照 payload 里没有 map；重新分析后由插件重新生成。" />;
+  const clients = map.clients || [];
+  const gateway = map.gateway;
+  const services = map.services || [];
+  const data = map.data || [];
+  const edges = map.edges || [];
+  const width = 1000;
+  const height = data.length ? 570 : 430;
+  const place = (items, y, h, gap, maxWidth) => {
+    if (!items.length) return [];
+    const itemWidth = Math.min(maxWidth, (920 - gap * (items.length - 1)) / items.length);
+    const total = itemWidth * items.length + gap * (items.length - 1);
+    const start = 60 + (920 - total) / 2;
+    return items.map((item, index) => ({ ...item, x: start + index * (itemWidth + gap), y, w: itemWidth, h }));
+  };
+  const clientNodes = place(clients, 54, 54, 20, 170);
+  const gatewayNode = gateway ? { ...gateway, x: width / 2 - 110, y: 170, w: 220, h: 56 } : null;
+  const serviceNodes = place(services, 310, 62, 18, 140);
+  const dataNodes = place(data, 476, 50, 42, 190);
+  const byId = {};
+  for (const node of [...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes]) byId[node.id] = node;
+  const path = (from, to) => {
+    const a = byId[from];
+    const b = byId[to];
+    if (!a || !b) return null;
+    const x1 = a.x + a.w / 2;
+    const y1 = a.y + a.h;
+    const x2 = b.x + b.w / 2;
+    const y2 = b.y;
+    return `M${x1} ${y1} C${x1} ${y1 + 34} ${x2} ${y2 - 34} ${x2} ${y2}`;
+  };
+  const busY = 440;
+  const label = (text) => <text className="map-layer-label" x="18" y={text.y}>{text.label}</text>;
+  const node = (item, kind) => (
+    <g className={`map-node ${selectedId === item.id ? 'selected' : ''} ${kind}`} key={`${kind}-${item.id}`} onClick={() => onSelect?.(item)} role="button" tabIndex="0">
+      <rect x={item.x} y={item.y} width={item.w} height={item.h} rx="2" />
+      <text className="map-node-kind" x={item.x + 9} y={item.y + 14}>{kind === 'client' ? 'CLIENT' : kind === 'gateway' ? 'GATEWAY' : 'SERVICE'}</text>
+      <text className="map-node-title" x={item.x + 9} y={item.y + 31}>{String(item.name).slice(0, 22)}</text>
+      <text className="map-node-tech" x={item.x + 9} y={item.y + 45}>{String(item.tech || '').slice(0, 30)}</text>
+    </g>
+  );
+
+  return (
+    <div className="system-map">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="系统架构图">
+        {label({ x: 18, y: 42, label: '01 / 接入' })}
+        {label({ x: 18, y: 166, label: gateway ? '02 / 网关' : '02 / 入口' })}
+        {label({ x: 18, y: 298, label: '03 / 服务' })}
+        {data.length > 0 && label({ x: 18, y: 466, label: '04 / 数据' })}
+        {edges.map((edge, index) => {
+          const d = path(edge.from, edge.to);
+          return d ? <path className="map-edge" key={`${edge.from}-${edge.to}-${index}`} d={d} /> : null;
+        })}
+        {clientNodes.map((item) => node(item, 'client'))}
+        {gatewayNode && node(gatewayNode, 'gateway')}
+        {serviceNodes.map((item) => node(item, 'service'))}
+        {data.length > 0 && (
+          <>
+            <line className="map-bus" x1="70" y1={busY} x2="930" y2={busY} />
+            <text className="map-bus-label" x="76" y={busY - 6}>DATABASE · CACHE · EVENTS</text>
+            {serviceNodes.map((item) => <line className="map-edge faint" key={`bus-${item.id}`} x1={item.x + item.w / 2} y1={item.y + item.h} x2={item.x + item.w / 2} y2={busY} />)}
+            {dataNodes.map((item) => (
+              <g className="map-data" key={item.id}>
+                <rect x={item.x} y={item.y} width={item.w} height={item.h} rx="2" />
+                <text className="map-node-kind" x={item.x + 9} y={item.y + 14}>DATA</text>
+                <text className="map-node-title" x={item.x + 9} y={item.y + 31}>{item.name}</text>
+                <text className="map-node-tech" x={item.x + 9} y={item.y + 45}>{item.tech}</text>
+                <line className="map-edge" x1={item.x + item.w / 2} y1={busY} x2={item.x + item.w / 2} y2={item.y} />
+              </g>
+            ))}
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}
+
 function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) {
   const [tab, setTab] = useState('系统画像');
   const [version, setVersion] = useState(snapshots[0]?.version || null);
   const [detail, setDetail] = useState(null);
   const [detailState, setDetailState] = useState('idle');
+  const [selectedUnit, setSelectedUnit] = useState(null);
   const snap = snapshots.find((item) => item.version === version) || snapshots[0];
   const history = snap && snapshots[0] && snap.version !== snapshots[0].version;
   const payload = snapshotPayload(detail);
@@ -277,10 +356,14 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
     return () => { alive = false; };
   }, [project.slug, snap?.version]);
 
+  useEffect(() => { setSelectedUnit(null); }, [snap?.version]);
+
   const modules = payload?.modules || [];
   const endpoints = payload?.endpoints || [];
   const risks = payload?.risks || [];
   const ddd = payload?.ddd;
+  const visibleModules = selectedUnit ? modules.filter((module) => module.name === selectedUnit.name || module.unit === selectedUnit.name) : modules;
+  const visibleEndpoints = selectedUnit ? endpoints.filter((endpoint) => endpoint.service === selectedUnit.name) : endpoints;
 
   return (
     <div className="page">
@@ -317,10 +400,18 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
         {TABS.map((item) => <button key={item} className={tab === item ? 'on' : ''} onClick={() => setTab(item)}>{item}</button>)}
       </div>
 
+      {tab === '系统画像' && payload && (
+        <section className="panel map-panel">
+          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · 结构推断</span></div>
+          <SystemMap map={payload.map} selectedId={selectedUnit?.id} onSelect={setSelectedUnit} />
+          <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{selectedUnit && <button className="text-link" onClick={() => setSelectedUnit(null)}>清除选中 · {selectedUnit.name}</button>}</div>
+        </section>
+      )}
+
       {tab === '系统画像' && (
         <div className="detail-grid">
           <section className="panel">
-            <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ SYSTEM PORTRAIT</span></div><span className="hint">{modules.length || snap?.modules || '—'} 个模块 · {endpoints.length || snap?.endpoints || '—'} 个接口</span></div>
+            <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ SYSTEM PORTRAIT</span></div><span className="hint">{visibleModules.length || snap?.modules || '—'} 个模块 · {visibleEndpoints.length || snap?.endpoints || '—'} 个接口</span></div>
             <div className="stat-grid">
               <div><span>健康度</span><b>{snap?.health ?? '—'}</b></div>
               <div><span>接口</span><b>{endpoints.length || snap?.endpoints || '—'}</b></div>
@@ -332,8 +423,8 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
               <div className="loading-line">读取快照 payload…</div>
             ) : payload ? (
               <>
-                <div className="data-head"><span>模块结构</span><span>{modules.length} 个模块</span></div>
-                <ModuleTable modules={modules} />
+                <div className="data-head"><span>模块结构{selectedUnit ? ` · ${selectedUnit.name}` : ""}</span><span>{visibleModules.length} 个模块</span></div>
+                <ModuleTable modules={visibleModules} />
                 <div className="data-head"><span>架构风险</span><span>{risks.length} 条</span></div>
                 <RiskList risks={risks} />
               </>
@@ -372,8 +463,8 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
 
       {tab === '接口清单' && (
         <section className="panel">
-          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />接口清单<span>/ ENDPOINTS</span></div><span className="hint">{endpoints.length} 个端点</span></div>
-          {endpoints.length ? <EndpointTable endpoints={endpoints} /> : <EmptyTab icon="grid" title="没有接口明细" copy="当前快照没有 payload 或未提取到端点。" />}
+          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />接口清单<span>/ ENDPOINTS</span></div><span className="hint">{visibleEndpoints.length} 个端点</span></div>
+          {visibleEndpoints.length ? <EndpointTable endpoints={visibleEndpoints} /> : <EmptyTab icon="grid" title="没有接口明细" copy="当前快照没有 payload 或未提取到端点。" />}
         </section>
       )}
 
