@@ -64,7 +64,7 @@ function Avatar({ name, size = 25 }) {
   );
 }
 
-function Topbar({ view, selected, onHome, onSettings, onAdd, onProjectBack }) {
+function Topbar({ view, selected, onHome, onSettings, onAdd, onProjectBack, user }) {
   return (
     <header className="topbar">
       <button className="brand" onClick={onHome} aria-label="回到所有项目">
@@ -82,7 +82,7 @@ function Topbar({ view, selected, onHome, onSettings, onAdd, onProjectBack }) {
       <span className="sync-chip"><i /> 已同步 · 2 分钟前</span>
       <button className="btn primary" onClick={onAdd}><Icon name="plus" size={13} />添加项目</button>
       <button className="icon-btn" onClick={onSettings} aria-label="设置"><Icon name="settings" size={15} /></button>
-      <Avatar name="王永康" size={28} />
+      <Avatar name={user?.username || 'admin'} size={28} />
     </header>
   );
 }
@@ -895,7 +895,7 @@ function stateLabel(state) {
   return { enabled: '已启用', disabled: '已停用', missing: '未安装', config: '待配置' }[state] || '未安装';
 }
 
-function Settings({ projects, initialProject, onBack }) {
+function Settings({ projects, initialProject, onBack, onLogout }) {
   const projectList = projects?.length ? projects : demoProjects;
   const [slug, setSlug] = useState(initialProject?.slug || projectList[0]?.slug || '');
   const [catalog, setCatalog] = useState([]);
@@ -1167,6 +1167,7 @@ function Settings({ projects, initialProject, onBack }) {
         <div className="setting-line"><span>同步端点</span><code>https://arcvista.internal.corp/api/v1</code></div>
         <div className="setting-line"><span>元数据范围</span><code>项目 / 快照 / 需求 / 插件状态</code></div>
         <div className="setting-line"><span>源码上传</span><code>永不</code></div>
+        <div className="setting-line"><span>管理员</span><button className="btn sm" onClick={onLogout}>退出登录</button></div>
       </section>
     </div>
   );
@@ -1310,7 +1311,52 @@ function Toast({ toast }) {
   return <div className={`toast ${toast.type || ''}`}><Icon name={toast.type === 'warn' ? 'alert' : 'check'} size={13} /><div><b>{toast.title}</b>{toast.message && <span>{toast.message}</span>}</div></div>;
 }
 
+function Login({ onLogin }) {
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password }),
+        credentials: 'same-origin',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error === 'invalid_credentials' ? '用户名或密码不正确' : (data.message || data.error || '登录失败'));
+      onLogin(data.user);
+    } catch (failure) {
+      setError(String(failure.message || failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-brand"><span className="brand-mark"><Icon name="logo" size={20} /></span><div><b>ArcVista<span>.</span></b><small>观界 · 管理端</small></div></div>
+        <div className="eyebrow">ADMIN SIGN IN</div>
+        <h1>登录管理端。</h1>
+        <p>查看系统接入、SDD 工作流与交付状态。</p>
+        <form onSubmit={submit}>
+          <label className="field"><span>用户名</span><input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required /></label>
+          <label className="field"><span>密码</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus required /></label>
+          {error && <div className="add-error"><Icon name="alert" size={13} /><span>{error}</span></div>}
+          <button className="btn primary auth-submit" type="submit" disabled={busy}>{busy ? '登录中…' : '登录'}</button>
+        </form>
+        <div className="auth-foot">管理员账号由 `ADMIN_USER` / `ADMIN_PASSWORD` 配置</div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const [auth, setAuth] = useState({ state: 'loading', user: null });
   const [projects, setProjects] = useState(demoProjects);
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('portfolio');
@@ -1320,6 +1366,13 @@ export default function App() {
   const [snapshots, setSnapshots] = useState([]);
   const [requirements, setRequirements] = useState([]);
   const [projectReload, setProjectReload] = useState(0);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('anonymous'))))
+      .then((data) => setAuth({ state: 'authenticated', user: data.user }))
+      .catch(() => setAuth({ state: 'anonymous', user: null }));
+  }, []);
 
   const loadProjects = async () => {
     const response = await fetch('/api/projects');
@@ -1342,8 +1395,9 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (auth.state !== 'authenticated') return;
     loadProjects().catch(() => {});
-  }, []);
+  }, [auth.state]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -1352,7 +1406,7 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    if (view !== 'project' || !selected) return undefined;
+    if (auth.state !== 'authenticated' || view !== 'project' || !selected) return undefined;
     let alive = true;
     const fallbackProject = demoProjects.find((project) => project.slug === selected.slug);
     setSnapshots(demoSnapshots[selected.slug] || []);
@@ -1391,6 +1445,13 @@ export default function App() {
     setView('portfolio');
   };
 
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    setAuth({ state: 'anonymous', user: null });
+    setSelected(null);
+    setView('portfolio');
+  };
+
   const handleImported = async (result) => {
     setAddOpen(false);
     const items = await loadProjects().catch(() => []);
@@ -1406,6 +1467,9 @@ export default function App() {
     });
   };
 
+  if (auth.state === 'loading') return <div className="auth-page"><div className="auth-loading">正在检查登录状态…</div></div>;
+  if (auth.state !== 'authenticated') return <Login onLogin={(user) => setAuth({ state: 'authenticated', user })} />;
+
   return (
     <div className="app">
       <Topbar
@@ -1414,6 +1478,7 @@ export default function App() {
         onHome={goHome}
         onSettings={() => { setView('settings'); setSelected(null); }}
         onAdd={() => setAddOpen(true)}
+        user={auth.user}
       />
       {view === 'portfolio' && <Portfolio projects={projects} onOpen={openProject} onAdd={() => setAddOpen(true)} />}
       {view === 'project' && selected && (
@@ -1428,7 +1493,7 @@ export default function App() {
           onRefresh={() => setProjectReload((value) => value + 1)}
         />
       )}
-      {view === 'settings' && <Settings projects={projects} initialProject={selected} onBack={goHome} />}
+      {view === 'settings' && <Settings projects={projects} initialProject={selected} onBack={goHome} onLogout={logout} />}
       {compareFrom && selected && <CompareModal project={selected} snapshots={snapshots} initialVersion={compareFrom} onClose={() => setCompareFrom(null)} />}
       {addOpen && <AddProjectModal onClose={() => setAddOpen(false)} onImported={handleImported} />}
       <Toast toast={toast} />

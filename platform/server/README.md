@@ -17,6 +17,7 @@ Node.js + Fastify + MySQL 的 ArcVista 平台 API 骨架。
 ```bash
 cd platform/server
 cp .env.example .env
+# 修改 ADMIN_USER / ADMIN_PASSWORD / AUTH_SECRET
 pnpm install
 mysql -u root -p < db/schema.sql
 mysql -u root -p arcvista < db/seed.sql

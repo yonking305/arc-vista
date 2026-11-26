@@ -212,6 +212,20 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 运行时 Slot 检查：`sidebar.footer.action` 的 occupants 包含 `arcvista`，状态 `active`。
 
+## 管理端登录
+
+平台已加单管理员会话：
+
+- 默认账号：`admin` / `arcvista`
+- 登录成功后写入 HttpOnly 会话 Cookie
+- 所有管理 API（除 health / sync / login）要求登录
+- 插件同步继续使用 `SYNC_TOKEN`，不受管理员 Cookie 影响
+- 设置页提供退出登录
+
+![管理端登录](screenshots/platform-login.png)
+
+![管理端看板](screenshots/platform-admin-dashboard.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

@@ -102,6 +102,8 @@ pnpm dev:web          # http://127.0.0.1:5173
 
 后端不可用时，前端使用 `src/data.js` 的演示数据；点击项目可看版本切换与对比。
 
+管理端默认管理员：`admin` / `arcvista`。生产环境请在 `platform/server/.env` 设置 `ADMIN_USER`、`ADMIN_PASSWORD` 与稳定的 `AUTH_SECRET`。
+
 ### 3. 平台后端
 
 ```bash

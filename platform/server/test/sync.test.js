@@ -32,7 +32,7 @@ function fakeDb() {
 
 test('POST /api/sync/ingest upserts project, snapshot and requirements', async () => {
   const db = fakeDb();
-  const app = await buildApp({ db, logger: false });
+  const app = await buildApp({ db, logger: false, auth: false });
   try {
     const response = await app.inject({
       method: 'POST',
@@ -91,7 +91,7 @@ test('GET snapshot detail returns parsed payload', async () => {
       return [[]];
     },
   };
-  const app = await buildApp({ db, logger: false });
+  const app = await buildApp({ db, logger: false, auth: false });
   try {
     const response = await app.inject({ method: 'GET', url: '/api/projects/acme/snapshots/%231' });
     assert.equal(response.statusCode, 200);
@@ -136,7 +136,7 @@ test('GET diff returns endpoint, module and risk changes', async () => {
       return [[]];
     },
   };
-  const app = await buildApp({ db, logger: false });
+  const app = await buildApp({ db, logger: false, auth: false });
   try {
     const response = await app.inject({ method: 'GET', url: '/api/projects/acme/diff?from=%231&to=%232' });
     assert.equal(response.statusCode, 200);
@@ -171,7 +171,7 @@ test('plugin catalog, project install and upgrade', async () => {
       return [{}];
     },
   };
-  const app = await buildApp({ db, logger: false });
+  const app = await buildApp({ db, logger: false, auth: false });
   try {
     const catalog = await app.inject({ method: 'GET', url: '/api/plugins' });
     assert.equal(catalog.statusCode, 200);
@@ -189,6 +189,31 @@ test('plugin catalog, project install and upgrade', async () => {
     const upgraded = await app.inject({ method: 'POST', url: '/api/projects/acme/plugins/arch-guard/upgrade' });
     assert.equal(upgraded.statusCode, 200);
     assert.equal(upgraded.json().plugin.version, '1.4.0');
+  } finally {
+    await app.close();
+  }
+});
+
+test('admin login sets cookie and protects API routes', async () => {
+  const db = { async query() { return [[]]; } };
+  const app = await buildApp({ db, logger: false });
+  try {
+    const denied = await app.inject({ method: 'GET', url: '/api/projects' });
+    assert.equal(denied.statusCode, 401);
+    const deniedMe = await app.inject({ method: 'GET', url: '/api/auth/me' });
+    assert.equal(deniedMe.statusCode, 401);
+
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'admin', password: 'arcvista' } });
+    assert.equal(login.statusCode, 200);
+    const cookie = login.headers['set-cookie'];
+    assert.match(cookie, /arcvista_admin=/);
+
+    const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } });
+    assert.equal(me.statusCode, 200);
+    assert.equal(me.json().user.username, 'admin');
+
+    const allowed = await app.inject({ method: 'GET', url: '/api/plugins', headers: { cookie } });
+    assert.equal(allowed.statusCode, 200);
   } finally {
     await app.close();
   }

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { pool } from './db.js';
@@ -20,9 +21,52 @@ function normalizeProject(row) {
   return { ...row, stack: Array.isArray(stack) ? stack : [] };
 }
 
-export async function buildApp({ db = pool, logger = true } = {}) {
+export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
   const app = Fastify({ logger });
+  const adminUser = process.env.ADMIN_USER || 'admin';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'arcvista';
+  const authSecret = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
+  const cookieName = 'arcvista_admin';
+  const sessionMs = 12 * 60 * 60 * 1000;
+
+  const sign = (value) => crypto.createHmac('sha256', authSecret).update(value).digest('base64url');
+  const issueToken = (user) => {
+    const payload = Buffer.from(JSON.stringify({ u: user, exp: Date.now() + sessionMs })).toString('base64url');
+    return `${payload}.${sign(payload)}`;
+  };
+  const readCookie = (req, name) => {
+    const raw = req.headers.cookie || '';
+    for (const part of raw.split(';')) {
+      const [key, ...rest] = part.trim().split('=');
+      if (key === name) return decodeURIComponent(rest.join('='));
+    }
+    return null;
+  };
+  const verifyToken = (token) => {
+    if (!token) return null;
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = sign(payload);
+    if (signature.length !== expected.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    try {
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (!data?.u || !data.exp || data.exp < Date.now()) return null;
+      return data.u;
+    } catch { return null; }
+  };
+
   await app.register(cors, { origin: true });
+
+  if (auth) {
+    app.addHook('preHandler', async (req, reply) => {
+      const path = String(req.url || '').split('?')[0];
+      if (!path.startsWith('/api/') || path === '/api/health' || path === '/api/auth/login' || path === '/api/auth/logout' || path === '/api/sync/ingest') return;
+      const user = verifyToken(readCookie(req, cookieName));
+      if (!user) return reply.code(401).send({ error: 'admin_auth_required' });
+      req.adminUser = user;
+    });
+  }
 
   app.get('/api/health', async () => ({
     ok: true,
@@ -30,6 +74,24 @@ export async function buildApp({ db = pool, logger = true } = {}) {
     version: '1.0.0',
     storage: 'mysql',
   }));
+
+  app.post('/api/auth/login', async (req, reply) => {
+    const { username, password } = req.body || {};
+    if (username !== adminUser || password !== adminPassword) {
+      return reply.code(401).send({ error: 'invalid_credentials' });
+    }
+    const token = issueToken(username);
+    reply.header('set-cookie', `${cookieName}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionMs / 1000}`);
+    return { ok: true, user: { username, role: 'admin' } };
+  });
+
+  app.get('/api/auth/me', async (req) => ({ ok: true, user: req.adminUser ? { username: req.adminUser, role: 'admin' } : null }));
+
+  app.post('/api/auth/logout', async (_req, reply) => {
+    reply.header('set-cookie', `${cookieName}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+    return { ok: true };
+  });
+
 
   app.get('/api/plugins', async () => {
     const [rows] = await db.query(

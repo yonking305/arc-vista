@@ -112,3 +112,10 @@ v1 重写分支。
 - 新增 Client half 注册 `sidebar.footer.action`；
 - 宽栏显示 ArcVista，折叠栏显示图标，点击打开平台；
 - 平台地址支持 localStorage 覆盖。
+
+### 管理端登录
+
+- 新增单管理员登录 `/api/auth/login` 与 HttpOnly 会话；
+- 管理 API 默认要求登录；
+- 登录页与退出登录；
+- 默认 `admin` / `arcvista`，由环境变量覆盖。
