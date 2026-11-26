@@ -102,3 +102,53 @@ test('GET snapshot detail returns parsed payload', async () => {
     await app.close();
   }
 });
+
+test('GET diff returns endpoint, module and risk changes', async () => {
+  const basePayload = {
+    endpoints: [
+      { method: 'GET', path: '/api/a', service: 'api', auth: '登录', contract: null },
+      { method: 'GET', path: '/api/b', service: 'api', auth: '登录', contract: null },
+    ],
+    modules: [{ name: 'api', unit: 'api', type: 'Spring Boot', files: 2, loc: 10, coverage: 0, risk: '低' }],
+    risks: [{ id: 'r1', title: '旧风险', severity: 'medium', detail: 'old', evidence: 'src' }],
+  };
+  const targetPayload = {
+    endpoints: [
+      { method: 'GET', path: '/api/a', service: 'api', auth: '公开', contract: null },
+      { method: 'POST', path: '/api/c', service: 'api', auth: '登录', contract: null },
+    ],
+    modules: [
+      { name: 'api', unit: 'api', type: 'Spring Boot', files: 3, loc: 14, coverage: 0, risk: '低' },
+      { name: 'web', unit: 'web', type: 'React', files: 1, loc: 9, coverage: 0, risk: '低' },
+    ],
+    risks: [{ id: 'r2', title: '新风险', severity: 'high', detail: 'new', evidence: 'docs' }],
+  };
+  const db = {
+    async query(sql) {
+      if (sql.includes('SELECT id FROM projects')) return [[{ id: 7 }]];
+      if (sql.includes('FROM snapshots WHERE project_id')) {
+        return [[
+          { version: '#1', health: 70, endpointCount: 2, moduleCount: 1, riskCount: 1, coverage: 0, createdAt: '2026-11-26 09:00:00', payload: basePayload },
+          { version: '#2', health: 74, endpointCount: 2, moduleCount: 2, riskCount: 1, coverage: 0, createdAt: '2026-11-26 10:00:00', payload: targetPayload },
+        ]];
+      }
+      return [[]];
+    },
+  };
+  const app = await buildApp({ db, logger: false });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/projects/acme/diff?from=%231&to=%232' });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.equal(body.delta.endpointsAdded, 1);
+    assert.equal(body.delta.endpointsRemoved, 1);
+    assert.equal(body.delta.endpointsChanged, 1);
+    assert.equal(body.delta.modulesAdded, 1);
+    assert.equal(body.delta.modulesChanged, 1);
+    assert.equal(body.delta.risksAdded, 1);
+    assert.equal(body.delta.risksRemoved, 1);
+    assert.equal(body.changes.endpoints.changed[0].fields[0], 'auth');
+  } finally {
+    await app.close();
+  }
+});

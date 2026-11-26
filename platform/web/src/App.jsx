@@ -528,15 +528,55 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
   );
 }
 
+function DiffCard({ title, changes, renderItem, fields }) {
+  const added = changes?.added || [];
+  const removed = changes?.removed || [];
+  const changed = changes?.changed || [];
+  const empty = !added.length && !removed.length && !changed.length;
+  return (
+    <section className="diff-card">
+      <div className="diff-card-head"><b>{title}</b><span><em className="added">+{added.length}</em><em className="removed">−{removed.length}</em><em className="changed">~{changed.length}</em></span></div>
+      <div className="diff-list">
+        {added.map((item, index) => (
+          <div className="diff-item added" key={`add-${index}`}><i>+</i><div><b>{renderItem(item)}</b><small>{item.service || item.unit || item.severity || ''}</small></div></div>
+        ))}
+        {removed.map((item, index) => (
+          <div className="diff-item removed" key={`del-${index}`}><i>−</i><div><b>{renderItem(item)}</b><small>{item.service || item.unit || item.severity || ''}</small></div></div>
+        ))}
+        {changed.map((item, index) => (
+          <div className="diff-item changed" key={`chg-${index}`}><i>~</i><div><b>{renderItem(item.after)}</b><small>{fields.map((field) => `${field}: ${item.before[field] ?? '—'} → ${item.after[field] ?? '—'}`).join(' · ')}</small></div></div>
+        ))}
+        {empty && <div className="diff-empty">无变化</div>}
+      </div>
+    </section>
+  );
+}
+
 function CompareModal({ project, snapshots, initialVersion, onClose }) {
   const initialIndex = Math.max(snapshots.findIndex((item) => item.version === initialVersion), 0);
   const [a, setA] = useState(snapshots[Math.min(initialIndex + 1, snapshots.length - 1)]?.version || snapshots[0]?.version);
   const [b, setB] = useState(initialVersion || snapshots[0]?.version);
+  const [diff, setDiff] = useState(null);
+  const [diffState, setDiffState] = useState('idle');
   const base = snapshots.find((item) => item.version === a);
   const target = snapshots.find((item) => item.version === b);
+
+  useEffect(() => {
+    if (!a || !b) return undefined;
+    let alive = true;
+    setDiffState('loading');
+    setDiff(null);
+    fetch(`/api/projects/${encodeURIComponent(project.slug)}/diff?from=${encodeURIComponent(a)}&to=${encodeURIComponent(b)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline'))))
+      .then((data) => { if (alive) { setDiff(data); setDiffState('ready'); } })
+      .catch(() => { if (alive) { setDiff(null); setDiffState('empty'); } });
+    return () => { alive = false; };
+  }, [project.slug, a, b]);
+
   if (!base || !target) return null;
   const delta = (key) => Number(target[key] || 0) - Number(base[key] || 0);
   const deltaClass = (value, invert) => (value === 0 ? '' : (invert ? value < 0 : value > 0) ? 'good' : 'bad');
+  const changes = diff?.changes;
 
   return (
     <div className="modal-scrim" onClick={onClose}>
@@ -556,6 +596,19 @@ function CompareModal({ project, snapshots, initialVersion, onClose }) {
               <div className="ck" key={key}><span>{label}</span><b>{base[key]} → {target[key]}</b><em className={deltaClass(delta(key), key === 'risks')}>{delta(key) > 0 ? `+${delta(key)}` : delta(key)}</em></div>
             ))}
           </div>
+
+          {diffState === 'loading' && <div className="diff-loading">正在比对端点、模块与风险…</div>}
+          {diffState !== 'loading' && diff && !diff.payloadAvailable && (
+            <div className="compare-note"><Icon name="alert" size={13} />这两个快照只有摘要，没有 payload；端点 / 模块级差异需要插件生成的新快照。</div>
+          )}
+          {diffState !== 'loading' && diff?.payloadAvailable && (
+            <div className="diff-grid">
+              <DiffCard title="接口" changes={changes?.endpoints} fields={['service', 'auth', 'contract']} renderItem={(item) => `${item.method} ${item.path}`} />
+              <DiffCard title="模块" changes={changes?.modules} fields={['type', 'files', 'loc', 'coverage', 'risk']} renderItem={(item) => item.name} />
+              <DiffCard title="风险" changes={changes?.risks} fields={['severity', 'detail']} renderItem={(item) => item.title} />
+            </div>
+          )}
+
           <div className="compare-timeline">
             {snapshots.slice().reverse().map((item) => <div className={`ct-node ${item.version === a ? 'a' : ''} ${item.version === b ? 'b' : ''}`} key={item.version}><i /><b>{item.version}</b><span>{item.at}</span></div>)}
           </div>

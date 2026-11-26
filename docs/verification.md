@@ -94,6 +94,18 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 ![业务 Wiki](screenshots/platform-wiki.png)
 
+## 端点 / 模块级版本对比
+
+平台 `GET /api/projects/:slug/diff` 现在同时返回指标 delta 与结构差异：
+
+- 接口：新增、删除、字段变更（服务 / 鉴权 / 契约）
+- 模块：新增、删除、字段变更（类型 / 文件 / 规模 / 覆盖 / 风险）
+- 风险：新增、删除、字段变更
+
+用 diff-demo 验证：`#1 → #2` 新增 `GET /api/orders/summary`、删除 `POST /api/orders`、新增 `diff-admin` 前端模块。
+
+![版本对比](screenshots/platform-diff.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

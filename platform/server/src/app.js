@@ -192,7 +192,7 @@ export async function buildApp({ db = pool, logger = true } = {}) {
     if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
     const [rows] = await db.query(
       `SELECT version, health, endpoint_count AS endpointCount, module_count AS moduleCount,
-              risk_count AS riskCount, coverage, created_at AS createdAt
+              risk_count AS riskCount, coverage, payload, created_at AS createdAt
        FROM snapshots WHERE project_id = ? AND version IN (?, ?)`,
       [projects[0].id, from, to],
     );
@@ -200,18 +200,60 @@ export async function buildApp({ db = pool, logger = true } = {}) {
     const target = rows.find((row) => row.version === to);
     if (!base || !target) return reply.code(404).send({ error: 'snapshot_not_found' });
 
+    const parsePayload = (value) => {
+      if (!value) return {};
+      if (typeof value === 'string') {
+        try { return JSON.parse(value); } catch { return {}; }
+      }
+      return value;
+    };
+    const diffItems = (baseItems, targetItems, keyFn, fields) => {
+      const before = new Map((baseItems || []).map((item) => [keyFn(item), item]));
+      const after = new Map((targetItems || []).map((item) => [keyFn(item), item]));
+      const added = [];
+      const removed = [];
+      const changed = [];
+      for (const [key, item] of after) {
+        if (!before.has(key)) {
+          added.push(item);
+          continue;
+        }
+        const old = before.get(key);
+        const changedFields = fields.filter((field) => JSON.stringify(old[field] ?? null) !== JSON.stringify(item[field] ?? null));
+        if (changedFields.length) changed.push({ key, fields: changedFields, before: old, after: item });
+      }
+      for (const [key, item] of before) if (!after.has(key)) removed.push(item);
+      return { added, removed, changed };
+    };
+    const basePayload = parsePayload(base.payload);
+    const targetPayload = parsePayload(target.payload);
     const delta = (key) => Number(target[key] || 0) - Number(base[key] || 0);
+    const changes = {
+      endpoints: diffItems(basePayload.endpoints, targetPayload.endpoints, (item) => `${item.method} ${item.path}`, ['service', 'auth', 'contract']),
+      modules: diffItems(basePayload.modules, targetPayload.modules, (item) => `${item.name}`, ['type', 'files', 'loc', 'coverage', 'risk']),
+      risks: diffItems(basePayload.risks, targetPayload.risks, (item) => `${item.title}`, ['severity', 'detail', 'evidence']),
+    };
     return {
       project: req.params.slug,
       from: base,
       to: target,
+      payloadAvailable: Boolean(base.payload || target.payload),
       delta: {
         health: delta('health'),
         endpointCount: delta('endpointCount'),
         moduleCount: delta('moduleCount'),
         riskCount: delta('riskCount'),
         coverage: delta('coverage'),
+        endpointsAdded: changes.endpoints.added.length,
+        endpointsRemoved: changes.endpoints.removed.length,
+        endpointsChanged: changes.endpoints.changed.length,
+        modulesAdded: changes.modules.added.length,
+        modulesRemoved: changes.modules.removed.length,
+        modulesChanged: changes.modules.changed.length,
+        risksAdded: changes.risks.added.length,
+        risksRemoved: changes.risks.removed.length,
       },
+      changes,
     };
   });
 
