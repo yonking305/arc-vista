@@ -372,13 +372,16 @@ function SystemMap({ map, selectedId, onSelect }) {
   );
 }
 
-function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, onManagePlugins }) {
+function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, onManagePlugins, onRefresh }) {
   const [tab, setTab] = useState('系统画像');
   const [version, setVersion] = useState(snapshots[0]?.version || null);
   const [detail, setDetail] = useState(null);
   const [detailState, setDetailState] = useState('idle');
   const [selectedUnit, setSelectedUnit] = useState(null);
   const [projectPlugins, setProjectPlugins] = useState(demoPlugins.map((plugin) => ({ ...plugin, state: plugin.enabled ? 'enabled' : 'missing', installedVersion: plugin.enabled ? plugin.version : null, latestVersion: plugin.version })));
+  const [graphBusy, setGraphBusy] = useState(false);
+  const [graphNotice, setGraphNotice] = useState('');
+  const [graphTargetVersion, setGraphTargetVersion] = useState(null);
   const snap = snapshots.find((item) => item.version === version) || snapshots[0];
   const history = snap && snapshots[0] && snap.version !== snapshots[0].version;
   const payload = snapshotPayload(detail);
@@ -387,6 +390,14 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
     if (!snapshots.length) return;
     if (!snapshots.some((item) => item.version === version)) setVersion(snapshots[0].version);
   }, [snapshots, version]);
+
+  useEffect(() => {
+    if (!graphTargetVersion) return;
+    if (snapshots.some((item) => item.version === graphTargetVersion)) {
+      setVersion(graphTargetVersion);
+      setGraphTargetVersion(null);
+    }
+  }, [graphTargetVersion, snapshots]);
 
   useEffect(() => {
     if (!snap?.version) { setDetail(null); setDetailState('empty'); return undefined; }
@@ -425,6 +436,29 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
   const visibleModules = selectedUnit ? modules.filter((module) => module.name === selectedUnit.name || module.unit === selectedUnit.name) : modules;
   const visibleEndpoints = selectedUnit ? endpoints.filter((endpoint) => endpoint.service === selectedUnit.name) : endpoints;
 
+  const buildCodeGraph = async () => {
+    setGraphBusy(true);
+    setGraphNotice('');
+    const plugin = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+    const platform = (import.meta.env.VITE_PLATFORM_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
+    const id = encodeURIComponent(project.slug);
+    try {
+      setGraphNotice('建立 GitNexus 索引…');
+      await mutateJson(`${plugin}/api/projects/${id}/codegraph`, 'POST', {}, 240_000);
+      setGraphNotice('索引完成，重新分析快照…');
+      const analyzed = await mutateJson(`${plugin}/api/projects/${id}/analyze`, 'POST', { useModel: false }, 180_000);
+      setGraphNotice('同步到平台…');
+      await mutateJson(`${plugin}/api/projects/${id}/sync`, 'POST', { platformUrl: platform }, 30_000);
+      setGraphNotice('代码图谱已更新，正在刷新看板');
+      setGraphTargetVersion(analyzed.snapshot?.version || null);
+      await onRefresh?.();
+    } catch (failure) {
+      setGraphNotice(String(failure.message || failure));
+    } finally {
+      setGraphBusy(false);
+    }
+  };
+
   return (
     <div className="page">
       <button className="back-link" onClick={onBack}><Icon name="back" size={12} />所有项目</button>
@@ -462,9 +496,10 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, on
 
       {tab === '系统画像' && payload && (
         <section className="panel map-panel">
-          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · {payload.map?.stats?.libraries ?? 0} 公共库 · {payload.map?.inferred ? '结构推断' : `调用链 ${payload.map?.codeGraph?.crossUnitEdges ?? 0} 条`}</span></div>
+          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ ARCHITECTURE</span></div><div className="map-head-actions"><span className="hint">{payload.map?.stats?.clients ?? 0} 客户端 · {payload.map?.stats?.services ?? 0} 服务 · {payload.map?.stats?.data ?? 0} 数据组件 · {payload.map?.stats?.libraries ?? 0} 公共库 · {payload.map?.inferred ? '结构推断' : `调用链 ${payload.map?.codeGraph?.crossUnitEdges ?? 0} 条`}</span><button className="btn sm" disabled={graphBusy} onClick={buildCodeGraph}>{graphBusy ? '构建中…' : payload.map?.codeGraph ? '刷新代码图谱' : '构建代码图谱'}</button></div></div>
           <SystemMap map={payload.map} selectedId={selectedUnit?.id} onSelect={setSelectedUnit} />
           <div className="map-legend"><span><i className="client" />接入</span><span><i className="service" />服务</span><span><i className="data" />数据</span>{payload.map?.stats?.libraries > 0 && <span><i className="library" />公共库</span>}{!payload.map?.inferred && <span><i className="call" />调用链</span>}{selectedUnit && <button className="text-link" onClick={() => setSelectedUnit(null)}>清除选中 · {selectedUnit.name}</button>}</div>
+          {graphNotice && <div className="map-notice">{graphNotice}</div>}
         </section>
       )}
 
@@ -800,6 +835,29 @@ function Settings({ projects, initialProject, onBack }) {
   const enabled = items.filter((plugin) => plugin.state === 'enabled').length;
   const upgradable = items.filter((plugin) => plugin.installedVersion && plugin.latestVersion && plugin.installedVersion !== plugin.latestVersion).length;
 
+  const buildCodeGraph = async () => {
+    setGraphBusy(true);
+    setGraphNotice('');
+    const plugin = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+    const platform = (import.meta.env.VITE_PLATFORM_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
+    const id = encodeURIComponent(project.slug);
+    try {
+      setGraphNotice('建立 GitNexus 索引…');
+      await mutateJson(`${plugin}/api/projects/${id}/codegraph`, 'POST', {}, 240_000);
+      setGraphNotice('索引完成，重新分析快照…');
+      const analyzed = await mutateJson(`${plugin}/api/projects/${id}/analyze`, 'POST', { useModel: false }, 180_000);
+      setGraphNotice('同步到平台…');
+      await mutateJson(`${plugin}/api/projects/${id}/sync`, 'POST', { platformUrl: platform }, 30_000);
+      setGraphNotice('代码图谱已更新，正在刷新看板');
+      setGraphTargetVersion(analyzed.snapshot?.version || null);
+      await onRefresh?.();
+    } catch (failure) {
+      setGraphNotice(String(failure.message || failure));
+    } finally {
+      setGraphBusy(false);
+    }
+  };
+
   return (
     <div className="page">
       <button className="back-link" onClick={onBack}><Icon name="back" size={12} />所有项目</button>
@@ -1029,6 +1087,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [snapshots, setSnapshots] = useState([]);
   const [requirements, setRequirements] = useState([]);
+  const [projectReload, setProjectReload] = useState(0);
 
   const loadProjects = async () => {
     const response = await fetch('/api/projects');
@@ -1088,7 +1147,7 @@ export default function App() {
       }
     }).catch(() => {});
     return () => { alive = false; };
-  }, [view, selected?.slug]);
+  }, [view, selected?.slug, projectReload]);
 
   const openProject = (project) => {
     setSelected(project);
@@ -1134,6 +1193,7 @@ export default function App() {
           onBack={goHome}
           onCompare={(version) => setCompareFrom(version)}
           onManagePlugins={() => setView('settings')}
+          onRefresh={() => setProjectReload((value) => value + 1)}
         />
       )}
       {view === 'settings' && <Settings projects={projects} initialProject={selected} onBack={goHome} />}

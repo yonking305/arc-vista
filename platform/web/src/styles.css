@@ -499,3 +499,6 @@ h1 em { font-style: italic; font-weight: 400; color: var(--rust); }
 .map-node.library rect { fill: rgba(145,176,205,.035); stroke: rgba(145,176,205,.22); }
 .map-node.library .map-node-kind { fill: #91b0cd; }
 .map-legend i.library { background: #91b0cd; }
+.map-head-actions { display: flex; align-items: center; gap: 10px; }
+.map-notice { padding: 8px 18px; border-top: 1px solid var(--line); background: rgba(217,168,78,.05); font: 8.5px var(--mono); color: var(--amber); }
+@media (max-width: 900px) { .map-head-actions { align-items: flex-end; flex-direction: column; gap: 5px; } }

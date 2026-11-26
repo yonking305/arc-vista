@@ -143,6 +143,17 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![代码图谱架构图](screenshots/platform-codegraph.png)
 
+## 一键构建代码图谱
+
+项目详情系统画像提供「构建 / 刷新代码图谱」按钮，实际流程为：
+
+1. `POST /api/projects/:id/codegraph` 建 GitNexus 索引；
+2. `POST /api/projects/:id/analyze` 重新生成快照；
+3. `POST /api/projects/:id/sync` 推送到平台；
+4. 平台自动选择新快照并刷新架构图。
+
+用 `buildgraph` 项目实测：点击后从 `#3` 刷新到 `#4`，按钮变为「刷新代码图谱」。该项目没有跨单元调用，因此仍显示结构推断；CloudMall 索引则显示调用链。
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。
