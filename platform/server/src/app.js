@@ -93,6 +93,17 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
   });
 
 
+  app.get('/api/requirements', async () => {
+    const [rows] = await db.query(
+      `SELECT r.id, r.title, r.stage, r.progress, r.owner_name AS ownerName, r.updated_at AS updatedAt,
+              p.slug AS projectSlug, p.name AS projectName
+       FROM requirements r
+       JOIN projects p ON p.id = r.project_id
+       ORDER BY r.updated_at DESC`,
+    );
+    return { items: rows };
+  });
+
   app.get('/api/plugins', async () => {
     const [rows] = await db.query(
       `SELECT c.id, c.name, c.version, c.category, c.description,

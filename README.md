@@ -4,7 +4,7 @@
 
 **v1.0.0** — 代码库从旧版单插件重写为「插件端 + 平台端」。旧实现保留在 `main` 分支；本分支不保证向后兼容。
 
-![所有项目](design/prototype/preview/overview.png)
+![管理端总览](docs/screenshots/admin-dashboard.png)
 
 ## 两端
 
@@ -47,7 +47,7 @@ arc-vista/
 |---|---|
 | `design/prototype` | 可交互，已按最新反馈调整（无侧栏、版本切换/对比、五插件入口、插件管理迁移） |
 | `plugin` | 已实现：项目注册、只读扫描、可选 DSH 模型增强、`.arcvista/` 快照、可选 Git 提交、平台同步 API；已在本机 DSH 安装并跑通 |
-| `platform/web` | 项目看板、项目详情、版本切换/对比、设置/插件；「添加项目」已打通本地插件桥；系统画像包含分层架构图与单元下钻，接口 / 规范 / 业务 Wiki / 工作流均读真实 payload |
+| `platform/web` | **React + Ant Design 管理端**：左侧导航、登录、组织交付总览、项目接入、SDD 工作流、插件管理与设置；项目详情保留系统画像 / 接口 / 规范 / Wiki / 工作流数据 |
 | `platform/server` | 项目/快照/需求/版本 diff/同步 ingest API + MySQL schema/seed；同步流程用注入 DB 测试覆盖 |
 | 五类能力插件 | 系统画像 / 接口清单 / 规范 / 业务 Wiki / 工作流：入口已定，深度规则与产品化仍在后续 |
 | 插件安装/升级 UI | 插件已可安装到 DSH；插件的平台侧安装/升级控制台待后续 |

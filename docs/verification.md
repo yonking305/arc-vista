@@ -226,6 +226,21 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![管理端看板](screenshots/platform-admin-dashboard.png)
 
+## React + Ant Design 管理端
+
+平台前端已从深色展示型界面改为 React + Ant Design 管理系统：
+
+- 登录页：管理员登录；
+- 左侧导航：总览 / 项目接入 / SDD 工作流 / 插件管理 / 设置；
+- 总览：接入、同步、在途需求、风险统计 + 项目接入矩阵；
+- 项目详情：Ant Tabs 保留系统画像 / 接口 / 规范 / Wiki / 工作流；
+- SDD 工作流：跨项目需求、负责人、阶段、进度、更新时间；
+- 插件管理：按项目启停 / 升级。
+
+![管理端总览](screenshots/admin-dashboard.png)
+
+![SDD 工作流](screenshots/admin-sdd.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。
