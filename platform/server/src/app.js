@@ -31,6 +31,75 @@ export async function buildApp({ db = pool, logger = true } = {}) {
     storage: 'mysql',
   }));
 
+  app.get('/api/plugins', async () => {
+    const [rows] = await db.query(
+      `SELECT c.id, c.name, c.version, c.category, c.description,
+              COUNT(pp.project_id) AS projects,
+              COALESCE(SUM(pp.state = 'enabled'), 0) AS enabled
+       FROM plugin_catalog c
+       LEFT JOIN project_plugins pp ON pp.plugin_id = c.id
+       GROUP BY c.id, c.name, c.version, c.category, c.description
+       ORDER BY FIELD(c.category, 'core', 'workflow', 'analysis'), c.name`,
+    );
+    return {
+      items: rows.map((row) => ({
+        ...row,
+        projects: Number(row.projects || 0),
+        enabled: Number(row.enabled || 0),
+        latestVersion: row.version,
+      })),
+    };
+  });
+
+  app.get('/api/projects/:slug/plugins', async (req, reply) => {
+    const [projects] = await db.query('SELECT id, slug, name FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
+    const [rows] = await db.query(
+      `SELECT c.id, c.name, c.version AS latestVersion, c.category, c.description,
+              pp.version AS installedVersion, COALESCE(pp.state, 'missing') AS state,
+              pp.config, pp.updated_at AS updatedAt
+       FROM plugin_catalog c
+       LEFT JOIN project_plugins pp ON pp.plugin_id = c.id AND pp.project_id = ?
+       ORDER BY FIELD(c.category, 'core', 'workflow', 'analysis'), c.name`,
+      [projects[0].id],
+    );
+    return { project: projects[0], items: rows };
+  });
+
+  app.put('/api/projects/:slug/plugins/:pluginId', async (req, reply) => {
+    const states = ['enabled', 'disabled', 'missing', 'config'];
+    const body = req.body || {};
+    if (body.state && !states.includes(body.state)) return reply.code(400).send({ error: 'invalid_state' });
+    const [projects] = await db.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
+    const [catalog] = await db.query('SELECT id, version FROM plugin_catalog WHERE id = ? LIMIT 1', [req.params.pluginId]);
+    if (!catalog.length) return reply.code(404).send({ error: 'plugin_not_found' });
+    const state = body.state || 'enabled';
+    const version = state === 'missing' ? null : (body.version || catalog[0].version);
+    const config = body.config ? JSON.stringify(body.config) : null;
+    await db.query(
+      `INSERT INTO project_plugins (project_id, plugin_id, version, state, config)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE version = VALUES(version), state = VALUES(state), config = VALUES(config)`,
+      [projects[0].id, req.params.pluginId, version, state, config],
+    );
+    return { ok: true, plugin: { id: req.params.pluginId, version, state } };
+  });
+
+  app.post('/api/projects/:slug/plugins/:pluginId/upgrade', async (req, reply) => {
+    const [projects] = await db.query('SELECT id FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
+    const [catalog] = await db.query('SELECT id, version FROM plugin_catalog WHERE id = ? LIMIT 1', [req.params.pluginId]);
+    if (!catalog.length) return reply.code(404).send({ error: 'plugin_not_found' });
+    await db.query(
+      `INSERT INTO project_plugins (project_id, plugin_id, version, state)
+       VALUES (?, ?, ?, 'enabled')
+       ON DUPLICATE KEY UPDATE version = VALUES(version), state = 'enabled'`,
+      [projects[0].id, req.params.pluginId, catalog[0].version],
+    );
+    return { ok: true, plugin: { id: req.params.pluginId, version: catalog[0].version, state: 'enabled' } };
+  });
+
   app.post('/api/sync/ingest', async (req, reply) => {
     const expected = process.env.SYNC_TOKEN || '';
     if (expected && req.headers['x-arcvista-token'] !== expected) {

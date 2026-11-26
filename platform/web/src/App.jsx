@@ -368,12 +368,13 @@ function SystemMap({ map, selectedId, onSelect }) {
   );
 }
 
-function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) {
+function ProjectDetail({ project, snapshots, requirements, onBack, onCompare, onManagePlugins }) {
   const [tab, setTab] = useState('系统画像');
   const [version, setVersion] = useState(snapshots[0]?.version || null);
   const [detail, setDetail] = useState(null);
   const [detailState, setDetailState] = useState('idle');
   const [selectedUnit, setSelectedUnit] = useState(null);
+  const [projectPlugins, setProjectPlugins] = useState(demoPlugins.map((plugin) => ({ ...plugin, state: plugin.enabled ? 'enabled' : 'missing', installedVersion: plugin.enabled ? plugin.version : null, latestVersion: plugin.version })));
   const snap = snapshots.find((item) => item.version === version) || snapshots[0];
   const history = snap && snapshots[0] && snap.version !== snapshots[0].version;
   const payload = snapshotPayload(detail);
@@ -394,6 +395,22 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
       .catch(() => { if (alive) { setDetail(null); setDetailState('empty'); } });
     return () => { alive = false; };
   }, [project.slug, snap?.version]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/projects/${encodeURIComponent(project.slug)}/plugins`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline'))))
+      .then((data) => {
+        if (!alive || !Array.isArray(data.items)) return;
+        setProjectPlugins(data.items.map((plugin) => ({
+          ...plugin,
+          enabled: plugin.state === 'enabled',
+          installedVersion: plugin.installedVersion,
+        })));
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [project.slug]);
 
   useEffect(() => { setSelectedUnit(null); }, [snap?.version]);
 
@@ -491,10 +508,11 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
               </div>
             </section>
             <section className="panel">
-              <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />插件</div><span className="hint">{demoPlugins.filter((plugin) => plugin.enabled).length} / {demoPlugins.length}</span></div>
+              <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />插件</div><span className="hint">{projectPlugins.filter((plugin) => plugin.enabled).length} / {projectPlugins.length}</span></div>
               <div className="mini-plugins">
-                {demoPlugins.slice(0, 5).map((plugin) => <span key={plugin.id} className={plugin.enabled ? 'on' : ''}>{plugin.name}</span>)}
+                {projectPlugins.slice(0, 5).map((plugin) => <span key={plugin.id} className={plugin.enabled ? 'on' : ''}>{plugin.name}</span>)}
               </div>
+              {onManagePlugins && <button className="text-link plugin-manage" onClick={onManagePlugins}>管理插件状态与升级</button>}
             </section>
           </aside>
         </div>
@@ -620,25 +638,131 @@ function CompareModal({ project, snapshots, initialVersion, onClose }) {
   );
 }
 
-function Settings({ plugins, onToggle, onBack }) {
+function stateLabel(state) {
+  return { enabled: '已启用', disabled: '已停用', missing: '未安装', config: '待配置' }[state] || '未安装';
+}
+
+function Settings({ projects, initialProject, onBack }) {
+  const projectList = projects?.length ? projects : demoProjects;
+  const [slug, setSlug] = useState(initialProject?.slug || projectList[0]?.slug || '');
+  const [catalog, setCatalog] = useState([]);
+  const [items, setItems] = useState(demoPlugins.map((plugin) => ({
+    ...plugin,
+    latestVersion: plugin.version,
+    installedVersion: plugin.enabled ? plugin.version : null,
+    state: plugin.enabled ? 'enabled' : 'missing',
+  })));
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const loadProjectPlugins = async (nextSlug = slug) => {
+    if (!nextSlug) return;
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(nextSlug)}/plugins`);
+      if (!response.ok) throw new Error('offline');
+      const data = await response.json();
+      setItems((data.items || []).map((plugin) => ({
+        id: plugin.id,
+        name: plugin.name,
+        description: plugin.description,
+        category: plugin.category,
+        latestVersion: plugin.latestVersion,
+        installedVersion: plugin.installedVersion,
+        enabled: plugin.state === 'enabled',
+        state: plugin.state || 'missing',
+      })));
+      setError('');
+    } catch {
+      setError('平台 API 不可用；当前显示演示插件状态。');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetch('/api/plugins')
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('offline'))))
+      .then((data) => setCatalog(data.items || []))
+      .catch(() => setCatalog([]));
+  }, []);
+
+  useEffect(() => {
+    loadProjectPlugins(slug);
+  }, [slug]);
+
+  const changeState = async (plugin, nextState) => {
+    setBusy(plugin.id);
+    setError('');
+    try {
+      await mutateJson(`/api/projects/${encodeURIComponent(slug)}/plugins/${encodeURIComponent(plugin.id)}`, 'PUT', {
+        state: nextState,
+        version: nextState === 'enabled' ? plugin.latestVersion : undefined,
+      });
+      await loadProjectPlugins(slug);
+    } catch (failure) {
+      setError(String(failure.message || failure));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const upgrade = async (plugin) => {
+    setBusy(plugin.id);
+    setError('');
+    try {
+      await mutateJson(`/api/projects/${encodeURIComponent(slug)}/plugins/${encodeURIComponent(plugin.id)}/upgrade`, 'POST', {});
+      await loadProjectPlugins(slug);
+    } catch (failure) {
+      setError(String(failure.message || failure));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const enabled = items.filter((plugin) => plugin.state === 'enabled').length;
+  const upgradable = items.filter((plugin) => plugin.installedVersion && plugin.latestVersion && plugin.installedVersion !== plugin.latestVersion).length;
+
   return (
     <div className="page">
       <button className="back-link" onClick={onBack}><Icon name="back" size={12} />所有项目</button>
       <section className="hero compact">
         <div className="eyebrow">SETTINGS / PLUGINS</div>
         <h1>设置与<em>插件</em>。</h1>
-        <p>插件决定一个项目能看到多深。平台只保存启用状态与版本，分析仍在本机插件端完成。</p>
+        <p>插件决定一个项目能看到多深。平台保存启用状态与版本，分析仍在本机插件端完成。</p>
       </section>
       <section className="panel">
-        <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />插件管理</div><span className="hint">{plugins.filter((item) => item.enabled).length} / {plugins.length} 已启用</span></div>
-        <div className="plugin-grid">
-          {plugins.map((plugin) => (
-            <div className="plugin-card" key={plugin.id}>
-              <div className="plugin-top"><b>{plugin.name}</b><span>v{plugin.version}</span></div>
-              <p>{plugin.description}</p>
-              <div className="plugin-foot"><span className={plugin.enabled ? 'on' : ''}>{plugin.enabled ? '已启用' : '未启用'}</span><button className="btn sm" onClick={() => onToggle(plugin.id)}>{plugin.enabled ? '停用' : '启用'}</button></div>
-            </div>
-          ))}
+        <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />插件管理</div><span className="hint">{enabled} / {items.length} 已启用 · {upgradable} 个可升级</span></div>
+        <div className="settings-project-bar">
+          <label><span>管理项目</span><select value={slug} onChange={(event) => setSlug(event.target.value)}>{projectList.map((project) => <option key={project.slug || project.id} value={project.slug || project.id}>{project.name}</option>)}</select></label>
+          <div><span>{catalog.length || items.length} 个插件</span><span>{loading ? '读取中…' : `${enabled} 个已启用`}</span></div>
+        </div>
+        {error && <div className="settings-error"><Icon name="alert" size={13} />{error}</div>}
+        <div className="plugin-grid settings-grid">
+          {items.map((plugin) => {
+            const canUpgrade = plugin.installedVersion && plugin.latestVersion && plugin.installedVersion !== plugin.latestVersion;
+            const isBusy = busy === plugin.id;
+            return (
+              <div className="plugin-card" key={plugin.id}>
+                <div className="plugin-top"><b>{plugin.name}</b><span>v{plugin.latestVersion}</span></div>
+                <p>{plugin.description}</p>
+                <div className="plugin-meta">
+                  <span className={`plugin-state ${plugin.state}`}>{stateLabel(plugin.state)}</span>
+                  <span>{plugin.installedVersion ? `已安装 v${plugin.installedVersion}` : '尚未安装'}</span>
+                </div>
+                <div className="plugin-foot">
+                  <span className="hint">{plugin.category || 'analysis'}</span>
+                  <div className="plugin-actions">
+                    {canUpgrade && <button className="btn sm primary" disabled={isBusy} onClick={() => upgrade(plugin)}>升级到 v{plugin.latestVersion}</button>}
+                    {plugin.state === 'enabled'
+                      ? <button className="btn sm" disabled={isBusy} onClick={() => changeState(plugin, 'disabled')}>停用</button>
+                      : <button className="btn sm" disabled={isBusy} onClick={() => changeState(plugin, 'enabled')}>{plugin.state === 'missing' ? '安装' : '启用'}</button>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
       <section className="panel">
@@ -669,6 +793,29 @@ async function postJson(url, body, timeoutMs = 120_000) {
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('请求超时，请确认插件/平台是否在运行');
     throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function mutateJson(url, method, body, timeoutMs = 30_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body || {}),
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = {}; }
+    if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+    return data;
+  } catch (failure) {
+    if (failure.name === 'AbortError') throw new Error('请求超时');
+    throw failure;
   } finally {
     clearTimeout(timer);
   }
@@ -772,7 +919,6 @@ export default function App() {
   const [view, setView] = useState('portfolio');
   const [compareFrom, setCompareFrom] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [plugins, setPlugins] = useState(demoPlugins);
   const [toast, setToast] = useState(null);
   const [snapshots, setSnapshots] = useState([]);
   const [requirements, setRequirements] = useState([]);
@@ -847,11 +993,6 @@ export default function App() {
     setView('portfolio');
   };
 
-  const togglePlugin = (id) => {
-    setPlugins((current) => current.map((plugin) => plugin.id === id ? { ...plugin, enabled: !plugin.enabled } : plugin));
-    setToast({ title: '插件状态已更新', message: '演示状态，未写入后端。', type: 'ok' });
-  };
-
   const handleImported = async (result) => {
     setAddOpen(false);
     const items = await loadProjects().catch(() => []);
@@ -885,9 +1026,10 @@ export default function App() {
           requirements={requirements}
           onBack={goHome}
           onCompare={(version) => setCompareFrom(version)}
+          onManagePlugins={() => setView('settings')}
         />
       )}
-      {view === 'settings' && <Settings plugins={plugins} onToggle={togglePlugin} onBack={goHome} />}
+      {view === 'settings' && <Settings projects={projects} initialProject={selected} onBack={goHome} />}
       {compareFrom && selected && <CompareModal project={selected} snapshots={snapshots} initialVersion={compareFrom} onClose={() => setCompareFrom(null)} />}
       {addOpen && <AddProjectModal onClose={() => setAddOpen(false)} onImported={handleImported} />}
       <Toast toast={toast} />

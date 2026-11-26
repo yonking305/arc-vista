@@ -72,6 +72,7 @@ test('GET snapshot detail returns parsed payload', async () => {
   const db = {
     async query(sql) {
       if (sql.includes('SELECT id, slug, name FROM projects')) return [[{ id: 7, slug: 'acme', name: 'Acme' }]];
+      if (sql.includes('SELECT id FROM projects')) return [[{ id: 7 }]];
       if (sql.includes('FROM snapshots WHERE project_id')) {
         return [[{
           id: 11,
@@ -148,6 +149,46 @@ test('GET diff returns endpoint, module and risk changes', async () => {
     assert.equal(body.delta.risksAdded, 1);
     assert.equal(body.delta.risksRemoved, 1);
     assert.equal(body.changes.endpoints.changed[0].fields[0], 'auth');
+  } finally {
+    await app.close();
+  }
+});
+
+test('plugin catalog, project install and upgrade', async () => {
+  const calls = [];
+  const db = {
+    async query(sql, params) {
+      calls.push([sql.replace(/\s+/g, ' ').trim(), params]);
+      if (sql.includes('GROUP BY c.id')) {
+        return [[{ id: 'arch-guard', name: '系统画像', version: '1.4.0', category: 'core', description: '画像', projects: 1, enabled: 1 }]];
+      }
+      if (sql.includes('SELECT id, slug, name FROM projects')) return [[{ id: 7, slug: 'acme', name: 'Acme' }]];
+      if (sql.includes('SELECT id FROM projects')) return [[{ id: 7 }]];
+      if (sql.includes('LEFT JOIN project_plugins pp ON pp.plugin_id = c.id AND pp.project_id')) {
+        return [[{ id: 'arch-guard', name: '系统画像', latestVersion: '1.4.0', category: 'core', description: '画像', installedVersion: '1.3.0', state: 'enabled', config: null, updatedAt: null }]];
+      }
+      if (sql.includes('SELECT id, version FROM plugin_catalog')) return [[{ id: 'arch-guard', version: '1.4.0' }]];
+      return [{}];
+    },
+  };
+  const app = await buildApp({ db, logger: false });
+  try {
+    const catalog = await app.inject({ method: 'GET', url: '/api/plugins' });
+    assert.equal(catalog.statusCode, 200);
+    assert.equal(catalog.json().items[0].latestVersion, '1.4.0');
+
+    const projectPlugins = await app.inject({ method: 'GET', url: '/api/projects/acme/plugins' });
+    assert.equal(projectPlugins.statusCode, 200);
+    assert.equal(projectPlugins.json().items[0].installedVersion, '1.3.0');
+
+    const installed = await app.inject({ method: 'PUT', url: '/api/projects/acme/plugins/arch-guard', payload: { state: 'enabled' } });
+    assert.equal(installed.statusCode, 200);
+    assert.equal(installed.json().plugin.version, '1.4.0');
+    assert.ok(calls.some(([sql]) => sql.includes('INSERT INTO project_plugins')));
+
+    const upgraded = await app.inject({ method: 'POST', url: '/api/projects/acme/plugins/arch-guard/upgrade' });
+    assert.equal(upgraded.statusCode, 200);
+    assert.equal(upgraded.json().plugin.version, '1.4.0');
   } finally {
     await app.close();
   }

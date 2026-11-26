@@ -106,6 +106,20 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 ![版本对比](screenshots/platform-diff.png)
 
+## 平台插件控制台
+
+平台设置页已接真实 `plugin_catalog` / `project_plugins`：
+
+- 按项目查看 8 个插件；
+- 安装缺失插件（代码图谱、可观测性、安全守护）；
+- 升级旧版本（系统画像 1.2.0 → 1.4.0）；
+- 启用 / 停用；
+- 状态写入 MySQL，项目详情插件面板联动。
+
+实测将 CloudMall 的系统画像从 1.2.0 升级到 1.4.0，并安装代码图谱；API 返回 `enabled` 与对应版本。
+
+![插件控制台](screenshots/platform-plugins.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。
