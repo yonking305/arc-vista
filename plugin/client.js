@@ -208,6 +208,39 @@ window.__ModuleLoader__.load({
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
       .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; }
       .av-page .av-loading { color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-overview { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(180px,2fr) 88px 102px 44px 48px 58px minmax(132px,auto); }
+      .av-page .av-sys-ident { display:flex; align-items:center; gap:9px; min-width:0; }
+      .av-page .av-sys-ident > div { min-width:0; }
+      .av-page .av-sys-ident b { display:block; color:var(--av-ink); font:400 13px var(--av-sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-sys-ident small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:7.5px var(--av-mono); margin-top:2px; }
+      .av-page .av-status-dot { width:6px; height:6px; border-radius:50%; background:var(--av-faint); flex:0 0 auto; box-shadow:0 0 0 3px rgba(236,231,217,.04); }
+      .av-page .av-status-dot.risk { background:var(--av-danger); box-shadow:0 0 0 3px rgba(226,102,74,.1); }
+      .av-page .av-status-dot.warn { background:var(--av-amber); box-shadow:0 0 0 3px rgba(217,168,78,.1); }
+      .av-page .av-status-dot.ok { background:var(--av-sage); }
+      .av-page .av-cov { display:flex; align-items:center; gap:7px; }
+      .av-page .av-cov-bars { display:flex; gap:2px; width:54px; }
+      .av-page .av-cov-bars i { width:4px; height:9px; background:var(--av-line-2); border-radius:0; display:block; }
+      .av-page .av-cov-bars i.on { background:var(--av-sage); }
+      .av-page .av-cov-bars i.hot { background:var(--av-danger); }
+      .av-page .av-cov em { color:var(--av-muted); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-risk-n { color:var(--av-muted); font:11px var(--av-serif); }
+      .av-page .av-rail { display:flex; flex-direction:column; gap:12px; }
+      .av-page .av-rail-panel { border:1px solid var(--av-line); background:var(--av-panel); border-radius:2px; overflow:hidden; }
+      .av-page .av-rail-head { display:flex; justify-content:space-between; gap:8px; padding:10px 12px; border-bottom:1px solid var(--av-line); color:var(--av-ink-2); font:400 15px var(--av-serif); }
+      .av-page .av-rail-head span { color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.12em; }
+      .av-page .av-attn { padding:9px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-attn:last-child { border-bottom:0; }
+      .av-page .av-attn strong { display:block; color:var(--av-ink); font:400 11px var(--av-sans); }
+      .av-page .av-attn span { display:block; margin-top:2px; color:var(--av-amber); font:8px var(--av-mono); }
+      .av-page .av-act { display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:7px; align-items:baseline; padding:8px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-act:last-child { border-bottom:0; }
+      .av-page .av-act span { color:var(--av-faint); font:7px var(--av-mono); }
+      .av-page .av-act b { color:var(--av-ink-2); font:400 10px var(--av-sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-act em { color:var(--av-faint); font:7px var(--av-mono); font-style:normal; }
+      .av-page .av-rail-empty { padding:16px 12px; color:var(--av-faint); font:8px var(--av-mono); line-height:1.6; }
+      @media (max-width:980px) { .av-page .av-overview { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 80px 95px 40px minmax(120px,auto); } .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6) { display:none; } }
+
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
@@ -639,10 +672,12 @@ window.__ModuleLoader__.load({
 
       const stats = useMemo(() => ({
         total: projects.length,
-        synced: projects.filter((project) => project.latestVersion).length,
         snapshots: projects.reduce((sum, project) => sum + (project.snapshotCount || 0), 0),
-        risks: projects.filter((project) => project.status === 'risk').length,
+        endpoints: projects.reduce((sum, project) => sum + (project.latestSnapshot?.endpointCount || 0), 0),
+        risks: projects.reduce((sum, project) => sum + (project.latestSnapshot?.riskCount || 0), 0),
       }), [projects]);
+      const attention = projects.filter((project) => project.status === 'risk' || project.status === 'warn' || !project.latestSnapshot);
+      const activity = projects.filter((project) => project.lastAnalyzedAt || project.latestSnapshot?.createdAt).sort((a, b) => String(b.lastAnalyzedAt || b.latestSnapshot?.createdAt).localeCompare(String(a.lastAnalyzedAt || a.latestSnapshot?.createdAt))).slice(0, 5);
 
       const folderModal = folderOpen && h('div', { className: 'av-folder-scrim', onMouseDown: (event) => { if (event.target === event.currentTarget) setFolderOpen(false); } },
         h('section', { className: 'av-folder', role: 'dialog', 'aria-label': '选择项目文件夹' },
@@ -672,26 +707,43 @@ window.__ModuleLoader__.load({
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
         : projects.length
-          ? h('div', { className: 'av-list' },
-            h('div', { className: 'av-row head' }, h('span', null, '项目'), h('span', null, '状态'), h('span', null, '快照'), h('span', null, '操作')),
-            projects.map((project) => h('div', { className: 'av-row', key: project.id },
-              h('span', { className: 'av-name' }, h('b', null, project.name), h('small', null, project.path + (project.lastSyncedAt ? ` · 已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : ' · 未同步'))),
-              h('span', null, statusTag(project)),
-              h('span', { className: 'av-meta' }, project.latestVersion || '—'),
-              h('span', { className: 'av-actions' },
-                h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, '查看'),
-                h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '分析中…' : '分析'),
-                h('button', { className: 'av-btn sm', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')))))
-          : h('div', { className: 'av-empty' }, '还没有项目。填一个本地目录开始。');
+          ? h('div', { className: 'av-overview' },
+            h('div', { className: 'av-list av-matrix' },
+              h('div', { className: 'av-row head' },
+                h('span', null, '项目'), h('span', null, '类型'), h('span', null, '覆盖'), h('span', null, '风险'), h('span', null, '接口'), h('span', null, '快照'), h('span', null, '操作')),
+              projects.map((project) => {
+                const snap = project.latestSnapshot || {};
+                const coverage = Number(snap.coverage || 0);
+                const bars = Array.from({ length: 10 }, (_, index) => h('i', { key: index, className: index < Math.round(coverage / 10) ? (coverage < 50 ? 'hot' : 'on') : '' }));
+                return h('div', { className: 'av-row', key: project.id },
+                  h('span', { className: 'av-sys-ident' }, h('i', { className: `av-status-dot ${project.status || ''}` }), h('div', null, h('b', null, project.name), h('small', null, project.path))),
+                  h('span', { className: 'av-meta' }, project.kind || '待识别'),
+                  h('span', { className: 'av-cov' }, h('span', { className: 'av-cov-bars' }, bars), h('em', null, `${coverage}%`)),
+                  h('span', { className: 'av-risk-n' }, String(snap.riskCount ?? '—')),
+                  h('span', { className: 'av-meta' }, String(snap.endpointCount ?? '—')),
+                  h('span', { className: 'av-meta' }, project.latestVersion || '—'),
+                  h('span', { className: 'av-actions' },
+                    h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, '查看'),
+                    h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : '分析'),
+                    h('button', { className: 'av-btn sm', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')));
+              })),
+            h('aside', { className: 'av-rail' },
+              h('section', { className: 'av-rail-panel' },
+                h('div', { className: 'av-rail-head' }, '需要关注', h('span', null, `${attention.length}`)),
+                attention.length ? attention.slice(0, 4).map((project) => h('div', { className: 'av-attn', key: project.id }, h('strong', null, project.name), h('span', null, project.latestSnapshot ? `${project.latestSnapshot.riskCount} 项风险 · 覆盖 ${project.latestSnapshot.coverage}%` : '尚未分析'))) : h('div', { className: 'av-rail-empty' }, '当前没有需要关注的系统')),
+              h('section', { className: 'av-rail-panel' },
+                h('div', { className: 'av-rail-head' }, '最近活动', h('span', null, 'LOCAL')),
+                activity.length ? activity.map((project, index) => h('div', { className: 'av-act', key: `${project.id}-${index}` }, h('span', null, new Date(project.lastAnalyzedAt || project.latestSnapshot?.createdAt).toLocaleDateString('zh-CN')), h('b', null, project.name), h('em', null, '分析完成'))) : h('div', { className: 'av-rail-empty' }, '还没有本地分析记录'))))
+          : h('div', { className: 'av-empty' }, '还没有项目。选择文件夹开始。');
 
       return h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' },
         h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '本地系统，集中查看。'), h('p', null, '项目与源码留在本机；ArcVista 只读取目录，分析结果写入 .arcvista 快照。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '所有项目，一眼看清。'), h('p', null, '项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
         h('div', { className: 'av-stats' },
           h('div', { className: 'av-stat' }, h('span', null, '已接入'), h('b', null, stats.total)),
-          h('div', { className: 'av-stat' }, h('span', null, '已同步'), h('b', null, stats.synced)),
           h('div', { className: 'av-stat' }, h('span', null, '快照'), h('b', null, stats.snapshots)),
-          h('div', { className: 'av-stat' }, h('span', null, '风险系统'), h('b', null, stats.risks))),
+          h('div', { className: 'av-stat' }, h('span', null, '接口'), h('b', null, stats.endpoints)),
+          h('div', { className: 'av-stat' }, h('span', null, '架构风险'), h('b', null, stats.risks))),
         h('div', { className: 'av-toolbar' },
           h('input', { value: path, onChange: (event) => setPath(event.target.value), placeholder: '/Users/you/projects/your-system', 'aria-label': '本地项目路径' }),
           h('button', { className: 'av-btn', type: 'button', disabled: folderBusy, onClick: chooseFolder }, folderBusy ? '选择中…' : '选择文件夹'),
