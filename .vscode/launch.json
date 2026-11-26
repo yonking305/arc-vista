@@ -1,0 +1,43 @@
+{
+  // ArcVista v1 = 插件端 (plugin) + 平台端 (platform/web, platform/server)
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // 插件是纯 ESM，没有打包步骤；"编译" = 语法检查 (npm run check)
+      "name": "插件端：编译检查",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run check",
+      "cwd": "${workspaceFolder}/plugin"
+    },
+    {
+      // npm publish 会自动触发 prepack (npm run check)，这里显式先编译再发布
+      "name": "插件端：编译并发布到 npm",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run check && npm publish",
+      "cwd": "${workspaceFolder}/plugin"
+    },
+    {
+      "name": "前端：启动 (Vite)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/platform/web"
+    },
+    {
+      "name": "后端：启动 (Fastify)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/platform/server"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "全栈：前端 + 后端",
+      "configurations": ["前端：启动 (Vite)", "后端：启动 (Fastify)"],
+      "stopAll": true
+    }
+  ]
+}
