@@ -52,6 +52,28 @@ React 平台（5173）中的「添加项目」表单已实际走通：
 
 该流程同时验证了插件 CORS 对 `http://127.0.0.1:5173` 的放行，以及平台 `POST /api/sync/ingest` 的实时写入。
 
+## 平台真实数据 Tab
+
+新增平台接口 `GET /api/projects/:slug/snapshots/:version` 返回快照完整 payload。React 详情页已实际渲染：
+
+- **系统画像**：统计卡、模块结构表、架构风险、DDD 判定；
+- **接口清单**：方法 / 路径 / 服务 / 鉴权；
+- **规范**：Java 与 React 规则、得分、证据；
+- **工作流**：Comet 规范数量与产物目录；
+- **业务 Wiki**：仍为占位（插件端尚未生成条目）。
+
+本次用 `payload-demo` 项目验证：3 个接口、2 个模块、1 条风险、Java 60 / React 65、1 份 Comet spec。
+
+截图：
+
+| 系统画像 | 接口清单 |
+|---|---|
+| ![系统画像](screenshots/platform-portrait.png) | ![接口清单](screenshots/platform-api.png) |
+
+| 规范 | 工作流 |
+|---|---|
+| ![规范](screenshots/platform-conventions.png) | ![工作流](screenshots/platform-workflow.png) |
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

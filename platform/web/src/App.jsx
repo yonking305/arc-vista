@@ -143,11 +143,144 @@ function Portfolio({ projects, onOpen, onAdd }) {
 
 const TABS = ['系统画像', '接口清单', '规范', '业务 Wiki', '工作流'];
 
+function snapshotPayload(detail) {
+  if (!detail?.payload) return null;
+  if (typeof detail.payload === 'string') {
+    try { return JSON.parse(detail.payload); } catch { return null; }
+  }
+  return detail.payload;
+}
+
+function EmptyTab({ icon, title, copy }) {
+  return <div className="empty-state"><Icon name={icon} size={24} /><b>{title}</b><span>{copy}</span></div>;
+}
+
+function ModuleTable({ modules }) {
+  return (
+    <div className="data-table modules">
+      <div className="data-row head"><span>模块</span><span>单元</span><span>文件</span><span>规模</span><span>覆盖</span><span>风险</span></div>
+      {modules.map((module) => (
+        <div className="data-row" key={`${module.name}-${module.unit}`}>
+          <span className="mono-cell"><b>{module.name}</b><small>{module.type}</small></span>
+          <span className="muted-cell">{module.unit}</span>
+          <span className="num-cell">{module.files}</span>
+          <span className="num-cell">{module.loc ? module.loc.toLocaleString('zh-CN') : '—'}</span>
+          <span className="num-cell">{module.coverage ?? 0}%</span>
+          <span className={`risk-pill ${module.risk === '高' ? 'high' : module.risk === '中' ? 'mid' : ''}`}>{module.risk || '低'}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RiskList({ risks }) {
+  if (!risks?.length) return <div className="inline-empty">没有发现需要单独提示的架构风险。</div>;
+  return (
+    <div className="risk-list">
+      {risks.map((risk) => (
+        <div className={`risk-item ${risk.severity || 'low'}`} key={risk.id || risk.title}>
+          <Icon name="alert" size={12} />
+          <div><b>{risk.title}</b><span>{risk.detail}</span></div>
+          <em>{risk.evidence}</em>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EndpointTable({ endpoints }) {
+  return (
+    <div className="data-table endpoints">
+      <div className="data-row head"><span>方法</span><span>路径</span><span>服务</span><span>鉴权</span><span>契约</span></div>
+      {endpoints.map((endpoint) => (
+        <div className="data-row" key={`${endpoint.method}-${endpoint.path}`}>
+          <span className={`method-tag ${endpoint.method}`}>{endpoint.method}</span>
+          <span className="path-cell">{endpoint.path}</span>
+          <span className="muted-cell">{endpoint.service}</span>
+          <span className="muted-cell">{endpoint.auth || '—'}</span>
+          <span className="muted-cell">{endpoint.contract || '—'}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ConventionsView({ conventions }) {
+  const languages = conventions?.languages || [];
+  if (!languages.length) return <EmptyTab icon="plug" title="还没有规范数据" copy="快照里没有语言规范结果；确认插件扫描是否包含源码，或重新分析。" />;
+  return (
+    <div className="conventions">
+      {languages.map((language) => {
+        const set = conventions.sets?.[language.id];
+        if (!set) return null;
+        return (
+          <section className="panel convention-panel" key={language.id}>
+            <div className="panel-head">
+              <div className="panel-title"><Icon name="check" size={13} />{language.label}<span>/ CONVENTIONS</span></div>
+              <div className="conv-score"><b>{set.score}</b><span>/100</span><em>{set.pass} 通过 · {set.warn} 提醒 · {set.fail} 失败</em></div>
+            </div>
+            <div className="rule-list">
+              {(set.rules || []).map((rule) => (
+                <details className="rule-row" key={rule.title}>
+                  <summary><span className={`rule-dot ${rule.status}`} /><b>{rule.title}</b><span className="rule-cat">{rule.category}</span><span className="rule-evidence">{rule.evidence}</span></summary>
+                  <div className="rule-body"><p>{rule.detail}</p><code>{rule.advice}</code></div>
+                </details>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function WorkflowView({ comet }) {
+  if (!comet?.detected) {
+    return <EmptyTab icon="comet" title="这个项目还没有工作流" copy="插件检测到没有 Comet / SDD 产物；在 DSH 插件端启用工作流并重新分析后，这里会出现规范与需求映射。" />;
+  }
+  return (
+    <section className="panel">
+      <div className="panel-head"><div className="panel-title"><Icon name="comet" size={13} />Comet 工作流<span>/ SDD</span></div><span className="chip">已接入</span></div>
+      <div className="workflow-grid">
+        <div><span>规范数量</span><b>{comet.specs || 0}</b></div>
+        <div><span>产物目录</span><b>{comet.location || '—'}</b></div>
+        <div><span>需求映射</span><b>由插件端维护</b></div>
+      </div>
+      <div className="inline-empty">平台已接收工作流摘要；Spec / Plan / Tasks 的逐条内容将在下一阶段接入。</div>
+    </section>
+  );
+}
+
 function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) {
   const [tab, setTab] = useState('系统画像');
   const [version, setVersion] = useState(snapshots[0]?.version || null);
+  const [detail, setDetail] = useState(null);
+  const [detailState, setDetailState] = useState('idle');
   const snap = snapshots.find((item) => item.version === version) || snapshots[0];
   const history = snap && snapshots[0] && snap.version !== snapshots[0].version;
+  const payload = snapshotPayload(detail);
+
+  useEffect(() => {
+    if (!snapshots.length) return;
+    if (!snapshots.some((item) => item.version === version)) setVersion(snapshots[0].version);
+  }, [snapshots, version]);
+
+  useEffect(() => {
+    if (!snap?.version) { setDetail(null); setDetailState('empty'); return undefined; }
+    let alive = true;
+    setDetailState('loading');
+    setDetail(null);
+    fetch(`/api/projects/${encodeURIComponent(project.slug)}/snapshots/${encodeURIComponent(snap.version)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('not-found'))))
+      .then((data) => { if (alive) { setDetail(data); setDetailState('ready'); } })
+      .catch(() => { if (alive) { setDetail(null); setDetailState('empty'); } });
+    return () => { alive = false; };
+  }, [project.slug, snap?.version]);
+
+  const modules = payload?.modules || [];
+  const endpoints = payload?.endpoints || [];
+  const risks = payload?.risks || [];
+  const ddd = payload?.ddd;
 
   return (
     <div className="page">
@@ -175,7 +308,6 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
             </select>
           </label>
           <button className="btn" disabled={snapshots.length < 2} onClick={() => onCompare(snap?.version)}><Icon name="git" size={12} />对比</button>
-          <button className="btn primary" onClick={() => {}}><Icon name="plus" size={12} />重新分析</button>
         </div>
       </section>
 
@@ -185,22 +317,29 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
         {TABS.map((item) => <button key={item} className={tab === item ? 'on' : ''} onClick={() => setTab(item)}>{item}</button>)}
       </div>
 
-      {tab === '系统画像' ? (
+      {tab === '系统画像' && (
         <div className="detail-grid">
           <section className="panel">
-            <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ SYSTEM PORTRAIT</span></div><span className="hint">{snap?.modules || '—'} 个模块 · {snap?.endpoints || '—'} 个接口</span></div>
+            <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />系统画像<span>/ SYSTEM PORTRAIT</span></div><span className="hint">{modules.length || snap?.modules || '—'} 个模块 · {endpoints.length || snap?.endpoints || '—'} 个接口</span></div>
             <div className="stat-grid">
               <div><span>健康度</span><b>{snap?.health ?? '—'}</b></div>
-              <div><span>接口</span><b>{snap?.endpoints ?? '—'}</b></div>
-              <div><span>模块</span><b>{snap?.modules ?? '—'}</b></div>
-              <div><span>风险</span><b className="danger">{snap?.risks ?? '—'}</b></div>
+              <div><span>接口</span><b>{endpoints.length || snap?.endpoints || '—'}</b></div>
+              <div><span>模块</span><b>{modules.length || snap?.modules || '—'}</b></div>
+              <div><span>风险</span><b className="danger">{risks.length || snap?.risks || 0}</b></div>
               <div><span>能力覆盖</span><b>{snap?.coverage ?? '—'}%</b></div>
             </div>
-            <div className="empty-state">
-              <Icon name="grid" size={24} />
-              <b>架构图与模块下钻</b>
-              <span>平台端 v1 先承接项目、快照与需求；完整画像由插件端产物接入后渲染。</span>
-            </div>
+            {detailState === 'loading' ? (
+              <div className="loading-line">读取快照 payload…</div>
+            ) : payload ? (
+              <>
+                <div className="data-head"><span>模块结构</span><span>{modules.length} 个模块</span></div>
+                <ModuleTable modules={modules} />
+                <div className="data-head"><span>架构风险</span><span>{risks.length} 条</span></div>
+                <RiskList risks={risks} />
+              </>
+            ) : (
+              <EmptyTab icon="grid" title="这个快照只有摘要" copy="种子/远程元数据可能没有模块 payload；由插件分析生成的新快照会包含模块、接口与风险明细。" />
+            )}
           </section>
           <aside className="rail">
             <section className="panel">
@@ -214,6 +353,14 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
               </div>
             </section>
             <section className="panel">
+              <div className="panel-head"><div className="panel-title"><Icon name="check" size={13} />DDD 判定</div><span className="hint">{ddd?.score != null ? `${ddd.score} / 100` : '—'}</span></div>
+              <div className="ddd-panel">
+                <b>{ddd?.level || '等待 payload'}</b>
+                <div className="ddd-stats"><span>上下文 <b>{ddd?.contexts ?? '—'}</b></span><span>聚合 <b>{ddd?.aggregates ?? '—'}</b></span><span>事件 <b>{ddd?.events ?? '—'}</b></span></div>
+                {(ddd?.issues || []).slice(0, 2).map((issue) => <p key={issue.title}>{issue.title} · {issue.detail}</p>)}
+              </div>
+            </section>
+            <section className="panel">
               <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />插件</div><span className="hint">{demoPlugins.filter((plugin) => plugin.enabled).length} / {demoPlugins.length}</span></div>
               <div className="mini-plugins">
                 {demoPlugins.slice(0, 5).map((plugin) => <span key={plugin.id} className={plugin.enabled ? 'on' : ''}>{plugin.name}</span>)}
@@ -221,16 +368,22 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
             </section>
           </aside>
         </div>
-      ) : (
-        <section className="panel placeholder">
-          <div className="panel-head"><div className="panel-title"><Icon name="plug" size={13} />{tab}<span>/ PLUGIN DATA</span></div></div>
-          <div className="empty-state"><Icon name="plug" size={24} /><b>{tab}由插件提供</b><span>插件接入后，这里会展示该项目的 {tab} 数据；当前平台骨架只保留入口。</span></div>
+      )}
+
+      {tab === '接口清单' && (
+        <section className="panel">
+          <div className="panel-head"><div className="panel-title"><Icon name="grid" size={13} />接口清单<span>/ ENDPOINTS</span></div><span className="hint">{endpoints.length} 个端点</span></div>
+          {endpoints.length ? <EndpointTable endpoints={endpoints} /> : <EmptyTab icon="grid" title="没有接口明细" copy="当前快照没有 payload 或未提取到端点。" />}
         </section>
       )}
 
+      {tab === '规范' && <ConventionsView conventions={payload?.conventions} />}
+      {tab === '工作流' && <WorkflowView comet={payload?.comet} />}
+      {tab === '业务 Wiki' && <EmptyTab icon="book" title="业务 Wiki 还在下一阶段" copy="插件端尚未生成 Wiki 条目；等 Wiki 能力接入后，这里会按领域展示可追溯条目。" />}
+
       <section className="panel requirements">
         <div className="panel-head"><div className="panel-title"><Icon name="clock" size={13} />在途需求</div><span className="hint">{requirements.length} 个</span></div>
-        {requirements.map((item) => (
+        {requirements.length ? requirements.map((item) => (
           <div className="req-row" key={item.id}>
             <span className="req-id">{item.id}</span>
             <span className="req-title">{item.title}</span>
@@ -239,7 +392,7 @@ function ProjectDetail({ project, snapshots, requirements, onBack, onCompare }) 
             <span className="req-bar"><i style={{ width: `${item.progress}%` }} /></span>
             <span className="req-pct">{item.progress}%</span>
           </div>
-        ))}
+        )) : <div className="inline-empty">这个项目还没有同步需求。</div>}
       </section>
     </div>
   );

@@ -166,6 +166,25 @@ export async function buildApp({ db = pool, logger = true } = {}) {
     return { items: rows.map(normalizeProject) };
   });
 
+  app.get('/api/projects/:slug/snapshots/:version', async (req, reply) => {
+    const [projects] = await db.query('SELECT id, slug, name FROM projects WHERE slug = ? LIMIT 1', [req.params.slug]);
+    if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
+    const [rows] = await db.query(
+      `SELECT id, version, commit_sha AS commit, file_path AS filePath, health,
+              endpoint_count AS endpointCount, module_count AS moduleCount,
+              risk_count AS riskCount, coverage, payload, created_at AS createdAt
+       FROM snapshots WHERE project_id = ? AND version = ? LIMIT 1`,
+      [projects[0].id, req.params.version],
+    );
+    if (!rows.length) return reply.code(404).send({ error: 'snapshot_not_found' });
+    const snapshot = rows[0];
+    let payload = snapshot.payload;
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch { payload = null; }
+    }
+    return { ...snapshot, payload: payload || null, project: { slug: projects[0].slug, name: projects[0].name } };
+  });
+
   app.get('/api/projects/:slug/diff', async (req, reply) => {
     const { from, to } = req.query || {};
     if (!from || !to) return reply.code(400).send({ error: 'from_and_to_required' });

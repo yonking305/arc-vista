@@ -67,3 +67,38 @@ test('POST /api/sync/ingest upserts project, snapshot and requirements', async (
     await app.close();
   }
 });
+
+test('GET snapshot detail returns parsed payload', async () => {
+  const db = {
+    async query(sql) {
+      if (sql.includes('SELECT id, slug, name FROM projects')) return [[{ id: 7, slug: 'acme', name: 'Acme' }]];
+      if (sql.includes('FROM snapshots WHERE project_id')) {
+        return [[{
+          id: 11,
+          version: '#1',
+          commit: 'abc1234',
+          filePath: '.arcvista/snapshots/v001.json',
+          health: 82,
+          endpointCount: 3,
+          moduleCount: 2,
+          riskCount: 1,
+          coverage: 0,
+          createdAt: '2026-11-26 09:00:00',
+          payload: JSON.stringify({ modules: [{ name: 'api' }], endpoints: [{ method: 'GET', path: '/api/x' }] }),
+        }]];
+      }
+      return [[]];
+    },
+  };
+  const app = await buildApp({ db, logger: false });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/projects/acme/snapshots/%231' });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.equal(body.version, '#1');
+    assert.equal(body.payload.modules[0].name, 'api');
+    assert.equal(body.project.slug, 'acme');
+  } finally {
+    await app.close();
+  }
+});

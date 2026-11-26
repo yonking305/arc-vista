@@ -26,3 +26,9 @@ v1 重写分支。
 - 平台前端「添加项目」直连本地插件：路径输入 → 导入 → 分析 → 同步 → 刷新并打开项目；
 - 验证插件 CORS 与平台实时 ingest；
 - 新增 `docs/verification.md`、MySQL 实时截图、添加项目截图。
+
+### 平台详情数据
+
+- 新增 `GET /api/projects/:slug/snapshots/:version`，返回快照 payload；
+- React 系统画像 / 接口清单 / 规范 / 工作流读取真实快照数据；
+- 业务 Wiki 仍待插件端生成。
