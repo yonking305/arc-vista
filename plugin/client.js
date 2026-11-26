@@ -79,6 +79,24 @@ window.__ModuleLoader__.load({
       .av-collapse-body { padding:0 13px 10px; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10.5px; line-height:1.6; }
       .av-sync-note { margin:10px 0 0; padding:7px 10px; border-radius:6px; border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 30%,transparent); background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 7%,transparent); color:var(--dsw-alias-state-success-primary,#46a758); font-size:11px; }
       .av-foot { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; margin-top:14px; line-height:1.6; }
+      .av-folder-scrim { position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:24px; background:rgba(5,7,4,.68); }
+      .av-folder { width:min(560px,100%); max-height:80vh; display:flex; flex-direction:column; background:var(--dsw-alias-bg-layer-1,#11141b); border:1px solid var(--dsw-alias-border-l1,#2a303b); border-radius:8px; box-shadow:0 30px 90px rgba(0,0,0,.4); }
+      .av-folder-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:16px; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); }
+      .av-folder-head h2 { margin:4px 0 0; font-size:18px; }
+      .av-folder-path { padding:9px 16px; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); color:var(--dsw-alias-label-secondary,#98a2b3); font:10px var(--mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-folder-crumbs { display:flex; flex-wrap:wrap; gap:4px; padding:8px 16px; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); }
+      .av-folder-crumbs button { border:0; background:transparent; color:var(--dsw-alias-brand-primary,#1d4ed8); font:10px var(--mono); cursor:pointer; padding:2px 3px; }
+      .av-folder-list { overflow-y:auto; min-height:180px; max-height:390px; }
+      .av-folder-entry { display:block; width:100%; text-align:left; padding:8px 16px; border:0; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); background:transparent; color:var(--dsw-alias-label-primary,#eef1f7); font:11px var(--mono); cursor:pointer; }
+      .av-folder-entry:hover { background:var(--dsw-alias-bg-layer-2,#1a1f29); }
+      .av-folder-entry.hidden { opacity:.55; }
+      .av-folder-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-top:1px solid var(--dsw-alias-border-l1,#2a303b); color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; }
+      .av-head-actions { display:flex; align-items:center; gap:10px; }
+      .av-settings-page { max-width:620px; border:1px solid var(--dsw-alias-border-l1,#2a303b); border-radius:8px; background:var(--dsw-alias-bg-layer-1,#11141b); padding:18px; }
+      .av-setting-line { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); color:var(--dsw-alias-label-primary,#eef1f7); font-size:12px; }
+      .av-setting-line input[type=text] { width:min(300px,55%); height:30px; border:1px solid var(--dsw-alias-border-l1,#2a303b); border-radius:5px; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); padding:0 8px; font:inherit; font-size:11px; }
+      .av-setting-line input[type=checkbox] { width:15px; height:15px; accent-color:var(--dsw-alias-brand-primary,#1d4ed8); }
+      .av-setting-note { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; line-height:1.6; padding:10px 0 14px; }
       .av-settings { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:0 0 14px; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; }
       .av-settings label { display:flex; align-items:center; gap:5px; }
       .av-settings input[type=text] { height:26px; border:1px solid var(--dsw-alias-border-l1,#2a303b); border-radius:5px; background:var(--dsw-alias-bg-layer-1,#11141b); color:var(--dsw-alias-label-primary,#eef1f7); padding:0 7px; font:inherit; font-size:10px; }
@@ -525,6 +543,13 @@ window.__ModuleLoader__.load({
       const [path, setPath] = useState('');
       const [busy, setBusy] = useState('');
       const [selected, setSelected] = useState(null);
+      const [settingsOpen, setSettingsOpen] = useState(false);
+      const [folderBusy, setFolderBusy] = useState(false);
+      const [folderOpen, setFolderOpen] = useState(false);
+      const [folderData, setFolderData] = useState(null);
+      const [folderLoading, setFolderLoading] = useState(false);
+      const [folderError, setFolderError] = useState('');
+      const [settingsSaved, setSettingsSaved] = useState(false);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') === '1',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
@@ -544,6 +569,27 @@ window.__ModuleLoader__.load({
       useEffect(() => { load(); }, []);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
       useEffect(() => { window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0'); window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0'); }, [options]);
+
+      const loadFolder = async (dir) => {
+        setFolderLoading(true); setFolderError('');
+        try {
+          const response = await fetch(`/arcvista/api/directory${dir ? `?path=${encodeURIComponent(dir)}` : ''}`);
+          const data = await response.json();
+          if (response.status === 409 && data.error === 'native_picker') {
+            const picked = await fetch('/arcvista/api/directory?pick=1');
+            const selected = await picked.json();
+            if (!picked.ok) throw new Error(selected.message || selected.error || '目录选择失败');
+            if (selected.path) { setPath(selected.path); setFolderOpen(false); }
+            return;
+          }
+          if (!response.ok) throw new Error(data.message || data.error || '读取目录失败');
+          setFolderData(data);
+          setFolderOpen(true);
+        } catch (failure) { setFolderError(String(failure.message || failure)); setFolderOpen(true); }
+        finally { setFolderLoading(false); setFolderBusy(false); }
+      };
+      const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
+      const selectFolder = () => { if (folderData?.path) { setPath(folderData.path); setFolderOpen(false); } };
 
       const analyzeProject = async (project) => {
         setBusy(project.id); setError('');
@@ -595,6 +641,29 @@ window.__ModuleLoader__.load({
         risks: projects.filter((project) => project.status === 'risk').length,
       }), [projects]);
 
+      const folderModal = folderOpen && h('div', { className: 'av-folder-scrim', onMouseDown: (event) => { if (event.target === event.currentTarget) setFolderOpen(false); } },
+        h('section', { className: 'av-folder', role: 'dialog', 'aria-label': '选择项目文件夹' },
+          h('div', { className: 'av-folder-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'SELECT DIRECTORY'), h('h2', null, '选择项目文件夹')), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setFolderOpen(false) }, '关闭')),
+          h('div', { className: 'av-folder-path' }, folderData?.path || '读取目录…'),
+          folderError && h('div', { className: 'av-error' }, folderError),
+          h('div', { className: 'av-folder-crumbs' }, (folderData?.crumbs || []).map((crumb) => h('button', { key: crumb.path, type: 'button', onClick: () => loadFolder(crumb.path) }, crumb.name))),
+          h('div', { className: 'av-folder-list' },
+            folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
+          h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '选择此文件夹'))));
+
+      const settingsView = h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' },
+        h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, '← 返回项目列表'),
+        h('div', { className: 'av-kicker' }, 'PLUGIN SETTINGS · 本地配置'),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '插件设置。'), h('p', null, '这些配置只保存在本机浏览器；同步地址决定插件把元数据推送到哪个平台后端。'))),
+        h('div', { className: 'av-settings-page' },
+          h('label', { className: 'av-setting-line' }, h('span', null, '平台 API 地址'), h('input', { type: 'text', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
+          h('label', { className: 'av-setting-line' }, h('span', null, '分析时使用 DSH 模型'), h('input', { type: 'checkbox', checked: options.useModel, onChange: (event) => setOptions((current) => ({ ...current, useModel: event.target.checked })) })),
+          h('label', { className: 'av-setting-line' }, h('span', null, '分析后生成 Git 提交'), h('input', { type: 'checkbox', checked: options.commit, onChange: (event) => setOptions((current) => ({ ...current, commit: event.target.checked })) })),
+          h('div', { className: 'av-setting-note' }, '模型增强和 Git 提交默认关闭；开启后每次分析都会使用这些选项。'),
+          h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? '设置已保存' : '保存设置'))),
+      );
+
+      if (settingsOpen) return settingsView;
       if (selected) return h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' }, h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
 
       const projectList = loading
@@ -614,7 +683,7 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'av-page' }, h('div', { className: 'av-wrap' },
         h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '本地系统，集中查看。'), h('p', null, '项目与源码留在本机；ArcVista 只读取目录，分析结果写入 .arcvista 快照。')), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 }))),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '本地系统，集中查看。'), h('p', null, '项目与源码留在本机；ArcVista 只读取目录，分析结果写入 .arcvista 快照。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
         h('div', { className: 'av-stats' },
           h('div', { className: 'av-stat' }, h('span', null, '已接入'), h('b', null, stats.total)),
           h('div', { className: 'av-stat' }, h('span', null, '已同步'), h('b', null, stats.synced)),
@@ -622,14 +691,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-stat' }, h('span', null, '风险系统'), h('b', null, stats.risks))),
         h('div', { className: 'av-toolbar' },
           h('input', { value: path, onChange: (event) => setPath(event.target.value), placeholder: '/Users/you/projects/your-system', 'aria-label': '本地项目路径' }),
+          h('button', { className: 'av-btn', type: 'button', disabled: folderBusy, onClick: chooseFolder }, folderBusy ? '选择中…' : '选择文件夹'),
           h('button', { className: 'av-btn primary', type: 'button', disabled: !path.trim() || Boolean(busy), onClick: importProject }, busy === 'import' ? '导入中…' : busy === 'analyze' ? '分析中…' : '导入并分析')),
-        h('div', { className: 'av-settings' },
-          h('label', null, '平台 API', h('input', { type: 'text', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), style: { width: 210 } })),
-          h('label', null, h('input', { type: 'checkbox', checked: options.useModel, onChange: (event) => setOptions((current) => ({ ...current, useModel: event.target.checked })) }), '使用 DSH 模型'),
-          h('label', null, h('input', { type: 'checkbox', checked: options.commit, onChange: (event) => setOptions((current) => ({ ...current, commit: event.target.checked })) }), '生成 Git 提交')),
         error && h('div', { className: 'av-error' }, error),
         projectList,
-        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开')));
+        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), folderModal));
     }
 
     return {

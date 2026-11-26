@@ -118,6 +118,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           dataDir,
           model: selection ? { provider: selection.provider, model: selection.model } : null,
           localFirst: true,
+          directoryPicker: picker?.kind || null,
         });
         return;
       }
@@ -405,7 +406,23 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
         if (picker.kind === 'browse') {
           const listing = await picker.list(url.searchParams.get('path') || undefined);
-          send(res, 200, listing);
+          send(res, 200, { kind: 'browse', ...listing });
+          return;
+        }
+        if (picker.kind === 'native' && url.searchParams.get('pick') === '1') {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 120_000);
+            const selected = await picker.pick(controller.signal);
+            clearTimeout(timer);
+            if (!selected) {
+              send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+              return;
+            }
+            send(res, 200, { kind: 'native', path: selected });
+          } catch (error) {
+            send(res, 502, { error: 'picker_failed', message: String(error?.message || error) });
+          }
           return;
         }
         send(res, 409, { error: 'native_picker', message: '使用 DSH 界面选择目录' });
