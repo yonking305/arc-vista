@@ -276,6 +276,85 @@ window.__ModuleLoader__.load({
       .av-page .av-rail-empty { padding:16px 12px; color:var(--av-faint); font:8px var(--av-mono); line-height:1.6; }
       @media (max-width:980px) { .av-page .av-overview { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 80px 95px 40px minmax(120px,auto); } .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6) { display:none; } }
 
+      /* Day surface, aligned with prototype day theme */
+      .av-page.av-theme-day {
+        color-scheme:light;
+        --av-bg:#f1ede3; --av-bg-soft:#ece7da; --av-panel:#fbf8f0; --av-panel-2:#f5f1e6; --av-panel-3:#ede8da;
+        --av-ink:#1b1d15; --av-ink-2:#42463a; --av-muted:#777763; --av-faint:#a19b88;
+        --av-line:#ddd7c6; --av-line-2:#c9c2ae; --av-line-3:#afa78f;
+        --av-rust:#b34c25; --av-rust-soft:#f4e3d8; --av-on-rust:#fff8ed; --av-sage:#5f7a48; --av-amber:#97701f; --av-danger:#a63d27;
+        background-color:var(--av-bg);
+        background-image:linear-gradient(rgba(27,29,21,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(27,29,21,.045) 1px,transparent 1px);
+      }
+      /* Readability: deliberately larger than the dense prototype */
+      .av-page { font-size:15px; line-height:1.65; }
+      .av-page .av-kicker { font-size:11px; }
+      .av-page .av-heading p { font-size:14px; line-height:1.75; }
+      .av-page .av-stat span { font-size:11px; }
+      .av-page .av-stat b { font-size:38px; }
+      .av-page .av-toolbar input, .av-page .av-settings input[type=text], .av-page .av-select { height:38px; font-size:13px; }
+      .av-page .av-btn { height:38px; font-size:12px; padding:0 14px; }
+      .av-page .av-btn.sm { height:32px; font-size:11px; padding:0 10px; }
+      .av-page .av-row { padding:15px 18px; font-size:13px; }
+      .av-page .av-row.head { font-size:10px; }
+      .av-page .av-sys-ident b { font-size:16px; }
+      .av-page .av-sys-ident small { font-size:11px; }
+      .av-page .av-meta { font-size:12px; }
+      .av-page .av-tag { font-size:10px; padding:2px 6px; }
+      .av-page .av-cov-bars { width:64px; }
+      .av-page .av-cov-bars i { width:5px; height:11px; }
+      .av-page .av-cov em { font-size:10px; }
+      .av-page .av-risk-n { font-size:14px; }
+      .av-page .av-project-head h1 { font-size:43px; }
+      .av-page .av-project-head p { font-size:11px; }
+      .av-page .av-chip { font-size:10px; }
+      .av-page .av-back { font-size:12px; }
+      .av-page .av-tabs .av-tab, .av-page .av-tab { font-size:12px; padding:11px 15px; }
+      .av-page .av-section-head { font-size:19px; }
+      .av-page .av-section-head span { font-size:10px; }
+      .av-page .av-tr { font-size:12px; padding:11px 18px; }
+      .av-page .av-tr.head { font-size:10px; }
+      .av-page .av-tr b { font-size:12px; }
+      .av-page .av-kv span { font-size:10px; }
+      .av-page .av-kv b { font-size:20px; }
+      .av-page .av-risk strong { font-size:13px; }
+      .av-page .av-risk span { font-size:12px; }
+      .av-page .av-collapse summary { font-size:12px; padding:12px 18px; }
+      .av-page .av-collapse-body { font-size:12px; }
+      .av-page .av-foot { font-size:11px; }
+      .av-page .av-empty, .av-page .av-loading { font-size:13px; }
+      .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
+      .av-page .av-panel-title { font-size:19px; }
+      .av-page .av-panel-head { padding:13px 17px; }
+      .av-page .av-panel-body { padding:0 17px; }
+      .av-page .av-setting-row { padding:15px 0; }
+      .av-page .av-sr-main b { font-size:14px; }
+      .av-page .av-sr-main span { font-size:12px; line-height:1.6; }
+      .av-page .av-sr-val { font-size:11px; padding:5px 9px; }
+      .av-page .av-api-input { height:34px; font-size:12px; width:min(260px,55%); }
+      .av-page .av-switch { width:38px; height:22px; border-radius:12px; }
+      .av-page .av-switch i { width:16px; height:16px; top:2px; left:2px; }
+      .av-page .av-switch.on i { left:18px; }
+      .av-page .av-save-row { padding:14px 0; }
+      .av-page .av-about { padding:18px; }
+      .av-page .av-about p { font-size:12px; }
+      .av-page .av-stat-row { font-size:10px; padding:8px 0; }
+      .av-page .av-code-block { font-size:11px; line-height:1.8; }
+      .av-page .av-rail-head { font-size:17px; }
+      .av-page .av-attn strong { font-size:13px; }
+      .av-page .av-attn span { font-size:10px; }
+      .av-page .av-act span, .av-page .av-act em { font-size:9px; }
+      .av-page .av-act b { font-size:12px; }
+      .av-page .av-rail-empty { font-size:11px; }
+      .av-page .av-impact, .av-page .av-compare { font-size:12px; }
+      .av-page .av-impact-body span, .av-page .av-compare-kpis span { font-size:10px; }
+      .av-page .av-impact-body strong, .av-page .av-compare-kpis b { font-size:12px; }
+      .av-page .av-compare-kpis em, .av-page .av-change { font-size:10px; }
+      .av-page .av-sync-note, .av-page .av-error { font-size:11px; }
+      .av-page .av-folder-head h2 { font-size:26px; }
+      .av-page .av-folder-path, .av-page .av-folder-crumbs button, .av-page .av-folder-entry, .av-page .av-folder-foot { font-size:12px; }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 110px 120px 50px 60px 70px minmax(165px,auto); }
+
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
@@ -322,17 +401,17 @@ window.__ModuleLoader__.load({
       const byId = Object.fromEntries([...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes, ...libraryNodes].map((node) => [node.id, node]));
       const drawNode = (node, kind) => h('g', { key: `${kind}-${node.id}` },
         h('rect', { x: node.x, y: node.y, width: node.w, height: node.h, rx: 2, fill: 'var(--av-panel-2)', stroke: 'var(--av-line-2)' }),
-        h('text', { x: node.x + 8, y: node.y + 14, fill: 'var(--av-faint)', fontSize: 7, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, kind),
-        h('text', { x: node.x + 8, y: node.y + 29, fill: 'var(--av-ink)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, String(node.name).slice(0, 22)),
-        h('text', { x: node.x + 8, y: node.y + 41, fill: 'var(--av-muted)', fontSize: 7, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech || '').slice(0, 30)));
+        h('text', { x: node.x + 8, y: node.y + 14, fill: 'var(--av-faint)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, kind),
+        h('text', { x: node.x + 8, y: node.y + 29, fill: 'var(--av-ink)', fontSize: 12, fontFamily: 'IBM Plex Mono, monospace' }, String(node.name).slice(0, 22)),
+        h('text', { x: node.x + 8, y: node.y + 41, fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech || '').slice(0, 30)));
       return h('div', { className: 'av-map' },
         h('div', { className: 'av-section-head' }, '架构图', h('span', null, map.codeGraph ? `代码图谱 · ${map.codeGraph.crossUnitEdges} 条边` : '结构推断')),
         h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': '系统架构图' },
-          h('text', { x: 14, y: 22, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '01 / 接入'),
-          h('text', { x: 14, y: 132, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '02 / 网关'),
-          h('text', { x: 14, y: 234, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '03 / 服务'),
-          h('text', { x: 14, y: 338, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '04 / 公共库'),
-          h('text', { x: 14, y: 420, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '05 / 数据'),
+          h('text', { x: 14, y: 22, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '01 / 接入'),
+          h('text', { x: 14, y: 132, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '02 / 网关'),
+          h('text', { x: 14, y: 234, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '03 / 服务'),
+          h('text', { x: 14, y: 338, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '04 / 公共库'),
+          h('text', { x: 14, y: 420, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '05 / 数据'),
           edges.map((edge, index) => {
             const from = byId[edge.from];
             const to = byId[edge.to];
@@ -621,6 +700,7 @@ window.__ModuleLoader__.load({
       const [folderLoading, setFolderLoading] = useState(false);
       const [folderError, setFolderError] = useState('');
       const [settingsSaved, setSettingsSaved] = useState(false);
+      const [theme, setTheme] = useState(() => window.localStorage.getItem('arcvista.theme') || 'night');
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') === '1',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
@@ -639,6 +719,7 @@ window.__ModuleLoader__.load({
       };
       useEffect(() => { load(); }, []);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
+      useEffect(() => { window.localStorage.setItem('arcvista.theme', theme); }, [theme]);
       useEffect(() => { window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0'); window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0'); }, [options]);
 
       const loadFolder = async (dir) => {
@@ -724,6 +805,7 @@ window.__ModuleLoader__.load({
             folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
           h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '选择此文件夹'))));
 
+      const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
         h('div', { className: 'av-sr-main' }, h('b', null, title), h('span', null, description)), control);
       const toggle = (on, onClick) => h('button', { type: 'button', className: `av-switch ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': on, onClick }, h('i'));
@@ -740,7 +822,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-save-row' }, h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? '已保存' : '保存设置')),
       ]);
       const interfacePanel = panel('界面', 'LOCAL', [
-        settingRow('主题', '夜航 / 日间两套表面；当前按原型使用夜航。', h('span', { className: 'av-sr-val' }, '夜航')),
+        settingRow('主题', '夜航 / 日间两套表面，可随时切换。', h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTheme(theme === 'night' ? 'day' : 'night') }, theme === 'night' ? '切换日间' : '切换夜航')),
         settingRow('默认落点', '打开 ArcVista 时先看到的页面。', h('span', { className: 'av-sr-val' }, '所有项目')),
         settingRow('语言', '界面与生成物语言。', h('span', { className: 'av-sr-val' }, '简体中文')),
       ]);
@@ -755,7 +837,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-stat-row' }, h('span', null, '数据目录'), h('b', null, '~/.dsh/arcvista')),
         h('div', { className: 'av-stat-row' }, h('span', null, '快照'), h('b', null, String(stats.snapshots)))));
       const doctorPanel = panel('诊断', 'DOCTOR', h('pre', { className: 'av-code-block' }, 'arcvista doctor\n✓ DSH host\n✓ .arcvista writable\n✓ git hooks\n✓ platform token'));
-      const settingsView = h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' },
+      const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, '← 返回项目列表'),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '设置，都在这台机器上。'), h('p', null, '模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。'))),
@@ -764,7 +846,7 @@ window.__ModuleLoader__.load({
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
 
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' }, h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -798,9 +880,9 @@ window.__ModuleLoader__.load({
                 activity.length ? activity.map((project, index) => h('div', { className: 'av-act', key: `${project.id}-${index}` }, h('span', null, new Date(project.lastAnalyzedAt || project.latestSnapshot?.createdAt).toLocaleDateString('zh-CN')), h('b', null, project.name), h('em', null, '分析完成'))) : h('div', { className: 'av-rail-empty' }, '还没有本地分析记录'))))
           : h('div', { className: 'av-empty' }, '还没有项目。选择文件夹开始。');
 
-      return h('div', { className: 'av-page' }, h(PageStyle), h('div', { className: 'av-wrap' },
+      return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '所有项目，一眼看清。'), h('p', null, '项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '所有项目，一眼看清。'), h('p', null, '项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。')), h('div', { className: 'av-head-actions' }, h('button', { className: 'av-btn', type: 'button', onClick: () => setTheme(theme === 'night' ? 'day' : 'night') }, theme === 'night' ? '日间' : '夜航'), h('button', { className: 'av-btn', type: 'button', onClick: () => setSettingsOpen(true) }, '设置'), h('span', { className: 'av-mark' }, h(ArcVistaIcon, { size: 18 })))),
         h('div', { className: 'av-stats' },
           h('div', { className: 'av-stat' }, h('span', null, '已接入'), h('b', null, stats.total)),
           h('div', { className: 'av-stat' }, h('span', null, '快照'), h('b', null, stats.snapshots)),
