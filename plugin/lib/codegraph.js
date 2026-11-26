@@ -122,15 +122,29 @@ export async function interfaceImpact(root, units, { path: targetPath, method = 
   const consumers = await query(root, name, `MATCH (a)-[r:CodeRelation {type:'FETCHES'}]->(b:Route {name:'${route}'}) RETURN a.filePath AS file LIMIT 100`);
   const handlers = await query(root, name, `MATCH (a)-[r:CodeRelation {type:'HANDLES_ROUTE'}]->(b:Route {name:'${route}'}) RETURN a.filePath AS file LIMIT 100`);
   const downstream = [];
+  const methods = new Map();
   for (const handler of handlers.slice(0, 8)) {
     const file = String(handler.file).replace(/'/g, "\\'");
-    const rows = await query(root, name, `MATCH (a:Function)-[r:CodeRelation {type:'CALLS'}]->(b:Function) WHERE a.filePath = '${file}' AND b.filePath <> '${file}' RETURN b.filePath AS file, count(*) AS count ORDER BY count DESC LIMIT 50`);
+    const rows = await query(root, name, `MATCH (a:Function)-[r:CodeRelation {type:'CALLS'}]->(b:Function) WHERE a.filePath = '${file}' RETURN a.name AS caller, a.filePath AS fromFile, b.name AS callee, b.filePath AS toFile, count(*) AS count ORDER BY count DESC LIMIT 50`);
     for (const row of rows) {
-      const unit = unitName(units, row.file);
-      if (!unit) continue;
-      const current = downstream.find((item) => item.unit === unit.name);
-      if (current) current.calls += Number(row.count || 0);
-      else downstream.push({ unit: unit.name, type: unit.type, file: row.file, calls: Number(row.count || 0) });
+      const unit = unitName(units, row.toFile);
+      if (unit && row.toFile !== row.fromFile) {
+        const current = downstream.find((item) => item.unit === unit.name);
+        if (current) current.calls += Number(row.count || 0);
+        else downstream.push({ unit: unit.name, type: unit.type, file: row.toFile, calls: Number(row.count || 0) });
+      }
+      const key = `${row.fromFile}|${row.caller}|${row.toFile}|${row.callee}`;
+      const method = methods.get(key) || {
+        caller: row.caller,
+        callee: row.callee,
+        fromFile: row.fromFile,
+        toFile: row.toFile,
+        fromUnit: unitName(units, row.fromFile),
+        toUnit: unit,
+        calls: 0,
+      };
+      method.calls += Number(row.count || 0);
+      methods.set(key, method);
     }
   }
   return {
@@ -142,6 +156,7 @@ export async function interfaceImpact(root, units, { path: targetPath, method = 
     consumers: consumers.map((row) => ({ file: row.file, unit: unitName(units, row.file) })).filter((row) => row.unit),
     handlers: handlers.map((row) => ({ file: row.file, unit: unitName(units, row.file) })).filter((row) => row.unit),
     downstream: downstream.sort((a, b) => b.calls - a.calls),
+    methods: [...methods.values()].sort((a, b) => b.calls - a.calls).slice(0, 40),
     indexedAt: meta.indexedAt || null,
   };
 }

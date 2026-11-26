@@ -47,7 +47,8 @@
 - [x] 代码图谱：GitNexus 索引、跨单元 CALLS/IMPORTS、按需索引；
 - [x] 项目详情一键构建 / 刷新代码图谱并自动刷新快照；
 - [x] 架构节点下钻：下游、上游、2 跳影响面；
-- [x] 接口级影响面：Route / FETCHES / HANDLES_ROUTE / CALLS。
+- [x] 接口级影响面：Route / FETCHES / HANDLES_ROUTE / CALLS；
+- [x] 方法级调用链（处理文件内 CALLS）。
 - [ ] 插件离线包与 npm 发布流水线。
 
 ## 待办

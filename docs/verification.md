@@ -176,9 +176,11 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 返回 `FETCHES` 调用方、`HANDLES_ROUTE` 处理单元、跨文件 `CALLS` 下游；
 - 平台弹窗展示处理单元、调用方、下游调用。
 
-用 ArcVista 自身索引验证 `/api/projects`：处理单元 1、调用方 1、下游 0。
+用 ArcVista 自身索引验证 `/api/projects`：处理单元 1、调用方 1、下游 0、方法调用 5 条（buildApp → delta / normalizeProject / parsePayload / get / diffItems）。
 
 ![接口影响面](screenshots/platform-endpoint-impact.png)
+
+![方法级调用](screenshots/platform-method-impact.png)
 
 ## 其他证据
 

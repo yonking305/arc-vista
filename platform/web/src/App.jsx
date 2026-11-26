@@ -222,6 +222,7 @@ function EndpointImpactModal({ endpoint, data, loading, error, onClose }) {
                 <div><span>处理单元</span><b>{data.handlers?.length || 0}</b></div>
                 <div><span>调用方</span><b>{data.consumers?.length || 0}</b></div>
                 <div><span>下游单元</span><b>{data.downstream?.length || 0}</b></div>
+                <div><span>方法调用</span><b>{data.methods?.length || 0}</b></div>
                 <div><span>索引</span><b>{data.indexedAt ? new Date(data.indexedAt).toLocaleDateString('zh-CN') : '—'}</b></div>
               </div>
               <div className="endpoint-impact-grid">
@@ -238,6 +239,21 @@ function EndpointImpactModal({ endpoint, data, loading, error, onClose }) {
                   {!data.downstream?.length && <div className="impact-empty">没有跨文件调用</div>}
                 </section>
               </div>
+              {data.methods?.length > 0 && (
+                <section className="method-chain">
+                  <div className="method-chain-head"><h4>方法级调用</h4><span>{data.methods.length} 条</span></div>
+                  <div className="method-list">
+                    {data.methods.map((method, index) => (
+                      <div className="method-row" key={`${method.fromFile}-${method.caller}-${method.callee}-${index}`}>
+                        <span className="method-side"><b>{method.caller}</b><small>{method.fromUnit?.name || method.fromFile}</small></span>
+                        <span className="method-arrow">→</span>
+                        <span className="method-side"><b>{method.callee}</b><small>{method.toUnit?.name || method.toFile}</small></span>
+                        <em>{method.calls} 次</em>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
               <div className="compare-note"><Icon name="check" size={13} />路由 {data.route} · 路径参数已归一化匹配；结果来自 GitNexus CALLS / FETCHES / HANDLES_ROUTE。</div>
             </>
           )}
