@@ -254,6 +254,35 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        if (segments[3] === 'impact' && segments[4] === 'batch' && req.method === 'POST' && segments.length === 5) {
+          const body = await readBody(req);
+          const endpoints = Array.isArray(body.endpoints) ? body.endpoints.slice(0, 8) : [];
+          if (!endpoints.length) {
+            send(res, 400, { error: 'endpoints_required' });
+            return;
+          }
+          const snapshots = await readSnapshots(project.path);
+          const units = snapshots[0]?.payload?.units || [];
+          if (!units.length) {
+            send(res, 409, { error: 'snapshot_required', message: '先分析项目，再查询接口影响面。' });
+            return;
+          }
+          const items = [];
+          for (const endpoint of endpoints) {
+            try {
+              const impact = await interfaceImpact(project.path, units, {
+                path: endpoint.path,
+                method: endpoint.method || 'GET',
+              });
+              items.push({ method: endpoint.method || 'GET', path: endpoint.path, ...impact });
+            } catch (error) {
+              items.push({ method: endpoint.method || 'GET', path: endpoint.path, available: false, reason: 'codegraph_unavailable', message: String(error?.message || error) });
+            }
+          }
+          send(res, 200, { items });
+          return;
+        }
+
         if (segments[3] === 'impact' && req.method === 'GET' && segments.length === 4) {
           const targetPath = url.searchParams.get('path');
           if (!targetPath) {

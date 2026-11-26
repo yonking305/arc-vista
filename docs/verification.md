@@ -182,6 +182,23 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![方法级调用](screenshots/platform-method-impact.png)
 
+## 版本对比的受影响接口
+
+版本对比在结构差异下方增加「本次版本影响」：
+
+- 变更接口数；
+- 受影响服务；
+- 变更模块数；
+- 通过 GitNexus 批量影响查询得到的受影响单元。
+
+用 mock diff + 真实插件批量影响接口验证：
+
+- 3 个变更接口；
+- 1 个受影响服务；
+- 2 个受影响单元（平台前端 / 平台后端）。
+
+![版本对比影响](screenshots/platform-diff-impact.png)
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。

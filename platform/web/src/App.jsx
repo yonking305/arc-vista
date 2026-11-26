@@ -779,6 +779,8 @@ function CompareModal({ project, snapshots, initialVersion, onClose }) {
   const [b, setB] = useState(initialVersion || snapshots[0]?.version);
   const [diff, setDiff] = useState(null);
   const [diffState, setDiffState] = useState('idle');
+  const [impact, setImpact] = useState(null);
+  const [impactState, setImpactState] = useState('idle');
   const base = snapshots.find((item) => item.version === a);
   const target = snapshots.find((item) => item.version === b);
 
@@ -794,10 +796,46 @@ function CompareModal({ project, snapshots, initialVersion, onClose }) {
     return () => { alive = false; };
   }, [project.slug, a, b]);
 
+  useEffect(() => {
+    if (!diff?.payloadAvailable) { setImpact(null); setImpactState('idle'); return undefined; }
+    const endpoints = [
+      ...(diff.changes?.endpoints?.added || []),
+      ...(diff.changes?.endpoints?.removed || []),
+      ...(diff.changes?.endpoints?.changed || []).map((change) => change.after),
+    ].slice(0, 8);
+    if (!endpoints.length) { setImpact(null); setImpactState('empty'); return undefined; }
+    let alive = true;
+    const plugin = (import.meta.env.VITE_PLUGIN_URL || 'http://127.0.0.1:63771/arcvista').replace(/\/+$/, '');
+    setImpactState('loading');
+    mutateJson(`${plugin}/api/projects/${encodeURIComponent(project.slug)}/impact/batch`, 'POST', {
+      endpoints: endpoints.map((endpoint) => ({ method: endpoint.method, path: endpoint.path })),
+    }, 60_000)
+      .then((data) => { if (alive) { setImpact(data); setImpactState('ready'); } })
+      .catch(() => { if (alive) { setImpact(null); setImpactState('error'); } });
+    return () => { alive = false; };
+  }, [diff, project.slug]);
+
   if (!base || !target) return null;
   const delta = (key) => Number(target[key] || 0) - Number(base[key] || 0);
   const deltaClass = (value, invert) => (value === 0 ? '' : (invert ? value < 0 : value > 0) ? 'good' : 'bad');
   const changes = diff?.changes;
+  const affectedEndpoints = changes ? [
+    ...(changes.endpoints?.added || []),
+    ...(changes.endpoints?.removed || []),
+    ...(changes.endpoints?.changed || []).map((change) => change.after),
+  ] : [];
+  const affectedServices = [...new Set(affectedEndpoints.map((endpoint) => endpoint.service).filter(Boolean))];
+  const affectedModules = changes ? [
+    ...(changes.modules?.added || []),
+    ...(changes.modules?.removed || []),
+    ...(changes.modules?.changed || []).map((change) => change.after),
+  ] : [];
+  const impactedUnits = new Set();
+  for (const item of impact?.items || []) {
+    for (const entry of item.consumers || []) if (entry.unit?.name) impactedUnits.add(entry.unit.name);
+    for (const entry of item.handlers || []) if (entry.unit?.name) impactedUnits.add(entry.unit.name);
+    for (const entry of item.downstream || []) if (entry.unit) impactedUnits.add(entry.unit);
+  }
 
   return (
     <div className="modal-scrim" onClick={onClose}>
@@ -830,6 +868,18 @@ function CompareModal({ project, snapshots, initialVersion, onClose }) {
             </div>
           )}
 
+          {changes && affectedEndpoints.length > 0 && (
+            <div className="affected-panel">
+              <div className="affected-head"><div><span>VERSION IMPACT</span><b>本次版本影响</b></div><span className={`plugin-state ${impactState === 'ready' ? 'enabled' : impactState === 'error' ? 'missing' : ''}`}>{impactState === 'ready' ? `代码图谱 · ${impactedUnits.size} 个单元` : impactState === 'loading' ? '查询代码图谱…' : impactState === 'error' ? '代码图谱不可用' : '未接入代码图谱'}</span></div>
+              <div className="affected-stats">
+                <div><span>变更接口</span><b>{affectedEndpoints.length}</b></div>
+                <div><span>受影响服务</span><b>{affectedServices.length}</b></div>
+                <div><span>变更模块</span><b>{affectedModules.length}</b></div>
+                <div><span>受影响单元</span><b>{impactedUnits.size}</b></div>
+              </div>
+              {affectedServices.length > 0 && <div className="affected-tags"><span>服务</span>{affectedServices.map((service) => <em key={service}>{service}</em>)}{[...impactedUnits].slice(0, 6).map((unit) => <em className="unit" key={unit}>{unit}</em>)}</div>}
+            </div>
+          )}
           <div className="compare-timeline">
             {snapshots.slice().reverse().map((item) => <div className={`ct-node ${item.version === a ? 'a' : ''} ${item.version === b ? 'b' : ''}`} key={item.version}><i /><b>{item.version}</b><span>{item.at}</span></div>)}
           </div>

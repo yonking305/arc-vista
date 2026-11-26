@@ -61,6 +61,7 @@ arc-vista/
 - 在 React 平台点击「添加项目」实际走通：填写本地目录 → 插件导入/分析/同步 → 平台刷新并打开项目；截图 [add-project.png](docs/screenshots/add-project.png)。详见 [验证记录](docs/verification.md)。
 - 平台详情已读取 MySQL 中的快照 `payload`：架构图、模块结构、架构风险、DDD、接口清单、规范、业务 Wiki 与工作流摘要均可渲染。
 - 版本对比已扩展到**端点 / 模块 / 风险级**：新增 / 删除 / 变更，字段变化（服务、鉴权、文件数、覆盖、严重度等）逐条展示。
+- 版本对比新增「本次版本影响」：变更接口、受影响服务、代码图谱影响单元。
 - 平台设置页已是可操作的插件控制台：按项目安装 / 启用 / 停用 / 升级，状态写入 MySQL，并与项目详情的插件面板联动。
 - 设置页新增 **DSH 运行时** 区：通过插件桥读取真实 profile bundle，支持检查更新、升级、启用 / 停用；安装新 bundle 受 `ARCVISTA_DSH_ALLOWLIST` 限制。
 - 代码图谱可选接入 GitNexus：有 `.gitnexus/` 索引时，架构图用跨单元 CALLS / IMPORTS 边替换部分结构推断，并显示真实索引统计。
