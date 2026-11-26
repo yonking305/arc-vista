@@ -104,6 +104,92 @@ window.__ModuleLoader__.load({
       @media (max-width:760px) { .av-impact-body, .av-compare-kpis { grid-template-columns:repeat(2,1fr); } .av-compare-cols { grid-template-columns:1fr; } }
       .av-loading { padding:38px; text-align:center; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:12px; }
       @media (max-width:760px) { .av-page { padding:18px; } .av-stats { grid-template-columns:repeat(2,1fr); } .av-row { grid-template-columns:1fr 80px; } .av-row > :nth-child(3), .av-row > :nth-child(4) { display:none; } .av-project-head { flex-direction:column; } .av-kv { grid-template-columns:repeat(2,1fr); } }
+      /* ArcVista prototype visual language: warm night atlas, brass rules, instrument type */
+      .av-page {
+        --av-bg:#0c0e0a; --av-bg-soft:#0a0c08; --av-panel:#131710; --av-panel-2:#171c14; --av-panel-3:#1d2319;
+        --av-ink:#ece7d9; --av-ink-2:#c8c3b2; --av-muted:#8a8b77; --av-faint:#5d6252;
+        --av-line:#242a20; --av-line-2:#323a2c; --av-line-3:#485240;
+        --av-rust:#e26c3d; --av-rust-soft:#2a1912; --av-on-rust:#150f09; --av-sage:#aec274; --av-amber:#d9a84e; --av-danger:#e2664a;
+        --av-serif:"Fraunces","Noto Serif SC","Songti SC",serif;
+        --av-sans:"IBM Plex Sans","Noto Sans SC","PingFang SC",sans-serif;
+        --av-mono:"IBM Plex Mono","SFMono-Regular",Menlo,monospace;
+        color-scheme:dark; background-color:var(--av-bg); background-image:linear-gradient(rgba(236,231,217,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(236,231,217,.035) 1px,transparent 1px); background-size:56px 56px; color:var(--av-ink); font-family:var(--av-sans);
+      }
+      .av-page .av-kicker { color:var(--av-rust); font-family:var(--av-mono); font-size:8.5px; letter-spacing:.17em; }
+      .av-page .av-heading { margin:10px 0 8px; }
+      .av-page .av-heading h1 { font-family:var(--av-serif); font-size:clamp(34px,4vw,47px); line-height:1.06; font-weight:400; letter-spacing:-.035em; color:var(--av-ink); }
+      .av-page .av-heading p { max-width:700px; margin-top:10px; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-mark { width:38px; height:38px; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-rust-soft); color:var(--av-rust); }
+      .av-page .av-stats { gap:0; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); margin:22px 0 16px; overflow:hidden; }
+      .av-page .av-stat { padding:18px 20px; border:0; border-right:1px solid var(--av-line); border-radius:0; background:transparent; }
+      .av-page .av-stat:last-child { border-right:0; }
+      .av-page .av-stat span { font:8.5px var(--av-mono); letter-spacing:.17em; text-transform:uppercase; color:var(--av-muted); }
+      .av-page .av-stat b { margin-top:6px; font:400 32px/1 var(--av-serif); color:var(--av-ink); letter-spacing:-.02em; }
+      .av-page .av-toolbar input, .av-page .av-settings input[type=text], .av-page .av-select { border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); font-family:var(--av-mono); font-size:9px; height:32px; }
+      .av-page .av-toolbar input:focus { border-color:var(--av-line-3); }
+      .av-page .av-btn { height:32px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); font:9px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-btn:hover { color:var(--av-ink); border-color:var(--av-line-3); background:var(--av-panel-2); }
+      .av-page .av-btn.primary { background:var(--av-rust); border-color:var(--av-rust); color:var(--av-on-rust); }
+      .av-page .av-btn.primary:hover { background:var(--av-rust); border-color:var(--av-rust); color:var(--av-on-rust); }
+      .av-page .av-btn.sm { height:26px; padding:0 8px; font-size:8px; }
+      .av-page .av-settings { color:var(--av-faint); font-family:var(--av-mono); font-size:8px; margin-bottom:18px; }
+      .av-page .av-settings input[type=checkbox] { accent-color:var(--av-rust); }
+      .av-page .av-list, .av-page .av-section, .av-page .av-project-head, .av-page .av-impact, .av-page .av-compare { background:var(--av-panel); border:1px solid var(--av-line); border-radius:2px; }
+      .av-page .av-row { border-bottom:1px solid var(--av-line); padding:13px 16px; color:var(--av-muted); }
+      .av-page .av-row:hover { background:var(--av-panel-2); }
+      .av-page .av-row.head { background:var(--av-panel-2); color:var(--av-faint); font:7.5px var(--av-mono); letter-spacing:.12em; text-transform:uppercase; }
+      .av-page .av-name b { color:var(--av-ink); font:400 13px var(--av-sans); }
+      .av-page .av-name small { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-meta { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-tag { border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font:7.5px var(--av-mono); letter-spacing:.04em; padding:2px 5px; }
+      .av-page .av-tag.ok { color:var(--av-sage); border-color:rgba(174,194,116,.3); }
+      .av-page .av-tag.warn { color:var(--av-amber); border-color:rgba(217,168,78,.3); }
+      .av-page .av-tag.risk { color:var(--av-danger); border-color:rgba(226,102,74,.3); }
+      .av-page .av-back { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.08em; }
+      .av-page .av-back:hover { color:var(--av-ink); }
+      .av-page .av-project-head { padding:20px; }
+      .av-page .av-project-head h1 { font:400 39px/1.1 var(--av-serif); letter-spacing:-.03em; color:var(--av-ink); }
+      .av-page .av-project-head p { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-chip { color:var(--av-muted); border-color:var(--av-line-2); border-radius:1px; font:7.5px var(--av-mono); }
+      .av-page .av-tabs { border-bottom:1px solid var(--av-line); gap:0; margin:18px 0 14px; }
+      .av-page .av-tab { padding:9px 13px; color:var(--av-faint); font:8.5px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; border-bottom:2px solid transparent; }
+      .av-page .av-tab:hover { color:var(--av-ink-2); }
+      .av-page .av-tab.on { color:var(--av-ink); border-bottom-color:var(--av-rust); }
+      .av-page .av-section-head { padding:12px 15px; border-bottom:1px solid var(--av-line); color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-section-head span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-tr { border-bottom:1px solid var(--av-line); padding:9px 15px; color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-tr.head { background:var(--av-panel-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; }
+      .av-page .av-tr b { color:var(--av-ink-2); font:9px var(--av-mono); font-weight:400; }
+      .av-page .av-kv { background:var(--av-line); border-color:var(--av-line); }
+      .av-page .av-kv > div { background:var(--av-panel); padding:11px 15px; }
+      .av-page .av-kv span { color:var(--av-faint); font:7.5px var(--av-mono); letter-spacing:.08em; }
+      .av-page .av-kv b { color:var(--av-ink); font:400 17px var(--av-serif); }
+      .av-page .av-risk { border-color:var(--av-line); padding:10px 15px; }
+      .av-page .av-risk strong { color:var(--av-ink-2); font-size:10px; }
+      .av-page .av-risk span { color:var(--av-muted); }
+      .av-page .av-collapse { border-color:var(--av-line); }
+      .av-page .av-collapse summary { color:var(--av-ink-2); font:9px var(--av-mono); padding:10px 15px; }
+      .av-page .av-collapse summary em { color:var(--av-faint); }
+      .av-page .av-collapse-body { color:var(--av-muted); padding:0 15px 12px; }
+      .av-page .av-progress { background:var(--av-line); border-radius:0; height:3px; }
+      .av-page .av-progress i { background:var(--av-rust); }
+      .av-page .av-method { font:8px var(--av-mono); color:var(--av-sage); }
+      .av-page .av-method.POST { color:var(--av-amber); }
+      .av-page .av-method.DELETE { color:var(--av-danger); }
+      .av-page .av-impact-head, .av-page .av-compare-head { border-color:var(--av-line); background:var(--av-panel-2); font:9px var(--av-mono); }
+      .av-page .av-impact-body { background:var(--av-line); }
+      .av-page .av-impact-body > div { background:var(--av-panel); }
+      .av-page .av-compare-selects { border-bottom:1px solid var(--av-line); }
+      .av-page .av-compare-kpis { background:var(--av-line); }
+      .av-page .av-compare-kpis > div { background:var(--av-panel); }
+      .av-page .av-change.add { color:var(--av-sage); }
+      .av-page .av-change.del { color:var(--av-danger); }
+      .av-page .av-map { margin-bottom:12px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
+      .av-page .av-map svg { width:100%; height:auto; display:block; }
+      .av-page .av-sync-note { border-radius:2px; font:8.5px var(--av-mono); border-color:rgba(174,194,116,.3); background:rgba(174,194,116,.06); color:var(--av-sage); }
+      .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
+      .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; }
+      .av-page .av-loading { color:var(--av-faint); font:9px var(--av-mono); }
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
@@ -124,6 +210,58 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'av-table' },
         h('div', { className: 'av-tr head', style: { gridTemplateColumns: grid } }, columns.map((column) => h('span', { key: column.key }, column.label))),
         rows.length ? rows.map((row, index) => h('div', { className: 'av-tr', key: row.id || row.key || index, style: { gridTemplateColumns: grid } }, columns.map((column) => h('span', { key: column.key }, column.render ? column.render(row) : row[column.key] ?? '—')))) : h('div', { className: 'av-empty' }, empty));
+    }
+
+    function SystemMap({ map }) {
+      if (!map) return null;
+      const clients = map.clients || [];
+      const gateway = map.gateway;
+      const services = map.services || [];
+      const libraries = map.libraries || [];
+      const data = map.data || [];
+      const edges = map.edges || [];
+      const width = 960;
+      const height = 500;
+      const place = (items, y, itemWidth, gap) => {
+        if (!items.length) return [];
+        const total = itemWidth * items.length + gap * (items.length - 1);
+        const start = (width - total) / 2;
+        return items.map((item, index) => ({ ...item, x: start + index * (itemWidth + gap), y, w: itemWidth, h: 48 }));
+      };
+      const clientNodes = place(clients, 36, 145, 20);
+      const gatewayNode = gateway ? { ...gateway, x: width / 2 - 100, y: 142, w: 200, h: 50 } : null;
+      const serviceNodes = place(services, 248, 130, 14);
+      const libraryNodes = place(libraries, 352, 135, 14);
+      const dataNodes = place(data, 432, 130, 20);
+      const byId = Object.fromEntries([...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes, ...libraryNodes].map((node) => [node.id, node]));
+      const drawNode = (node, kind) => h('g', { key: `${kind}-${node.id}` },
+        h('rect', { x: node.x, y: node.y, width: node.w, height: node.h, rx: 2, fill: 'var(--av-panel-2)', stroke: 'var(--av-line-2)' }),
+        h('text', { x: node.x + 8, y: node.y + 14, fill: 'var(--av-faint)', fontSize: 7, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, kind),
+        h('text', { x: node.x + 8, y: node.y + 29, fill: 'var(--av-ink)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, String(node.name).slice(0, 22)),
+        h('text', { x: node.x + 8, y: node.y + 41, fill: 'var(--av-muted)', fontSize: 7, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech || '').slice(0, 30)));
+      return h('div', { className: 'av-map' },
+        h('div', { className: 'av-section-head' }, '架构图', h('span', null, map.codeGraph ? `代码图谱 · ${map.codeGraph.crossUnitEdges} 条边` : '结构推断')),
+        h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': '系统架构图' },
+          h('text', { x: 14, y: 22, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '01 / 接入'),
+          h('text', { x: 14, y: 132, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '02 / 网关'),
+          h('text', { x: 14, y: 234, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '03 / 服务'),
+          h('text', { x: 14, y: 338, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '04 / 公共库'),
+          h('text', { x: 14, y: 420, fill: 'var(--av-faint)', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace' }, '05 / 数据'),
+          edges.map((edge, index) => {
+            const from = byId[edge.from];
+            const to = byId[edge.to];
+            if (!from || !to) return null;
+            const x1 = from.x + from.w / 2;
+            const y1 = from.y + from.h;
+            const x2 = to.x + to.w / 2;
+            const y2 = to.y;
+            return h('path', { key: `edge-${index}`, d: `M${x1} ${y1} C${x1} ${y1 + 32} ${x2} ${y2 - 32} ${x2} ${y2}`, fill: 'none', stroke: edge.kind === 'calls' || edge.kind === 'imports' ? 'var(--av-sage)' : 'var(--av-line-3)', strokeWidth: edge.kind === 'calls' || edge.kind === 'imports' ? 1.4 : 1, opacity: .65 });
+          }),
+          clientNodes.map((node) => drawNode(node, 'CLIENT')),
+          gatewayNode && drawNode(gatewayNode, 'GATEWAY'),
+          serviceNodes.map((node) => drawNode(node, 'SERVICE')),
+          libraryNodes.map((node) => drawNode(node, 'LIBRARY')),
+          dataNodes.map((node) => drawNode(node, 'DATA'))));
     }
 
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl }) {
@@ -283,7 +421,9 @@ window.__ModuleLoader__.load({
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
-      const modulesView = h('div', { className: 'av-section' },
+      const modulesView = h('div', null,
+        map && h(SystemMap, { map }),
+        h('div', { className: 'av-section', style: { marginTop: map ? 12 : 0 } },
         h('div', { className: 'av-section-head' }, '模块结构', h('span', null, `${modules.length} 个模块`)),
         h(Table, {
           columns: [
@@ -300,7 +440,7 @@ window.__ModuleLoader__.load({
         ddd && h('div', { className: 'av-kv', style: { gridTemplateColumns: 'repeat(3,1fr)' } },
           h('div', null, h('span', null, '等级'), h('b', null, ddd.level || '—')),
           h('div', null, h('span', null, '上下文'), h('b', null, ddd.contexts ?? '—')),
-          h('div', null, h('span', null, '聚合 / 事件'), h('b', null, `${ddd.aggregates ?? '—'} / ${ddd.events ?? '—'}`))));
+          h('div', null, h('span', null, '聚合 / 事件'), h('b', null, `${ddd.aggregates ?? '—'} / ${ddd.events ?? '—'}`)))));
 
       const endpointsView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, '接口清单', h('span', null, `${endpoints.length} 个端点`)),
@@ -498,7 +638,11 @@ window.__ModuleLoader__.load({
         const style = document.createElement('style');
         style.textContent = css;
         document.head.appendChild(style);
-        ctx.effect(() => () => style.remove());
+        const font = document.createElement('link');
+        font.rel = 'stylesheet';
+        font.href = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
+        document.head.appendChild(font);
+        ctx.effect(() => () => { style.remove(); font.remove(); });
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: 'arcvista', order: 20, label: 'ArcVista' }, ArcVistaIcon));
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'arcvista' }, ArcVistaMain));
       },
