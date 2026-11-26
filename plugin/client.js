@@ -6,8 +6,8 @@ window.__ModuleLoader__.load({
     const { useEffect, useMemo, useState } = React;
 
     const css = `
-      .av-page { height:100%; overflow-y:auto; padding:26px 30px 42px; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
-      .av-wrap { max-width:1160px; margin:0 auto; }
+      .av-page { height:100%; overflow-y:auto; padding:26px 30px 20px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
+      .av-wrap { width:100%; max-width:1160px; margin:0 auto; flex:1; display:flex; flex-direction:column; }
       .av-kicker { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
       .av-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin:6px 0 4px; }
       .av-heading h1 { margin:0; font-size:26px; line-height:1.25; font-weight:650; letter-spacing:-.02em; }
@@ -206,7 +206,7 @@ window.__ModuleLoader__.load({
       .av-page .av-map svg { width:100%; height:auto; display:block; }
       .av-page .av-sync-note { border-radius:2px; font:8.5px var(--av-mono); border-color:rgba(174,194,116,.3); background:rgba(174,194,116,.06); color:var(--av-sage); }
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
-      .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; }
+      .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; margin-top:auto; padding-top:24px; text-align:left; }
       .av-page .av-loading { color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-folder-scrim { background:rgba(5,7,4,.78); }
       .av-page .av-folder { background:var(--av-panel); border:1px solid var(--av-line-2); border-radius:2px; box-shadow:0 30px 90px rgba(0,0,0,.5); }
@@ -321,7 +321,7 @@ window.__ModuleLoader__.load({
       .av-page .av-risk span { font-size:12px; }
       .av-page .av-collapse summary { font-size:12px; padding:12px 18px; }
       .av-page .av-collapse-body { font-size:12px; }
-      .av-page .av-foot { font-size:11px; }
+      .av-page .av-foot { font-size:11px; margin-top:auto; padding-top:24px; }
       .av-page .av-empty, .av-page .av-loading { font-size:13px; }
       .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
       .av-page .av-panel-title { font-size:19px; }
