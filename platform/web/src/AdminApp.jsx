@@ -94,6 +94,18 @@ function formatTime(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
+function scheduleTag(item) {
+  const labels = { on_track: ['正常', 'green'], at_risk: ['有风险', 'orange'], blocked: ['阻塞', 'red'], overdue: ['已延期', 'red'], done: ['已完成', 'green'], unknown: ['待设置', 'default'] };
+  const [label, color] = labels[item.scheduleStatus] || labels.unknown;
+  return <Tag color={color}>{label}</Tag>;
+}
+
+function days(value) {
+  if (value === null || value === undefined) return '—';
+  if (value < 0) return `超 ${Math.abs(value)} 天`;
+  return `${value} 天`;
+}
+
 function Login({ onLogin }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -155,6 +167,7 @@ function Login({ onLogin }) {
 function Dashboard({ projects, requirements, onOpen, onNavigate }) {
   const synced = projects.filter((project) => project.latestVersion).length;
   const risks = projects.filter((project) => project.risk > 0 || project.status === 'risk').length;
+  const riskRequirements = requirements.filter((item) => ['at_risk', 'overdue', 'blocked'].includes(item.scheduleStatus)).length;
   const activeRequirements = requirements.filter((item) => item.progress < 100).length;
   const columns = [
     {
@@ -215,11 +228,11 @@ function Dashboard({ projects, requirements, onOpen, onNavigate }) {
         <Col xs={24} sm={12} xl={6}><Card><Statistic title="已接入系统" value={projects.length} suffix="个" prefix={<AppstoreOutlined />} /></Card></Col>
         <Col xs={24} sm={12} xl={6}><Card><Statistic title="已同步系统" value={synced} suffix="个" prefix={<ApiOutlined />} /></Card></Col>
         <Col xs={24} sm={12} xl={6}><Card><Statistic title="进行中需求" value={activeRequirements} suffix="个" prefix={<DeploymentUnitOutlined />} /></Card></Col>
-        <Col xs={24} sm={12} xl={6}><Card><Statistic title="风险系统" value={risks} suffix="个" valueStyle={{ color: risks ? '#cf1322' : undefined }} prefix={<WarningOutlined />} /></Card></Col>
+        <Col xs={24} sm={12} xl={6}><Card><Statistic title="风险需求" value={riskRequirements} suffix="个" valueStyle={{ color: riskRequirements ? '#cf1322' : undefined }} prefix={<WarningOutlined />} /></Card></Col>
       </Row>
-      {risks > 0 && (
+      {riskRequirements > 0 && (
         <Card className="attention-card">
-          <Space><WarningOutlined style={{ color: '#d46b08' }} /><Text strong>{risks} 个系统需要关注</Text><Text type="secondary">建议检查同步时效、负责人和交付风险。</Text></Space>
+          <Space><WarningOutlined style={{ color: '#d46b08' }} /><Text strong>{riskRequirements} 个需求需要关注</Text><Text type="secondary">建议检查目标日期、负责人和阻塞原因。</Text></Space>
         </Card>
       )}
       <Card title="项目接入矩阵" extra={<Text type="secondary">最近同步优先</Text>}>
@@ -267,13 +280,15 @@ function SddPage({ requirements, projects, loading }) {
     { title: '需求', dataIndex: 'title', render: (value) => <Text strong>{value}</Text> },
     { title: '负责人', dataIndex: 'ownerName', width: 100, render: (value) => value || '未指定' },
     { title: '阶段', dataIndex: 'stage', width: 100, render: (value) => <Tag color="blue">{value}</Tag> },
-    { title: '进度', dataIndex: 'progress', width: 190, render: (value) => <Progress percent={value || 0} size="small" strokeColor="#1d4ed8" /> },
-    { title: '最近更新', dataIndex: 'updatedAt', width: 150, render: formatTime },
-    { title: '交付状态', key: 'delivery', width: 110, render: (_, item) => item.progress >= 100 ? <Tag color="green">已完成</Tag> : <Tag color="processing">进行中</Tag> },
+    { title: '进度', dataIndex: 'progress', width: 170, render: (value) => <Progress percent={value || 0} size="small" strokeColor="#1d4ed8" /> },
+    { title: '已开发', dataIndex: 'elapsedDays', width: 90, render: days },
+    { title: '剩余', dataIndex: 'remainingDays', width: 95, render: days },
+    { title: '交付状态', key: 'delivery', width: 100, render: (_, item) => scheduleTag(item) },
+    { title: '最近更新', dataIndex: 'updatedAt', width: 145, render: formatTime },
   ];
   return (
     <div className="page-stack">
-      <div className="page-heading"><div><div className="page-kicker">SDD · DELIVERY WORKFLOW</div><Title level={2}>SDD 工作流</Title><Paragraph type="secondary">跨系统的需求、负责人、阶段和进度。开始/目标日期等字段将在 Comet 数据接入后补齐。</Paragraph></div></div>
+      <div className="page-heading"><div><div className="page-kicker">SDD · DELIVERY WORKFLOW</div><Title level={2}>SDD 工作流</Title><Paragraph type="secondary">跨系统的需求、负责人、阶段、进度和交付健康度。已开发 / 剩余天数按工作流开始与目标日期计算。</Paragraph></div></div>
       <Card>
         <Table loading={loading} rowKey="id" dataSource={requirements} columns={columns} pagination={{ pageSize: 10, showSizeChanger: false }} />
       </Card>
@@ -407,7 +422,10 @@ function ProjectDetail({ project, onBack }) {
           { title: '需求', dataIndex: 'title' },
           { title: '负责人', dataIndex: 'ownerName', width: 100 },
           { title: '阶段', dataIndex: 'stage', width: 90, render: (value) => <Tag color="blue">{value}</Tag> },
-          { title: '进度', dataIndex: 'progress', width: 180, render: (value) => <Progress percent={value || 0} size="small" /> },
+          { title: '进度', dataIndex: 'progress', width: 150, render: (value) => <Progress percent={value || 0} size="small" /> },
+          { title: '已开发', dataIndex: 'elapsedDays', width: 85, render: days },
+          { title: '剩余', dataIndex: 'remainingDays', width: 85, render: days },
+          { title: '状态', dataIndex: 'scheduleStatus', width: 90, render: (_, item) => scheduleTag(item) },
         ]} />
       </Card>
       <Card title="系统风险">

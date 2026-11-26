@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gitInfo } from './git.js';
 import { loadCodeGraph } from './codegraph.js';
+import { extractRequirements } from './requirements.js';
 import { walkProject } from './walk.js';
 import { clamp, readTextSafe, unique } from './util.js';
 
@@ -367,6 +368,7 @@ export async function scanProject(root, options = {}) {
   const conventions = makeConventions(units, walk);
   const ddd = makeDdd(units, walk);
   const map = await buildMap(units, walk, root);
+  const requirements = await extractRequirements(root);
   const codeGraph = await loadCodeGraph(root, units);
   if (codeGraph?.edges?.length) {
     map.structuralEdges = map.edges;
@@ -451,6 +453,7 @@ export async function scanProject(root, options = {}) {
     endpoints,
     map,
     codeGraph,
+    requirements,
     conventions,
     ddd,
     comet,

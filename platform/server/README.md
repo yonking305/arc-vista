@@ -28,6 +28,12 @@ pnpm dev          # http://127.0.0.1:8787
 
 见 `db/schema.sql`：`projects` / `snapshots` / `requirements` / `plugin_catalog` / `project_plugins` / `sync_tokens`。
 
+已有数据库升级需求字段：
+
+```bash
+mysql -u root -p < db/migrate-requirements-sdd.sql
+```
+
 ## 测试
 
 ```bash

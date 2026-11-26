@@ -39,6 +39,12 @@ projects 1 ─── n snapshots
 | `stage` | 分析 / 设计 / 开发 / 评审 / 验收 / 上线 |
 | `progress` | 0–100 |
 | `owner_name` | 负责人 |
+| `started_at` | 工作流开始时间（Comet/git 或人工） |
+| `target_at` | 目标完成时间（可空） |
+| `estimated_finish_at` | 按进度估算完成时间（目标缺失时） |
+| `blocked_reason` | 阻塞原因 |
+| `source` | `comet` / `seed` / `manual` |
+| `last_activity_at` | 最近活动时间 |
 
 ## plugin_catalog / project_plugins
 

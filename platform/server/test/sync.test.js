@@ -218,3 +218,28 @@ test('admin login sets cookie and protects API routes', async () => {
     await app.close();
   }
 });
+
+test('requirements API computes elapsed and delivery status', async () => {
+  const now = Date.now();
+  const db = {
+    async query() {
+      return [[{
+        id: 'REQ-1', title: 'Demo', stage: '开发', progress: 50, ownerName: 'Chen',
+        startedAt: new Date(now - 10 * 86400000).toISOString(), targetAt: new Date(now + 10 * 86400000).toISOString(),
+        estimatedFinishAt: null, blockedReason: null, source: 'comet', lastActivityAt: new Date(now).toISOString(),
+        updatedAt: new Date(now).toISOString(), projectSlug: 'acme', projectName: 'Acme',
+      }]];
+    },
+  };
+  const app = await buildApp({ db, logger: false, auth: false });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/requirements' });
+    assert.equal(response.statusCode, 200);
+    const item = response.json().items[0];
+    assert.equal(item.elapsedDays, 10);
+    assert.equal(item.remainingDays, 10);
+    assert.equal(item.scheduleStatus, 'on_track');
+  } finally {
+    await app.close();
+  }
+});

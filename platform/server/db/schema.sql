@@ -48,9 +48,16 @@ CREATE TABLE IF NOT EXISTS requirements (
   stage ENUM('分析', '设计', '开发', '评审', '验收', '上线') NOT NULL DEFAULT '分析',
   progress TINYINT UNSIGNED NOT NULL DEFAULT 0,
   owner_name VARCHAR(64) NOT NULL DEFAULT '',
+  started_at DATETIME NULL,
+  target_at DATETIME NULL,
+  estimated_finish_at DATETIME NULL,
+  blocked_reason VARCHAR(500) NULL,
+  source VARCHAR(32) NOT NULL DEFAULT 'manual',
+  last_activity_at DATETIME NULL,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_requirements_project (project_id),
+  KEY idx_requirements_target (target_at),
   CONSTRAINT fk_requirements_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 

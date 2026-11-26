@@ -79,7 +79,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token }) {
         'content-type': 'application/json',
         ...(token ? { 'x-arcvista-token': token } : {}),
       },
-      body: JSON.stringify({ project, snapshot, requirements: [] }),
+      body: JSON.stringify({ project, snapshot, requirements: snapshot.payload?.requirements || [] }),
       signal: controller.signal,
     });
     const text = await response.text();

@@ -57,6 +57,9 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.equal(scan.map.clients.length, 2);
     assert.equal(scan.map.services.length, 1);
     assert.equal(scan.map.data.length, 3);
+    assert.equal(scan.requirements.length, 1);
+    assert.equal(scan.requirements[0].source, 'comet');
+    assert.match(scan.requirements[0].id, /^COMET-/);
     assert.ok(scan.map.edges.length >= 1);
     assert.ok(scan.health > 0 && scan.health <= 96);
     assert.ok(scan.counts.files >= 8);
@@ -204,6 +207,8 @@ test('sync sends metadata without local paths or README content', async () => {
     assert.equal(received.project.path, undefined);
     assert.equal(received.snapshot.payload.readme, null);
     assert.equal(received.snapshot.payload.git, null);
+    assert.equal(received.requirements.length, 1);
+    assert.match(received.requirements[0].id, /^COMET-/);
   } finally {
     await new Promise((resolve) => platform.close(resolve));
     await new Promise((resolve) => server.close(resolve));

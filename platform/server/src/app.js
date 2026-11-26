@@ -13,6 +13,44 @@ const projectColumns = `
   s.created_at AS lastSnapshotAt
 `;
 
+const DAY = 24 * 60 * 60 * 1000;
+
+function dbDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+function normalizeRequirement(row) {
+  const progress = Number(row.progress || 0);
+  const started = row.startedAt ? new Date(row.startedAt) : null;
+  const target = row.targetAt ? new Date(row.targetAt) : null;
+  const estimated = row.estimatedFinishAt ? new Date(row.estimatedFinishAt) : null;
+  const now = Date.now();
+  const elapsedDays = started && !Number.isNaN(started.getTime()) ? Math.max(0, Math.floor((now - started.getTime()) / DAY)) : null;
+  const effectiveTarget = target || estimated;
+  const remainingDays = effectiveTarget && !Number.isNaN(effectiveTarget.getTime()) ? Math.ceil((effectiveTarget.getTime() - now) / DAY) : null;
+  let scheduleStatus = 'unknown';
+  if (progress >= 100) scheduleStatus = 'done';
+  else if (row.blockedReason) scheduleStatus = 'blocked';
+  else if (target && now > target.getTime()) scheduleStatus = 'overdue';
+  else if (started && target && target > started) {
+    const expected = ((now - started.getTime()) / (target.getTime() - started.getTime())) * 100;
+    scheduleStatus = progress + 10 < expected ? 'at_risk' : 'on_track';
+  } else if (started && progress > 0) {
+    scheduleStatus = 'on_track';
+  }
+  return {
+    ...row,
+    progress,
+    elapsedDays,
+    remainingDays,
+    scheduleStatus,
+    estimatedBy: !row.targetAt && row.estimatedFinishAt ? 'estimate' : (row.targetAt ? 'target' : null),
+  };
+}
+
 function normalizeProject(row) {
   let stack = row.stack;
   if (typeof stack === 'string') {
@@ -95,13 +133,15 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
 
   app.get('/api/requirements', async () => {
     const [rows] = await db.query(
-      `SELECT r.id, r.title, r.stage, r.progress, r.owner_name AS ownerName, r.updated_at AS updatedAt,
-              p.slug AS projectSlug, p.name AS projectName
+      `SELECT r.id, r.title, r.stage, r.progress, r.owner_name AS ownerName,
+              r.started_at AS startedAt, r.target_at AS targetAt, r.estimated_finish_at AS estimatedFinishAt,
+              r.blocked_reason AS blockedReason, r.source, r.last_activity_at AS lastActivityAt,
+              r.updated_at AS updatedAt, p.slug AS projectSlug, p.name AS projectName
        FROM requirements r
        JOIN projects p ON p.id = r.project_id
        ORDER BY r.updated_at DESC`,
     );
-    return { items: rows };
+    return { items: rows.map(normalizeRequirement) };
   });
 
   app.get('/api/plugins', async () => {
@@ -242,16 +282,25 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
       for (const item of Array.isArray(requirements) ? requirements : []) {
         if (!item?.id || !item?.title) continue;
         await connection.query(
-          `INSERT INTO requirements (id, project_id, title, stage, progress, owner_name)
-           VALUES (?, ?, ?, ?, ?, ?)
+          `INSERT INTO requirements
+             (id, project_id, title, stage, progress, owner_name, started_at, target_at, estimated_finish_at, blocked_reason, source, last_activity_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE
              project_id = VALUES(project_id),
              title = VALUES(title),
              stage = VALUES(stage),
              progress = VALUES(progress),
              owner_name = VALUES(owner_name),
+             started_at = VALUES(started_at),
+             target_at = VALUES(target_at),
+             estimated_finish_at = VALUES(estimated_finish_at),
+             blocked_reason = VALUES(blocked_reason),
+             source = VALUES(source),
+             last_activity_at = VALUES(last_activity_at),
              updated_at = NOW()`,
-          [item.id, projectId, item.title, item.stage || '分析', item.progress ?? 0, item.ownerName || item.owner || ''],
+          [item.id, projectId, item.title, item.stage || '分析', item.progress ?? 0, item.ownerName || item.owner || '',
+            dbDate(item.startedAt), dbDate(item.targetAt), dbDate(item.estimatedFinishAt), item.blockedReason || null,
+            item.source || 'comet', dbDate(item.lastActivityAt) || dbDate(item.updatedAt)],
         );
       }
 
@@ -288,11 +337,13 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
     if (!rows.length) return reply.code(404).send({ error: 'project_not_found' });
     const project = normalizeProject(rows[0]);
     const [requirements] = await db.query(
-      `SELECT id, title, stage, progress, owner_name AS ownerName, updated_at AS updatedAt
+      `SELECT id, title, stage, progress, owner_name AS ownerName,
+              started_at AS startedAt, target_at AS targetAt, estimated_finish_at AS estimatedFinishAt,
+              blocked_reason AS blockedReason, source, last_activity_at AS lastActivityAt, updated_at AS updatedAt
        FROM requirements WHERE project_id = ? ORDER BY updated_at DESC`,
       [project.id],
     );
-    return { ...project, requirements };
+    return { ...project, requirements: requirements.map(normalizeRequirement) };
   });
 
   app.get('/api/projects/:slug/snapshots', async (req, reply) => {

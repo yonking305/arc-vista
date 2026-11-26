@@ -241,6 +241,18 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 ![SDD 工作流](screenshots/admin-sdd.png)
 
+## SDD 需求同步与交付状态
+
+- 插件从 `docs/comet/specs` 提取需求，写进快照 payload；
+- 同步时把 requirements 一起发送到平台；
+- 平台计算：
+  - 已开发天数 = 今天 - `started_at`
+  - 剩余天数 = `target_at` - 今天
+  - 正常 / 有风险 / 阻塞 / 已延期 / 已完成 / 待设置
+- 管理端 SDD 页展示真实字段。
+
+实测 Comet 副本同步 8 条需求；示例 `REQ-2413` 已延期、`REQ-2409` 有风险。
+
 ## 其他证据
 
 - 可选 Git 提交：临时 Git 仓库生成 `chore(arcvista): snapshot #3`，只提交 `.arcvista/`。
