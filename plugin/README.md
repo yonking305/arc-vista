@@ -15,7 +15,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 
 ## DSH UI 入口
 
-插件包含 Client half，在 DSH 左侧栏底部注册 `sidebar.footer.action`：宽栏显示 ArcVista 名称，折叠栏显示图标。点击打开 **DSH 内的独立 ArcVista 主面板**（`sidebar.panellist` + `main` 中央窗口）：项目列表、文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等）、导入并分析、移除项目、设置、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统画像 / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。
+插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等）、导入并分析、移除项目、设置、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统画像 / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。
 
 ## 安装
 
