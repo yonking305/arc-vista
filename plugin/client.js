@@ -354,6 +354,10 @@ window.__ModuleLoader__.load({
       .av-page .av-folder-head h2 { font-size:26px; }
       .av-page .av-folder-path, .av-page .av-folder-crumbs button, .av-page .av-folder-entry, .av-page .av-folder-foot { font-size:12px; }
       .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 110px 120px 50px 60px 70px minmax(165px,auto); }
+      .av-page, .av-page *, .av-page *::before, .av-page *::after { box-sizing:border-box; }
+      .av-page .av-actions { flex:0 0 auto; gap:8px; }
+      .av-page .av-btn.danger { color:var(--av-danger); border-color:rgba(226,102,74,.35); background:transparent; }
+      .av-page .av-btn.danger:hover { color:var(--av-danger); border-color:var(--av-danger); background:rgba(226,102,74,.06); }
       .av-page .av-overview { display:flex; flex-direction:column; gap:14px; align-items:stretch; width:100%; }
       .av-page .av-list.av-matrix { width:100%; }
       .av-page .av-rail { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -889,7 +893,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'av-actions' },
                     h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, '查看'),
                     h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : '分析'),
-                    h('button', { className: 'av-btn sm', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')));
+                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')));
               })),
             h('aside', { className: 'av-rail' },
               h('section', { className: 'av-rail-panel' },
