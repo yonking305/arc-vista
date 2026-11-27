@@ -6,8 +6,8 @@ window.__ModuleLoader__.load({
     const { useEffect, useMemo, useState } = React;
 
     const css = `
-      .av-page { height:100%; overflow-y:auto; padding:26px 30px 20px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
-      .av-wrap { width:100%; max-width:1160px; margin:0 auto; flex:1; display:flex; flex-direction:column; }
+      .av-page { height:100%; overflow-y:auto; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
+      .av-wrap { width:100%; max-width:none; margin:0; flex:1; display:flex; flex-direction:column; }
       .av-kicker { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
       .av-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin:6px 0 4px; }
       .av-heading h1 { margin:0; font-size:26px; line-height:1.25; font-weight:650; letter-spacing:-.02em; }
