@@ -10,9 +10,12 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress }) {
   if (!project?.path) throw new Error('project path is missing');
+  const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
+  await emit('读取项目文件', 8);
   const scan = await scanProject(project.path);
+  await emit('生成系统画像', 58);
   let model = null;
   if (useModel && llm) {
     model = await llm.enrich(scan);
@@ -34,13 +37,16 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     }
   }
 
+  await emit('提取规范与需求', 72);
   const wiki = buildWiki(scan, { projectName: project.name });
   if (useModel && llm?.enrichWiki && model?.meta?.status === 'ok') {
     const enriched = await llm.enrichWiki(wiki, scan, { projectName: project.name });
     wiki.model = enriched?.meta || null;
     if (enriched?.changed) wiki.source = 'model+scan';
   }
+  await emit('构建业务 Wiki', 84);
   const snapshotVersion = version || (await nextVersion(project.path));
+  await emit('写入 .arcvista 快照', 92);
   const artifacts = await writeSnapshot({
     root: project.path,
     project,
@@ -63,6 +69,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     });
   }
 
+  await emit('完成', 100);
   return {
     project: { ...project, kind: artifacts.snapshot.kind, health: artifacts.snapshot.health, latestVersion: snapshotVersion },
     snapshot: artifacts.snapshot,

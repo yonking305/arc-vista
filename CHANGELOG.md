@@ -183,3 +183,10 @@ v1 重写分支。
 - 新增 `/arcvista/api/directory/native`，由本地 Host 调用 macOS / Windows / Linux 原生目录对话框；
 - 添加项目时优先使用原生对话框，绝对路径直接交给扫描器；
 - 原生对话框不可用时保留 HTML file 输入和 DSH 目录浏览器作为回退。
+
+### 后台分析与即时详情
+
+- 导入项目后立即进入详情页，不等待分析完成；
+- 分析在本地 Host 后台运行，退出页面不会中断；
+- 详情页轮询 analysisStatus / analysisProgress，显示阶段和进度条；
+- 项目列表显示「分析中 / 分析失败」状态。

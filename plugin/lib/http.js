@@ -236,6 +236,43 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
 
         if (segments[3] === 'analyze' && req.method === 'POST' && segments.length === 4) {
           const body = await readBody(req);
+          const background = body.background === true || url.searchParams.get('background') === '1';
+          if (background) {
+            if (project.analysisStatus === 'running') {
+              send(res, 202, { started: false, status: 'running', progress: project.analysisProgress || 0, stage: project.analysisStage || '分析中' });
+              return;
+            }
+            const startedAt = new Date().toISOString();
+            await registry.update(project.id, {
+              analysisStatus: 'running', analysisProgress: 5, analysisStage: '准备扫描',
+              analysisStartedAt: startedAt, analysisError: null,
+            });
+            send(res, 202, { started: true, status: 'running', progress: 5, stage: '准备扫描', project: { ...project, analysisStatus: 'running', analysisProgress: 5, analysisStage: '准备扫描', analysisStartedAt: startedAt } });
+            setImmediate(async () => {
+              try {
+                const result = await analyzeProject({
+                  project,
+                  registry,
+                  llm,
+                  useModel: body.useModel !== false,
+                  commit: body.commit === true,
+                  onProgress: async ({ stage, progress }) => {
+                    await registry.update(project.id, { analysisStage: stage, analysisProgress: progress });
+                  },
+                });
+                await registry.update(project.id, {
+                  analysisStatus: 'idle', analysisProgress: 100, analysisStage: '完成', analysisError: null,
+                  latestVersion: result.snapshot?.version || project.latestVersion,
+                  lastAnalyzedAt: result.snapshot?.createdAt || new Date().toISOString(),
+                });
+              } catch (error) {
+                await registry.update(project.id, {
+                  analysisStatus: 'error', analysisStage: '失败', analysisError: String(error?.message || error),
+                });
+              }
+            });
+            return;
+          }
           const result = await analyzeProject({
             project,
             registry,

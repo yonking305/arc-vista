@@ -189,6 +189,17 @@ window.__ModuleLoader__.load({
       .av-page .av-collapse summary { color:var(--av-ink-2); font:9px var(--av-mono); padding:10px 15px; }
       .av-page .av-collapse summary em { color:var(--av-faint); }
       .av-page .av-collapse-body { color:var(--av-muted); padding:0 15px 12px; }
+      .av-page .av-analysis-banner { margin:12px 0; padding:12px 14px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-analysis-row { display:flex; align-items:center; gap:9px; color:var(--av-ink-2); font:11px var(--av-mono); }
+      .av-page .av-analysis-row b { font-weight:400; }
+      .av-page .av-analysis-row em { margin-left:auto; color:var(--av-rust); font-style:normal; }
+      .av-page .av-analysis-dot { width:7px; height:7px; border-radius:50%; background:var(--av-rust); animation:av-pulse 1.2s ease-in-out infinite; }
+      .av-page .av-analysis-banner .av-progress { margin:9px 0 7px; height:4px; }
+      .av-page .av-analysis-banner small { color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-analysis-empty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:54px 20px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); }
+      .av-page .av-analysis-empty b { font:400 19px var(--av-serif); }
+      .av-page .av-analysis-empty p { color:var(--av-muted); font-size:12px; }
+      @keyframes av-pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
       .av-page .av-progress { background:var(--av-line); border-radius:0; height:3px; }
       .av-page .av-progress i { background:var(--av-rust); }
       .av-page .av-method { font:8px var(--av-mono); color:var(--av-sage); }
@@ -461,6 +472,8 @@ window.__ModuleLoader__.load({
     }
 
     function statusTag(project) {
+      if (project.analysisStatus === 'running') return h('span', { className: 'av-tag warn' }, '分析中');
+      if (project.analysisStatus === 'error') return h('span', { className: 'av-tag risk' }, '分析失败');
       if (project.status === 'risk') return h('span', { className: 'av-tag risk' }, '有风险');
       if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, '需关注');
       if (project.latestVersion) return h('span', { className: 'av-tag ok' }, '已接入');
@@ -604,14 +617,32 @@ window.__ModuleLoader__.load({
           .catch(() => { if (alive) setSnapshot(null); });
         return () => { alive = false; };
       }, [project.id, version]);
+      useEffect(() => {
+        if (detail?.analysisStatus !== 'running') return undefined;
+        let alive = true;
+        const tick = async () => {
+          try {
+            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}`);
+            if (!response.ok || !alive) return;
+            const data = await response.json();
+            setDetail(data);
+            const latest = data.snapshots?.[0]?.version;
+            if (latest && data.analysisStatus !== 'running') setVersion(latest);
+            else if (latest) setVersion((current) => current || latest);
+          } catch { /* keep polling */ }
+        };
+        const timer = setInterval(tick, 1200);
+        tick();
+        return () => { alive = false; clearInterval(timer); };
+      }, [detail?.analysisStatus, project.id]);
 
       const analyze = async () => {
         setBusy(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: Boolean(options?.commit) }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit) }) });
           const data = await response.json();
-          if (!response.ok) throw new Error(data.message || data.error || '分析失败');
-          await loadDetail(true);
+          if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
+          setDetail((current) => ({ ...(current || project), analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描', analysisError: null }));
           onChanged?.();
           setTab('overview');
         } catch (failure) { setError(String(failure.message || failure)); }
@@ -796,6 +827,11 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? '分析中…' : '重新分析'),
             h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? '同步中…' : '同步到平台'))),
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
+        detail?.analysisStatus === 'running' && h('div', { className: 'av-analysis-banner' },
+          h('div', { className: 'av-analysis-row' }, h('span', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('em', null, `${detail.analysisProgress || 0}%`)),
+          h('div', { className: 'av-progress' }, h('i', { style: { width: `${detail.analysisProgress || 0}%` } })),
+          h('small', null, '任务在本地 Host 运行；离开此页面不会中断。')),
+        detail?.analysisStatus === 'error' && h('div', { className: 'av-error', style: { marginTop: 12 } }, `分析失败：${detail.analysisError || '未知错误'}`),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
         impact && h('div', { className: 'av-impact' },
           h('div', { className: 'av-impact-head' }, h('b', null, impact.available ? `接口影响 · ${impact.route}` : '接口影响'), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setImpact(null) }, '关闭')),
@@ -816,7 +852,7 @@ window.__ModuleLoader__.load({
               h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
               h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : !payload ? h('div', { className: 'av-empty' }, '还没有快照。点击「重新分析」生成第一份系统画像。') : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, '还没有快照。点击「重新分析」生成第一份系统画像。') : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
@@ -987,12 +1023,12 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit) }) });
+          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit) }) });
           const result = await analyzed.json();
-          if (!analyzed.ok) throw new Error(result.message || result.error || '分析失败');
+          if (!analyzed.ok) throw new Error(result.message || result.error || '分析启动失败');
           setPath('');
           await load();
-          setSelected(data.project);
+          setSelected({ ...data.project, analysisStatus: 'running', analysisProgress: result.progress || 5, analysisStage: result.stage || '准备扫描' });
         } catch (failure) { setError(String(failure.message || failure)); }
         finally { setBusy(''); }
       };
@@ -1113,7 +1149,7 @@ window.__ModuleLoader__.load({
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
 
       if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal, directoryInput);
-      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl }))), addDialog, folderModal, directoryInput);
+      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl }))), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
