@@ -826,7 +826,13 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
-      const selectFolder = () => { if (folderData?.path) { setPath(folderData.path); setFolderOpen(false); } };
+      const selectFolder = () => {
+        const chosen = folderData?.path;
+        if (!chosen) return;
+        setPath(chosen);
+        setFolderOpen(false);
+        importProject(chosen);
+      };
 
       const analyzeProject = async (project) => {
         setBusy(project.id); setError('');
@@ -853,11 +859,12 @@ window.__ModuleLoader__.load({
         finally { setBusy(''); }
       };
 
-      const importProject = async () => {
-        if (!path.trim()) return;
+      const importProject = async (targetPath = path) => {
+        const selectedPath = String(targetPath || '').trim();
+        if (!selectedPath) return;
         setBusy('import'); setError('');
         try {
-          const response = await fetch('/arcvista/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: path.trim() }) });
+          const response = await fetch('/arcvista/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: selectedPath }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
@@ -893,7 +900,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-folder-crumbs' }, (folderData?.crumbs || []).map((crumb) => h('button', { key: crumb.path, type: 'button', onClick: () => loadFolder(crumb.path) }, crumb.name))),
           h('div', { className: 'av-folder-list' },
             folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
-          h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '选择此文件夹'))));
+          h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '导入并分析'))));
 
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
@@ -980,10 +987,6 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-stat' }, h('span', null, '快照'), h('b', null, stats.snapshots)),
           h('div', { className: 'av-stat' }, h('span', null, '接口'), h('b', null, stats.endpoints)),
           h('div', { className: 'av-stat' }, h('span', null, '架构风险'), h('b', null, stats.risks))),
-        h('div', { className: 'av-toolbar' },
-          h('input', { value: path, onChange: (event) => setPath(event.target.value), placeholder: '/Users/you/projects/your-system', 'aria-label': '本地项目路径' }),
-          h('button', { className: 'av-btn', type: 'button', disabled: folderBusy, onClick: chooseFolder }, folderBusy ? '选择中…' : '选择文件夹'),
-          h('button', { className: 'av-btn primary', type: 'button', disabled: !path.trim() || Boolean(busy), onClick: importProject }, busy === 'import' ? '导入中…' : busy === 'analyze' ? '分析中…' : '导入并分析')),
         error && h('div', { className: 'av-error' }, error),
         h('div', { className: 'av-section-title' }, h('h2', null, '系统矩阵'), h('span', null, 'LOCAL WORKSPACES')),
         projectList,
