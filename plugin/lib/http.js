@@ -3,6 +3,7 @@ import { analyzeProject } from './analyzer.js';
 import { indexProject, interfaceImpact } from './codegraph.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject } from './manifest.js';
+import { pickNativeDirectory } from './native-picker.js';
 
 const JSON_LIMIT = 1_000_000;
 
