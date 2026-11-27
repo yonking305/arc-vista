@@ -249,6 +249,7 @@ window.__ModuleLoader__.load({
       .av-page .av-import-recent > span:last-child { min-width:0; }
       .av-page .av-import-recent b { display:block; font:400 13px var(--av-sans); color:var(--av-ink-2); }
       .av-page .av-import-recent small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); margin-top:2px; }
+      .av-page .av-import-pickers { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-import-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:26px; padding-top:14px; border-top:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-import-foot > div { display:flex; gap:9px; }
       .av-page .av-import-foot .av-btn { height:38px; padding:0 16px; }
@@ -840,6 +841,7 @@ window.__ModuleLoader__.load({
       const [addOpen, setAddOpen] = useState(false);
       const [addDetection, setAddDetection] = useState(null);
       const [addError, setAddError] = useState('');
+      const [nativeBusy, setNativeBusy] = useState(false);
       const fileInputRef = useRef(null);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') === '1',
@@ -904,6 +906,26 @@ window.__ModuleLoader__.load({
         fileInputRef.current.value = '';
         fileInputRef.current.click();
       };
+      const pickSystemFolder = async () => {
+        setNativeBusy(true); setAddError('');
+        try {
+          const response = await fetch('/arcvista/api/directory/native');
+          const data = await response.json();
+          if (!response.ok) {
+            if (data.error === 'picker_cancelled') return;
+            throw new Error(data.message || data.error || '系统文件夹选择器不可用');
+          }
+          setPath(data.path);
+          setAddDetection(null);
+          try {
+            const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(data.path)}`);
+            const detail = await detected.json();
+            if (detected.ok && detail.detection) setAddDetection(detail.detection);
+          } catch { /* host detects during import */ }
+        } catch (failure) { setAddError(String(failure.message || failure)); }
+        finally { setNativeBusy(false); }
+      };
+
       const onDirectoryFiles = async (event) => {
         const files = Array.from(event.target.files || []);
         if (!files.length) return;
@@ -1032,12 +1054,13 @@ window.__ModuleLoader__.load({
               h('button', { className: 'on', type: 'button' }, '本地目录'),
               h('button', { type: 'button', disabled: true, title: 'Git 导入将在后续开放' }, 'Git 地址'),
               h('button', { type: 'button', disabled: true, title: '批量导入将在后续开放' }, '批量导入')),
-            h('button', { className: 'av-import-drop', type: 'button', onClick: pickDirectory },
+            h('button', { className: 'av-import-drop', type: 'button', onClick: pickSystemFolder },
               h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
-              h('b', null, path ? '已选择项目目录' : '选择一个项目目录'),
+              h('b', null, nativeBusy ? '正在打开系统文件夹…' : path ? '已选择项目目录' : '选择一个项目目录'),
               h('small', null, path || '支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。'),
               addDetection?.manifests?.length ? h('em', null, `已识别 ${addDetection.manifests.join(' · ')} · ${addDetection.name || '未命名'} · ${addDetection.kind}`) : null),
             addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
+            h('div', { className: 'av-import-pickers' }, h('span', null, '系统原生文件夹选择'), h('button', { className: 'av-btn sm', type: 'button', onClick: pickDirectory }, 'HTML 文件选择')),
             h('div', { className: 'av-import-recents' },
               h('div', { className: 'av-import-recents-head' }, '最近使用'),
               projects.slice(0, 4).map((project) => h('button', { key: project.id, type: 'button', className: 'av-import-recent', onClick: () => { setPath(project.path); setAddDetection({ name: project.name, kind: project.kind, stack: project.stack, manifests: project.manifests }); } },

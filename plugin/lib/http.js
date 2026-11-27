@@ -407,6 +407,24 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
       }
 
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory' && segments[2] === 'native') {
+        try {
+          const result = await pickNativeDirectory();
+          if (!result.available) {
+            send(res, 501, { error: 'native_picker_unavailable', message: result.error || '当前操作系统没有可用的原生目录选择器' });
+            return;
+          }
+          if (result.cancelled || !result.path) {
+            send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+            return;
+          }
+          send(res, 200, { kind: 'native', path: result.path });
+        } catch (error) {
+          send(res, 502, { error: 'native_picker_failed', message: String(error?.message || error) });
+        }
+        return;
+      }
+
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory') {
         if (!picker) {
           send(res, 501, { error: 'directory_picker_unavailable' });
