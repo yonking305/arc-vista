@@ -753,7 +753,7 @@ window.__ModuleLoader__.load({
       const comet = payload?.comet;
       const ddd = payload?.ddd;
       const map = payload?.map;
-      const tabs = [['overview', tr('概览','Overview')], ['modules', tr('系统画像','Portrait')], ['endpoints', tr(tr('接口清单','Endpoints'),'Endpoints')], ['conventions', tr('规范','Conventions')], ['wiki', tr('业务 Wiki','Business Wiki')], ['workflow', tr('工作流','Workflow')]];
+      const tabs = [['overview', tr('概览','Overview')], ['modules', tr('系统画像','Portrait')], ['endpoints', tr('接口清单','Endpoints')], ['conventions', tr('规范','Conventions')], ['wiki', tr('业务 Wiki','Business Wiki')], ['workflow', tr('工作流','Workflow')]];
 
       const overview = h('div', { className: 'av-section' },
         h('div', { className: 'av-kv' },
@@ -1271,7 +1271,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-stat' }, h('span', null, tr('已接入','Connected')), h('b', null, stats.total)),
           h('div', { className: 'av-stat' }, h('span', null, tr('快照','Snapshots')), h('b', null, stats.snapshots)),
           h('div', { className: 'av-stat' }, h('span', null, tr('接口','Endpoints')), h('b', null, stats.endpoints)),
-          h('div', { className: 'av-stat' }, h('span', null, tr(tr('架构风险','Architecture risks'),'Risks')), h('b', null, stats.risks))),
+          h('div', { className: 'av-stat' }, h('span', null, tr('架构风险','Risks')), h('b', null, stats.risks))),
         error && h('div', { className: 'av-error' }, error),
         h('div', { className: 'av-section-title' }, h('h2', null, tr('系统矩阵','System matrix')), h('span', null, 'LOCAL WORKSPACES')),
         projectList,
