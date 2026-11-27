@@ -2,6 +2,7 @@ import { readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { indexProject, interfaceImpact } from './codegraph.js';
 import { diffSnapshots } from './diff.js';
+import { detectProject } from './manifest.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -181,6 +182,13 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         const projects = await registry.list();
         const items = [];
         for (const project of projects) {
+          if (!project.stack?.length) {
+            const detection = await detectProject(project.path);
+            if (detection.manifests.length) {
+              Object.assign(project, { kind: detection.kind, type: detection.type, stack: detection.stack, manifests: detection.manifests, manifestVersion: detection.version, packageManager: detection.packageManager });
+              await registry.update(project.id, { kind: detection.kind, type: detection.type, stack: detection.stack, manifests: detection.manifests, manifestVersion: detection.version, packageManager: detection.packageManager });
+            }
+          }
           const snapshots = await readSnapshots(project.path);
           items.push({
             ...project,
@@ -406,7 +414,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
         if (picker.kind === 'browse') {
           const listing = await picker.list(url.searchParams.get('path') || undefined);
-          send(res, 200, { kind: 'browse', ...listing });
+          const detection = await detectProject(listing.path);
+          send(res, 200, { kind: 'browse', ...listing, detection });
           return;
         }
         if (picker.kind === 'native' && url.searchParams.get('pick') === '1') {

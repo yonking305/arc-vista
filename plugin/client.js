@@ -213,6 +213,10 @@ window.__ModuleLoader__.load({
       .av-page .av-folder-head { border-color:var(--av-line); }
       .av-page .av-folder-head h2 { font:400 23px var(--av-serif); }
       .av-page .av-folder-path { border-color:var(--av-line); color:var(--av-muted); font-family:var(--av-mono); }
+      .av-page .av-detect { display:flex; flex-wrap:wrap; gap:7px 12px; align-items:baseline; padding:8px 16px; border-bottom:1px solid var(--av-line); background:var(--av-rust-soft); color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-detect b { color:var(--av-rust); font-weight:400; }
+      .av-page .av-detect span { color:var(--av-ink-2); }
+
       .av-page .av-folder-crumbs { border-color:var(--av-line); }
       .av-page .av-folder-crumbs button { color:var(--av-rust); font:8px var(--av-mono); }
       .av-page .av-folder-entry { border-color:var(--av-line); color:var(--av-ink-2); font:9px var(--av-mono); }
@@ -636,6 +640,7 @@ window.__ModuleLoader__.load({
 
       const payload = snapshot?.payload || null;
       const snapshots = detail?.snapshots || [];
+      const techStack = payload?.frameworks?.length ? payload.frameworks : (project.stack || []);
       const requirements = payload?.requirements || [];
       const modules = payload?.modules || [];
       const endpoints = payload?.endpoints || [];
@@ -736,7 +741,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-kicker' }, `${project.kind || 'PROJECT'} / ${version || 'NO SNAPSHOT'}`),
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
-            h('div', { className: 'av-chips' }, (payload?.frameworks || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
+            h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
           h('div', { className: 'av-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
             h('button', { className: 'av-btn', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? '建图中…' : '代码图谱'),
@@ -896,6 +901,10 @@ window.__ModuleLoader__.load({
         h('section', { className: 'av-folder', role: 'dialog', 'aria-label': '选择项目文件夹' },
           h('div', { className: 'av-folder-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'SELECT DIRECTORY'), h('h2', null, '选择项目文件夹')), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setFolderOpen(false) }, '关闭')),
           h('div', { className: 'av-folder-path' }, folderData?.path || '读取目录…'),
+          folderData?.detection && h('div', { className: 'av-detect' },
+            folderData.detection.manifests?.length
+              ? [h('b', { key: 'ok' }, '已识别根目录'), h('span', { key: 'files' }, folderData.detection.manifests.join(' · ')), h('span', { key: 'name' }, `${folderData.detection.name || '未命名'} · ${folderData.detection.kind}`)]
+              : h('span', null, '当前目录没有 package.json / pom.xml / go.mod 等根级清单，仍可作为普通目录导入。')),
           folderError && h('div', { className: 'av-error' }, folderError),
           h('div', { className: 'av-folder-crumbs' }, (folderData?.crumbs || []).map((crumb) => h('button', { key: crumb.path, type: 'button', onClick: () => loadFolder(crumb.path) }, crumb.name))),
           h('div', { className: 'av-folder-list' },

@@ -43,7 +43,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check lib/http.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/wiki.js && node --check lib/codegraph.js && node --check lib/dsh.js && node --check lib/requirements.js && node --check lib/util.js && node --check lib/walk.js",
+    "check": "node --check index.js && node --check client.js && node --check lib/http.js && node --check lib/diff.js && node --check lib/manifest.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/wiki.js && node --check lib/codegraph.js && node --check lib/dsh.js && node --check lib/requirements.js && node --check lib/util.js && node --check lib/walk.js",
     "test": "node --test tests/*.test.js",
     "prepack": "npm run check"
   },

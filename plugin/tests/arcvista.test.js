@@ -10,6 +10,7 @@ import { createArcVistaHandler } from '../lib/http.js';
 import { createDshBridge } from '../lib/dsh.js';
 import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
+import { detectProject } from '../lib/manifest.js';
 
 async function fixtureProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-project-'));
@@ -249,4 +250,27 @@ test('local snapshot diff reports endpoint and module changes', () => {
   assert.equal(result.delta.modulesAdded, 1);
   assert.equal(result.delta.risksAdded, 1);
   assert.equal(result.changes.endpoints.changed[0].fields[0], 'auth');
+});
+
+
+test('manifest detection reads package.json name and stack', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-manifest-'));
+  await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'atlas-web', version: '2.1.0', dependencies: { react: '^19.0.0', vite: '^6.0.0', express: '^4.0.0' } }));
+  const detected = await detectProject(root);
+  await rm(root, { recursive: true, force: true });
+  assert.equal(detected.name, 'atlas-web');
+  assert.equal(detected.version, '2.1.0');
+  assert.equal(detected.kind, '全栈应用');
+  assert.ok(detected.stack.includes('React'));
+  assert.deepEqual(detected.manifests, ['package.json']);
+});
+
+test('manifest detection reads pom.xml artifactId', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-manifest-'));
+  await writeFile(path.join(root, 'pom.xml'), '<project><artifactId>acme-api</artifactId><version>1.4.0</version><dependency><artifactId>spring-boot-starter-web</artifactId></dependency></project>');
+  const detected = await detectProject(root);
+  await rm(root, { recursive: true, force: true });
+  assert.equal(detected.name, 'acme-api');
+  assert.equal(detected.kind, 'Java 服务');
+  assert.ok(detected.stack.includes('Spring Boot'));
 });

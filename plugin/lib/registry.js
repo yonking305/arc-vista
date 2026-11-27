@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, stat, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { detectProject } from './manifest.js';
 
 const STORE_FILE = 'projects.json';
 
@@ -71,9 +72,13 @@ export class ProjectRegistry {
     if (!info.isDirectory()) throw new Error('projectPath must be a directory');
     const real = await realpath(resolved);
     const duplicate = this.projects.find((project) => project.path === real);
-    if (duplicate) return { project: duplicate, created: false };
+    const detected = await detectProject(real);
+    if (duplicate) {
+      if (!duplicate.kind) await this.update(duplicate.id, { kind: detected.kind, type: detected.type, stack: detected.stack, manifests: detected.manifests, manifestVersion: detected.version, packageManager: detected.packageManager });
+      return { project: duplicate, created: false, detected };
+    }
 
-    const base = slugify(name || path.basename(real));
+    const base = slugify(name || detected.name || path.basename(real));
     let id = base;
     let index = 2;
     while (this.projects.some((project) => project.id === id)) {
@@ -83,10 +88,15 @@ export class ProjectRegistry {
     const now = new Date().toISOString();
     const project = {
       id,
-      name: name || path.basename(real),
+      name: name || detected.name || path.basename(real),
       path: real,
       mode: 'local',
-      kind: null,
+      kind: detected.kind,
+      type: detected.type,
+      stack: detected.stack,
+      manifests: detected.manifests,
+      manifestVersion: detected.version,
+      packageManager: detected.packageManager,
       status: 'idle',
       latestVersion: null,
       health: null,
@@ -95,7 +105,7 @@ export class ProjectRegistry {
     };
     this.projects.push(project);
     await this.save();
-    return { project, created: true };
+    return { project, created: true, detected };
   }
 
   async update(id, patch) {

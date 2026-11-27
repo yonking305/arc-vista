@@ -170,3 +170,10 @@ v1 重写分支。
 - 增加「需要关注 / 最近活动」侧栏；
 - KPI 改为已接入 / 快照 / 接口 / 架构风险；
 - 主标题与引导文案对齐原型。
+
+### 根目录清单识别
+
+- 导入前识别 package.json / pom.xml / build.gradle / go.mod / Cargo.toml / pyproject.toml / requirements.txt / composer.json / pubspec.yaml / csproj；
+- 从清单解析项目名、版本、类型与技术栈；
+- 文件夹选择器实时显示当前目录的识别结果；
+- 已有项目在列表加载时补齐缺失的技术栈信息。
