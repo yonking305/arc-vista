@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
       .av-collapse-body { padding:0 13px 10px; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10.5px; line-height:1.6; }
       .av-sync-note { margin:10px 0 0; padding:7px 10px; border-radius:6px; border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 30%,transparent); background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#46a758) 7%,transparent); color:var(--dsw-alias-state-success-primary,#46a758); font-size:11px; }
       .av-foot { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; margin-top:14px; line-height:1.6; }
-      .av-folder-scrim { position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:24px; background:rgba(5,7,4,.68); }
+      .av-folder-scrim { position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:24px; background:rgba(5,7,4,.68); }
       .av-folder { width:min(560px,100%); max-height:80vh; display:flex; flex-direction:column; background:var(--dsw-alias-bg-layer-1,#11141b); border:1px solid var(--dsw-alias-border-l1,#2a303b); border-radius:8px; box-shadow:0 30px 90px rgba(0,0,0,.4); }
       .av-folder-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:16px; border-bottom:1px solid var(--dsw-alias-border-l1,#2a303b); }
       .av-folder-head h2 { margin:4px 0 0; font-size:18px; }
@@ -208,6 +208,52 @@ window.__ModuleLoader__.load({
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
       .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; margin-top:auto; padding-top:24px; text-align:left; }
       .av-page .av-loading { color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-import-scrim { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:32px; background:rgba(5,7,4,.64); backdrop-filter:blur(3px); }
+      .av-page .av-import-modal { width:min(1200px,calc(100vw - 64px)); height:min(820px,calc(100vh - 80px)); display:grid; grid-template-columns:260px minmax(0,1fr); overflow:hidden; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 40px 120px rgba(0,0,0,.45); }
+      .av-page .av-import-rail { display:flex; flex-direction:column; padding:30px 24px 24px; border-right:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-import-brand { display:flex; align-items:center; gap:10px; }
+      .av-page .av-import-mark { width:48px; height:48px; display:grid; place-items:center; border:1px solid var(--av-line-2); border-radius:50%; color:var(--av-rust); background:var(--av-rust-soft); }
+      .av-page .av-import-brand b { display:block; color:var(--av-ink); font:400 22px/1 var(--av-serif); }
+      .av-page .av-import-brand small { display:block; margin-top:5px; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.16em; }
+      .av-page .av-import-steps { margin:38px 0 0; padding:0; list-style:none; }
+      .av-page .av-import-steps li { position:relative; display:flex; gap:12px; padding:0 0 30px; color:var(--av-faint); }
+      .av-page .av-import-steps li::before { content:""; position:absolute; left:14px; top:31px; bottom:0; width:1px; background:var(--av-line-2); }
+      .av-page .av-import-steps li:last-child::before { display:none; }
+      .av-page .av-import-number { width:30px; height:30px; flex:0 0 auto; display:grid; place-items:center; border:1px solid var(--av-line-2); border-radius:50%; font:9px var(--av-mono); background:var(--av-panel-2); }
+      .av-page .av-import-steps li.on .av-import-number { border-color:var(--av-rust); background:var(--av-rust); color:var(--av-on-rust); }
+      .av-page .av-import-steps li.on b { color:var(--av-ink-2); }
+      .av-page .av-import-steps b { display:block; color:var(--av-ink-2); font:400 13px var(--av-sans); }
+      .av-page .av-import-steps small { display:block; margin-top:3px; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-import-privacy { margin-top:auto; padding-top:18px; border-top:1px solid var(--av-line); color:var(--av-faint); font:9px/1.7 var(--av-mono); }
+      .av-page .av-import-privacy b { display:block; margin-bottom:6px; color:var(--av-muted); font-weight:400; }
+      .av-page .av-import-main { position:relative; min-width:0; overflow-y:auto; padding:28px 38px 22px; }
+      .av-page .av-import-close { position:absolute; right:22px; top:22px; width:34px; height:34px; border:1px solid var(--av-line); border-radius:2px; background:transparent; color:var(--av-muted); font:20px var(--av-serif); cursor:pointer; }
+      .av-page .av-import-close:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-import-main h1 { margin:8px 0 8px; color:var(--av-ink); font:400 clamp(32px,4vw,44px)/1.1 var(--av-serif); letter-spacing:-.03em; }
+      .av-page .av-import-lead { margin:0; max-width:760px; color:var(--av-muted); font-size:13px; line-height:1.7; }
+      .av-page .av-import-tabs { display:flex; gap:24px; margin:22px 0 16px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-import-tabs button { border:0; border-bottom:2px solid transparent; background:transparent; color:var(--av-faint); padding:8px 0 9px; font:13px var(--av-sans); cursor:pointer; }
+      .av-page .av-import-tabs button.on { color:var(--av-ink-2); border-bottom-color:var(--av-rust); }
+      .av-page .av-import-tabs button:disabled { opacity:.45; cursor:default; }
+      .av-page .av-import-drop { width:100%; min-height:205px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--av-rust); border-radius:2px; background:var(--av-rust-soft); color:var(--av-ink-2); cursor:pointer; text-align:center; }
+      .av-page .av-import-drop:hover { background:color-mix(in srgb,var(--av-rust-soft) 70%,var(--av-panel)); }
+      .av-page .av-import-folder-icon { display:grid; place-items:center; width:54px; height:54px; margin-bottom:9px; border:1px solid var(--av-rust); border-radius:50%; color:var(--av-rust); background:var(--av-panel); }
+      .av-page .av-import-folder-icon.small { width:26px; height:26px; margin:0; border:0; background:transparent; color:var(--av-rust); }
+      .av-page .av-import-drop b { font:400 19px var(--av-serif); }
+      .av-page .av-import-drop small { max-width:640px; color:var(--av-muted); font:11px/1.6 var(--av-mono); }
+      .av-page .av-import-drop em { margin-top:5px; padding:3px 7px; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-rust); font:10px var(--av-mono); font-style:normal; }
+      .av-page .av-import-recents { margin-top:24px; }
+      .av-page .av-import-recents-head { padding-bottom:8px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.1em; }
+      .av-page .av-import-recent { display:flex; align-items:center; gap:11px; width:100%; padding:9px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; color:var(--av-ink-2); cursor:pointer; }
+      .av-page .av-import-recent:hover b { color:var(--av-rust); }
+      .av-page .av-import-recent > span:last-child { min-width:0; }
+      .av-page .av-import-recent b { display:block; font:400 13px var(--av-sans); color:var(--av-ink-2); }
+      .av-page .av-import-recent small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); margin-top:2px; }
+      .av-page .av-import-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:26px; padding-top:14px; border-top:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-import-foot > div { display:flex; gap:9px; }
+      .av-page .av-import-foot .av-btn { height:38px; padding:0 16px; }
+      .av-page .av-import-foot .av-btn.primary { min-width:112px; }
+      @media (max-width:900px) { .av-page .av-import-scrim { padding:12px; } .av-page .av-import-modal { width:calc(100vw - 24px); height:calc(100vh - 24px); grid-template-columns:1fr; } .av-page .av-import-rail { display:none; } .av-page .av-import-main { padding:24px 20px 18px; } .av-page .av-import-foot { flex-wrap:wrap; } }
       .av-page .av-folder-scrim { background:rgba(5,7,4,.78); }
       .av-page .av-folder { background:var(--av-panel); border:1px solid var(--av-line-2); border-radius:2px; box-shadow:0 30px 90px rgba(0,0,0,.5); }
       .av-page .av-folder-head { border-color:var(--av-line); }
@@ -791,6 +837,8 @@ window.__ModuleLoader__.load({
       const [settingsSaved, setSettingsSaved] = useState(false);
       const [theme, setTheme] = useState(() => window.localStorage.getItem('arcvista.theme') || 'night');
       const [query, setQuery] = useState('');
+      const [addOpen, setAddOpen] = useState(false);
+      const [addDetection, setAddDetection] = useState(null);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') === '1',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
@@ -821,7 +869,7 @@ window.__ModuleLoader__.load({
             const picked = await fetch('/arcvista/api/directory?pick=1');
             const selected = await picked.json();
             if (!picked.ok) throw new Error(selected.message || selected.error || '目录选择失败');
-            if (selected.path) { setPath(selected.path); setFolderOpen(false); }
+            if (selected.path) { setPath(selected.path); setAddDetection(null); setFolderOpen(false); }
             return;
           }
           if (!response.ok) throw new Error(data.message || data.error || '读取目录失败');
@@ -831,12 +879,13 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
+      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); };
       const selectFolder = () => {
         const chosen = folderData?.path;
         if (!chosen) return;
         setPath(chosen);
+        setAddDetection(folderData?.detection || null);
         setFolderOpen(false);
-        importProject(chosen);
       };
 
       const analyzeProject = async (project) => {
@@ -883,6 +932,12 @@ window.__ModuleLoader__.load({
         finally { setBusy(''); }
       };
 
+      const startScan = () => {
+        if (!path.trim()) { setError('请先选择一个项目目录'); return; }
+        setAddOpen(false);
+        importProject(path);
+      };
+
       const stats = useMemo(() => ({
         total: projects.length,
         snapshots: projects.reduce((sum, project) => sum + (project.snapshotCount || 0), 0),
@@ -910,6 +965,43 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-folder-list' },
             folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
           h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '导入并分析'))));
+
+      const importSteps = [
+        ['01', '选择来源', '本地目录 / Git / 批量'],
+        ['02', '扫描结构', '只读，不上传'],
+        ['03', '模型分析', 'deepseek-flash'],
+        ['04', '确认产物', '写入 .arcvista/'],
+      ];
+      const activeStep = path ? 2 : 1;
+      const addDialog = addOpen && h('div', { className: 'av-import-scrim', onMouseDown: (event) => { if (event.target === event.currentTarget) setAddOpen(false); } },
+        h('section', { className: 'av-import-modal', role: 'dialog', 'aria-label': '添加项目' },
+          h('aside', { className: 'av-import-rail' },
+            h('div', { className: 'av-import-brand' }, h('span', { className: 'av-import-mark' }, h(ArcVistaIcon, { size: 26 })), h('div', null, h('b', null, 'ArcVista'), h('small', null, 'IMPORT'))),
+            h('ol', { className: 'av-import-steps' }, importSteps.map(([number, title, description]) => h('li', { key: number, className: Number(number) === activeStep ? 'on' : '' },
+              h('span', { className: 'av-import-number' }, number), h('div', null, h('b', null, title), h('small', null, description))))),
+            h('div', { className: 'av-import-privacy' }, h('b', null, '▢ 只读扫描'), h('p', null, '源码不会离开这台机器，也不会上传到模型之外的任何服务。'))),
+          h('main', { className: 'av-import-main' },
+            h('button', { className: 'av-import-close', type: 'button', onClick: () => setAddOpen(false), 'aria-label': '关闭' }, '×'),
+            h('div', { className: 'av-kicker' }, 'IMPORT / 01'),
+            h('h1', null, '把项目放上观测台'),
+            h('p', { className: 'av-import-lead' }, '选择本地目录。ArcVista 会先做只读扫描，再由 DSH 的模型判断项目类型与边界。'),
+            h('div', { className: 'av-import-tabs' },
+              h('button', { className: 'on', type: 'button' }, '本地目录'),
+              h('button', { type: 'button', disabled: true, title: 'Git 导入将在后续开放' }, 'Git 地址'),
+              h('button', { type: 'button', disabled: true, title: '批量导入将在后续开放' }, '批量导入')),
+            h('button', { className: 'av-import-drop', type: 'button', onClick: chooseFolder },
+              h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
+              h('b', null, path ? '已选择项目目录' : '选择一个项目目录'),
+              h('small', null, path || '支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。'),
+              addDetection?.manifests?.length ? h('em', null, `已识别 ${addDetection.manifests.join(' · ')} · ${addDetection.name || '未命名'} · ${addDetection.kind}`) : null),
+            h('div', { className: 'av-import-recents' },
+              h('div', { className: 'av-import-recents-head' }, '最近使用'),
+              projects.slice(0, 4).map((project) => h('button', { key: project.id, type: 'button', className: 'av-import-recent', onClick: () => { setPath(project.path); setAddDetection({ name: project.name, kind: project.kind, stack: project.stack, manifests: project.manifests }); } },
+                h('span', { className: 'av-import-folder-icon small' }, h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }))),
+                h('span', null, h('b', null, project.name), h('small', null, `${project.path} · ${project.kind || '待识别'} · ${project.latestVersion || '未分析'}`))))),
+            h('div', { className: 'av-import-foot' }, h('span', null, '只读扫描 · 不上传代码'), h('div', null,
+              h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, '取消'),
+              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || Boolean(busy), onClick: startScan }, busy ? '扫描中…' : '开始扫描 →'))))));
 
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
@@ -944,7 +1036,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-stat-row' }, h('span', null, '快照'), h('b', null, String(stats.snapshots)))));
       const doctorPanel = panel('诊断', 'DOCTOR', h('pre', { className: 'av-code-block' }, 'arcvista doctor\n✓ DSH host\n✓ .arcvista writable\n✓ git hooks\n✓ platform token'));
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: '设置', query, onQuery: setQuery, onAdd: chooseFolder, onSettings: () => setSettingsOpen(false), syncAt: lastSyncAt, theme }),
+        h(TopBar, { projectName: '设置', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(false), syncAt: lastSyncAt, theme }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, '← 返回项目列表'),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '设置，都在这台机器上。'), h('p', null, '模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。'))),
@@ -952,8 +1044,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-settings-col' }, modelPanel, interfacePanel, privacyPanel),
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
 
-      if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: chooseFolder, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl })));
+      if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal);
+      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl }))), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -988,7 +1080,7 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'av-empty' }, query ? '没有匹配的项目，换个关键词。' : '还没有项目。选择文件夹开始。');
 
       return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: chooseFolder, onSettings: () => setSettingsOpen(true), syncAt: lastSyncAt, theme }),
+        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: lastSyncAt, theme }),
         h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '所有项目，一眼看清。'), h('p', null, '项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。'))),
         h('div', { className: 'av-stats' },
@@ -1003,7 +1095,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, '源码不离开本机'), h('p', null, '插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。')),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, '每次分析都是一份快照'), h('p', null, '版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。')),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, '元数据同步到管理端'), h('p', null, '管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。'))),
-        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), folderModal));
+        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), addDialog, folderModal));
     }
 
     return {
