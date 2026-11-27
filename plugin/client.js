@@ -4,6 +4,8 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
     const { useEffect, useMemo, useRef, useState } = React;
+    let activeLang = 'zh';
+    const tr = (zh, en) => activeLang === 'en' ? en : zh;
 
     const css = `
       .av-page { height:100%; overflow-y:auto; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
@@ -280,6 +282,14 @@ window.__ModuleLoader__.load({
       .av-page .av-folder-entry { border-color:var(--av-line); color:var(--av-ink-2); font:9px var(--av-mono); }
       .av-page .av-folder-entry:hover { background:var(--av-panel-2); }
       .av-page .av-folder-foot { border-color:var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-segment { display:flex; flex-wrap:wrap; gap:4px; margin-left:auto; }
+      .av-page .av-segment button { height:30px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:10px var(--av-mono); cursor:pointer; }
+      .av-page .av-segment button:hover { color:var(--av-ink-2); border-color:var(--av-line-3); }
+      .av-page .av-segment button.on { color:var(--av-on-rust); background:var(--av-rust); border-color:var(--av-rust); }
+      .av-page .av-model-picker { display:flex; gap:6px; margin-left:auto; }
+      .av-page .av-model-picker .av-select { max-width:170px; }
+      .av-page .av-settings-warning { margin:8px 0 0; padding:8px 9px; border:1px solid rgba(226,102,74,.3); border-radius:2px; background:rgba(226,102,74,.06); color:var(--av-danger); font:10px/1.6 var(--av-mono); }
+      .av-page .av-sync-pill.off i { background:var(--av-faint); }
       .av-page .av-settings-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; margin-top:22px; }
       .av-page .av-settings-col { display:flex; flex-direction:column; gap:14px; }
       .av-page .av-panel { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
@@ -339,6 +349,15 @@ window.__ModuleLoader__.load({
       @media (max-width:980px) { .av-page .av-overview { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 80px 95px 40px minmax(120px,auto); } .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6) { display:none; } }
 
       /* Day surface, aligned with prototype day theme */
+      .av-page.av-theme-ink {
+        color-scheme:dark;
+        --av-bg:#0d1118; --av-bg-soft:#0a0e14; --av-panel:#141b25; --av-panel-2:#192230; --av-panel-3:#202c3d;
+        --av-ink:#e6edf7; --av-ink-2:#c2cfdf; --av-muted:#8090a3; --av-faint:#536174;
+        --av-line:#202b3a; --av-line-2:#2d3d51; --av-line-3:#435a73;
+        --av-rust:#d7a24b; --av-rust-soft:#2b2214; --av-on-rust:#17120a; --av-sage:#88b8a7; --av-amber:#d7a24b; --av-danger:#d97663;
+        background-color:var(--av-bg);
+        background-image:linear-gradient(rgba(230,237,247,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(230,237,247,.035) 1px,transparent 1px);
+      }
       .av-page.av-theme-day {
         color-scheme:light;
         --av-bg:#f1ede3; --av-bg-soft:#ece7da; --av-panel:#fbf8f0; --av-panel-2:#f5f1e6; --av-panel-3:#ede8da;
@@ -385,6 +404,14 @@ window.__ModuleLoader__.load({
       .av-page .av-collapse-body { font-size:12px; }
       .av-page .av-foot { font-size:11px; margin-top:auto; padding-top:24px; }
       .av-page .av-empty, .av-page .av-loading { font-size:13px; }
+      .av-page .av-segment { display:flex; flex-wrap:wrap; gap:4px; margin-left:auto; }
+      .av-page .av-segment button { height:30px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:10px var(--av-mono); cursor:pointer; }
+      .av-page .av-segment button:hover { color:var(--av-ink-2); border-color:var(--av-line-3); }
+      .av-page .av-segment button.on { color:var(--av-on-rust); background:var(--av-rust); border-color:var(--av-rust); }
+      .av-page .av-model-picker { display:flex; gap:6px; margin-left:auto; }
+      .av-page .av-model-picker .av-select { max-width:170px; }
+      .av-page .av-settings-warning { margin:8px 0 0; padding:8px 9px; border:1px solid rgba(226,102,74,.3); border-radius:2px; background:rgba(226,102,74,.06); color:var(--av-danger); font:10px/1.6 var(--av-mono); }
+      .av-page .av-sync-pill.off i { background:var(--av-faint); }
       .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
       .av-page .av-panel-title { font-size:19px; }
       .av-page .av-panel-head { padding:13px 17px; }
@@ -472,12 +499,12 @@ window.__ModuleLoader__.load({
     }
 
     function statusTag(project) {
-      if (project.analysisStatus === 'running') return h('span', { className: 'av-tag warn' }, '分析中');
-      if (project.analysisStatus === 'error') return h('span', { className: 'av-tag risk' }, '分析失败');
-      if (project.status === 'risk') return h('span', { className: 'av-tag risk' }, '有风险');
-      if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, '需关注');
-      if (project.latestVersion) return h('span', { className: 'av-tag ok' }, '已接入');
-      return h('span', { className: 'av-tag' }, '待同步');
+      if (project.analysisStatus === 'running') return h('span', { className: 'av-tag warn' }, tr('分析中','Analyzing'));
+      if (project.analysisStatus === 'error') return h('span', { className: 'av-tag risk' }, tr('分析失败','Analysis failed'));
+      if (project.status === 'risk') return h('span', { className: 'av-tag risk' }, tr('有风险','At risk'));
+      if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, tr('需关注','Watch'));
+      if (project.latestVersion) return h('span', { className: 'av-tag ok' }, tr('已接入','Connected'));
+      return h('span', { className: 'av-tag' }, tr('待同步','Not synced'));
     }
 
     function Table({ columns, rows, empty = '暂无数据' }) {
@@ -490,17 +517,17 @@ window.__ModuleLoader__.load({
     function relativeTime(value) {
       if (!value) return '';
       const diff = Date.now() - new Date(value).getTime();
-      if (!Number.isFinite(diff) || diff < 0) return '刚刚';
+      if (!Number.isFinite(diff) || diff < 0) return tr('刚刚','just now');
       const minutes = Math.floor(diff / 60000);
-      if (minutes < 1) return '刚刚';
-      if (minutes < 60) return `${minutes} 分钟前`;
+      if (minutes < 1) return tr('刚刚','just now');
+      if (minutes < 60) return tr(`${minutes} 分钟前`, `${minutes}m ago`);
       const hours = Math.floor(minutes / 60);
-      if (hours < 24) return `${hours} 小时前`;
+      if (hours < 24) return tr(`${hours} 小时前`, `${hours}h ago`);
       const days = Math.floor(hours / 24);
-      return `${days} 天前`;
+      return tr(`${days} 天前`, `${days}d ago`);
     }
 
-    function TopBar({ projectName, query, onQuery, onAdd, onSettings, syncAt, theme }) {
+    function TopBar({ projectName, query, onQuery, onAdd, onSettings, syncAt, theme, syncEnabled }) {
       const inputRef = useRef(null);
       useEffect(() => {
         const onKey = (event) => {
@@ -516,12 +543,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-brand' },
           h('span', { className: 'av-brand-mark' }, h(ArcVistaIcon, { size: 24 })),
           h('div', null, h('b', null, 'ArcVista.'), h('small', null, '观界 · 系统观测台'))),
-        h('div', { className: 'av-breadcrumb' }, h('span', null, '所有项目'), h('i', null, '/'), h('strong', null, projectName || 'LOCAL')),
+        h('div', { className: 'av-breadcrumb' }, h('span', null, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL')),
         h('div', { className: 'av-top-actions' },
-          h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: '搜索项目、规范、需求', 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
-          h('span', { className: 'av-sync-pill' }, h('i', null), syncAt ? `已同步 · ${relativeTime(syncAt)}` : '本地 · 未同步'),
-          h('button', { className: 'av-btn primary av-add-btn', type: 'button', onClick: onAdd }, '+ 添加项目'),
-          h('button', { className: 'av-icon-btn', type: 'button', onClick: onSettings, title: '插件设置' }, '⚙'),
+          h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
+          h('span', { className: `av-sync-pill ${syncEnabled ? '' : 'off'}` }, h('i', null), syncEnabled ? (syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('本地 · 未同步','Local · not synced')) : tr('同步已关闭','Sync off')),
+          h('button', { className: 'av-btn primary av-add-btn', type: 'button', onClick: onAdd }, `+ ${tr('添加项目','Add project')}`),
+          h('button', { className: 'av-icon-btn', type: 'button', onClick: onSettings, title: tr('插件设置','Plugin settings') }, '⚙'),
           h('span', { className: 'av-avatar', title: theme === 'day' ? '日间主题' : '夜航主题' }, 'ME')));
     }
 
@@ -577,7 +604,7 @@ window.__ModuleLoader__.load({
           dataNodes.map((node) => drawNode(node, 'DATA'))));
     }
 
-    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl }) {
+    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -639,7 +666,7 @@ window.__ModuleLoader__.load({
       const analyze = async () => {
         setBusy(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit) }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
           setDetail((current) => ({ ...(current || project), analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描', analysisError: null }));
@@ -650,7 +677,7 @@ window.__ModuleLoader__.load({
       };
 
       const syncPlatform = async () => {
-        if (!version) return;
+        if (!syncEnabled || !version) return;
         setSyncing(true); setSyncMessage('');
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/sync`, {
@@ -673,7 +700,7 @@ window.__ModuleLoader__.load({
           const indexResult = await indexed.json();
           if (!indexed.ok) throw new Error(indexResult.message || indexResult.error || '代码图谱构建失败');
           const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: false }),
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: false, modelSelection }),
           });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '代码图谱分析失败');
@@ -726,28 +753,28 @@ window.__ModuleLoader__.load({
       const comet = payload?.comet;
       const ddd = payload?.ddd;
       const map = payload?.map;
-      const tabs = [['overview', '概览'], ['modules', '系统画像'], ['endpoints', '接口清单'], ['conventions', '规范'], ['wiki', '业务 Wiki'], ['workflow', '工作流']];
+      const tabs = [['overview', tr('概览','Overview')], ['modules', tr('系统画像','Portrait')], ['endpoints', tr(tr('接口清单','Endpoints'),'Endpoints')], ['conventions', tr('规范','Conventions')], ['wiki', tr('业务 Wiki','Business Wiki')], ['workflow', tr('工作流','Workflow')]];
 
       const overview = h('div', { className: 'av-section' },
         h('div', { className: 'av-kv' },
-          h('div', null, h('span', null, '健康度'), h('b', null, snapshot?.health ?? '—')),
-          h('div', null, h('span', null, '接口'), h('b', null, endpoints.length || '—')),
-          h('div', null, h('span', null, '模块'), h('b', null, modules.length || '—')),
-          h('div', null, h('span', null, '风险'), h('b', null, risks.length || snapshot?.riskCount || 0)),
+          h('div', null, h('span', null, tr('健康度','Health')), h('b', null, snapshot?.health ?? '—')),
+          h('div', null, h('span', null, tr('接口','Endpoints')), h('b', null, endpoints.length || '—')),
+          h('div', null, h('span', null, tr('模块','Modules')), h('b', null, modules.length || '—')),
+          h('div', null, h('span', null, tr('风险','Risks')), h('b', null, risks.length || snapshot?.riskCount || 0)),
           h('div', null, h('span', null, '能力覆盖'), h('b', null, `${snapshot?.coverage ?? 0}%`)),
           h('div', null, h('span', null, '代码图谱'), h('b', null, map?.codeGraph ? `${map.codeGraph.crossUnitEdges} 条边` : '未接入'))),
-        h('div', { className: 'av-section-head' }, '在途需求', h('span', null, `${requirements.length} 个`)),
+        h('div', { className: 'av-section-head' }, tr('在途需求','Active requirements'), h('span', null, `${requirements.length} 个`)),
         h(Table, {
           columns: [
             { key: 'title', label: '需求', width: 'minmax(200px,2fr)', render: (row) => h('b', null, row.title) },
-            { key: 'owner', label: '负责人', width: '90px', render: (row) => row.ownerName || '未指定' },
-            { key: 'stage', label: '阶段', width: '70px' },
-            { key: 'progress', label: '进度', width: '110px', render: (row) => h('div', { className: 'av-progress', title: `${row.progress || 0}%` }, h('i', { style: { width: `${row.progress || 0}%` } })) },
+            { key: 'owner', label: tr('负责人','Owner'), width: '90px', render: (row) => row.ownerName || '未指定' },
+            { key: 'stage', label: tr('阶段','Stage'), width: '70px' },
+            { key: 'progress', label: tr('进度','Progress'), width: '110px', render: (row) => h('div', { className: 'av-progress', title: `${row.progress || 0}%` }, h('i', { style: { width: `${row.progress || 0}%` } })) },
           ],
           rows: requirements,
           empty: '还没有同步 SDD 需求',
         }),
-        h('div', { className: 'av-section-head' }, '架构风险', h('span', null, `${risks.length} 条`)),
+        h('div', { className: 'av-section-head' }, tr('架构风险','Architecture risks'), h('span', null, `${risks.length} 条`)),
         risks.length ? risks.map((risk, index) => h('div', { className: 'av-risk', key: risk.id || index },
           h('span', { style: { color: 'var(--dsw-alias-state-warn-primary)' } }, '▲'),
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
@@ -756,17 +783,17 @@ window.__ModuleLoader__.load({
       const modulesView = h('div', null,
         map && h(SystemMap, { map }),
         h('div', { className: 'av-section', style: { marginTop: map ? 12 : 0 } },
-        h('div', { className: 'av-section-head' }, '模块结构', h('span', null, `${modules.length} 个模块`)),
+        h('div', { className: 'av-section-head' }, tr('模块结构','Modules'), h('span', null, `${modules.length} 个模块`)),
         h(Table, {
           columns: [
-            { key: 'name', label: '模块', width: 'minmax(180px,2fr)', render: (row) => h('span', null, h('b', null, row.name), h('div', { className: 'av-meta' }, row.type)) },
+            { key: 'name', label: tr('模块','Module'), width: 'minmax(180px,2fr)', render: (row) => h('span', null, h('b', null, row.name), h('div', { className: 'av-meta' }, row.type)) },
             { key: 'unit', label: '单元', width: '160px' },
             { key: 'files', label: '文件', width: '70px' },
             { key: 'coverage', label: '覆盖', width: '70px', render: (row) => `${row.coverage ?? 0}%` },
-            { key: 'risk', label: '风险', width: '60px', render: (row) => row.risk || '低' },
+            { key: 'risk', label: tr('风险','Risk'), width: '60px', render: (row) => row.risk || '低' },
           ],
           rows: modules,
-          empty: '当前快照没有模块 payload',
+          empty: tr('当前快照没有模块 payload','No module payload in this snapshot'),
         }),
         ddd && h('div', { className: 'av-section-head' }, 'DDD 判定', h('span', null, `${ddd.score ?? '—'} / 100`)),
         ddd && h('div', { className: 'av-kv', style: { gridTemplateColumns: 'repeat(3,1fr)' } },
@@ -775,17 +802,17 @@ window.__ModuleLoader__.load({
           h('div', null, h('span', null, '聚合 / 事件'), h('b', null, `${ddd.aggregates ?? '—'} / ${ddd.events ?? '—'}`)))));
 
       const endpointsView = h('div', { className: 'av-section' },
-        h('div', { className: 'av-section-head' }, '接口清单', h('span', null, `${endpoints.length} 个端点`)),
+        h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
         h(Table, {
           columns: [
-            { key: 'method', label: '方法', width: '60px', render: (row) => h('span', { className: `av-method ${row.method}` }, row.method) },
-            { key: 'path', label: '路径', width: 'minmax(220px,2fr)', render: (row) => h('b', null, row.path) },
-            { key: 'service', label: '服务', width: '170px' },
-            { key: 'auth', label: '鉴权', width: '90px', render: (row) => row.auth || '—' },
-            { key: 'impact', label: '影响', width: '55px', render: (row) => h('button', { className: 'av-btn sm', type: 'button', disabled: impactBusy === `${row.method} ${row.path}`, onClick: () => openImpact(row) }, impactBusy === `${row.method} ${row.path}` ? '…' : '查看') },
+            { key: 'method', label: tr('方法','Method'), width: '60px', render: (row) => h('span', { className: `av-method ${row.method}` }, row.method) },
+            { key: 'path', label: tr('路径','Path'), width: 'minmax(220px,2fr)', render: (row) => h('b', null, row.path) },
+            { key: 'service', label: tr('服务','Service'), width: '170px' },
+            { key: 'auth', label: tr('鉴权','Auth'), width: '90px', render: (row) => row.auth || '—' },
+            { key: 'impact', label: tr('影响','Impact'), width: '55px', render: (row) => h('button', { className: 'av-btn sm', type: 'button', disabled: impactBusy === `${row.method} ${row.path}`, onClick: () => openImpact(row) }, impactBusy === `${row.method} ${row.path}` ? '…' : tr('查看','Open')) },
           ],
           rows: endpoints,
-          empty: '当前快照没有接口 payload',
+          empty: tr('当前快照没有接口 payload','No endpoint payload in this snapshot'),
         }));
 
       const conventions = payload?.conventions;
@@ -813,7 +840,7 @@ window.__ModuleLoader__.load({
           h('div', null, h('span', null, '需求映射'), h('b', null, '插件端维护'))) : h('div', { className: 'av-empty' }, '这个项目还没有工作流产物'));
 
       return h('div', null,
-        h('button', { className: 'av-back', type: 'button', onClick: onBack }, '← 返回项目列表'),
+        h('button', { className: 'av-back', type: 'button', onClick: onBack }, `← ${tr('返回项目列表','Back to projects')}`),
         h('div', { className: 'av-project-head' },
           h('div', null,
             h('div', { className: 'av-kicker' }, `${project.kind || 'PROJECT'} / ${version || 'NO SNAPSHOT'}`),
@@ -822,10 +849,10 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
           h('div', { className: 'av-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
-            h('button', { className: 'av-btn', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? '建图中…' : '代码图谱'),
-            h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, '版本对比'),
-            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? '分析中…' : '重新分析'),
-            h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? '同步中…' : '同步到平台'))),
+            h('button', { className: 'av-btn', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('建图中…','Building…') : tr('代码图谱','Code graph')),
+            h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
+            syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')))),
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
         detail?.analysisStatus === 'running' && h('div', { className: 'av-analysis-banner' },
           h('div', { className: 'av-analysis-row' }, h('span', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('em', null, `${detail.analysisProgress || 0}%`)),
@@ -852,7 +879,7 @@ window.__ModuleLoader__.load({
               h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
               h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, '还没有快照。点击「重新分析」生成第一份系统画像。') : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
@@ -872,7 +899,16 @@ window.__ModuleLoader__.load({
       const [folderLoading, setFolderLoading] = useState(false);
       const [folderError, setFolderError] = useState('');
       const [settingsSaved, setSettingsSaved] = useState(false);
-      const [theme, setTheme] = useState(() => window.localStorage.getItem('arcvista.theme') || 'night');
+      const [themeMode, setThemeMode] = useState(() => window.localStorage.getItem('arcvista.themeMode') || window.localStorage.getItem('arcvista.theme') || 'night');
+      const [systemDark, setSystemDark] = useState(() => window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true);
+      const theme = themeMode === 'system' ? (systemDark ? 'night' : 'day') : themeMode;
+      const [lang, setLang] = useState(() => window.localStorage.getItem('arcvista.lang') || 'zh');
+      activeLang = lang;
+      const [syncEnabled, setSyncEnabled] = useState(() => window.localStorage.getItem('arcvista.syncEnabled') === '1');
+      const [modelCatalog, setModelCatalog] = useState({ available: false, current: null, providers: [] });
+      const [modelSelection, setModelSelection] = useState(() => {
+        try { return JSON.parse(window.localStorage.getItem('arcvista.modelSelection') || 'null'); } catch { return null; }
+      });
       const [query, setQuery] = useState('');
       const [addOpen, setAddOpen] = useState(false);
       const [addDetection, setAddDetection] = useState(null);
@@ -880,7 +916,7 @@ window.__ModuleLoader__.load({
       const [nativeBusy, setNativeBusy] = useState(false);
       const fileInputRef = useRef(null);
       const [options, setOptions] = useState(() => ({
-        useModel: window.localStorage.getItem('arcvista.useModel') === '1',
+        useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
@@ -897,7 +933,24 @@ window.__ModuleLoader__.load({
       };
       useEffect(() => { load(); }, []);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
-      useEffect(() => { window.localStorage.setItem('arcvista.theme', theme); }, [theme]);
+      useEffect(() => { window.localStorage.setItem('arcvista.themeMode', themeMode); }, [themeMode]);
+      useEffect(() => { window.localStorage.setItem('arcvista.lang', lang); }, [lang]);
+      useEffect(() => { window.localStorage.setItem('arcvista.syncEnabled', syncEnabled ? '1' : '0'); }, [syncEnabled]);
+      useEffect(() => { try { window.localStorage.setItem('arcvista.modelSelection', JSON.stringify(modelSelection)); } catch { /* ignore */ } }, [modelSelection]);
+      useEffect(() => {
+        const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+        if (!query) return undefined;
+        const onChange = (event) => setSystemDark(event.matches);
+        query.addEventListener?.('change', onChange);
+        return () => query.removeEventListener?.('change', onChange);
+      }, []);
+      useEffect(() => {
+        fetch('/arcvista/api/models').then((response) => response.ok ? response.json() : null).then((data) => {
+          if (!data) return;
+          setModelCatalog(data);
+          if (!modelSelection && data.current?.provider && data.current?.model) setModelSelection({ provider: data.current.provider, model: data.current.model, reasoningEffort: data.current.reasoningEffort });
+        }).catch(() => {});
+      }, []);
       useEffect(() => { window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0'); window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0'); }, [options]);
 
       const loadFolder = async (dir) => {
@@ -992,7 +1045,7 @@ window.__ModuleLoader__.load({
       const analyzeProject = async (project) => {
         setBusy(project.id); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit) }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析失败');
           await load();
@@ -1023,7 +1076,7 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit) }) });
+          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection }) });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '分析启动失败');
           setPath('');
@@ -1068,10 +1121,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '导入并分析'))));
 
       const importSteps = [
-        ['01', '选择来源', '本地目录 / Git / 批量'],
-        ['02', '扫描结构', '只读，不上传'],
-        ['03', '模型分析', 'deepseek-flash'],
-        ['04', '确认产物', '写入 .arcvista/'],
+        ['01', tr('选择来源','Select source'), tr('本地目录 / Git / 批量','Local / Git / Batch')],
+        ['02', tr('扫描结构','Scan structure'), tr('只读，不上传','Read-only, no upload')],
+        ['03', tr('模型分析','Model analysis'), 'deepseek-flash'],
+        ['04', tr('确认产物','Confirm artifacts'), tr('写入 .arcvista/','Write .arcvista/')],
       ];
       const activeStep = path ? 2 : 1;
       const addDialog = addOpen && h('div', { className: 'av-import-scrim', onMouseDown: (event) => { if (event.target === event.currentTarget) setAddOpen(false); } },
@@ -1080,76 +1133,103 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-import-brand' }, h('span', { className: 'av-import-mark' }, h(ArcVistaIcon, { size: 26 })), h('div', null, h('b', null, 'ArcVista'), h('small', null, 'IMPORT'))),
             h('ol', { className: 'av-import-steps' }, importSteps.map(([number, title, description]) => h('li', { key: number, className: Number(number) === activeStep ? 'on' : '' },
               h('span', { className: 'av-import-number' }, number), h('div', null, h('b', null, title), h('small', null, description))))),
-            h('div', { className: 'av-import-privacy' }, h('b', null, '▢ 只读扫描'), h('p', null, '源码不会离开这台机器，也不会上传到模型之外的任何服务。'))),
+            h('div', { className: 'av-import-privacy' }, h('b', null, `▢ ${tr('只读扫描','Read-only scan')}`), h('p', null, tr('源码不会离开这台机器，也不会上传到模型之外的任何服务。','Source never leaves this machine and is never sent to any service other than the model.')))),
           h('main', { className: 'av-import-main' },
             h('button', { className: 'av-import-close', type: 'button', onClick: () => setAddOpen(false), 'aria-label': '关闭' }, '×'),
             h('div', { className: 'av-kicker' }, 'IMPORT / 01'),
-            h('h1', null, '把项目放上观测台'),
-            h('p', { className: 'av-import-lead' }, '选择本地目录。ArcVista 会先做只读扫描，再由 DSH 的模型判断项目类型与边界。'),
+            h('h1', null, tr('把项目放上观测台','Put a project on the observatory')),
+            h('p', { className: 'av-import-lead' }, tr('选择本地目录。ArcVista 会先做只读扫描，再由 DSH 的模型判断项目类型与边界。','Choose a local directory. ArcVista scans it read-only, then uses the DSH model to infer type and boundaries.')),
             h('div', { className: 'av-import-tabs' },
-              h('button', { className: 'on', type: 'button' }, '本地目录'),
-              h('button', { type: 'button', disabled: true, title: 'Git 导入将在后续开放' }, 'Git 地址'),
-              h('button', { type: 'button', disabled: true, title: '批量导入将在后续开放' }, '批量导入')),
+              h('button', { className: 'on', type: 'button' }, tr('本地目录','Local directory')),
+              h('button', { type: 'button', disabled: true, title: tr('Git 导入将在后续开放','Git import coming soon') }, tr('Git 地址','Git URL')),
+              h('button', { type: 'button', disabled: true, title: tr('批量导入将在后续开放','Batch import coming soon') }, tr('批量导入','Batch import'))),
             h('button', { className: 'av-import-drop', type: 'button', onClick: pickSystemFolder },
               h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
-              h('b', null, nativeBusy ? '正在打开系统文件夹…' : path ? '已选择项目目录' : '选择一个项目目录'),
-              h('small', null, path || '支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。'),
+              h('b', null, nativeBusy ? tr('正在打开系统文件夹…','Opening system folder…') : path ? tr('已选择项目目录','Project directory selected') : tr('选择一个项目目录','Choose a project directory')),
+              h('small', null, path || tr('支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。','Supports monorepos and multi-repo directories; ignores node_modules, dist and build output.')),
               addDetection?.manifests?.length ? h('em', null, `已识别 ${addDetection.manifests.join(' · ')} · ${addDetection.name || '未命名'} · ${addDetection.kind}`) : null),
             addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
-            h('div', { className: 'av-import-pickers' }, h('span', null, '系统原生文件夹选择'), h('button', { className: 'av-btn sm', type: 'button', onClick: pickDirectory }, 'HTML 文件选择')),
+            h('div', { className: 'av-import-pickers' }, h('span', null, tr('系统原生文件夹选择','Native system folder picker')), h('button', { className: 'av-btn sm', type: 'button', onClick: pickDirectory }, tr('HTML 文件选择','HTML file picker'))),
             h('div', { className: 'av-import-recents' },
-              h('div', { className: 'av-import-recents-head' }, '最近使用'),
+              h('div', { className: 'av-import-recents-head' }, tr('最近使用','Recently used')),
               projects.slice(0, 4).map((project) => h('button', { key: project.id, type: 'button', className: 'av-import-recent', onClick: () => { setPath(project.path); setAddDetection({ name: project.name, kind: project.kind, stack: project.stack, manifests: project.manifests }); } },
                 h('span', { className: 'av-import-folder-icon small' }, h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }))),
                 h('span', null, h('b', null, project.name), h('small', null, `${project.path} · ${project.kind || '待识别'} · ${project.latestVersion || '未分析'}`))))),
-            h('div', { className: 'av-import-foot' }, h('span', null, '只读扫描 · 不上传代码'), h('div', null,
-              h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, '取消'),
-              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || Boolean(busy), onClick: startScan }, busy ? '扫描中…' : '开始扫描 →'))))));
+            h('div', { className: 'av-import-foot' }, h('span', null, tr('只读扫描 · 不上传代码','Read-only scan · no code upload')), h('div', null,
+              h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
+              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || Boolean(busy), onClick: startScan }, busy ? tr('扫描中…','Scanning…') : tr('开始扫描 →','Start scan →')))))));
 
       const directoryInput = h('input', { ref: fileInputRef, type: 'file', multiple: true, webkitdirectory: '', directory: '', style: { display: 'none' }, onChange: onDirectoryFiles });
-      const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : ''}`;
+      const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
         h('div', { className: 'av-sr-main' }, h('b', null, title), h('span', null, description)), control);
       const toggle = (on, onClick) => h('button', { type: 'button', className: `av-switch ${on ? 'on' : ''}`, role: 'switch', 'aria-checked': on, onClick }, h('i'));
       const panel = (title, tag, body) => h('section', { className: 'av-panel' },
         h('div', { className: 'av-panel-head' }, h('div', { className: 'av-panel-title' }, title), h('span', { className: 'av-tag' }, tag)),
         h('div', { className: 'av-panel-body' }, body));
-      const modelPanel = panel('分析与模型', 'DSH NATIVE', [
-        settingRow('平台 API 地址', '插件同步元数据的目标后端。', h('input', { className: 'av-api-input', type: 'text', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
-        settingRow('默认模型', '使用 DSH 当前默认模型，不在插件里单独配置 Key。', h('span', { className: 'av-sr-val' }, 'deepseek-flash')),
-        settingRow('分析范围', '默认只读；忽略 node_modules、dist、lockfile。', h('span', { className: 'av-sr-val' }, '只读 · 忽略构建产物')),
-        settingRow('产物目录', '每个项目根目录下的 .arcvista/，随 Git 提交。', h('span', { className: 'av-sr-val' }, '.arcvista/')),
-        settingRow('分析时使用 DSH 模型', '开启后每次分析会调用当前 DSH 模型补充摘要。', toggle(options.useModel, () => setOptions((current) => ({ ...current, useModel: !current.useModel })))),
-        settingRow('分析后生成 Git 提交', '在项目里生成一个 chore 提交，记录本次快照。', toggle(options.commit, () => setOptions((current) => ({ ...current, commit: !current.commit })))),
-        h('div', { className: 'av-save-row' }, h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? '已保存' : '保存设置')),
+      const providers = modelCatalog.providers || [];
+      const selectedProvider = modelSelection?.provider || modelCatalog.current?.provider || providers[0]?.id || '';
+      const providerInfo = providers.find((provider) => provider.id === selectedProvider);
+      const selectedModel = modelSelection?.model || modelCatalog.current?.model || providerInfo?.models?.[0]?.id || '';
+      const modelLabel = modelSelection?.model || modelCatalog.current?.model || tr('跟随 DSH 默认', 'DSH default');
+      const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
+      const chooseProvider = (providerId) => {
+        const provider = providers.find((item) => item.id === providerId);
+        const first = provider?.models?.[0];
+        setModelSelection(first ? { provider: providerId, model: first.id, reasoningEffort: first.reasoning?.defaultEffort } : null);
+      };
+      const chooseModel = (modelId) => setModelSelection({ provider: selectedProvider, model: modelId, reasoningEffort: modelSelection?.reasoningEffort });
+      const themeOptions = [
+        ['night', tr('夜航', 'Night')],
+        ['day', tr('日间', 'Day')],
+        ['ink', tr('墨蓝', 'Ink')],
+        ['system', tr('跟随系统', 'System')],
+      ];
+      const languageOptions = [['zh', '中文'], ['en', 'English']];
+      const syncPanel = panel(tr('远程同步', 'Remote sync'), syncReady ? 'ON' : 'OFF', [
+        settingRow(tr('启用远程同步', 'Enable remote sync'), tr('关闭时，系统详情页不显示同步按钮。', 'When off, the sync action is hidden in project detail.'), toggle(syncEnabled, () => setSyncEnabled(!syncEnabled))),
+        settingRow(tr('服务器地址', 'Server URL'), tr('插件把脱敏后的项目元数据推送到这个平台后端。', 'Project metadata is pushed to this platform endpoint.'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, disabled: !syncEnabled, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
+        settingRow(tr('同步范围', 'Sync scope'), tr('项目摘要、快照、SDD 需求与插件状态；不含源码。', 'Project summary, snapshots, SDD requirements and plugin state; never source code.'), h('span', { className: 'av-sr-val' }, tr('仅元数据', 'Metadata only'))),
+        syncEnabled && !syncReady && h('div', { className: 'av-settings-warning' }, tr('请填写以 http:// 或 https:// 开头的服务器地址。', 'Enter a server URL starting with http:// or https://.')),
+        h('div', { className: 'av-save-row' }, h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? tr('已保存', 'Saved') : tr('保存设置', 'Save settings'))),
       ]);
-      const interfacePanel = panel('界面', 'LOCAL', [
-        settingRow('主题', '夜航 / 日间两套表面，可随时切换。', h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTheme(theme === 'night' ? 'day' : 'night') }, theme === 'night' ? '切换日间' : '切换夜航')),
-        settingRow('默认落点', '打开 ArcVista 时先看到的页面。', h('span', { className: 'av-sr-val' }, '所有项目')),
-        settingRow('语言', '界面与生成物语言。', h('span', { className: 'av-sr-val' }, '简体中文')),
+      const modelPanel = panel(tr('分析与模型', 'Analysis & model'), 'DSH NATIVE', [
+        settingRow(tr('DSH 模型', 'DSH model'), tr('分析时用这个模型补充摘要与 Wiki；不会改写 DSH 全局默认。', 'Used for summaries and Wiki during analysis; does not change the global DSH default.'), h('div', { className: 'av-model-picker' },
+          h('select', { className: 'av-select', value: selectedProvider, onChange: (event) => chooseProvider(event.target.value) }, providers.length ? providers.map((provider) => h('option', { key: provider.id, value: provider.id }, provider.name || provider.id)) : h('option', { value: '' }, tr('没有可用模型', 'No models'))),
+          h('select', { className: 'av-select', value: selectedModel, onChange: (event) => chooseModel(event.target.value) }, (providerInfo?.models || []).map((model) => h('option', { key: model.id, value: model.id }, model.name || model.id))))),
+        settingRow(tr('使用模型增强分析', 'Enrich analysis with model'), tr('开启后每次分析会调用上方模型补充摘要与 Wiki。', 'Run the model above during each analysis.'), toggle(options.useModel, () => setOptions((current) => ({ ...current, useModel: !current.useModel })))),
+        settingRow(tr('当前模型', 'Current model'), tr('来自 DSH 模型服务；分析结果会记录 provider / model。', 'Resolved from the DSH model service; snapshots record provider/model.'), h('span', { className: 'av-sr-val' }, modelLabel)),
+        settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
+        settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
+        settingRow(tr('分析后生成 Git 提交', 'Commit after analysis'), tr('在项目里生成一个 chore 提交，记录本次快照。', 'Create a chore commit recording this snapshot.'), toggle(options.commit, () => setOptions((current) => ({ ...current, commit: !current.commit })))),
       ]);
-      const privacyPanel = panel('隐私', 'LOCAL FIRST', [
-        settingRow('远程同步', '只推送白名单元数据，源码不出本机。', h('span', { className: 'av-sr-val' }, '已开启')),
-        settingRow('模型调用', '代码片段只在本次请求内使用，不训练、不落盘。', h('span', { className: 'av-sr-val' }, 'DSH 托管')),
-        settingRow('日志', '保留 7 天，可随时清空。', h('span', { className: 'av-sr-val' }, '7 天')),
+      const interfacePanel = panel(tr('界面', 'Interface'), 'LOCAL', [
+        settingRow(tr('主题', 'Theme'), tr('三套表面与跟随系统。', 'Three surfaces plus system mode.'), h('div', { className: 'av-segment' }, themeOptions.map(([value, label]) => h('button', { key: value, type: 'button', className: themeMode === value ? 'on' : '', onClick: () => setThemeMode(value) }, label)))),
+        settingRow(tr('语言', 'Language'), tr('界面语言；生成物保持当前语言。', 'Interface language; generated artifacts keep their own language.'), h('div', { className: 'av-segment' }, languageOptions.map(([value, label]) => h('button', { key: value, type: 'button', className: lang === value ? 'on' : '', onClick: () => setLang(value) }, label)))),
+        settingRow(tr('默认落点', 'Landing page'), tr('打开 ArcVista 时先看到的页面。', 'First page shown when ArcVista opens.'), h('span', { className: 'av-sr-val' }, tr('所有项目', 'Projects'))),
+      ]);
+      const privacyPanel = panel(tr('隐私', 'Privacy'), 'LOCAL FIRST', [
+        settingRow(tr('远程同步', 'Remote sync'), tr('只推送白名单元数据，源码不出本机。', 'Only allowlisted metadata; source never leaves this machine.'), h('span', { className: 'av-sr-val' }, syncReady ? tr('已开启', 'On') : tr('已关闭', 'Off'))),
+        settingRow(tr('模型调用', 'Model calls'), tr('代码片段只在本次请求内使用，不训练、不落盘。', 'Code snippets are used per request; not trained or stored.'), h('span', { className: 'av-sr-val' }, 'DSH')),
+        settingRow(tr('日志', 'Logs'), tr('保留 7 天，可随时清空。', 'Retained for 7 days; clear at any time.'), h('span', { className: 'av-sr-val' }, tr('7 天', '7 days'))),
       ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
         h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.0'),
-        h('p', null, '本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。'),
-        h('div', { className: 'av-stat-row' }, h('span', null, '数据目录'), h('b', null, '~/.dsh/arcvista')),
-        h('div', { className: 'av-stat-row' }, h('span', null, '快照'), h('b', null, String(stats.snapshots)))));
-      const doctorPanel = panel('诊断', 'DOCTOR', h('pre', { className: 'av-code-block' }, 'arcvista doctor\n✓ DSH host\n✓ .arcvista writable\n✓ git hooks\n✓ platform token'));
+        h('p', null, tr('本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。', 'A local-first system observatory. The plugin runs in DSH; the platform gathers metadata.')),
+        h('div', { className: 'av-stat-row' }, h('span', null, tr('数据目录', 'Data dir')), h('b', null, '~/.dsh/arcvista')),
+        h('div', { className: 'av-stat-row' }, h('span', null, tr('快照', 'Snapshots')), h('b', null, String(stats.snapshots)))));
+      const doctorPanel = panel(tr('诊断', 'Diagnostics'), 'DOCTOR', h('pre', { className: 'av-code-block' }, 'arcvista doctor\n✓ DSH host\n✓ .arcvista writable\n✓ git hooks\n✓ platform token'));
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: '设置', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(false), syncAt: lastSyncAt, theme }),
-        h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, '← 返回项目列表'),
+        h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(false), syncAt: lastSyncAt, theme, syncEnabled: syncReady }),
+        h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, `← ${tr('返回项目列表', 'Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '设置，都在这台机器上。'), h('p', null, '模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。'))),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.')))),
         h('div', { className: 'av-settings-grid' },
-          h('div', { className: 'av-settings-col' }, modelPanel, interfacePanel, privacyPanel),
+          h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, interfacePanel, privacyPanel),
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
 
       if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal, directoryInput);
-      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl }))), addDialog, folderModal, directoryInput);
+      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady }))), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -1157,7 +1237,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'av-overview' },
             h('div', { className: 'av-list av-matrix' },
               h('div', { className: 'av-row head' },
-                h('span', null, '项目'), h('span', null, '类型'), h('span', null, '覆盖'), h('span', null, '风险'), h('span', null, '接口'), h('span', null, '快照'), h('span', null, '操作')),
+                h('span', null, '项目'), h('span', null, '类型'), h('span', null, '覆盖'), h('span', null, tr('风险','Risks')), h('span', null, tr('接口','Endpoints')), h('span', null, tr('快照','Snapshots')), h('span', null, tr('操作','Actions'))),
               visibleProjects.map((project) => {
                 const snap = project.latestSnapshot || {};
                 const coverage = Number(snap.coverage || 0);
@@ -1170,36 +1250,36 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'av-meta' }, String(snap.endpointCount ?? '—')),
                   h('span', { className: 'av-meta' }, project.latestVersion || '—'),
                   h('span', { className: 'av-actions' },
-                    h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, '查看'),
-                    h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : '分析'),
-                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, '移除')));
+                    h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, tr('查看','Open')),
+                    h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : tr('分析','Analyze')),
+                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, tr('移除','Remove'))));
               })),
             h('aside', { className: 'av-rail' },
               h('section', { className: 'av-rail-panel' },
-                h('div', { className: 'av-rail-head' }, '需要关注', h('span', null, `${attention.length}`)),
-                attention.length ? attention.slice(0, 4).map((project) => h('div', { className: 'av-attn', key: project.id }, h('strong', null, project.name), h('span', null, project.latestSnapshot ? `${project.latestSnapshot.riskCount} 项风险 · 覆盖 ${project.latestSnapshot.coverage}%` : '尚未分析'))) : h('div', { className: 'av-rail-empty' }, '当前没有需要关注的系统')),
+                h('div', { className: 'av-rail-head' }, tr('需要关注','Needs attention'), h('span', null, `${attention.length}`)),
+                attention.length ? attention.slice(0, 4).map((project) => h('div', { className: 'av-attn', key: project.id }, h('strong', null, project.name), h('span', null, project.latestSnapshot ? `${project.latestSnapshot.riskCount} 项风险 · 覆盖 ${project.latestSnapshot.coverage}%` : '尚未分析'))) : h('div', { className: 'av-rail-empty' }, tr('当前没有需要关注的系统','Nothing needs attention right now'))),
               h('section', { className: 'av-rail-panel' },
-                h('div', { className: 'av-rail-head' }, '最近活动', h('span', null, 'LOCAL')),
-                activity.length ? activity.map((project, index) => h('div', { className: 'av-act', key: `${project.id}-${index}` }, h('span', null, new Date(project.lastAnalyzedAt || project.latestSnapshot?.createdAt).toLocaleDateString('zh-CN')), h('b', null, project.name), h('em', null, '分析完成'))) : h('div', { className: 'av-rail-empty' }, '还没有本地分析记录'))))
-          : h('div', { className: 'av-empty' }, query ? '没有匹配的项目，换个关键词。' : '还没有项目。选择文件夹开始。');
+                h('div', { className: 'av-rail-head' }, tr('最近活动','Recent activity'), h('span', null, 'LOCAL')),
+                activity.length ? activity.map((project, index) => h('div', { className: 'av-act', key: `${project.id}-${index}` }, h('span', null, new Date(project.lastAnalyzedAt || project.latestSnapshot?.createdAt).toLocaleDateString('zh-CN')), h('b', null, project.name), h('em', null, '分析完成'))) : h('div', { className: 'av-rail-empty' }, tr('还没有本地分析记录','No local analysis yet')))))
+          : h('div', { className: 'av-empty' }, query ? tr('没有匹配的项目，换个关键词。','No matching projects. Try another keyword.') : tr('还没有项目。选择文件夹开始。','No projects yet. Choose a folder to begin.'));
 
       return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: lastSyncAt, theme }),
-        h('div', { className: 'av-kicker' }, 'LOCAL PROJECTS · 系统接入'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, '所有项目，一眼看清。'), h('p', null, '项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。'))),
+        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: lastSyncAt, theme, syncEnabled: syncReady }),
+        h('div', { className: 'av-kicker' }, tr('LOCAL PROJECTS · 系统接入','LOCAL PROJECTS · SYSTEMS')),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('所有项目，一眼看清。','Every project, at a glance.')), h('p', null, tr('项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。','Projects and source stay on this machine. Open a project for its portrait, API, conventions, Wiki and workflow. Code never leaves the machine; the platform only receives metadata.')))),
         h('div', { className: 'av-stats' },
-          h('div', { className: 'av-stat' }, h('span', null, '已接入'), h('b', null, stats.total)),
-          h('div', { className: 'av-stat' }, h('span', null, '快照'), h('b', null, stats.snapshots)),
-          h('div', { className: 'av-stat' }, h('span', null, '接口'), h('b', null, stats.endpoints)),
-          h('div', { className: 'av-stat' }, h('span', null, '架构风险'), h('b', null, stats.risks))),
+          h('div', { className: 'av-stat' }, h('span', null, tr('已接入','Connected')), h('b', null, stats.total)),
+          h('div', { className: 'av-stat' }, h('span', null, tr('快照','Snapshots')), h('b', null, stats.snapshots)),
+          h('div', { className: 'av-stat' }, h('span', null, tr('接口','Endpoints')), h('b', null, stats.endpoints)),
+          h('div', { className: 'av-stat' }, h('span', null, tr(tr('架构风险','Architecture risks'),'Risks')), h('b', null, stats.risks))),
         error && h('div', { className: 'av-error' }, error),
-        h('div', { className: 'av-section-title' }, h('h2', null, '系统矩阵'), h('span', null, 'LOCAL WORKSPACES')),
+        h('div', { className: 'av-section-title' }, h('h2', null, tr('系统矩阵','System matrix')), h('span', null, 'LOCAL WORKSPACES')),
         projectList,
         h('div', { className: 'av-info-grid' },
-          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, '源码不离开本机'), h('p', null, '插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。')),
-          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, '每次分析都是一份快照'), h('p', null, '版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。')),
-          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, '元数据同步到管理端'), h('p', null, '管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。'))),
-        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), addDialog, folderModal, directoryInput));
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, tr('源码不离开本机','Source never leaves the machine')), h('p', null, tr('插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。','The plugin only scans the directory and writes .arcvista/ snapshots; the platform receives metadata only.'))),
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, tr('每次分析都是一份快照','Every analysis is a snapshot')), h('p', null, tr('版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。','Snapshots can be switched and compared; a new analysis never overwrites an old one.'))),
+          h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, tr('元数据同步到管理端','Metadata syncs to the admin platform')), h('p', null, tr('管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。','Admins see every system health, risks, SDD requirements and delivery progress on the platform.')))),
+        h('div', { className: 'av-foot' }, tr('源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开','Source stays local · analysis writes .arcvista snapshots · opened in the DSH plugin')), addDialog, folderModal, directoryInput));
     }
 
     return {

@@ -125,6 +125,15 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         return;
       }
 
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'models' && segments.length === 2) {
+        if (!llm?.listModels) {
+          send(res, 501, { error: 'model_service_unavailable' });
+          return;
+        }
+        send(res, 200, await llm.listModels());
+        return;
+      }
+
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments.length === 3) {
         if (!dsh?.available()) {
           send(res, 501, { error: 'dsh_plugin_manager_unavailable' });
@@ -256,6 +265,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   llm,
                   useModel: body.useModel !== false,
                   commit: body.commit === true,
+                  modelSelection: body.modelSelection || null,
                   onProgress: async ({ stage, progress }) => {
                     await registry.update(project.id, { analysisStage: stage, analysisProgress: progress });
                   },
@@ -279,6 +289,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             llm,
             useModel: body.useModel !== false,
             commit: body.commit === true,
+            modelSelection: body.modelSelection || null,
           });
           send(res, 200, {
             project: result.project,

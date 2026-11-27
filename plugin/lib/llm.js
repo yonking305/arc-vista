@@ -25,7 +25,7 @@ export function createLlmBridge(ctx) {
   }
 
   async function enrich(scan, options = {}) {
-    const current = selection();
+    const current = options.modelSelection?.provider && options.modelSelection?.model ? options.modelSelection : selection();
     if (!llm || !current) {
       return { skipped: true, meta: { used: false, status: 'unavailable', provider: null, model: null } };
     }
@@ -107,7 +107,7 @@ export function createLlmBridge(ctx) {
   }
 
   async function enrichWiki(wiki, scan, options = {}) {
-    const current = selection();
+    const current = options.modelSelection?.provider && options.modelSelection?.model ? options.modelSelection : selection();
     if (!llm || !current) {
       return { changed: false, meta: { used: false, status: 'unavailable', provider: null, model: null } };
     }
@@ -206,5 +206,27 @@ export function createLlmBridge(ctx) {
     }
   }
 
-  return { enrich, enrichWiki, selection };
+  async function listModels() {
+    if (!llm) return { available: false, current: null, providers: [] };
+    let providers = [];
+    try { providers = await llm.listProviders(); } catch { providers = []; }
+    const result = [];
+    for (const provider of providers || []) {
+      let models = [];
+      try { models = await llm.listModels(provider.id); } catch { models = []; }
+      result.push({
+        id: provider.id,
+        name: provider.name || provider.id,
+        models: (models || []).map((model) => ({
+          id: model.id,
+          name: model.name || model.id,
+          contextWindow: model.contextWindow || null,
+          reasoning: model.reasoning || null,
+        })),
+      });
+    }
+    return { available: true, current: selection(), providers: result };
+  }
+
+  return { enrich, enrichWiki, selection, listModels };
 }
