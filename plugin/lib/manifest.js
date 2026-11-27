@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 async function read(file) {
@@ -127,6 +127,24 @@ export async function detectProject(root) {
       if (composer.require?.['laravel/framework']) add('Laravel');
       if (!type || type === 'unknown') { type = 'backend'; kind = 'PHP 项目'; }
     } catch { /* ignore */ }
+  }
+
+  const rootEntries = await readdir(root, { withFileTypes: true }).catch(() => []);
+  const csprojEntry = rootEntries.find((entry) => entry.isFile() && /\.csproj$/i.test(entry.name));
+  const slnEntry = rootEntries.find((entry) => entry.isFile() && /\.sln$/i.test(entry.name));
+  if (csprojEntry || slnEntry) {
+    const file = csprojEntry || slnEntry;
+    manifests.push(file.name);
+    const text = await read(path.join(root, file.name));
+    if (!name) {
+      const assembly = text?.match(/<AssemblyName>([^<]+)<\/AssemblyName>/i)?.[1]?.trim();
+      const rootNamespace = text?.match(/<RootNamespace>([^<]+)<\/RootNamespace>/i)?.[1]?.trim();
+      name = assembly || rootNamespace || file.name.replace(/\.(csproj|sln)$/i, '');
+    }
+    add('.NET');
+    add(csprojEntry ? 'C#' : '.NET Solution');
+    if (!type || type === 'unknown') { type = 'backend'; kind = '.NET 项目'; }
+    else if (type === 'frontend') { type = 'fullstack'; kind = '全栈应用'; }
   }
 
   const pubspecText = await read(path.join(root, 'pubspec.yaml'));

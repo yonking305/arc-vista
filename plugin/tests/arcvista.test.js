@@ -274,3 +274,14 @@ test('manifest detection reads pom.xml artifactId', async () => {
   assert.equal(detected.kind, 'Java 服务');
   assert.ok(detected.stack.includes('Spring Boot'));
 });
+
+
+test('manifest detection reads csproj assembly name', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-manifest-'));
+  await writeFile(path.join(root, 'Acme.Api.csproj'), '<Project><PropertyGroup><AssemblyName>Acme.Api</AssemblyName></PropertyGroup></Project>');
+  const detected = await detectProject(root);
+  await rm(root, { recursive: true, force: true });
+  assert.equal(detected.name, 'Acme.Api');
+  assert.equal(detected.kind, '.NET 项目');
+  assert.ok(detected.stack.includes('.NET'));
+});
