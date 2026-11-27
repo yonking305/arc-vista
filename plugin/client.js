@@ -839,6 +839,8 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('');
       const [addOpen, setAddOpen] = useState(false);
       const [addDetection, setAddDetection] = useState(null);
+      const [addError, setAddError] = useState('');
+      const fileInputRef = useRef(null);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') === '1',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
@@ -879,7 +881,48 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
-      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); };
+      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); setAddError(''); };
+      useEffect(() => {
+        const input = fileInputRef.current;
+        if (input) { input.setAttribute('webkitdirectory', ''); input.setAttribute('directory', ''); }
+      }, [addOpen]);
+      const inferRootFromFiles = (files) => {
+        const candidates = files.filter((file) => typeof file.path === 'string' && file.path);
+        if (!candidates.length) return '';
+        const manifestPattern = /(^|\/)(package\.json|pom\.xml|build\.gradle(?:\.kts)?|go\.mod|Cargo\.toml|pyproject\.toml|requirements\.txt|composer\.json|pubspec\.yaml|[^/]+\.csproj)$/i;
+        const depth = (file) => (file.webkitRelativePath || '').split('/').length;
+        const chosen = candidates.filter((file) => manifestPattern.test(file.webkitRelativePath || file.name)).sort((a, b) => depth(a) - depth(b))[0] || candidates[0];
+        const abs = chosen.path;
+        const rel = chosen.webkitRelativePath || chosen.name;
+        if (!abs || !rel) return abs ? abs.slice(0, abs.lastIndexOf('/')) : '';
+        const prefix = abs.slice(0, Math.max(0, abs.length - rel.length));
+        const rootName = rel.split('/')[0];
+        return prefix.endsWith('/') ? `${prefix}${rootName}` : `${prefix}/${rootName}`;
+      };
+      const pickDirectory = () => {
+        if (!fileInputRef.current) return;
+        fileInputRef.current.value = '';
+        fileInputRef.current.click();
+      };
+      const onDirectoryFiles = async (event) => {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+        const root = inferRootFromFiles(files);
+        event.target.value = '';
+        if (!root) {
+          setAddError('当前运行环境没有暴露目录绝对路径，无法导入。请使用 DSH 目录选择器。');
+          return;
+        }
+        setAddError('');
+        setPath(root);
+        setAddDetection(null);
+        try {
+          const response = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(root)}`);
+          const data = await response.json();
+          if (response.ok && data.detection) setAddDetection(data.detection);
+        } catch { /* detection is optional; import still detects on the host */ }
+      };
+
       const selectFolder = () => {
         const chosen = folderData?.path;
         if (!chosen) return;
@@ -989,11 +1032,12 @@ window.__ModuleLoader__.load({
               h('button', { className: 'on', type: 'button' }, '本地目录'),
               h('button', { type: 'button', disabled: true, title: 'Git 导入将在后续开放' }, 'Git 地址'),
               h('button', { type: 'button', disabled: true, title: '批量导入将在后续开放' }, '批量导入')),
-            h('button', { className: 'av-import-drop', type: 'button', onClick: chooseFolder },
+            h('button', { className: 'av-import-drop', type: 'button', onClick: pickDirectory },
               h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
               h('b', null, path ? '已选择项目目录' : '选择一个项目目录'),
               h('small', null, path || '支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。'),
               addDetection?.manifests?.length ? h('em', null, `已识别 ${addDetection.manifests.join(' · ')} · ${addDetection.name || '未命名'} · ${addDetection.kind}`) : null),
+            addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
             h('div', { className: 'av-import-recents' },
               h('div', { className: 'av-import-recents-head' }, '最近使用'),
               projects.slice(0, 4).map((project) => h('button', { key: project.id, type: 'button', className: 'av-import-recent', onClick: () => { setPath(project.path); setAddDetection({ name: project.name, kind: project.kind, stack: project.stack, manifests: project.manifests }); } },
@@ -1003,6 +1047,7 @@ window.__ModuleLoader__.load({
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, '取消'),
               h('button', { className: 'av-btn primary', type: 'button', disabled: !path || Boolean(busy), onClick: startScan }, busy ? '扫描中…' : '开始扫描 →'))))));
 
+      const directoryInput = h('input', { ref: fileInputRef, type: 'file', multiple: true, webkitdirectory: '', directory: '', style: { display: 'none' }, onChange: onDirectoryFiles });
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
         h('div', { className: 'av-sr-main' }, h('b', null, title), h('span', null, description)), control);
@@ -1044,8 +1089,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-settings-col' }, modelPanel, interfacePanel, privacyPanel),
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
 
-      if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal);
-      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl }))), addDialog, folderModal);
+      if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal, directoryInput);
+      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme }), h(ProjectDetailView, { project: selected, onBack: () => setSelected(null), onChanged: load, options, platformUrl }))), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -1095,7 +1140,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, '源码不离开本机'), h('p', null, '插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。')),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, '每次分析都是一份快照'), h('p', null, '版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。')),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, '元数据同步到管理端'), h('p', null, '管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。'))),
-        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), addDialog, folderModal));
+        h('div', { className: 'av-foot' }, '源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开'), addDialog, folderModal, directoryInput));
     }
 
     return {
