@@ -1159,8 +1159,10 @@ window.__ModuleLoader__.load({
         fetch('/arcvista/health').then((response) => response.ok ? response.json() : null).then((data) => { if (data?.version) setPluginVersion(data.version); }).catch(() => {});
       }, []);
       const openInBrowser = () => {
-        const url = window.location.href;
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const portrait = selected
+          ? `/arcvista/api/projects/${encodeURIComponent(selected.id)}/portrait${selected.latestVersion ? `?version=${encodeURIComponent(selected.latestVersion)}` : ''}`
+          : null;
+        window.open(portrait || window.location.href, '_blank', 'noopener,noreferrer');
       };
       const refreshCurrent = () => {
         setRefreshToken((token) => token + 1);
