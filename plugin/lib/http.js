@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { buildCandidate, ensurePortrait } from './portrait.js';
+import { buildCandidate, buildNativeArchitecture, ensurePortrait } from './portrait.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -375,7 +375,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 404, { error: 'snapshot_required' });
             return;
           }
-          send(res, 200, buildCandidate(project, snapshot));
+          send(res, 200, buildNativeArchitecture(project, snapshot));
           return;
         }
 

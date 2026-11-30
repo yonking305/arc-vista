@@ -105,6 +105,40 @@ function runDeliver(cwd) {
   });
 }
 
+export function buildNativeArchitecture(project, snapshot) {
+  const payload = snapshot?.payload || {};
+  const map = payload.map || {};
+  const endpoints = payload.endpoints || [];
+  const modules = payload.modules || [];
+  const moduleFiles = new Map(modules.map((item) => [item.name, item.files || 0]));
+  const fileCount = (node) => node.files || moduleFiles.get(node.name) || 0;
+  const endpointCount = (node) => endpoints.filter((endpoint) => endpoint.service === node.name).length;
+  const clients = (map.clients || []).slice(0, 4).map((node) => ({
+    id: node.id, name: node.name, tech: node.tech || '客户端',
+    category: 'CLIENT · 接入', files: fileCount(node), endpoints: endpointCount(node),
+  }));
+  const gateway = map.gateway ? {
+    id: map.gateway.id, name: map.gateway.name, tech: map.gateway.tech || 'Gateway',
+    category: 'GATEWAY · 入口', files: fileCount(map.gateway), endpoints: endpointCount(map.gateway),
+  } : null;
+  const services = (map.services || []).slice(0, 6).map((node) => ({
+    id: node.id, name: node.name, tech: node.tech || 'Service',
+    category: '服务 · SERVICE', files: fileCount(node), endpoints: endpointCount(node) || node.apis || 0,
+  }));
+  const data = (map.data || []).slice(0, 3).map((node) => ({
+    id: node.id, name: node.name, tech: node.tech || 'Data',
+    category: 'DATA · 存储', files: fileCount(node), endpoints: 0,
+  }));
+  const edges = (map.edges || []).map((edge) => ({ from: edge.from, to: edge.to, kind: edge.kind || 'dep' }));
+  return {
+    title: `${project.name} · 系统总体架构`,
+    subtitle: `${payload.kind || project.kind || 'application'} · ${clients.length + services.length + data.length + (gateway ? 1 : 0)} components`,
+    clients, gateway, services, data, edges,
+    stats: { endpoints: endpoints.length, services: services.length, snapshot: snapshot?.version || null },
+    snapshot: snapshot?.version || null,
+  };
+}
+
 export async function ensurePortrait(project, snapshot) {
   if (!snapshot?.version) return { ok: false, error: 'snapshot_required', html: null };
   const cacheDir = path.join(project.path, '.arcvista', 'portraits');

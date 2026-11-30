@@ -244,29 +244,20 @@ window.__ModuleLoader__.load({
       .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
       .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
-      .av-page .av-arch-shell { position:relative; margin:16px; padding:22px 24px 14px; border:1px solid #e4e3dc; border-radius:18px; background:#fbfbfa; color:#25281f; box-shadow:0 12px 32px rgba(40,38,28,.06); }
-      .av-page .av-arch-shell.full { position:fixed; inset:12px; z-index:90; margin:0; border-radius:18px; overflow:auto; }
-      .av-page .av-arch-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
-      .av-page .av-arch-title { display:flex; align-items:flex-start; gap:10px; }
-      .av-page .av-arch-title > i { width:15px; height:15px; margin-top:6px; border-radius:50%; background:#5a9aa8; box-shadow:0 0 0 5px rgba(90,154,168,.12); }
-      .av-page .av-arch-title h2 { margin:0; color:#20231d; font:500 26px/1.2 var(--av-sans); letter-spacing:-.02em; }
-      .av-page .av-arch-title p { margin:5px 0 0; color:#85877a; font:11px var(--av-sans); }
-      .av-page .av-arch-toolbar { display:flex; align-items:center; gap:2px; padding:4px; border:1px solid #e4e3dc; border-radius:14px; background:#fff; box-shadow:0 4px 14px rgba(40,38,28,.05); }
-      .av-page .av-arch-toolbar button { border:0; background:transparent; color:#6f7165; min-width:28px; height:28px; padding:0 7px; font:11px var(--av-sans); cursor:pointer; border-radius:9px; }
-      .av-page .av-arch-toolbar button:hover { color:#20231d; background:#f2f1ec; }
-      .av-page .av-arch-toolbar span { color:#85877a; font:10px var(--av-mono); min-width:38px; text-align:center; }
-      .av-page .av-arch-stage { margin-top:16px; padding:28px 20px 12px; min-height:420px; display:flex; align-items:center; justify-content:center; border:1px solid #eeece5; border-radius:18px; background-color:#f8f8f5; background-image:radial-gradient(#dfded7 .8px,transparent .8px); background-size:19px 19px; }
-      .av-page .av-arch-shell.full .av-arch-stage { min-height:calc(100vh - 190px); }
-      .av-page .av-arch-stage svg { display:block; width:100%; height:auto; max-height:600px; overflow:visible; }
-      .av-page .av-arch-card { filter:drop-shadow(0 2px 3px rgba(40,38,28,.04)); }
-      .av-page .av-arch-node { cursor:pointer; }
-      .av-page .av-arch-node:hover .av-arch-card, .av-page .av-arch-node.on .av-arch-card { filter:drop-shadow(0 4px 10px rgba(40,38,28,.12)); }
-      .av-page .av-arch-node:focus { outline:none; }
-      .av-page .av-arch-edge.on { filter:drop-shadow(0 0 3px rgba(76,163,107,.28)); }
-      .av-page .av-arch-legend { display:flex; flex-wrap:wrap; gap:18px; padding:14px 4px 0; color:#77796d; font:10px var(--av-sans); }
+      .av-page .av-arch-shell { margin:0; padding:0; border:0; border-radius:0; background:#f7f4ec; color:#25281f; }
+      .av-page .av-arch-topbar { display:flex; align-items:center; gap:18px; padding:10px 18px; border-bottom:1px solid #e4ded1; background:#fbf9f3; }
+      .av-page .av-arch-legend { display:flex; gap:16px; color:#767264; font:10px var(--av-sans); }
       .av-page .av-arch-legend span { display:flex; align-items:center; gap:6px; }
-      .av-page .av-arch-legend i { width:13px; height:9px; border-radius:3px; display:inline-block; border:1px solid rgba(0,0,0,.08); }
-      .av-page .av-arch-legend b { color:#3b3e33; font-weight:500; font:10px var(--av-mono); }
+      .av-page .av-arch-legend i { width:6px; height:6px; border-radius:50%; display:inline-block; }
+      .av-page .av-arch-hint { color:#a49e8e; font:9px var(--av-mono); }
+      .av-page .av-arch-modes { display:flex; gap:4px; margin-left:auto; }
+      .av-page .av-arch-modes button { height:28px; padding:0 10px; border:1px solid #ddd6c7; border-radius:4px; background:#fbf9f3; color:#777467; font:10px var(--av-sans); cursor:pointer; }
+      .av-page .av-arch-modes button.on { color:#3b3e33; border-color:#b8ad95; background:#f4efe3; }
+      .av-page .av-arch-shell > svg { display:block; width:100%; height:auto; max-height:calc(100vh - 260px); background-color:#f7f4ec; background-image:linear-gradient(90deg,rgba(221,214,199,.18) 1px,transparent 1px),linear-gradient(rgba(221,214,199,.10) 1px,transparent 1px); background-size:112px 100%,100% 100%; }
+      .av-page .av-arch-card { cursor:pointer; }
+      .av-page .av-arch-card:hover > rect, .av-page .av-arch-card.on > rect { fill:#fdf8ed; stroke:#b9aa8a; }
+      .av-page .av-arch-card:focus { outline:none; }
+      .av-page .av-arch-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 18px; border-top:1px solid #e4ded1; background:#fbf9f3; color:#8f8a7b; font:9px var(--av-mono); }
       .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
       .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
@@ -735,69 +726,85 @@ window.__ModuleLoader__.load({
     }
 
     function ArchitectureCanvas({ data, selectedId, onSelect }) {
-      const [zoom, setZoom] = useState(1);
-      const [full, setFull] = useState(false);
-      const components = data?.components || [];
-      const connections = data?.connections || [];
-      const width = Math.max(980, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 90;
-      const height = Math.max(430, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 100;
-      const byId = Object.fromEntries(components.map((item) => [item.id, item]));
-      const connected = new Set();
-      if (selectedId) for (const edge of connections) {
-        if (edge.from === selectedId) connected.add(edge.to);
-        if (edge.to === selectedId) connected.add(edge.from);
+      const [hovered, setHovered] = useState(null);
+      const [mode, setMode] = useState('all');
+      const clients = data?.clients || [];
+      const gateway = data?.gateway || null;
+      const services = data?.services || [];
+      const dataNodes = data?.data || [];
+      const edges = data?.edges || [];
+      const activeId = hovered || selectedId;
+      const nodes = [...clients, ...(gateway ? [gateway] : []), ...services, ...dataNodes];
+      const byId = Object.fromEntries(nodes.map((node) => [node.id, node]));
+      const connected = new Set(activeId ? [activeId] : []);
+      for (const edge of edges) {
+        if (edge.from === activeId) connected.add(edge.to);
+        if (edge.to === activeId) connected.add(edge.from);
       }
-      const colors = {
-        frontend: { fill: '#e1f3f7', stroke: '#8fc7d8', icon: '▦', label: '前端' },
-        backend: { fill: '#e2f2e8', stroke: '#8fbea2', icon: '⌘', label: '后端' },
-        cloud: { fill: '#f9eed8', stroke: '#d5ae67', icon: '☁', label: '云服务' },
-        database: { fill: '#efeafb', stroke: '#aa95c8', icon: '▤', label: '数据' },
-        external: { fill: '#f1f1ed', stroke: '#a9aa9d', icon: '◇', label: '外部' },
-        security: { fill: '#f8e5df', stroke: '#d08370', icon: '◈', label: '安全' },
-        messagebus: { fill: '#f8efdd', stroke: '#c69b61', icon: '⇄', label: '消息' },
+      if (gateway) { connected.add(gateway.id); }
+      const layout = {};
+      const place = (items, y, width, gap, maxWidth = 1400) => {
+        if (!items.length) return;
+        const total = items.length * width + (items.length - 1) * gap;
+        const start = 180 + Math.max(0, (maxWidth - total) / 2);
+        items.forEach((item, index) => { layout[item.id] = { x: start + index * (width + gap), y, w: width, h: 104 }; });
       };
-      const counts = components.reduce((result, item) => { result[item.type] = (result[item.type] || 0) + 1; return result; }, {});
-      const scale = Math.max(1, zoom);
-      const viewW = width / scale;
-      const viewH = height / scale;
-      const viewX = (width - viewW) / 2;
-      const viewY = (height - viewH) / 2;
-      const marker = (id, color) => h('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: color }));
-      return h('div', { className: `av-arch-shell ${full ? 'full' : ''}` },
-        h('div', { className: 'av-arch-head' },
-          h('div', { className: 'av-arch-title' }, h('i', null), h('div', null, h('h2', null, data?.meta?.title || '系统总体架构'), h('p', null, data?.meta?.subtitle || `${components.length} components`))),
-          h('div', { className: 'av-arch-toolbar' },
-            h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value - .2))), title: '缩小' }, '−'),
-            h('span', null, `${Math.round(scale * 100)}%`),
-            h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value + .2))), title: '放大' }, '+'),
-            h('button', { type: 'button', onClick: () => setZoom(1), title: '适应视图' }, '适应'),
-            h('button', { type: 'button', onClick: () => setFull((value) => !value), title: full ? '退出全屏' : '全屏' }, full ? '×' : '⤢'))),
-        h('div', { className: 'av-arch-stage' },
-          h('svg', { viewBox: `${viewX} ${viewY} ${viewW} ${viewH}`, role: 'img', 'aria-label': '系统总体架构', onWheel: (event) => { if (event.ctrlKey || event.metaKey) { event.preventDefault(); setZoom((value) => Math.max(1, Math.min(2.5, value + (event.deltaY > 0 ? -.1 : .1)))); } } },
-            h('defs', null, marker('av-arrow-green', '#4ca36b'), marker('av-arrow-purple', '#8f5bb3')),
-            connections.map((edge) => {
-              const from = byId[edge.from]; const to = byId[edge.to];
-              if (!from || !to) return null;
-              const x1 = from.pos[0] + from.size[0] / 2; const y1 = from.pos[1] + from.size[1] / 2;
-              const x2 = to.pos[0] + to.size[0] / 2; const y2 = to.pos[1] + to.size[1] / 2;
-              const mx = (x1 + x2) / 2;
-              const active = selectedId && (edge.from === selectedId || edge.to === selectedId);
-              const solid = edge.variant === 'emphasis';
-              return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, className: `av-arch-edge ${active ? 'on' : ''}`, fill: 'none', stroke: solid ? '#4ca36b' : '#8f5bb3', strokeWidth: active ? 2.2 : 1.4, strokeDasharray: solid ? undefined : '6 5', markerEnd: `url(#${solid ? 'av-arrow-green' : 'av-arrow-purple'})`, opacity: active ? 1 : .65 });
-            }),
-            components.map((component) => {
-              const [x, y] = component.pos || [0, 0];
-              const [w, hh] = component.size || [200, 64];
-              const style = colors[component.type] || colors.external;
-              return h('g', { key: component.id, className: `av-arch-node ${selectedId === component.id ? 'on' : ''} ${connected.has(component.id) ? 'near' : ''}`, onClick: () => onSelect(component.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(component.id); } },
-                h('title', null, `${component.label}${component.sublabel ? ` · ${component.sublabel}` : ''}`),
-                h('rect', { className: 'av-arch-card', x, y, width: w, height: hh, rx: 10, fill: style.fill, stroke: style.stroke, strokeWidth: selectedId === component.id ? 2.4 : 1.2 }),
-                h('rect', { x: x + 12, y: y + 14, width: 20, height: 20, rx: 4, fill: 'rgba(255,255,255,.72)', stroke: style.stroke, strokeWidth: .8 }),
-                h('text', { x: x + 22, y: y + 29, textAnchor: 'middle', fill: style.stroke, fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' }, style.icon),
-                h('text', { x: x + 42, y: y + 25, fill: '#25281f', fontSize: 13, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
-                component.sublabel && h('text', { x: x + 42, y: y + 44, fill: '#7b7d70', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
-            }))),
-        h('div', { className: 'av-arch-legend' }, Object.entries(counts).map(([type, count]) => h('span', { key: type }, h('i', { style: { background: colors[type]?.stroke || '#a9aa9d' } }), colors[type]?.label || type, h('b', null, count)))));
+      place(clients, 110, 300, 18);
+      if (gateway) layout[gateway.id] = { x: 620, y: 300, w: 360, h: 104 };
+      place(services, 510, 214, 12);
+      place(dataNodes, 750, 300, 28);
+      const dot = (type) => type === 'clients' ? '#587f88' : type === 'data' ? '#9b7d3f' : '#5f7955';
+      const layers = [
+        { key: 'clients', number: '01', label: '客户端', en: 'CLIENTS', y: 140 },
+        gateway ? { key: 'gateway', number: '02', label: '网关', en: 'EDGE', y: 330 } : null,
+        services.length ? { key: 'services', number: '03', label: '服务', en: 'SERVICES', y: 540 } : null,
+        dataNodes.length ? { key: 'data', number: '04', label: '数据', en: 'DATA', y: 780 } : null,
+      ].filter(Boolean);
+      const card = (node, kind) => {
+        const box = layout[node.id];
+        if (!box) return null;
+        const color = dot(kind);
+        const high = connected.has(node.id) || activeId === node.id;
+        return h('g', { key: node.id, className: `av-arch-card ${activeId === node.id ? 'on' : ''} ${high ? 'near' : ''}`, onMouseEnter: () => setHovered(node.id), onMouseLeave: () => setHovered(null), onClick: () => onSelect(node.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(node.id); } },
+          h('title', null, `${node.name}${node.tech ? ` · ${node.tech}` : ''}`),
+          h('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 4, fill: activeId === node.id ? '#fdf8ed' : '#fbf9f3', stroke: activeId === node.id ? '#b9aa8a' : '#ded8c9', strokeWidth: activeId === node.id ? 1.8 : 1 }),
+          h('text', { x: box.x + 14, y: box.y + 23, fill: '#8d8a7b', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, node.category || kind.toUpperCase()),
+          h('circle', { cx: box.x + box.w - 16, cy: box.y + 18, r: 4, fill: color }),
+          h('text', { x: box.x + 14, y: box.y + 49, fill: '#25281f', fontSize: 16, fontFamily: 'Noto Sans SC, IBM Plex Sans, sans-serif', fontWeight: 500 }, String(node.name || '').slice(0, 20)),
+          node.tech && h('text', { x: box.x + 14, y: box.y + 69, fill: '#777467', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech).slice(0, 30)),
+          h('line', { x1: box.x + 14, y1: box.y + 79, x2: box.x + box.w - 14, y2: box.y + 79, stroke: '#e7e1d5', strokeWidth: 1 }),
+          h('text', { x: box.x + 14, y: box.y + 94, fill: '#969180', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, `${node.files || 0} 文件${node.endpoints ? ` · ${node.endpoints} 接口` : ''}`));
+      };
+      const pathFor = (edge) => {
+        const from = layout[edge.from]; const to = layout[edge.to];
+        if (!from || !to) return null;
+        const x1 = from.x + from.w / 2; const y1 = from.y + from.h;
+        const x2 = to.x + to.w / 2; const y2 = to.y;
+        const mid = (y1 + y2) / 2;
+        const active = activeId && (edge.from === activeId || edge.to === activeId);
+        const nodeKind = byId[edge.to] && dataNodes.some((node) => node.id === edge.to) ? 'data' : 'service';
+        const color = active ? '#7c9a68' : (nodeKind === 'data' ? '#bab3a2' : '#b6b5aa');
+        return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`, fill: 'none', stroke: color, strokeWidth: active ? 1.8 : 1, strokeDasharray: nodeKind === 'data' ? '3 4' : undefined, opacity: activeId && !active ? .22 : .72 });
+      };
+      return h('div', { className: 'av-arch-shell' },
+        h('div', { className: 'av-arch-topbar' },
+          h('div', { className: 'av-arch-legend' }, [['clients', '接入层'], ['services', '服务层'], ['data', '数据层']].map(([key, label]) => h('span', { key }, h('i', { style: { background: dot(key) } }), label))),
+          h('span', { className: 'av-arch-hint' }, tr('悬停高亮链路 · 点击下钻', 'Hover to trace · click to drill')),
+          h('div', { className: 'av-arch-modes' }, h('button', { type: 'button', className: mode === 'all' ? 'on' : '', onClick: () => setMode('all') }, tr('全景', 'Full')), h('button', { type: 'button', className: mode === 'deps' ? 'on' : '', onClick: () => setMode(mode === 'deps' ? 'all' : 'deps') }, tr('依赖', 'Deps')))),
+        h('svg', { viewBox: '0 0 1600 1000', role: 'img', 'aria-label': '系统总体架构' },
+          h('defs', null, h('marker', { id: 'av-layer-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: '#b6b5aa' }))),
+          layers.map((layer) => h('g', { key: layer.key },
+            h('text', { x: 36, y: layer.y - 10, fill: '#9b9686', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, layer.number),
+            h('text', { x: 36, y: layer.y + 12, fill: '#4e5145', fontSize: 15, fontFamily: 'Noto Sans SC, IBM Plex Sans, sans-serif' }, layer.label),
+            h('text', { x: 36, y: layer.y + 28, fill: '#a39d8c', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.1em' }, layer.en),
+            ...(layer.key === 'clients' ? [h('line', { x1: 180, y1: 250, x2: 1560, y2: 250, stroke: '#e2ddd2', strokeWidth: 1, strokeDasharray: '3 8' })] : []),
+            ...(layer.key === 'services' ? [h('line', { x1: 180, y1: 690, x2: 1560, y2: 690, stroke: '#e2ddd2', strokeWidth: 1, strokeDasharray: '3 8' }), h('text', { x: 180, y: 715, fill: '#aaa493', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, 'JDBC · CONNECTION POOL · MESSAGE')] : []))),
+          edges.map((edge) => pathFor(edge)),
+          clients.map((node) => card(node, 'clients')),
+          gateway && card(gateway, 'gateway'),
+          services.map((node) => card(node, 'services')),
+          dataNodes.map((node) => card(node, 'data'))),
+        h('div', { className: 'av-arch-footer' }, h('span', null, `${data?.stats?.endpoints ?? 0} 个契约端点 · ${data?.stats?.services ?? services.length} 个可下钻服务 · 快照已验证`), h('span', null, tr('点击任意服务查看模块、接口与风险', 'Click any service to inspect modules, endpoints and risks'))));
     }
 
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
