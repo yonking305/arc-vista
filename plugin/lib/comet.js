@@ -1,7 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-const CHANGE_ROOTS = ['openspec/changes', 'docs/openspec/changes'];
+const CHANGE_ROOTS = ['openspec/changes', 'docs/openspec/changes', '.comet/changes'];
 const LEGACY_ROOTS = ['docs/comet/specs'];
 
 async function readIf(file) {
