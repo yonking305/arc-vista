@@ -244,11 +244,24 @@ window.__ModuleLoader__.load({
       .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
       .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
-      .av-page .av-arch-canvas { padding: 18px; background: var(--av-panel-2); }
-      .av-page .av-arch-canvas svg { display:block; width:100%; height:auto; max-height:620px; }
+      .av-page .av-arch-shell { position:relative; background:var(--av-panel-2); border-bottom:1px solid var(--av-line); }
+      .av-page .av-arch-shell.full { position:fixed; inset:10px; z-index:90; border:1px solid var(--av-line-2); border-radius:3px; box-shadow:0 30px 100px rgba(0,0,0,.5); }
+      .av-page .av-arch-stage { min-height:420px; padding:22px 18px 10px; display:flex; align-items:center; justify-content:center; background-image:radial-gradient(var(--av-line) .7px,transparent .7px); background-size:18px 18px; }
+      .av-page .av-arch-shell.full .av-arch-stage { min-height:calc(100vh - 120px); }
+      .av-page .av-arch-stage svg { display:block; width:100%; height:auto; max-height:600px; overflow:visible; }
+      .av-page .av-arch-toolbar { position:absolute; right:12px; top:10px; z-index:2; display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); }
+      .av-page .av-arch-toolbar button { border:0; background:transparent; color:var(--av-muted); min-width:26px; height:24px; padding:0 5px; font:10px var(--av-mono); cursor:pointer; }
+      .av-page .av-arch-toolbar button:hover { color:var(--av-ink); background:var(--av-panel-2); }
+      .av-page .av-arch-toolbar span { color:var(--av-faint); font:9px var(--av-mono); min-width:34px; text-align:center; }
       .av-page .av-arch-node { cursor:pointer; }
       .av-page .av-arch-node:hover rect, .av-page .av-arch-node.on rect { filter:brightness(1.08); }
+      .av-page .av-arch-node.on rect { fill:var(--av-rust-soft); }
+      .av-page .av-arch-node.near rect { stroke-width:1.8; }
       .av-page .av-arch-node:focus { outline:none; }
+      .av-page .av-arch-edge.on { filter:drop-shadow(0 0 3px rgba(226,108,61,.35)); }
+      .av-page .av-arch-legend { display:flex; flex-wrap:wrap; gap:14px; padding:0 18px 14px; color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-arch-legend span { display:flex; align-items:center; gap:5px; }
+      .av-page .av-arch-legend i { width:9px; height:9px; border-radius:2px; display:inline-block; }
       .av-page .av-portrait { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-portrait-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--av-line); }
       .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
@@ -725,33 +738,56 @@ window.__ModuleLoader__.load({
     }
 
     function ArchitectureCanvas({ data, selectedId, onSelect }) {
+      const [zoom, setZoom] = useState(1);
+      const [full, setFull] = useState(false);
       const components = data?.components || [];
       const connections = data?.connections || [];
-      const width = Math.max(900, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 60;
-      const height = Math.max(560, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 60;
+      const width = Math.max(900, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 80;
+      const height = Math.max(380, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 90;
       const byId = Object.fromEntries(components.map((item) => [item.id, item]));
+      const connected = new Set();
+      if (selectedId) for (const edge of connections) {
+        if (edge.from === selectedId) connected.add(edge.to);
+        if (edge.to === selectedId) connected.add(edge.from);
+      }
       const colors = { frontend: '#8fc7d8', backend: '#8fbea2', cloud: '#d5ae67', database: '#aa95c8', external: '#9a9d8d', security: '#d08370', messagebus: '#c69b61' };
-      return h('div', { className: 'av-arch-canvas' },
-        h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': '系统总体架构' },
-          h('defs', null, h('marker', { id: 'av-arch-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: 'var(--av-line-3)' }))),
-          connections.map((edge) => {
-            const from = byId[edge.from]; const to = byId[edge.to];
-            if (!from || !to) return null;
-            const x1 = from.pos[0] + from.size[0] / 2; const y1 = from.pos[1] + from.size[1] / 2;
-            const x2 = to.pos[0] + to.size[0] / 2; const y2 = to.pos[1] + to.size[1] / 2;
-            const mx = (x1 + x2) / 2;
-            return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, fill: 'none', stroke: edge.variant === 'emphasis' ? 'var(--av-sage)' : 'var(--av-line-3)', strokeWidth: edge.variant === 'emphasis' ? 1.5 : 1, strokeDasharray: edge.variant === 'dashed' ? '5 4' : undefined, markerEnd: 'url(#av-arch-arrow)', opacity: .8 });
-          }),
-          components.map((component) => {
-            const [x, y] = component.pos || [0, 0];
-            const [w, hh] = component.size || [180, 60];
-            const color = colors[component.type] || 'var(--av-line-3)';
-            return h('g', { key: component.id, className: `av-arch-node ${selectedId === component.id ? 'on' : ''}`, onClick: () => onSelect(component.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(component.id); } },
-              h('rect', { x, y, width: w, height: hh, rx: 4, fill: 'var(--av-panel)', stroke: color, strokeWidth: selectedId === component.id ? 2 : 1.2 }),
-              h('circle', { cx: x + 12, cy: y + 14, r: 3, fill: color }),
-              h('text', { x: x + w / 2, y: y + 25, textAnchor: 'middle', fill: 'var(--av-ink)', fontSize: 12, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
-              component.sublabel && h('text', { x: x + w / 2, y: y + 43, textAnchor: 'middle', fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
-          })));
+      const labels = { frontend: '前端', backend: '后端', cloud: '云服务', database: '数据', external: '外部' };
+      const scale = Math.max(1, zoom);
+      const viewW = width / scale;
+      const viewH = height / scale;
+      const viewX = (width - viewW) / 2;
+      const viewY = (height - viewH) / 2;
+      return h('div', { className: `av-arch-shell ${full ? 'full' : ''}` },
+        h('div', { className: 'av-arch-toolbar' },
+          h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value - .2))), title: '缩小' }, '−'),
+          h('span', null, `${Math.round(scale * 100)}%`),
+          h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value + .2))), title: '放大' }, '+'),
+          h('button', { type: 'button', onClick: () => setZoom(1), title: '适应视图' }, '适应'),
+          h('button', { type: 'button', onClick: () => setFull((value) => !value), title: full ? '退出全屏' : '全屏' }, full ? '×' : '⤢')),
+        h('div', { className: 'av-arch-stage' },
+          h('svg', { viewBox: `${viewX} ${viewY} ${viewW} ${viewH}`, role: 'img', 'aria-label': '系统总体架构', onWheel: (event) => { if (event.ctrlKey || event.metaKey) { event.preventDefault(); setZoom((value) => Math.max(1, Math.min(2.5, value + (event.deltaY > 0 ? -.1 : .1)))); } } },
+            h('defs', null, h('marker', { id: 'av-arch-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: 'var(--av-line-3)' }))),
+            connections.map((edge) => {
+              const from = byId[edge.from]; const to = byId[edge.to];
+              if (!from || !to) return null;
+              const x1 = from.pos[0] + from.size[0] / 2; const y1 = from.pos[1] + from.size[1] / 2;
+              const x2 = to.pos[0] + to.size[0] / 2; const y2 = to.pos[1] + to.size[1] / 2;
+              const mx = (x1 + x2) / 2;
+              const active = selectedId && (edge.from === selectedId || edge.to === selectedId);
+              return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, className: `av-arch-edge ${active ? 'on' : ''}`, fill: 'none', stroke: active ? 'var(--av-rust)' : 'var(--av-line-3)', strokeWidth: active ? 2 : 1.1, strokeDasharray: edge.variant === 'dashed' ? '5 4' : undefined, markerEnd: 'url(#av-arch-arrow)', opacity: active ? 1 : .55 });
+            }),
+            components.map((component) => {
+              const [x, y] = component.pos || [0, 0];
+              const [w, hh] = component.size || [180, 60];
+              const color = colors[component.type] || 'var(--av-line-3)';
+              return h('g', { key: component.id, className: `av-arch-node ${selectedId === component.id ? 'on' : ''} ${connected.has(component.id) ? 'near' : ''}`, onClick: () => onSelect(component.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(component.id); } },
+                h('title', null, `${component.label}${component.sublabel ? ` · ${component.sublabel}` : ''}`),
+                h('rect', { x, y, width: w, height: hh, rx: 4, fill: 'var(--av-panel)', stroke: color, strokeWidth: selectedId === component.id ? 2 : 1.2 }),
+                h('circle', { cx: x + 12, cy: y + 14, r: 3, fill: color }),
+                h('text', { x: x + w / 2, y: y + 25, textAnchor: 'middle', fill: 'var(--av-ink)', fontSize: 13, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
+                component.sublabel && h('text', { x: x + w / 2, y: y + 44, textAnchor: 'middle', fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
+            }))),
+        h('div', { className: 'av-arch-legend' }, Object.entries(labels).map(([type, label]) => h('span', { key: type }, h('i', { style: { background: colors[type] } }), label))));
     }
 
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
