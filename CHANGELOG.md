@@ -220,3 +220,10 @@ v1 重写分支。
 - Archify skill 随包注册到 skills 服务；
 - 外部 dsh-codegraph 0.1.3 与 DSH 0.2.2-rc.5 不兼容，改为 vendored 开源代码（MIT，保留 LICENSE/NOTICE），通过子路径 row 注册；
 - 插件卡片显示实际目录并提供复制。
+
+### 系统画像 · Archify
+
+- 系统画像使用随包 Archify 生成总体架构 HTML；
+- 架构节点来自源码扫描的 client / gateway / service / library / data 图；
+- 详情页内嵌 Archify 图，点击节点下钻查看模块类型、技术与接口；
+- 生成结果缓存在项目 `.arcvista/portraits/`。

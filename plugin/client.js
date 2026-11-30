@@ -219,6 +219,20 @@ window.__ModuleLoader__.load({
       .av-page .av-compare-kpis > div { background:var(--av-panel); }
       .av-page .av-change.add { color:var(--av-sage); }
       .av-page .av-change.del { color:var(--av-danger); }
+      .av-page .av-portrait { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
+      .av-page .av-portrait-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
+      .av-page .av-portrait-frame { height:540px; background:var(--av-panel-2); }
+      .av-page .av-portrait-frame iframe { display:block; width:100%; height:100%; border:0; }
+      .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
+      .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
+      .av-page .av-drill-head h3 { margin:4px 0 0; color:var(--av-ink); font:400 20px var(--av-serif); }
+      .av-page .av-drill-list { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; padding:0 16px 12px; }
+      .av-page .av-drill-list > div { display:grid; grid-template-columns:54px minmax(0,1fr) 60px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); font-size:11px; }
+      .av-page .av-drill-list b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-drill-list em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; text-align:right; }
+      @media (max-width:900px) { .av-page .av-portrait-frame { height:420px; } .av-page .av-drill-list { grid-template-columns:1fr; } }
       .av-page .av-map { margin-bottom:12px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-map svg { width:100%; height:auto; display:block; }
       .av-page .av-sync-note { border-radius:2px; font:8.5px var(--av-mono); border-color:rgba(174,194,116,.3); background:rgba(174,194,116,.06); color:var(--av-sage); }
@@ -683,6 +697,7 @@ window.__ModuleLoader__.load({
       const [compareTo, setCompareTo] = useState('');
       const [impact, setImpact] = useState(null);
       const [impactBusy, setImpactBusy] = useState('');
+      const [drill, setDrill] = useState(null);
       const [error, setError] = useState('');
 
       const loadDetail = async (preferLatest = false) => {
@@ -699,6 +714,7 @@ window.__ModuleLoader__.load({
       };
       useEffect(() => { loadDetail(); }, [project.id]);
       useEffect(() => { try { window.localStorage.setItem('arcvista.projectTab', tab); } catch { /* ignore */ } }, [tab]);
+      useEffect(() => { setDrill(null); }, [project.id, version]);
       const lastRefresh = useRef(0);
       useEffect(() => {
         if (!refreshToken || refreshToken === lastRefresh.current) return;
@@ -850,9 +866,43 @@ window.__ModuleLoader__.load({
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
+      const portraitVersion = version || snapshot?.version || '';
+      const portraitUrl = `/arcvista/api/projects/${encodeURIComponent(project.id)}/portrait${portraitVersion ? `?version=${encodeURIComponent(portraitVersion)}` : ''}`;
+      const safeNodeId = (value) => {
+        const text = String(value || 'node').replace(/[^a-zA-Z0-9_-]/g, '-');
+        return /^[a-zA-Z]/.test(text) ? text : `n-${text}`;
+      };
+      const drillNodes = [
+        ...(map?.clients || []).map((item) => ({ ...item, kind: 'client', drillId: safeNodeId(item.id) })),
+        ...(map?.gateway ? [{ ...map.gateway, kind: 'gateway', drillId: safeNodeId(map.gateway.id) }] : []),
+        ...(map?.services || []).map((item) => ({ ...item, kind: 'service', drillId: safeNodeId(item.id) })),
+        ...(map?.libraries || []).map((item) => ({ ...item, kind: 'library', drillId: safeNodeId(item.id) })),
+        ...(map?.data || []).map((item) => ({ ...item, kind: 'data', drillId: safeNodeId(item.id) })),
+      ];
+      const drillNode = drillNodes.find((item) => item.drillId === drill);
+      const drillEndpoints = drillNode ? endpoints.filter((item) => item.service === drillNode.name) : [];
+      const bindPortraitNodes = (event) => {
+        const doc = event.target.contentDocument;
+        if (!doc) return;
+        for (const node of doc.querySelectorAll('[data-node-id]')) {
+          node.style.cursor = 'pointer';
+          node.addEventListener('click', () => setDrill(node.getAttribute('data-node-id')));
+        }
+      };
+      const portraitView = h('div', { className: 'av-portrait' },
+        h('div', { className: 'av-portrait-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'ARCHIFY · OVERVIEW'), h('h2', null, tr('系统总体架构', 'System architecture'))), h('span', { className: 'av-sr-val' }, portraitVersion ? `snapshot ${portraitVersion}` : '—')),
+        h('div', { className: 'av-portrait-frame' }, h('iframe', { src: portraitUrl, title: tr('系统总体架构图','System architecture diagram'), onLoad: bindPortraitNodes })),
+        h('div', { className: 'av-portrait-hint' }, tr('点击架构图中的节点可下钻查看模块信息。', 'Click a node in the diagram to drill into module details.')),
+        drillNode ? h('div', { className: 'av-drill' },
+          h('div', { className: 'av-drill-head' }, h('div', null, h('span', { className: 'av-tag' }, drillNode.kind), h('h3', null, drillNode.name)), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setDrill(null) }, tr('收起','Collapse'))),
+          h('div', { className: 'av-kv' },
+            h('div', null, h('span', null, tr('类型','Type')), h('b', null, drillNode.type || drillNode.kind)),
+            h('div', null, h('span', null, tr('技术','Tech')), h('b', null, drillNode.tech || '—')),
+            h('div', null, h('span', null, tr('接口','Endpoints')), h('b', null, String(drillEndpoints.length)))),
+          drillEndpoints.length ? h('div', { className: 'av-drill-list' }, drillEndpoints.slice(0, 12).map((endpoint) => h('div', { key: `${endpoint.method}-${endpoint.path}` }, h('span', { className: `av-method ${endpoint.method}` }, endpoint.method), h('b', null, endpoint.path), h('em', null, endpoint.auth || '')))) : h('div', { className: 'av-empty' }, tr('这个模块没有提取到接口。','No endpoints extracted for this module.'))) : null);
       const modulesView = h('div', null,
-        map && h(SystemMap, { map }),
-        h('div', { className: 'av-section', style: { marginTop: map ? 12 : 0 } },
+        portraitView,
+        h('div', { className: 'av-section', style: { marginTop: 14 } },
         h('div', { className: 'av-section-head' }, tr('模块结构','Modules'), h('span', null, `${modules.length} 个模块`)),
         h(Table, {
           columns: [

@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
+import { ensurePortrait } from './portrait.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -363,6 +364,21 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             risks: result.scan.risks,
             warnings: result.scan.scan.truncated ? ['扫描达到文件上限，结果可能不完整'] : [],
           });
+          return;
+        }
+
+        if (segments[3] === 'portrait' && req.method === 'GET' && segments.length === 4) {
+          const snapshots = await readSnapshots(project.path);
+          const requested = url.searchParams.get('version');
+          const snapshot = snapshots.find((item) => item.version === requested) || snapshots[0];
+          if (!snapshot) {
+            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+            res.end('<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px system-ui;padding:32px}</style><p>还没有快照，无法生成系统架构图。</p>');
+            return;
+          }
+          const portrait = await ensurePortrait(project, snapshot);
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(portrait.html);
           return;
         }
 
