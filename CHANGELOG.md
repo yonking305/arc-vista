@@ -258,3 +258,12 @@ v1 重写分支。
 - 宿主重启后遗留的 running 任务会被识别为 interrupted，可重试；
 - 修复 Host LLM 桥接缺少 `stream` 导致模型任务误报“没有可用模型”；LLM/默认模型服务改为调用时延迟解析，默认模型缺失时回退到首个可用模型，健康检查暴露 `llm.available`；
 - 插件测试扩展到 23 个（生成、失败回退、下钻、宿主中断、HTTP 绑定、Host LLM 桥接）。
+
+### 架构丰富度与模型预算修复
+
+- 扫描器补充小程序（project.config.json / app.json+pages）与 Python（requirements.txt / pyproject.toml）模块识别，codespace 现在能识别 6 个前端/小程序、8 个后端（含 new-bie）；
+- 回退架构不再裁到 8 个组件：按客户端 → 网关 → 服务 → 库/数据分层布局，16 个组件也能通过 Archify 布局校验；
+- 模型上下文把关系里的 `svc-*` / `ui-*` 映射为真实模块名，并加入项目已有 `.archify` 参考图的组件/关系/要点卡覆盖清单；
+- 模型输出预算从 10k 提到 32k；遇到 max-tokens 时用压缩提示词重试（12–18 组件、无 sources、无 pos/size），缺布局时自动补分层布局；
+- 模型失败时优先回退项目已有 Archify 参考图（标注 `reference-fallback`），再回退扫描图；
+- 插件测试扩展到 25 个（压缩重试、布局注入、参考图回退、参考上下文、扫描识别）。

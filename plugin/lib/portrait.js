@@ -27,6 +27,63 @@ function component(type, item, index, row, prefix) {
   };
 }
 
+export function applyLayeredLayout(components) {
+  if (!Array.isArray(components) || !components.length) return components;
+  const layered = {
+    clients: components.filter((item) => item.type === 'frontend' || item.type === 'mini'),
+    gateway: components.find((item) => item.type === 'cloud'),
+    services: components.filter((item) => item.type === 'backend'),
+    libraries: components.filter((item) => item.type === 'external'),
+    data: components.filter((item) => item.type === 'database'),
+  };
+  let rowY = 60;
+  const clientRows = Math.max(1, Math.ceil(layered.clients.length / 6));
+  layered.clients.forEach((item, index) => {
+    item.pos = [60 + (index % 6) * 230, rowY + Math.floor(index / 6) * 120];
+    item.size = [180, 60];
+  });
+  rowY += clientRows * 120 + 60;
+  if (layered.gateway) {
+    layered.gateway.pos = [60, rowY];
+    layered.gateway.size = [Math.max(600, Math.min(6, layered.clients.length) * 230), 70];
+    rowY += 130;
+  }
+  layered.services.forEach((item, index) => {
+    item.pos = [60 + (index % 4) * 230, rowY + Math.floor(index / 4) * 140];
+    item.size = [180, 60];
+  });
+  if (layered.services.length) rowY += Math.ceil(layered.services.length / 4) * 140 + 20;
+  layered.libraries.forEach((item, index) => {
+    item.pos = [60 + (index % 4) * 230, rowY];
+    item.size = [180, 60];
+  });
+  if (layered.libraries.length) rowY += 120;
+  layered.data.forEach((item, index) => {
+    item.pos = [60 + (index % 4) * 230, rowY];
+    item.size = [180, 60];
+  });
+  const assigned = new Set([
+    ...layered.clients, ...layered.services, ...layered.libraries, ...layered.data,
+    ...(layered.gateway ? [layered.gateway] : []),
+  ]);
+  const rest = components.filter((item) => !assigned.has(item));
+  if (rest.length) {
+    rowY += 120;
+    rest.forEach((item, index) => {
+      item.pos = [60 + (index % 4) * 230, rowY + Math.floor(index / 4) * 120];
+      item.size = [180, 60];
+    });
+  }
+  return components;
+}
+
+export function ensureCandidateLayout(candidate) {
+  if (!candidate?.components?.length) return candidate;
+  const needs = candidate.components.some((component) => !Array.isArray(component.pos) || component.pos.length < 2 || !Array.isArray(component.size) || component.size.length < 2);
+  if (needs) applyLayeredLayout(candidate.components);
+  return candidate;
+}
+
 export function buildCandidate(project, snapshot) {
   const payload = snapshot?.payload || {};
   const map = payload.map || {};
@@ -55,13 +112,12 @@ export function buildCandidate(project, snapshot) {
     components.push({ id: 'application', type: 'backend', label: project.name, sublabel: project.kind || 'application', pos: [460, 280], size: [160, 60] });
   }
 
-  // Archify's renderer is sensitive to dense overlapping graphs. Keep the
-  // overview legible: at most 8 components in a clean 4-column grid.
-  if (components.length > 8) components.length = 8;
-  components.forEach((item, index) => {
-    item.pos = [80 + (index % 4) * 240, 60 + Math.floor(index / 4) * 140];
-    item.size = [180, 60];
-  });
+  // Keep the fallback legible without silently dropping services. Layered
+  // rows (clients -> gateway -> services -> libraries/data) keep most edges
+  // vertical/horizontal and pass Archify's edge-through-node validation even
+  // when the scan has a dozen or more components.
+  if (components.length > 18) components.length = 18;
+  applyLayeredLayout(components);
 
   const connections = [];
   const componentIds = new Set(components.map((item) => item.id));

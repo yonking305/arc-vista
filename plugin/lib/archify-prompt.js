@@ -72,7 +72,7 @@ function systemPrompt(material) {
   ].join('\n');
 }
 
-export async function buildArchitecturePrompt({ project, context, customPrompt = '' }) {
+export async function buildArchitecturePrompt({ project, context, customPrompt = '', compact = false }) {
   const material = await materials();
   const user = [
     '# 任务',
@@ -84,6 +84,15 @@ export async function buildArchitecturePrompt({ project, context, customPrompt =
     '',
     '# 输出契约',
     OUTPUT_CONTRACT,
+    compact ? [
+      '',
+      '# 压缩重试（上一次输出被 max-tokens 截断）',
+      '以下压缩要求优先于上面的输出契约；这次必须优先保证 JSON 完整闭合，只输出最小可渲染字段：',
+      '- components 12-18 个，只写 id、type、label、sublabel；不要 sources、pos、size、tag。',
+      '- connections 只写 id、from、to、label、variant。',
+      '- boundaries 输出 []；cards 4 张，每张最多 3 项。',
+      '- 不要解释、不要 Markdown、不要重复事实包原文。',
+    ].join('\n') : '',
     customPrompt ? `\n# 用户额外要求\n${String(customPrompt).slice(0, 2000)}` : '',
   ].join('\n');
   return { system: systemPrompt(material), user };

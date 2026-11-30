@@ -1297,7 +1297,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'av-af-version' }, `${artifact.version || ''} · ${artifact.status === 'ready' ? tr('已生成','Ready') : tr('状态未知','Unknown')}`),
             h('span', null, `${tr('产物时间','Artifact')} ${afMoment(artifact.generatedAt)}`),
             artifact.durationMs ? h('span', null, `${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}`) : null,
-            artifact.source ? h('span', null, artifact.source === 'scan-fallback' ? tr('来源 扫描回退','Source scan fallback') : tr('来源 Archify + 模型','Source Archify + model')) : null,
+            artifact.source ? h('span', null, artifact.source === 'scan-fallback' ? tr('来源 扫描回退','Source scan fallback') : artifact.source === 'reference-fallback' ? tr('来源 项目已有 Archify 图','Source project Archify reference') : tr('来源 Archify + 模型','Source Archify + model')) : null,
             artifact.model?.model ? h('span', null, `${tr('模型','Model')} ${artifact.model.model}`) : null,
             artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
             artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),

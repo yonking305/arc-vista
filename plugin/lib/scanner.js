@@ -90,6 +90,64 @@ async function detectUnits(root, walk) {
     });
   }
 
+  // WeChat/mini-program projects often have no package.json or pom; their
+  // manifest is project.config.json (or app.json + app.wxss + pages/).
+  const miniConfigs = walk.files.filter((file) => file.name === 'project.config.json' && file.depth <= 8);
+  for (const file of miniConfigs) {
+    const dir = file.rel.includes('/') ? file.rel.slice(0, file.rel.lastIndexOf('/')) : '';
+    if (units.some((unit) => unit.path === dir)) continue;
+    let config = {};
+    try {
+      config = JSON.parse(await readFile(path.join(root, ...file.rel.split('/')), 'utf8'));
+    } catch {
+      config = {};
+    }
+    const projectName = String(config.projectname || config.projectName || '').trim();
+    const name = projectName && !/^touristappid$/i.test(projectName) ? projectName : (path.basename(dir || root) || 'mini');
+    units.push({
+      id: nextUnitId(units, 'ui'),
+      type: 'mini',
+      name,
+      path: dir,
+      tech: '微信小程序',
+      frameworks: ['Mini Program'],
+    });
+  }
+  const appConfigs = walk.files.filter((file) => file.name === 'app.json' && file.depth <= 8);
+  for (const file of appConfigs) {
+    const dir = file.rel.includes('/') ? file.rel.slice(0, file.rel.lastIndexOf('/')) : '';
+    if (!dir || units.some((unit) => unit.path === dir)) continue;
+    const hasMiniStyle = walk.files.some((candidate) => candidate.name === 'app.wxss' && candidate.rel.startsWith(`${dir}/`));
+    const hasPages = walk.files.some((candidate) => candidate.rel.startsWith(`${dir}/pages/`));
+    if (!hasMiniStyle && !hasPages) continue;
+    units.push({
+      id: nextUnitId(units, 'ui'),
+      type: 'mini',
+      name: path.basename(dir) || 'mini',
+      path: dir,
+      tech: '小程序',
+      frameworks: ['Mini Program'],
+    });
+  }
+
+  // Python services frequently have no package.json/pom; requirements.txt,
+  // pyproject.toml, setup.py or Pipfile is their project manifest.
+  const pythonManifests = walk.files.filter((file) => ['requirements.txt', 'pyproject.toml', 'setup.py', 'Pipfile'].includes(file.name) && file.depth <= 8);
+  for (const file of pythonManifests) {
+    const dir = file.rel.includes('/') ? file.rel.slice(0, file.rel.lastIndexOf('/')) : '';
+    if (units.some((unit) => unit.path === dir)) continue;
+    const hasPython = walk.files.some((candidate) => candidate.ext === '.py' && (dir ? candidate.rel.startsWith(`${dir}/`) : true));
+    if (!hasPython) continue;
+    units.push({
+      id: nextUnitId(units, 'svc'),
+      type: 'backend',
+      name: path.basename(dir || root) || 'python-service',
+      path: dir,
+      tech: 'Python',
+      frameworks: ['Python'],
+    });
+  }
+
   const gradleFiles = walk.files.filter((file) => /^build\.gradle(\.kts)?$/.test(file.name));
   for (const file of gradleFiles) {
     const dir = file.rel.includes('/') ? file.rel.slice(0, file.rel.lastIndexOf('/')) : '';

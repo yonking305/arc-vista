@@ -149,13 +149,18 @@ function endpointBlock(endpoints) {
   }).join('\n');
 }
 
-function mapBlock(map) {
+function mapBlock(map, units = []) {
+  const names = new Map((units || []).map((unit) => [unit.id, unit.name]));
+  const label = (id) => names.get(id) || id;
   const lines = [];
-  const group = (label, items) => {
+  if (units?.length) {
+    lines.push(`单元索引（关系中的 id → 名称）：${units.map((unit) => `${unit.id}=${unit.name}`).join('；')}`);
+  }
+  const group = (labelText, items) => {
     if (!items?.length) return;
-    lines.push(`${label}：${items.map((item) => `${item.name || item.id}${item.tech ? ` (${item.tech})` : ''}`).join(' · ')}`);
+    lines.push(`${labelText}：${items.map((item) => `${item.name || item.id}${item.tech ? ` (${item.tech})` : ''}`).join(' · ')}`);
   };
-  group('客户端', map.clients);
+  group('客户端/小程序', map.clients);
   if (map.gateway) lines.push(`网关：${map.gateway.name}${map.gateway.tech ? ` (${map.gateway.tech})` : ''}`);
   group('服务', map.services);
   group('公共库', map.libraries);
@@ -164,7 +169,7 @@ function mapBlock(map) {
     lines.push(`关系（${map.edges.length}）：`);
     for (const edge of map.edges.slice(0, 48)) {
       const bits = [edge.kind, edge.calls ? `${edge.calls} calls` : '', edge.imports ? `${edge.imports} imports` : ''].filter(Boolean);
-      lines.push(`- ${edge.from} -> ${edge.to}${bits.length ? ` [${bits.join(', ')}]` : ''}`);
+      lines.push(`- ${label(edge.from)} -> ${label(edge.to)}${bits.length ? ` [${bits.join(', ')}]` : ''}`);
     }
   }
   return lines.join('\n');
@@ -174,14 +179,64 @@ function moduleBlock(modules) {
   return modules.map((module) => `- ${module.name} | ${module.unit || module.type || ''} | ${module.files ?? 0} 文件 | ${module.loc ?? 0} 行 | ${module.desc || ''}${module.risk ? ` | 风险:${module.risk}` : ''}`).join('\n');
 }
 
-function codeGraphBlock(codeGraph) {
+function codeGraphBlock(codeGraph, units = []) {
   if (!codeGraph) return '代码图谱：未接入';
+  const names = new Map((units || []).map((unit) => [unit.id, unit.name]));
+  const label = (id) => names.get(id) || id;
   const lines = [`代码图谱：${codeGraph.calls ?? 0} calls / ${codeGraph.imports ?? 0} imports；索引于 ${codeGraph.indexedAt || '未知'}`];
   const edges = (codeGraph.edges || []).slice(0, 36);
   for (const edge of edges) {
-    lines.push(`- ${edge.from} -> ${edge.to} [${edge.kind}, calls ${edge.calls ?? 0}, imports ${edge.imports ?? 0}]`);
+    lines.push(`- ${label(edge.from)} -> ${label(edge.to)} [${edge.kind}, calls ${edge.calls ?? 0}, imports ${edge.imports ?? 0}]`);
   }
   return lines.join('\n');
+}
+
+export async function readReferenceCandidate(root) {
+  try {
+    const base = path.join(root, '.archify');
+    const entries = await readdir(base, { withFileTypes: true });
+    let best = null;
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !/^architecture[-_]/i.test(entry.name)) continue;
+      try {
+        const raw = await readFile(path.join(base, entry.name, 'candidate.json'), 'utf8');
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.components) || !parsed.components.length) continue;
+        if (!best || parsed.components.length > best.components.length) best = parsed;
+      } catch {
+        // Ignore incomplete historical artifacts.
+      }
+    }
+    return best;
+  } catch {
+    return null;
+  }
+}
+
+function referenceBlock(reference) {
+  if (!reference?.components?.length) return '';
+  const names = new Map(reference.components.map((component) => [component.id, component.label || component.id]));
+  const lines = [
+    '# 已有 Archify 参考图（仅作覆盖与关系形状参考）',
+    '项目里已有一份历史/人工 Archify 产物。它只用于提醒不要漏掉组件和关系；仍需用事实包核对，不能把参考图里的推测当成新事实。参考图和模块清单可能是同一批模块的不同命名：同一个模块只保留一个 component，优先用参考图的中文 label，并把事实包里的服务名放进 sublabel 或说明。',
+    `组件（${reference.components.length}）：`,
+  ];
+  for (const component of reference.components) {
+    lines.push(`- ${component.label || component.id} | ${component.type || 'component'} | ${component.sublabel || ''} | id=${component.id}`);
+  }
+  if (reference.connections?.length) {
+    lines.push(`关系（${reference.connections.length}）：`);
+    for (const connection of reference.connections.slice(0, 40)) {
+      lines.push(`- ${names.get(connection.from) || connection.from} -> ${names.get(connection.to) || connection.to}${connection.label ? ` [${connection.label}]` : ''}`);
+    }
+  }
+  if (reference.cards?.length) {
+    lines.push('参考要点卡：');
+    for (const card of reference.cards.slice(0, 8)) {
+      lines.push(`- ${card.title}：${(card.items || []).slice(0, 3).join('；')}`);
+    }
+  }
+  return redactSecrets(lines.join('\n'));
 }
 
 export async function buildArchitectureContext({ project, snapshot, options = {} }) {
@@ -212,8 +267,10 @@ export async function buildArchitectureContext({ project, snapshot, options = {}
   if (payload.readme) sections.push(`# README 摘要\n${redactSecrets(String(payload.readme)).slice(0, 1600)}`);
   sections.push(`# 模块清单\n${moduleBlock(modules)}`);
   sections.push(`# 接口清单（按服务，最多 16 条/服务）\n${endpointBlock(endpoints)}`);
-  sections.push(`# 结构图事实\n${mapBlock(payload.map || {})}`);
-  sections.push(`# 代码图谱\n${codeGraphBlock(payload.codeGraph || payload.map?.codeGraph)}`);
+  const reference = await readReferenceCandidate(project.path);
+  sections.push(`# 结构图事实\n${mapBlock(payload.map || {}, payload.units || [])}`);
+  if (reference) sections.push(referenceBlock(reference));
+  sections.push(`# 代码图谱\n${codeGraphBlock(payload.codeGraph || payload.map?.codeGraph, payload.units || [])}`);
   if (payload.risks?.length) {
     sections.push(`# 已知风险\n${payload.risks.slice(0, 10).map((risk) => `- ${risk.title || risk.detail || risk}`).join('\n')}`);
   }
@@ -239,6 +296,7 @@ export async function buildArchitectureContext({ project, snapshot, options = {}
       configs: configs.length,
       sources: sources.length,
       files: allPaths.size,
+      reference: reference?.components?.length || 0,
     },
   };
 }

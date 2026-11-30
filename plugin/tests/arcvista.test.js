@@ -10,6 +10,7 @@ import { createArcVistaHandler } from '../lib/http.js';
 import { createDshBridge } from '../lib/dsh.js';
 import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
+import { buildArchitectureContext } from '../lib/archify-context.js';
 import { detectProject } from '../lib/manifest.js';
 import { scanComet } from '../lib/comet.js';
 import { probePlatformHealth } from '../lib/platform-health.js';
@@ -26,6 +27,13 @@ async function fixtureProject() {
   await write('apps/web/package.json', JSON.stringify({ name: '@acme/web', dependencies: { react: '^19.0.0', vite: '^6.0.0' } }, null, 2));
   await write('apps/mini/package.json', JSON.stringify({ name: '@acme/mini', dependencies: { '@tarojs/taro': '^4.0.0' } }, null, 2));
   await write('server/pom.xml', '<project><artifactId>acme-api</artifactId><dependencies><dependency><artifactId>spring-boot-starter-web</artifactId></dependency></dependencies></project>');
+  await write('apps/wechat/project.config.json', JSON.stringify({ projectname: 'wechat-mini' }));
+  await write('apps/wechat/app.json', JSON.stringify({ pages: ['pages/index/index'] }));
+  await write('apps/wechat/app.wxss', '');
+  await write('apps/wechat/pages/index/index.js', 'Page({});');
+  await write('new-bie/requirements.txt', 'fastapi\n');
+  await write('new-bie/main.py', 'print("ok")\n');
+  await write('.archify/architecture-ref/candidate.json', JSON.stringify({ components: [{ id: 'web', type: 'frontend', label: 'Reference Web', sublabel: 'React' }], connections: [], cards: [] }));
   await write('server/src/main/java/com/acme/order/OrderController.java', [
     'package com.acme.order;',
     'import org.springframework.web.bind.annotation.*;',
@@ -50,16 +58,16 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
   try {
     const scan = await scanProject(root);
     assert.equal(scan.kind, '多项目组合');
-    assert.equal(scan.units.filter((unit) => unit.type === 'backend').length, 1);
+    assert.equal(scan.units.filter((unit) => unit.type === 'backend').length, 2);
     assert.equal(scan.units.filter((unit) => unit.type === 'frontend').length, 1);
-    assert.equal(scan.units.filter((unit) => unit.type === 'mini').length, 1);
+    assert.equal(scan.units.filter((unit) => unit.type === 'mini').length, 2);
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders/{id}'));
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders'));
     assert.equal(scan.comet.detected, true);
     const ids = scan.units.map((unit) => unit.id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(scan.map.clients.length, 2);
-    assert.equal(scan.map.services.length, 1);
+    assert.equal(scan.map.clients.length, 3);
+    assert.equal(scan.map.services.length, 2);
     assert.equal(scan.map.data.length, 3);
     assert.equal(scan.requirements.length, 1);
     assert.equal(scan.requirements[0].source, 'comet');
@@ -67,6 +75,13 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.ok(scan.map.edges.length >= 1);
     assert.ok(scan.health > 0 && scan.health <= 96);
     assert.ok(scan.counts.files >= 8);
+    const context = await buildArchitectureContext({
+      project: { name: 'acme', path: root, kind: '多项目组合', stack: [] },
+      snapshot: { version: '#1', coverage: scan.coverage, health: scan.health, payload: scan },
+    });
+    assert.equal(context.stats.reference, 1);
+    assert.match(context.text, /已有 Archify 参考图/);
+    assert.match(context.text, /Reference Web/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

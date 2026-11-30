@@ -9,11 +9,12 @@ import path from 'node:path';
 import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
 import { commitSnapshot } from './git.js';
 import { architectureArtifactPaths, drilldownArtifactPaths, readArchifyArtifact } from './archify.js';
-import { buildArchitectureContext, buildDrilldownContext } from './archify-context.js';
+import { buildArchitectureContext, buildDrilldownContext, readReferenceCandidate } from './archify-context.js';
 import { buildArchitecturePrompt, buildDrilldownPrompt } from './archify-prompt.js';
 import { draftArchitecture } from './archify-model.js';
 import {
   buildCandidate,
+  ensureCandidateLayout,
   renderCandidateArtifact,
   renderCandidateAt,
   repositoryMeta,
@@ -23,6 +24,10 @@ import { isJobActive, jobKey, markJobActive, markJobDone } from './job-state.js'
 
 const QUALITY = 'showcase';
 const active = new Map();
+
+function isTokenLimit(error) {
+  return /max[- ]?tokens|length|too many tokens|max(?:imum)?.*token|invalid.*max/i.test(String(error || ''));
+}
 
 function now() {
   return new Date().toISOString();
@@ -147,6 +152,29 @@ function ensureMeta(candidate, project, node = null) {
   return candidate;
 }
 
+async function fallbackReference(ctx, snapshot, warning) {
+  try {
+    const reference = await readReferenceCandidate(ctx.project.path);
+    if (!reference?.components?.length) return false;
+    const repository = await repositoryMeta(ctx.project, snapshot);
+    const candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(JSON.parse(JSON.stringify(reference)), ctx.project, repository), ctx.project));
+    if (!candidate?.components?.length) return false;
+    await beginStage(ctx, 'reference', '渲染项目已有 Archify 参考图', 90);
+    const render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
+    await endStage(ctx, render.ok, render.error);
+    if (!render.ok) return false;
+    await finishReady(ctx, {
+      candidate,
+      render,
+      source: 'reference-fallback',
+      warning: `${warning}；已回退到项目已有 Archify 参考图。`,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function fallbackArchitecture(ctx, snapshot) {
   await beginStage(ctx, 'fallback', '回退扫描架构图', 88);
   const repository = await repositoryMeta(ctx.project, snapshot);
@@ -225,6 +253,8 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     await save(ctx, { model: modelMeta(selection) });
 
     if (!llm || !selection) {
+      warning = '模型不可用，已回退项目已有 Archify 参考图';
+      if (await fallbackReference(ctx, snapshot, warning)) return;
       warning = '模型不可用，已回退扫描结构图';
       const fallback = await fallbackArchitecture(ctx, snapshot);
       candidate = fallback.candidate;
@@ -241,21 +271,50 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
         llm,
         modelSelection: selection,
         prompt,
-        timeoutMs: ctx.options?.modelTimeoutMs || 240_000,
-        maxTokens: ctx.options?.maxTokens || 10_000,
+        timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
+        maxTokens: ctx.options?.maxTokens || 32_000,
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
+      if (!draft.ok && draft.raw) {
+        await writeFile(path.join(ctx.dir, 'model-output.txt'), draft.raw, 'utf8').catch(() => {});
+      }
       await save(ctx, {
         attempts: ctx.status.attempts,
         model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
         warning: draft.ok ? null : draft.error,
       });
       await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
+      if (!draft.ok && isTokenLimit(draft.error)) {
+        await beginStage(ctx, 'model-compact', '模型压缩输出重试', 34);
+        const compactPrompt = await buildArchitecturePrompt({
+          project: ctx.project,
+          context,
+          customPrompt: ctx.options?.customPrompt || '',
+          compact: true,
+        });
+        draft = await draftArchitecture({
+          llm,
+          modelSelection: selection,
+          prompt: compactPrompt,
+          timeoutMs: 240_000,
+          maxTokens: 16_000,
+        });
+        ctx.status.attempts = (ctx.status.attempts || 0) + 1;
+        if (!draft.ok && draft.raw) {
+          await writeFile(path.join(ctx.dir, 'model-output-compact.txt'), draft.raw, 'utf8').catch(() => {});
+        }
+        await save(ctx, {
+          attempts: ctx.status.attempts,
+          model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
+          warning: draft.ok ? null : draft.error,
+        });
+        await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
+      }
       if (!draft.ok) throw new Error(draft.error || '模型没有返回 candidate');
 
       candidate = draft.candidate;
       const repository = await repositoryMeta(ctx.project, snapshot);
-      candidate = ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project);
+      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project));
       if (!candidate?.components?.length) throw new Error('candidate.components 为空');
 
       await beginStage(ctx, 'render', 'Archify 渲染与校验', 78);
@@ -277,8 +336,8 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
           modelSelection: selection,
           prompt,
           extra,
-          timeoutMs: ctx.options?.modelTimeoutMs || 240_000,
-          maxTokens: ctx.options?.maxTokens || 10_000,
+          timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
+          maxTokens: ctx.options?.maxTokens || 32_000,
         });
         ctx.status.attempts = (ctx.status.attempts || 0) + 1;
         await save(ctx, { attempts: ctx.status.attempts });
@@ -286,7 +345,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
           await endStage(ctx, false, repaired.error);
           throw new Error(repaired.error || '模型修复失败');
         }
-        candidate = ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project);
+        candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
         render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
         await endStage(ctx, render.ok, render.error);
       }
@@ -298,6 +357,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     if (source !== 'scan-fallback') {
       try {
         warning = `模型分析失败：${String(error?.message || error).slice(0, 300)}`;
+        if (await fallbackReference(ctx, snapshot, warning)) return;
         const fallback = await fallbackArchitecture(ctx, snapshot);
         await finishReady(ctx, { ...fallback, warning });
         return;
@@ -335,8 +395,8 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
       llm,
       modelSelection: selection,
       prompt,
-      timeoutMs: ctx.options?.modelTimeoutMs || 240_000,
-      maxTokens: ctx.options?.maxTokens || 10_000,
+      timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
+      maxTokens: ctx.options?.maxTokens || 32_000,
     });
     ctx.status.attempts = (ctx.status.attempts || 0) + 1;
     await save(ctx, {
@@ -348,7 +408,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
     if (!draft.ok) throw new Error(draft.error || '模型没有返回下钻结果');
 
     const repository = await repositoryMeta(ctx.project, snapshot);
-    let candidate = ensureMeta(sanitizeCandidate(draft.candidate, ctx.project, repository), ctx.project, context.node);
+    let candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(draft.candidate, ctx.project, repository), ctx.project, context.node));
     if (!candidate?.components?.length) throw new Error('下钻 candidate 为空');
     const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId);
 
@@ -377,8 +437,8 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
         modelSelection: selection,
         prompt,
         extra,
-        timeoutMs: ctx.options?.modelTimeoutMs || 240_000,
-        maxTokens: ctx.options?.maxTokens || 10_000,
+        timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
+        maxTokens: ctx.options?.maxTokens || 32_000,
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });
@@ -386,7 +446,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
         await endStage(ctx, false, repaired.error);
         throw new Error(repaired.error || '下钻修复失败');
       }
-      candidate = ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project, context.node);
+      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project, context.node));
       render = await renderCandidateAt({ dir: paths.nodeDir, project: ctx.project, candidate, quality: QUALITY, repoRoot: true });
       await endStage(ctx, render.ok, render.error);
     }
