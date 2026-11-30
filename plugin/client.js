@@ -765,7 +765,7 @@ window.__ModuleLoader__.load({
         if (!box) return null;
         const color = dot(kind);
         const high = connected.has(node.id) || activeId === node.id;
-        return h('g', { key: node.id, className: `av-arch-card ${activeId === node.id ? 'on' : ''} ${high ? 'near' : ''}`, onMouseEnter: () => setHovered(node.id), onMouseLeave: () => setHovered(null), onClick: () => onSelect(node.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(node.id); } },
+        return h('g', { key: node.id, className: `av-arch-card av-arch-kind-${kind} ${activeId === node.id ? 'on' : ''} ${high ? 'near' : ''}`, style: { opacity: mode === 'deps' && kind === 'clients' ? .28 : 1 }, onMouseEnter: () => setHovered(node.id), onMouseLeave: () => setHovered(null), onClick: () => onSelect(node.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(node.id); } },
           h('title', null, `${node.name}${node.tech ? ` · ${node.tech}` : ''}`),
           h('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 4, fill: activeId === node.id ? '#fdf8ed' : '#fbf9f3', stroke: activeId === node.id ? '#b9aa8a' : '#ded8c9', strokeWidth: activeId === node.id ? 1.8 : 1 }),
           h('text', { x: box.x + 14, y: box.y + 23, fill: '#8d8a7b', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, node.category || kind.toUpperCase()),
@@ -782,9 +782,10 @@ window.__ModuleLoader__.load({
         const x2 = to.x + to.w / 2; const y2 = to.y;
         const mid = (y1 + y2) / 2;
         const active = activeId && (edge.from === activeId || edge.to === activeId);
+        const clientEdge = clients.some((node) => node.id === edge.from);
         const nodeKind = byId[edge.to] && dataNodes.some((node) => node.id === edge.to) ? 'data' : 'service';
         const color = active ? '#7c9a68' : (nodeKind === 'data' ? '#bab3a2' : '#b6b5aa');
-        return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`, fill: 'none', stroke: color, strokeWidth: active ? 1.8 : 1, strokeDasharray: nodeKind === 'data' ? '3 4' : undefined, opacity: activeId && !active ? .22 : .72 });
+        return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`, fill: 'none', stroke: color, strokeWidth: active ? 1.8 : 1, strokeDasharray: nodeKind === 'data' ? '3 4' : undefined, opacity: mode === 'deps' && clientEdge ? .12 : activeId && !active ? .22 : .72 });
       };
       return h('div', { className: 'av-arch-shell' },
         h('div', { className: 'av-arch-topbar' },
