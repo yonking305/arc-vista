@@ -11,11 +11,18 @@ function extractJson(text) {
 }
 
 export function createLlmBridge(ctx) {
-  const llm = typeof ctx.get === 'function' ? ctx.get('llm') : undefined;
-  const modelService = typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined;
+  // Resolve services lazily: the Host plugin may apply before the LLM/model
+  // services are mounted, and the model task runs minutes later.
+  const resolveLlm = () => {
+    try { return typeof ctx.get === 'function' ? ctx.get('llm') : undefined; } catch { return undefined; }
+  };
+  const resolveModelService = () => {
+    try { return typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined; } catch { return undefined; }
+  };
 
   function selection() {
     try {
+      const modelService = resolveModelService();
       const current = modelService?.currentSelection?.();
       if (!current?.provider || !current?.model) return null;
       return current;
@@ -24,8 +31,36 @@ export function createLlmBridge(ctx) {
     }
   }
 
+  function stream(options) {
+    const service = resolveLlm();
+    if (!service || typeof service.stream !== 'function') {
+      throw new Error('DSH LLM 服务不可用：插件宿主没有拿到 llm 服务。');
+    }
+    return service.stream(options);
+  }
+
+  async function resolveSelection(explicit = null) {
+    if (explicit?.provider && explicit?.model) return explicit;
+    const selected = selection();
+    if (selected) return selected;
+    const llm = resolveLlm();
+    if (!llm) return null;
+    try {
+      const providers = await llm.listProviders();
+      for (const provider of providers || []) {
+        const models = await llm.listModels(provider.id);
+        const first = (models || [])[0];
+        if (first?.id) return { provider: provider.id, model: first.id };
+      }
+    } catch {
+      // Fall through to unavailable.
+    }
+    return null;
+  }
+
   async function enrich(scan, options = {}) {
-    const current = options.modelSelection?.provider && options.modelSelection?.model ? options.modelSelection : selection();
+    const llm = resolveLlm();
+    const current = await resolveSelection(options.modelSelection);
     if (!llm || !current) {
       return { skipped: true, meta: { used: false, status: 'unavailable', provider: null, model: null } };
     }
@@ -107,7 +142,8 @@ export function createLlmBridge(ctx) {
   }
 
   async function enrichWiki(wiki, scan, options = {}) {
-    const current = options.modelSelection?.provider && options.modelSelection?.model ? options.modelSelection : selection();
+    const llm = resolveLlm();
+    const current = await resolveSelection(options.modelSelection);
     if (!llm || !current) {
       return { changed: false, meta: { used: false, status: 'unavailable', provider: null, model: null } };
     }
@@ -207,6 +243,7 @@ export function createLlmBridge(ctx) {
   }
 
   async function listModels() {
+    const llm = resolveLlm();
     if (!llm) return { available: false, current: null, providers: [] };
     let providers = [];
     try { providers = await llm.listProviders(); } catch { providers = []; }
@@ -228,5 +265,5 @@ export function createLlmBridge(ctx) {
     return { available: true, current: selection(), providers: result };
   }
 
-  return { enrich, enrichWiki, selection, listModels };
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, available: () => Boolean(resolveLlm()) };
 }

@@ -128,6 +128,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           architectureApi: 3,
           dataDir,
           model: selection ? { provider: selection.provider, model: selection.model } : null,
+          llm: { available: typeof llm?.available === 'function' ? llm.available() : Boolean(llm), selection: selection ? { provider: selection.provider, model: selection.model } : null },
           localFirst: true,
           directoryPicker: picker?.kind || null,
         });

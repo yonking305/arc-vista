@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { readArchifyArtifact, readDrilldownArtifact } from '../lib/archify.js';
 import { startArchitectureJob, startDrilldownJob } from '../lib/archify-jobs.js';
+import { createLlmBridge } from '../lib/llm.js';
 
 function candidateFixture() {
   return {
@@ -100,6 +101,37 @@ test('runs the model architecture job with stage timing and status', async () =>
     const persisted = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
     assert.equal(persisted.payload.architecture.status, 'ready');
     assert.equal(persisted.payload.architecture.source, 'archify+model');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('architecture job reaches the model through the Host LLM bridge', async () => {
+  const { root, snapshot } = await fixtureProject();
+  try {
+    const project = { id: 'job-bridge', name: 'acme', path: root, stack: [] };
+    const raw = fakeLlm({ candidate: candidateFixture() });
+    const ctx = {
+      get(name) {
+        if (name === 'llm') return raw;
+        if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-flash' }) };
+        return undefined;
+      },
+    };
+    const bridge = createLlmBridge(ctx);
+    const job = await startArchitectureJob({
+      project,
+      snapshot,
+      llm: bridge,
+      modelSelection: null,
+      options: { version: snapshot.version },
+    });
+    await job.promise;
+    const artifact = await readArchifyArtifact(project, { version: snapshot.version });
+    assert.equal(artifact.available, true);
+    assert.equal(artifact.source, 'archify+model');
+    assert.equal(artifact.status, 'ready');
+    assert.equal(artifact.model.model, 'deepseek-flash');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

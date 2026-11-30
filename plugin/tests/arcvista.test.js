@@ -117,13 +117,36 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   }
 });
 
-test('llm bridge accepts a DSH-shaped stream', async () => {
+test('llm bridge resolves services lazily and falls back to the first catalog model', async () => {
+  let llm = null;
+  let modelService = null;
+  const ctx = {
+    get(name) {
+      if (name === 'llm') return llm;
+      if (name === 'agentDefaultModel') return modelService;
+      return undefined;
+    },
+  };
+  const bridge = createLlmBridge(ctx);
+  assert.equal(bridge.selection(), null);
+  llm = {
+    async listProviders() { return [{ id: 'deepseek', name: 'DeepSeek' }]; },
+    async listModels() { return [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }]; },
+  };
+  assert.deepEqual(await bridge.resolveSelection(null), { provider: 'deepseek', model: 'deepseek-chat' });
+  modelService = { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-flash', reasoningEffort: 'high' }) };
+  assert.deepEqual(await bridge.resolveSelection(null), { provider: 'deepseek', model: 'deepseek-flash', reasoningEffort: 'high' });
+});
+
+test('llm bridge sends DSH GenerateOptions with messages instead of a prompt field', async () => {
+  let captured = null;
   const fakeCtx = {
     get(name) {
       if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-flash' }) };
       if (name === 'llm') {
         return {
-          async *stream() {
+          async *stream(options) {
+            captured = options;
             yield { type: 'text-delta', text: '{"summary":"一个有订单域的商城","kind":"多项目组合","confidence":91,"dddLevel":"部分落地","risks":["需要补充接口契约"]}' };
             yield { type: 'finish', reason: { kind: 'stop' } };
           },
@@ -137,6 +160,18 @@ test('llm bridge accepts a DSH-shaped stream', async () => {
   assert.equal(result.meta.status, 'ok');
   assert.equal(result.summary, '一个有订单域的商城');
   assert.equal(result.confidence, 91);
+  assert.equal(captured.provider, 'deepseek');
+  assert.equal(captured.model, 'deepseek-flash');
+  assert.equal(captured.prompt, undefined);
+  assert.ok(Array.isArray(captured.messages));
+  assert.equal(captured.messages[0].role, 'user');
+  assert.equal(captured.messages[0].content[0].type, 'text');
+  assert.ok(captured.messages[0].content[0].text.includes('acme'));
+
+  const chunks = [];
+  for await (const chunk of bridge.stream({ provider: 'deepseek', model: 'deepseek-flash', messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }] })) chunks.push(chunk);
+  assert.equal(chunks[0].type, 'text-delta');
+  assert.equal(chunks.at(-1).type, 'finish');
 });
 
 test('plugin HTTP API imports, analyzes and lists snapshots', async () => {

@@ -27,9 +27,12 @@ function normalizeSelection(llm, modelSelection) {
 export async function draftArchitecture({ llm, modelSelection, prompt, timeoutMs = 240_000, maxTokens = 10_000, extra = '' }) {
   const current = normalizeSelection(llm, modelSelection);
   if (!llm || typeof llm.stream !== 'function' || !current) {
+    const error = !llm || typeof llm.stream !== 'function'
+      ? 'DSH LLM 服务不可用：插件宿主没有拿到 llm 服务，请确认 DSH 模型插件已启用并重启宿主。'
+      : 'DSH 没有选中的默认模型，且本次没有显式指定模型。请在 ArcVista 设置的“模型”里选择一个模型。';
     return {
       ok: false,
-      error: '模型不可用：没有可用的 DSH 模型或当前模型未选择。',
+      error,
       meta: { used: false, status: 'unavailable', provider: current?.provider || null, model: current?.model || null, durationMs: 0 },
     };
   }

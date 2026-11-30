@@ -273,4 +273,4 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 下钻任务沿用同一管线，产出子架构 + 职责/入口/依赖/数据/风险/证据详情，独立状态与耗时；
 - 浏览器验证：手动生成弹窗（模型/上下文/自定义提示词）、运行中阶段与实时耗时、完成后 15 组件富架构图、节点下钻子图与详情弹窗均正常；切换节点/版本不会串状态；
 - 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)；
-- 插件测试 21/21 通过（fake model stream 验证生成、失败回退、下钻、宿主中断、HTTP 绑定）；真实 DSH 模型输出需在应用 Host 中运行验证。
+- 插件测试 23/23 通过（fake model stream 验证生成、失败回退、下钻、宿主中断、HTTP 绑定）；真实 DSH 模型输出需在应用 Host 中运行验证。

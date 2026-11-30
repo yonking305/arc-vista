@@ -38,9 +38,10 @@ function modelMeta(selection) {
   return { provider: selection.provider, model: selection.model, reasoningEffort: selection.reasoningEffort || null };
 }
 
-function resolveSelection(llm, modelSelection) {
+async function resolveSelection(llm, modelSelection) {
   if (modelSelection?.provider && modelSelection?.model) return modelSelection;
   try {
+    if (typeof llm?.resolveSelection === 'function') return await llm.resolveSelection(modelSelection);
     return llm?.selection?.() || null;
   } catch {
     return null;
@@ -220,7 +221,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     await save(ctx, { context: context.stats });
     await endStage(ctx);
 
-    const selection = resolveSelection(llm, modelSelection);
+    const selection = ctx.selection || await resolveSelection(llm, modelSelection);
     await save(ctx, { model: modelMeta(selection) });
 
     if (!llm || !selection) {
@@ -324,7 +325,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
     await save(ctx, { context: context.stats, nodeLabel: context.node?.label || nodeId });
     await endStage(ctx);
 
-    const selection = resolveSelection(llm, modelSelection);
+    const selection = ctx.selection || await resolveSelection(llm, modelSelection);
     await save(ctx, { model: modelMeta(selection) });
     if (!llm || !selection) throw new Error('模型不可用，无法生成下钻子架构与详情');
 
@@ -465,11 +466,12 @@ export async function startArchitectureJob({ project, snapshot, llm, modelSelect
   }
   const paths = architectureArtifactPaths(project, version);
   await mkdir(paths.dir, { recursive: true });
+  const selection = await resolveSelection(llm, modelSelection);
   const ctx = createJob({
     kind: 'architecture',
     project,
     version,
-    selection: resolveSelection(llm, modelSelection),
+    selection,
     statusPath: paths.status,
     dir: paths.dir,
   });
@@ -503,12 +505,13 @@ export async function startDrilldownJob({ project, snapshot, llm, modelSelection
     return { key, started: false, status };
   }
   await mkdir(paths.nodeDir, { recursive: true });
+  const selection = await resolveSelection(llm, modelSelection);
   const ctx = createJob({
     kind: 'drilldown',
     project,
     version,
     nodeId: safeNode,
-    selection: resolveSelection(llm, modelSelection),
+    selection,
     statusPath: paths.nodeStatus,
     dir: paths.nodeDir,
   });
