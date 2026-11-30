@@ -1,15 +1,16 @@
 /**
- * Read an Archify architecture artifact from a project's `.archify/` folder.
+ * Read the Archify architecture artifact bound to a snapshot version.
  *
- * ArcVista does not frame the generated HTML. It extracts the authored SVG and
- * the authored semantics (components, relationships, source evidence, notes)
- * so the client can render them with its own template and visual language.
+ * Each analysis generates `.arcvista/archify/<vNNN>/` (candidate, status and
+ * the delivered HTML). This module exposes that artifact to the client without
+ * framing the HTML: it extracts the authored SVG and semantics so ArcVista can
+ * render them with its own template.
  */
 import { existsSync } from 'node:fs';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { normalizeVersion, versionFolder } from './artifacts.js';
 
-const ARTIFACT_PREFIX = 'architecture-';
 const cache = new Map();
 
 const ENTITIES = {
@@ -34,6 +35,21 @@ function plainText(html) {
 function readAttribute(tag, name) {
   const match = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
   return match ? decodeEntities(match[1]) : '';
+}
+
+export function architectureArtifactPaths(project, version) {
+  const normalized = normalizeVersion(version);
+  const folder = versionFolder(normalized);
+  const dir = path.join(project.path, '.arcvista', 'archify', folder);
+  return {
+    version: normalized,
+    folder,
+    dir,
+    relativeDir: path.join('.arcvista', 'archify', folder),
+    candidate: path.join(dir, 'candidate.json'),
+    status: path.join(dir, 'status.json'),
+    html: path.join(dir, 'architecture.html'),
+  };
 }
 
 function stripLegend(svg) {
@@ -188,11 +204,7 @@ function svgNodeMeta(svg) {
 }
 
 function nodesFromSvg(svg, evidence) {
-  const nodes = [];
-  for (const [id, raw] of svgNodeMeta(svg)) {
-    nodes.push(normalizeNode({ id, ...raw }, evidence));
-  }
-  return nodes;
+  return [...svgNodeMeta(svg)].map(([id, raw]) => normalizeNode({ id, ...raw }, evidence));
 }
 
 function legendFromSvg(svg, counts) {
@@ -217,51 +229,6 @@ function countKinds(nodes) {
     counts[kind] = (counts[kind] || 0) + 1;
   }
   return counts;
-}
-
-async function listArtifacts(projectPath) {
-  const root = path.join(projectPath, '.archify');
-  if (!existsSync(root)) return { root, items: [] };
-  let entries = [];
-  try {
-    entries = await readdir(root, { withFileTypes: true });
-  } catch {
-    return { root, items: [] };
-  }
-  const items = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !entry.name.startsWith(ARTIFACT_PREFIX)) continue;
-    const dir = path.join(root, entry.name);
-    let files = [];
-    try {
-      files = await readdir(dir);
-    } catch {
-      continue;
-    }
-    const htmlFiles = files.filter((file) => file.endsWith('.html'));
-    if (!htmlFiles.length) continue;
-    let delivery = null;
-    const deliveryFile = files.find((file) => file.endsWith('.delivery.json'));
-    if (deliveryFile) {
-      try {
-        delivery = JSON.parse(await readFile(path.join(dir, deliveryFile), 'utf8'));
-      } catch {
-        delivery = null;
-      }
-    }
-    const preferred = delivery?.output ? path.basename(String(delivery.output)) : '';
-    const html = htmlFiles.includes(preferred) ? preferred : (htmlFiles.find((file) => !file.includes('visual-check')) || htmlFiles[0]);
-    const htmlPath = path.join(dir, html);
-    let stamp = 0;
-    try {
-      stamp = (await stat(htmlPath)).mtimeMs;
-    } catch {
-      stamp = 0;
-    }
-    items.push({ directory: entry.name, dir, html, htmlPath, delivery, stamp });
-  }
-  items.sort((a, b) => (b.stamp - a.stamp) || b.directory.localeCompare(a.directory));
-  return { root, items };
 }
 
 function normalizeCandidate(candidate, evidence, svgMeta = new Map()) {
@@ -313,17 +280,16 @@ function buildResult({ artifact, html, candidate, evidence }) {
     plainText((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]) ||
     artifact.directory,
   );
-  const repository = candidate?.meta?.repository || evidence?.repository || null;
   return {
     available: true,
-    path: artifact.htmlPath,
     directory: artifact.directory,
     html: artifact.html,
+    path: artifact.htmlPath,
     generatedAt: new Date(artifact.stamp || Date.now()).toISOString(),
     quality: candidate?.meta?.quality_profile || '',
     title,
     subtitle: `${nodes.length} 个组件 · ${connections.length} 条关系`,
-    repository,
+    repository: candidate?.meta?.repository || evidence?.repository || null,
     svg,
     nodes,
     connections,
@@ -335,40 +301,72 @@ function buildResult({ artifact, html, candidate, evidence }) {
       referenceCount: Number(evidence.referenceCount) || 0,
       repository: evidence.repository || null,
     } : null,
-    artifacts: [],
+  };
+}
+
+function unavailable(version, paths, status, error = null, meta = null) {
+  return {
+    available: false,
+    version,
+    status,
+    path: paths.html,
+    directory: paths.relativeDir,
+    generatedAt: meta?.generatedAt || null,
+    error,
+    statusInfo: meta,
   };
 }
 
 export async function readArchifyArtifact(project, options = {}) {
-  if (!project?.path) return { available: false, reason: 'project_missing', artifacts: [] };
-  const { items } = await listArtifacts(project.path);
-  if (!items.length) return { available: false, reason: 'no_architecture_artifact', artifacts: [] };
-  const wanted = options.dir ? items.find((item) => item.directory === options.dir) : items[0];
-  const artifact = wanted || items[0];
-  const key = `${artifact.htmlPath}:${artifact.stamp}`;
-  const cached = cache.get(key);
-  if (cached) {
-    return { ...cached, artifacts: items.map((item) => ({ directory: item.directory, html: item.html })) };
-  }
-  let html = '';
+  if (!project?.path) return { available: false, status: 'missing', error: 'project_missing' };
+  const paths = architectureArtifactPaths(project, options.version);
+  const { version } = paths;
+  let meta = null;
   try {
-    html = await readFile(artifact.htmlPath, 'utf8');
+    meta = JSON.parse(await readFile(paths.status, 'utf8'));
   } catch {
-    return { available: false, reason: 'artifact_unreadable', artifacts: [] };
+    meta = null;
   }
+  if (!meta) return unavailable(version, paths, 'missing');
+  if (meta.status !== 'ready') {
+    return unavailable(version, paths, meta.status || 'failed', meta.error || null, meta);
+  }
+  if (!existsSync(paths.html)) {
+    return unavailable(version, paths, 'failed', 'architecture.html 不存在', meta);
+  }
+  let stamp = 0;
+  try {
+    stamp = (await stat(paths.html)).mtimeMs;
+  } catch {
+    stamp = 0;
+  }
+  const key = `${paths.html}:${stamp}`;
+  const cached = cache.get(key);
+  if (cached) return { ...cached, statusInfo: meta };
+  const html = await readFile(paths.html, 'utf8');
   let candidate = null;
   try {
-    candidate = JSON.parse(await readFile(path.join(artifact.dir, 'candidate.json'), 'utf8'));
+    candidate = JSON.parse(await readFile(paths.candidate, 'utf8'));
   } catch {
     candidate = null;
   }
   const evidence = extractEvidence(html);
-  const result = buildResult({ artifact, html, candidate, evidence });
-  if (!result) return { available: false, reason: 'svg_missing', artifacts: [] };
+  const parsed = buildResult({
+    artifact: { directory: paths.relativeDir, html: 'architecture.html', htmlPath: paths.html, stamp },
+    html,
+    candidate,
+    evidence,
+  });
+  if (!parsed) return unavailable(version, paths, 'failed', 'SVG 未生成', meta);
+  const result = {
+    ...parsed,
+    version,
+    status: 'ready',
+    source: meta.generator || 'archify',
+    generatedAt: meta.generatedAt || parsed.generatedAt,
+    statusInfo: meta,
+  };
   cache.set(key, result);
-  if (cache.size > 8) {
-    const oldest = cache.keys().next().value;
-    cache.delete(oldest);
-  }
-  return { ...result, artifacts: items.map((item) => ({ directory: item.directory, html: item.html })) };
+  if (cache.size > 12) cache.delete(cache.keys().next().value);
+  return result;
 }

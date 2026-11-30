@@ -11,7 +11,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；开启模型分析时对核心条目做中文改写，失败回退确定性内容；
 - 从 `docs/comet/specs` 提取 SDD 需求：负责人、开始时间、验收进度、阶段与阻塞原因；
 - 可选 Git 提交（仅 `commit: true`）；
-- 读取项目 `.archify/architecture-*` 的 Archify 产物，在系统画像中原生渲染（无 iframe）；
+- 每次分析用 Archify 生成系统架构图（`.arcvista/archify/vNNN/`），绑定快照版本与状态，在系统画像中原生渲染（无 iframe）；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 
 ## 随包子插件
@@ -46,7 +46,8 @@ POST /arcvista/api/projects/:id/analyze  { useModel?, commit? }
 GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
-GET  /arcvista/api/projects/:id/archify      # 读取 .archify 架构产物
+GET  /arcvista/api/projects/:id/archify?version=%234  # 读取该版本的架构产物
+POST /arcvista/api/projects/:id/archify?version=%234  # 单独生成/重试该版本
 POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
 POST /arcvista/api/projects/:id/codegraph  # GitNexus 按需索引
 GET  /arcvista/api/dsh/bundles

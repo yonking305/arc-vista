@@ -83,9 +83,13 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     assert.equal(result.snapshot.version, '#1');
     assert.equal(result.snapshot.kind, '多项目组合');
     assert.equal(result.artifactCommit.committed, false);
+    assert.equal(result.architecture.status, 'ready');
+    assert.equal(result.architecture.version, '#1');
     const artifact = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
     assert.equal(artifact.version, '#1');
     assert.match(artifact.payload.readme, /Acme/);
+    assert.equal(artifact.payload.architecture.status, 'ready');
+    assert.ok(artifact.payload.architecture.artifact.endsWith('.arcvista/archify/v001/architecture.html'));
     assert.ok(artifact.payload.wiki.articles.length >= 4);
     assert.ok(result.wiki.articles.some((article) => article.id === 'overview'));
     const overview = await readFile(path.join(root, '.arcvista', 'wiki', 'overview.md'), 'utf8');
@@ -161,6 +165,13 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     const detail = await fetch(`${base}/api/projects/acme/snapshots/%231`).then((response) => response.json());
     assert.equal(detail.version, '#1');
     assert.equal(detail.payload.readme.length > 0, true);
+    assert.equal(detail.payload.architecture.status, 'ready');
+
+    const archify = await fetch(`${base}/api/projects/acme/archify?version=%231`).then((response) => response.json());
+    assert.equal(archify.available, true);
+    assert.equal(archify.version, '#1');
+    assert.equal(archify.status, 'ready');
+    assert.match(archify.svg, /<svg/);
 
     const projects = await fetch(`${base}/api/projects`).then((response) => response.json());
     assert.equal(projects.items[0].latestSnapshot.version, '#1');

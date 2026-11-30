@@ -9,9 +9,14 @@ function snapshotFileName(version) {
   return `v${numeric.padStart(3, '0')}.json`;
 }
 
-function normalizeVersion(value) {
+export function normalizeVersion(value) {
   const numeric = String(value || '').replace(/[^0-9]/g, '');
   return numeric ? `#${Number(numeric)}` : '#1';
+}
+
+export function versionFolder(value) {
+  const numeric = String(value || '').replace(/[^0-9]/g, '') || '1';
+  return `v${String(Number(numeric)).padStart(3, '0')}`;
 }
 
 export async function readSnapshots(root) {
@@ -50,7 +55,47 @@ export async function nextVersion(root) {
   return `#${max + 1}`;
 }
 
-export async function writeSnapshot({ root, project, scan, model, version, wiki }) {
+export function architectureRecord(architecture, version) {
+  if (!architecture) return null;
+  return {
+    version: architecture.version || version,
+    status: architecture.status || 'failed',
+    generatedAt: architecture.generatedAt || null,
+    artifact: architecture.htmlPath ? `${ARTIFACT_DIR}/archify/${architecture.folder}/architecture.html` : null,
+    candidate: `${ARTIFACT_DIR}/archify/${architecture.folder}/candidate.json`,
+    statusFile: `${ARTIFACT_DIR}/archify/${architecture.folder}/status.json`,
+    componentCount: architecture.componentCount ?? null,
+    connectionCount: architecture.connectionCount ?? null,
+    generator: architecture.generator || 'archify',
+    error: architecture.error || null,
+  };
+}
+
+export async function updateSnapshotArchitecture(root, version, architecture) {
+  const normalized = normalizeVersion(version);
+  const file = path.join(root, ARTIFACT_DIR, 'snapshots', snapshotFileName(normalized));
+  let snapshot;
+  try {
+    snapshot = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!snapshot?.payload) return false;
+  const meta = architectureRecord(architecture, normalized);
+  snapshot.payload.architecture = meta;
+  await writeFile(file, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  try {
+    const profilePath = path.join(root, ARTIFACT_DIR, 'profile.json');
+    const profile = JSON.parse(await readFile(profilePath, 'utf8'));
+    profile.architecture = meta;
+    await writeFile(profilePath, `${JSON.stringify(profile, null, 2)}\n`, 'utf8');
+  } catch {
+    // The profile is a convenience copy; the snapshot is authoritative.
+  }
+  return true;
+}
+
+export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null }) {
   const dir = path.join(root, ARTIFACT_DIR);
   const snapshotsDir = path.join(dir, 'snapshots');
   await mkdir(snapshotsDir, { recursive: true });
@@ -58,6 +103,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki 
   const normalized = normalizeVersion(version || (await nextVersion(root)));
   const fileName = snapshotFileName(normalized);
   const relativeFile = `${ARTIFACT_DIR}/snapshots/${fileName}`;
+  const architectureMeta = architectureRecord(architecture, normalized);
   const snapshot = {
     version: normalized,
     projectId: project.id,
@@ -97,6 +143,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki 
       git: scan.git,
       scan: scan.scan,
       wiki: wiki || null,
+      architecture: architectureMeta,
     },
   };
 
@@ -113,13 +160,19 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki 
     scan,
     model: model?.meta || null,
     wiki: wiki ? { count: wiki.count, generatedAt: wiki.generatedAt, index: '.arcvista/wiki/index.json' } : null,
+    architecture: architectureMeta,
   };
+  const architectureFiles = architectureMeta ? [
+    architectureMeta.candidate,
+    architectureMeta.statusFile,
+    ...(architectureMeta.artifact ? [architectureMeta.artifact] : []),
+  ] : [];
   const manifest = {
     version: 1,
     project: project.id,
     snapshot: snapshot.version,
     generatedAt: snapshot.createdAt,
-    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`, ...wikiArtifacts.files],
+    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`, ...wikiArtifacts.files, ...architectureFiles],
   };
 
   await writeFile(path.join(root, relativeFile), `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');

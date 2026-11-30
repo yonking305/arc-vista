@@ -266,13 +266,14 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 临时 MySQL 与测试副本位于 `/tmp`，验证后停止并清理；
 - 本机已有的 3306 MySQL 实例未被修改。
 
-## Archify 产物原生渲染（2026-11-30）
+## 系统架构随分析生成（2026-11-30）
 
-以 codespace 项目已有的 Archify 产物 `.archify/architecture-dajct-20261130-111326/` 为样本验证：
+以 codespace 快照为样本，在临时项目目录中执行分析验证：
 
-- `readArchifyArtifact` 提取 15 个节点、22 条关系、4 张要点卡片、38 处源码证据；
-- SVG 去除内嵌 `<script>` / `<style>` 与原图图例后返回，viewBox 由 `1240×618` 裁到 `1240×570`；
-- 新增 `GET /arcvista/api/projects/:id/archify`，无产物时返回 404 `archify_artifact_missing`，前端回退原生架构图；产物头部左上角显示完整 artifact 路径；
+- 每次分析在快照写入前调用 Archify，生成 `.arcvista/archify/vNNN/{candidate.json,architecture.html,status.json}`；
+- 状态写入 `status.json` 并同步到快照 `payload.architecture`，字段包含 `version/status/generatedAt/artifact/componentCount/error`；
+- `GET /arcvista/api/projects/:id/archify?version=#4` 只返回该版本产物；未生成返回 `available:false,status:missing`，失败返回错误与重试入口；
+- `POST /arcvista/api/projects/:id/archify?version=#4` 可单独生成 / 重试，并回写快照元数据；
+- 浏览器验证：`#4` 显示生成产物（8 组件 / 9 关系 / 4 张要点卡片），`#3` 显示未生成并可单独生成，`#2` 显示失败原因与重试；切换版本不会串用其它版本的架构图；
 - 截图：[plugin-archify.png](screenshots/plugin-archify.png)；
-- 用同一份 `client.js` + React 18 在浏览器中验证：节点点击打开来源 / 上下游、类型过滤、`dajct-core → dajct-stat` 有向路径（1 跳）、132% 缩放、节点查找、索引定位，窄屏 900px 无横向溢出，中英文界面均正常；
-- 插件测试：15/15 通过（新增 3 个 Archify 产物测试）。
+- 插件测试：17/17 通过（新增生成、失败、版本读取、旧版本缺失、HTTP 绑定测试）。

@@ -15,7 +15,7 @@ ArcVista 在本地看清系统，在平台让组织看清项目。
 - 从 `docs/comet/specs` 提取 SDD 需求、负责人与时间；
 - 可选调用 DSH 当前默认模型补充摘要与 Wiki；
 - 快照写入项目 `.arcvista/`，可选 Git 提交；
-- 读取项目 `.archify/architecture-*` 产物，在系统画像中原生渲染（无 iframe）；
+- 每次分析用 Archify 生成系统架构图，写入 `.arcvista/archify/vNNN/` 并绑定快照版本与状态；
 - 通过平台 API 同步项目、快照与需求元数据（不含源码）。
 
 ## 接口
@@ -31,7 +31,8 @@ GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
 GET  /arcvista/api/projects/:id/diff?from=...&to=...
-GET  /arcvista/api/projects/:id/archify
+GET  /arcvista/api/projects/:id/archify?version=%234
+POST /arcvista/api/projects/:id/archify?version=%234
 GET  /arcvista/api/projects/:id/impact?path=...&method=...
 POST /arcvista/api/projects/:id/codegraph
 POST /arcvista/api/projects/:id/sync    { platformUrl?, token?, version? }
@@ -40,7 +41,7 @@ GET  /arcvista/api/dsh/bundles
 
 ## 系统画像
 
-系统画像优先读取项目内最近一次 Archify 架构产物（`.archify/architecture-*`）。后端提取 SVG 与语义（组件、关系、源码证据、要点卡片），前端用 ArcVista 自己的模板原生渲染：缩放、拖拽、节点高亮、来源与上下游、类型过滤、节点查找与有向路径追踪。没有产物时回退到快照扫描生成的原生架构图。
+每次分析在写完扫描、需求、规范与 Wiki 后，用 Archify 为对应快照生成一次系统架构图，写入 `.arcvista/archify/vNNN/`（`candidate.json`、`architecture.html`、`status.json`），并把 `status/version/generatedAt` 写入快照 `payload.architecture`。前端按当前快照版本读取该版本产物，用 ArcVista 模板原生渲染：缩放、拖拽、节点高亮、上下游、类型过滤、节点查找与有向路径追踪。未生成、生成中或失败时显示对应状态和单独重试入口；不会读取未绑定版本的 `.archify/` 目录。
 
 ## 边界
 

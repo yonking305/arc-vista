@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { readSnapshot, readSnapshots } from './artifacts.js';
+import { readFile } from 'node:fs/promises';
+import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { indexProject, interfaceImpact } from './codegraph.js';
 import { diffSnapshots } from './diff.js';
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { buildCandidate, buildNativeArchitecture, ensurePortrait } from './portrait.js';
+import { buildCandidate, buildNativeArchitecture, generateArchitectureArtifact } from './portrait.js';
 import { readArchifyArtifact } from './archify.js';
 
 const JSON_LIMIT = 1_000_000;
@@ -380,33 +381,48 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
-        if (segments[3] === 'archify' && req.method === 'GET' && segments.length === 4) {
-          const artifactDir = url.searchParams.get('dir') || undefined;
-          const artifact = await readArchifyArtifact(project, { dir: artifactDir });
-          if (!artifact.available) {
-            send(res, 404, {
-              error: 'archify_artifact_missing',
-              reason: artifact.reason || 'no_architecture_artifact',
-              artifacts: artifact.artifacts || [],
-            });
+        if (segments[3] === 'archify' && segments.length === 4 && (req.method === 'GET' || req.method === 'POST')) {
+          const snapshots = await readSnapshots(project.path);
+          const body = req.method === 'POST' ? await readBody(req) : {};
+          const requested = body.version || url.searchParams.get('version');
+          const snapshot = requested ? snapshots.find((item) => item.version === normalizeVersion(requested)) : snapshots[0];
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_required' });
             return;
           }
-          send(res, 200, artifact);
+          let generation = null;
+          if (req.method === 'POST') {
+            try {
+              generation = await generateArchitectureArtifact(project, snapshot, { version: snapshot.version });
+            } catch (error) {
+              generation = { status: 'failed', version: snapshot.version, error: String(error?.message || error) };
+            }
+          }
+          const artifact = await readArchifyArtifact(project, { version: snapshot.version });
+          send(res, 200, { ...artifact, version: snapshot.version, ...(generation ? { generation } : {}) });
           return;
         }
 
         if (segments[3] === 'portrait' && req.method === 'GET' && segments.length === 4) {
           const snapshots = await readSnapshots(project.path);
           const requested = url.searchParams.get('version');
-          const snapshot = snapshots.find((item) => item.version === requested) || snapshots[0];
+          const snapshot = requested ? snapshots.find((item) => item.version === normalizeVersion(requested)) : snapshots[0];
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
           if (!snapshot) {
-            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-            res.end('<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px system-ui;padding:32px}</style><p>还没有快照，无法生成系统架构图。</p>');
+            res.end('<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}</style><h2>还没有快照</h2><p>先完成一次分析，再生成系统架构图。</p>');
             return;
           }
-          const portrait = await ensurePortrait(project, snapshot);
-          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-          res.end(portrait.html);
+          let artifact = await readArchifyArtifact(project, { version: snapshot.version });
+          if (!artifact.available) {
+            await generateArchitectureArtifact(project, snapshot, { version: snapshot.version });
+            artifact = await readArchifyArtifact(project, { version: snapshot.version });
+          }
+          if (artifact.available) {
+            res.end(await readFile(artifact.path, 'utf8'));
+            return;
+          }
+          const escape = (value) => String(value || '').replace(/[<>&]/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char]));
+          res.end(`<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}pre{white-space:pre-wrap;color:#e2664a}</style><h2>${escape(snapshot.version)} 的系统架构图未生成</h2><p>状态：${escape(artifact.status || 'missing')}</p>${artifact.error ? `<pre>${escape(artifact.error)}</pre>` : ''}`);
           return;
         }
 

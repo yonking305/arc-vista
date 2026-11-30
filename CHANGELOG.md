@@ -226,7 +226,7 @@ v1 重写分支。
 - 系统画像使用随包 Archify 生成总体架构 HTML；
 - 架构节点来自源码扫描的 client / gateway / service / library / data 图；
 - 详情页内嵌 Archify 图，点击节点下钻查看模块类型、技术与接口；
-- 生成结果缓存在项目 `.arcvista/portraits/`。
+- 生成结果按快照版本写入项目 `.arcvista/archify/vNNN/`，并记录生成状态。
 
 ### 架构图原生渲染
 
@@ -237,9 +237,10 @@ v1 重写分支。
 
 ### Archify 产物原生渲染
 
-- 系统画像优先读取项目 `.archify/architecture-*` 里最近一次 Archify 架构产物；
-- 后端提取 authored SVG 与语义：组件、关系、标注、源码证据与要点卡片；
+- 每次分析都用 Archify 生成系统架构图，写入 `.arcvista/archify/vNNN/`，与快照版本一一绑定；
+- 产物记录 `status.json`：`pending` / `ready` / `failed`，并同步到快照 `payload.architecture`；
+- 后端提取 authored SVG 与语义：组件、关系、标注与要点卡片；
 - 前端以自定义模板原生渲染，不使用 iframe；配色、字体与工具条对齐 ArcVista 暖纸 / 黄铜视觉；
-- 支持缩放、拖拽平移、节点悬停高亮、点击查看来源与上下游、类型过滤、节点查找与有向路径追踪；
-- 剥离 SVG 内的脚本、样式与原图图例，改由 ArcVista 工具条提供带计数的图例与过滤；
-- 没有 `.archify` 产物时回退到快照扫描生成的原生架构图。
+- 支持缩放、拖拽平移、节点悬停高亮、点击查看上下游、类型过滤、节点查找与有向路径追踪；
+- 切换快照版本时只读取该版本的产物；未生成 / 生成失败显示状态与单独重试入口，不再读取未绑定版本的 `.archify/` 目录；
+- 重新分析会重跑扫描、需求、规范、Wiki 与系统架构图，不复用上一版本产物。

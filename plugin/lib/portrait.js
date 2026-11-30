@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const ARCHIFY = path.join(ROOT, 'skills', 'archify', 'bin', 'archify.mjs');
@@ -28,11 +29,15 @@ function component(type, item, index, row, prefix) {
 export function buildCandidate(project, snapshot) {
   const payload = snapshot?.payload || {};
   const map = payload.map || {};
+  const modules = payload.modules || [];
+  const moduleByName = new Map(modules.map((module) => [module.name, module]));
   const components = [];
   const seen = new Set();
   const add = (componentItem) => {
     if (!componentItem || seen.has(componentItem.id)) return;
     seen.add(componentItem.id);
+    const module = moduleByName.get(componentItem.label);
+    if (module) componentItem.tag = `${module.files ?? 0} 文件`;
     components.push(componentItem);
   };
 
@@ -88,8 +93,9 @@ export function buildCandidate(project, snapshot) {
     boundaries: [],
     connections,
     cards: [
-      { dot: 'cyan', title: '项目', items: [`类型：${payload.kind || project.kind || '待识别'}`, `技术栈：${(payload.frameworks || project.stack || []).slice(0, 4).join(' · ') || '未识别'}`] },
-      { dot: 'emerald', title: '规模', items: [`模块：${(payload.modules || []).length}`, `接口：${(payload.endpoints || []).length}`, `覆盖率：${snapshot?.coverage ?? 0}%`] },
+      { dot: 'cyan', title: '项目', items: [`类型：${payload.kind || project.kind || '待识别'}`, `技术栈：${(payload.frameworks || project.stack || []).slice(0, 4).join(' · ') || '未识别'}`, `模块：${modules.length}`] },
+      { dot: 'emerald', title: '规模', items: [`接口：${(payload.endpoints || []).length}`, `文件：${modules.reduce((total, module) => total + (module.files || 0), 0)}`, `覆盖率：${snapshot?.coverage ?? 0}%`] },
+      { dot: 'amber', title: '依赖', items: [`结构关系：${(map.edges || []).length} 条`, map.codeGraph?.crossUnitEdges ? `代码图谱：${map.codeGraph.crossUnitEdges} 条跨单元边` : '代码图谱：未接入', (map.data || []).length ? `数据组件：${(map.data || []).map((item) => item.name).slice(0, 4).join(' · ')}` : '数据组件：未识别'] },
       ...(risks.length ? [{ dot: 'rose', title: '风险', items: risks.map((risk) => String(risk.title || risk.detail || risk).slice(0, 80)) }] : []),
     ],
   };
@@ -139,26 +145,66 @@ export function buildNativeArchitecture(project, snapshot) {
   };
 }
 
-export async function ensurePortrait(project, snapshot) {
-  if (!snapshot?.version) return { ok: false, error: 'snapshot_required', html: null };
-  const cacheDir = path.join(project.path, '.arcvista', 'portraits');
-  const version = String(snapshot.version).replace(/[^a-zA-Z0-9_-]/g, '_');
-  const htmlPath = path.join(cacheDir, `${version}.html`);
-  if (existsSync(htmlPath)) return { ok: true, html: await readFile(htmlPath, 'utf8'), cached: true };
-  await mkdir(cacheDir, { recursive: true });
-  const workDir = path.join(cacheDir, `work-${version}`);
-  await mkdir(workDir, { recursive: true });
-  const candidate = buildCandidate(project, snapshot);
-  await writeFile(path.join(workDir, 'candidate.json'), `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
-  const result = await runDeliver(workDir);
-  if (result.error || !existsSync(path.join(workDir, 'architecture.html'))) {
-    return {
-      ok: false,
-      error: result.stderr || result.error?.message || 'archify_failed',
-      html: `<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}</style><h2>架构图生成失败</h2><p>Archify 没有生成可用的架构图。</p><pre>${String(result.stderr || result.error?.message || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</pre>`,
-    };
+function deliveryFailure(result) {
+  const stdout = String(result?.stdout || '').trim();
+  if (stdout.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(stdout);
+      const message = parsed.error || parsed.diagnostics?.[0]?.message;
+      if (message) return String(message).slice(0, 500);
+    } catch {
+      // Fall through to stderr.
+    }
   }
-  const html = await readFile(path.join(workDir, 'architecture.html'), 'utf8');
-  await writeFile(htmlPath, html, 'utf8');
-  return { ok: true, html, cached: false };
+  return String(result?.stderr || result?.error?.message || 'archify_failed').trim().slice(0, 500);
+}
+
+export async function generateArchitectureArtifact(project, snapshot, options = {}) {
+  const version = normalizeVersion(options.version || snapshot?.version);
+  const folder = versionFolder(version);
+  const dir = path.join(project.path, '.arcvista', 'archify', folder);
+  const candidatePath = path.join(dir, 'candidate.json');
+  const htmlPath = path.join(dir, 'architecture.html');
+  const statusPath = path.join(dir, 'status.json');
+  await mkdir(dir, { recursive: true });
+  const candidate = buildCandidate(project, snapshot);
+  await writeFile(candidatePath, `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
+  const startedAt = new Date().toISOString();
+  const base = {
+    version,
+    folder,
+    status: 'pending',
+    startedAt,
+    generatedAt: null,
+    finishedAt: null,
+    artifact: 'architecture.html',
+    candidate: 'candidate.json',
+    componentCount: candidate.components.length,
+    connectionCount: candidate.connections.length,
+    generator: 'archify',
+    error: null,
+  };
+  await writeFile(statusPath, `${JSON.stringify(base, null, 2)}\n`, 'utf8');
+
+  let result = null;
+  let error = null;
+  try {
+    result = await (options.deliver || runDeliver)(dir);
+  } catch (failure) {
+    error = String(failure?.message || failure);
+  }
+  if (!error && result?.error) error = deliveryFailure(result);
+  const ready = !error && existsSync(htmlPath);
+  if (!ready && !error) error = 'architecture.html 未生成';
+  const status = {
+    ...base,
+    status: ready ? 'ready' : 'failed',
+    generatedAt: ready ? new Date().toISOString() : null,
+    finishedAt: new Date().toISOString(),
+    error: ready ? null : error,
+  };
+  await writeFile(statusPath, `${JSON.stringify(status, null, 2)}\n`, 'utf8');
+  const result_ = { ...status, dir, candidatePath, htmlPath: ready ? htmlPath : null };
+  await updateSnapshotArchitecture(project.path, version, result_).catch(() => {});
+  return result_;
 }

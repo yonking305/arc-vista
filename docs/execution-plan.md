@@ -51,7 +51,7 @@
 - [x] 接口级影响面：Route / FETCHES / HANDLES_ROUTE / CALLS；
 - [x] 方法级调用链（处理文件内 CALLS）；
 - [x] 版本对比「本次版本影响」：变更接口 / 服务 / 影响单元。
-- [x] 系统画像读取 `.archify/architecture-*` 产物并原生渲染：自定义模板、无 iframe、来源与路径追踪。
+- [x] 每次分析用 Archify 生成系统架构图并绑定快照版本：自定义模板、无 iframe、状态与单独重试；旧的 `.archify` 不入系统画像。
 - [ ] 插件离线包与 npm 发布流水线。
 
 ## 待办

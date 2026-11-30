@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { scanProject } from './scanner.js';
-import { nextVersion, writeSnapshot } from './artifacts.js';
+import { nextVersion, versionFolder, writeSnapshot } from './artifacts.js';
 import { commitSnapshot } from './git.js';
 import { buildWiki } from './wiki.js';
+import { generateArchitectureArtifact } from './portrait.js';
 
 function statusForHealth(health) {
   if (health >= 80) return 'ok';
@@ -10,7 +11,7 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, architecture: withArchitecture = true }) {
   if (!project?.path) throw new Error('project path is missing');
   const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
   await emit('读取项目文件', 8);
@@ -46,7 +47,29 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   }
   await emit('构建业务 Wiki', 84);
   const snapshotVersion = version || (await nextVersion(project.path));
-  await emit('写入 .arcvista 快照', 92);
+  await emit('生成系统架构图', 90);
+  let architecture = null;
+  if (withArchitecture !== false) {
+    try {
+      architecture = await generateArchitectureArtifact(project, {
+        version: snapshotVersion,
+        coverage: scan.coverage,
+        payload: scan,
+      }, { version: snapshotVersion });
+    } catch (error) {
+      architecture = {
+        version: snapshotVersion,
+        folder: versionFolder(snapshotVersion),
+        status: 'failed',
+        generatedAt: null,
+        componentCount: 0,
+        connectionCount: 0,
+        generator: 'archify',
+        error: String(error?.message || error),
+      };
+    }
+  }
+  await emit('写入 .arcvista 快照', 96);
   const artifacts = await writeSnapshot({
     root: project.path,
     project,
@@ -54,6 +77,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     model,
     wiki,
     version: snapshotVersion,
+    architecture,
   });
   const artifactCommit = commit
     ? await commitSnapshot(project.path, snapshotVersion, `chore(arcvista): snapshot ${snapshotVersion}`)
@@ -81,6 +105,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
       manifest: artifacts.manifest,
     },
     artifactCommit,
+    architecture,
     scan,
     wiki,
   };
