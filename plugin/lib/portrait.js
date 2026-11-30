@@ -244,30 +244,14 @@ export async function renderCandidateAt({ dir, project, candidate, quality = 'sh
     : await runDeliver(dir, { quality, repoRoot: repoRoot ? project.path : null });
   let parsed = null;
   try { parsed = JSON.parse(String(result.stdout || '')); } catch { parsed = null; }
-  let ready = !result.error && (!parsed || parsed.ok !== false) && existsSync(htmlPath);
-  let warning = null;
-  let renderMode = selectedMode;
+  const ready = !result.error && (!parsed || parsed.ok !== false) && existsSync(htmlPath);
   if (selectedMode === 'finalize') {
     await rm(outDir, { recursive: true, force: true }).catch(() => {});
-  }
-  if (!ready && hasSources) {
-    const stripped = JSON.parse(JSON.stringify(candidate));
-    for (const component of stripped.components || []) delete component.sources;
-    if (stripped.meta) delete stripped.meta.repository;
-    const retry = await runDeliver(dir, { quality, repoRoot: repoRoot ? project.path : null });
-    let retryParsed = null;
-    try { retryParsed = JSON.parse(String(retry.stdout || '')); } catch { retryParsed = null; }
-    if (!retry.error && (!retryParsed || retryParsed.ok !== false) && existsSync(htmlPath)) {
-      ready = true;
-      warning = '源码证据渲染失败，已移除证据后重新渲染图。';
-      renderMode = 'deliver-no-sources';
-      result = retry;
-    }
   }
   return {
     ok: ready,
     error: ready ? null : deliveryFailure(result),
-    warning,
+    warning: null,
     dir,
     candidatePath,
     htmlPath: ready ? htmlPath : null,

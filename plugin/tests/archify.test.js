@@ -67,6 +67,30 @@ function snapshotFixture() {
   };
 }
 
+function fakeArchitectureLlm() {
+  const candidate = {
+    schema_version: 1,
+    diagram_type: 'architecture',
+    meta: { title: 'Acme', subtitle: '', quality_profile: 'showcase', output: 'architecture.html', locale: 'zh-CN' },
+    components: [
+      { id: 'web', type: 'frontend', label: 'Web', pos: [80, 60], size: [180, 60] },
+      { id: 'api', type: 'backend', label: 'Order API', pos: [80, 220], size: [180, 60] },
+    ],
+    boundaries: [],
+    connections: [{ id: 'edge', from: 'web', to: 'api', variant: 'emphasis' }],
+    cards: [],
+  };
+  return {
+    selection: () => ({ provider: 'test', model: 'fake-model' }),
+    async *stream() {
+      yield { type: 'text-delta', text: JSON.stringify({ candidate }) };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+    async listProviders() { return [{ id: 'test', name: 'Test' }]; },
+    async listModels() { return [{ id: 'fake-model', name: 'Fake Model' }]; },
+  };
+}
+
 async function fixtureProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-archify-'));
   await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'acme', private: true }));
@@ -167,7 +191,7 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
     const second = { ...snapshot, version: '#2', payload: { ...snapshot.payload } };
     await writeFile(path.join(root, '.arcvista', 'snapshots', 'v002.json'), JSON.stringify(second, null, 2));
 
-    const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+    const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null });
     const server = createServer((req, res) => { handler(req, res); });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}/arcvista`;

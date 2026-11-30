@@ -60,6 +60,9 @@ export async function draftArchitecture({ llm, modelSelection, prompt, timeoutMs
           const failure = chunk.reason?.failure;
           throw new Error(failure?.message || failure?.code || '模型调用失败');
         }
+        if (chunk.reason?.kind === 'length' || chunk.reason?.kind === 'max-tokens') {
+          throw new Error('模型输出达到 max-tokens 上限，没有生成完整 candidate；请换用输出上限更大的模型或重试。');
+        }
         if (chunk.reason?.kind !== 'stop') throw new Error(`模型以 ${chunk.reason?.kind || 'unknown'} 结束`);
       }
     }

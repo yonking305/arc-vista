@@ -137,7 +137,7 @@ test('architecture job reaches the model through the Host LLM bridge', async () 
   }
 });
 
-test('retries compactly when the model hits max tokens', async () => {
+test('fails directly when the model hits max tokens', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
     const project = { id: 'job-compact', name: 'acme', path: root, stack: [] };
@@ -146,15 +146,8 @@ test('retries compactly when the model hits max tokens', async () => {
       selection: () => ({ provider: 'test', model: 'fake-model' }),
       async *stream() {
         calls += 1;
-        if (calls === 1) {
-          yield { type: 'text-delta', text: '{"candidate":{"diagram_type":"architecture","components":[' };
-          yield { type: 'finish', reason: { kind: 'length' } };
-          return;
-        }
-        const compact = candidateFixture();
-        for (const component of compact.components) { delete component.pos; delete component.size; }
-        yield { type: 'text-delta', text: JSON.stringify({ candidate: compact }) };
-        yield { type: 'finish', reason: { kind: 'stop' } };
+        yield { type: 'text-delta', text: '{"candidate":{"diagram_type":"architecture","components":[' };
+        yield { type: 'finish', reason: { kind: 'length' } };
       },
     };
     const job = await startArchitectureJob({
@@ -166,47 +159,33 @@ test('retries compactly when the model hits max tokens', async () => {
     });
     await job.promise;
     const artifact = await readArchifyArtifact(project, { version: snapshot.version });
-    assert.equal(artifact.available, true);
-    assert.equal(artifact.status, 'ready');
-    assert.equal(artifact.source, 'archify+model');
-    assert.equal(artifact.attempts, 2);
-    assert.ok(artifact.stages.some((stage) => stage.key === 'model-compact'));
-    assert.equal(calls, 2);
+    assert.equal(artifact.available, false);
+    assert.equal(artifact.status, 'failed');
+    assert.match(artifact.error, /模型调用失败/);
+    assert.match(artifact.error, /max-tokens|length/);
+    assert.equal(calls, 1);
+    assert.ok(!artifact.stages?.some((stage) => stage.key === 'model-compact'));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test('falls back to a project Archify reference before the scan sketch', async () => {
+test('fails directly when the model is unavailable', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
-    await mkdir(path.join(root, '.archify', 'architecture-reference'), { recursive: true });
-    await writeFile(path.join(root, '.archify', 'architecture-reference', 'candidate.json'), JSON.stringify({
-      schema_version: 1,
-      diagram_type: 'architecture',
-      meta: { title: 'reference', subtitle: '', quality_profile: 'showcase', output: 'architecture.html', locale: 'zh-CN' },
-      components: [
-        { id: 'web', type: 'frontend', label: 'Reference Web', sublabel: 'React', pos: [80, 60], size: [180, 60] },
-        { id: 'api', type: 'backend', label: 'Reference API', sublabel: 'Spring Boot', pos: [80, 220], size: [180, 60] },
-      ],
-      boundaries: [],
-      connections: [{ id: 'edge', from: 'web', to: 'api', variant: 'emphasis' }],
-      cards: [{ dot: 'cyan', title: '参考', items: ['入口'] }],
-    }, null, 2));
     const project = { id: 'job-reference', name: 'acme', path: root, stack: [] };
     const job = await startArchitectureJob({ project, snapshot, llm: null, modelSelection: null, options: { version: snapshot.version } });
     await job.promise;
     const artifact = await readArchifyArtifact(project, { version: snapshot.version });
-    assert.equal(artifact.available, true);
-    assert.equal(artifact.source, 'reference-fallback');
-    assert.equal(artifact.nodes.length, 2);
-    assert.match(artifact.warning, /参考图/);
+    assert.equal(artifact.available, false);
+    assert.equal(artifact.status, 'failed');
+    assert.match(artifact.error, /模型不可用|LLM|模型/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test('falls back to the scan architecture when the model output is invalid', async () => {
+test('fails directly with the model error when the output is invalid', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
     const project = { id: 'job-fallback', name: 'acme', path: root, stack: [] };
@@ -219,10 +198,9 @@ test('falls back to the scan architecture when the model output is invalid', asy
     });
     await job.promise;
     const artifact = await readArchifyArtifact(project, { version: '#1' });
-    assert.equal(artifact.available, true);
-    assert.equal(artifact.status, 'ready');
-    assert.equal(artifact.source, 'scan-fallback');
-    assert.match(artifact.warning, /模型分析失败/);
+    assert.equal(artifact.available, false);
+    assert.equal(artifact.status, 'failed');
+    assert.match(artifact.error, /模型调用失败/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

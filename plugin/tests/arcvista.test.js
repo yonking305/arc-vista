@@ -15,6 +15,30 @@ import { detectProject } from '../lib/manifest.js';
 import { scanComet } from '../lib/comet.js';
 import { probePlatformHealth } from '../lib/platform-health.js';
 
+function fakeArchitectureLlm() {
+  const candidate = {
+    schema_version: 1,
+    diagram_type: 'architecture',
+    meta: { title: 'Acme', subtitle: '', quality_profile: 'showcase', output: 'architecture.html', locale: 'zh-CN' },
+    components: [
+      { id: 'web', type: 'frontend', label: 'Web', sublabel: 'React', pos: [80, 60], size: [180, 60] },
+      { id: 'api', type: 'backend', label: 'API', sublabel: 'Spring Boot', pos: [80, 220], size: [180, 60] },
+    ],
+    boundaries: [],
+    connections: [{ id: 'edge', from: 'web', to: 'api', variant: 'emphasis' }],
+    cards: [{ dot: 'cyan', title: '入口', items: ['浏览器'] }],
+  };
+  return {
+    selection: () => ({ provider: 'test', model: 'fake-model' }),
+    async *stream() {
+      yield { type: 'text-delta', text: JSON.stringify({ candidate }) };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+    async listProviders() { return [{ id: 'test', name: 'Test' }]; },
+    async listModels() { return [{ id: 'fake-model', name: 'Fake Model' }]; },
+  };
+}
+
 async function fixtureProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-project-'));
   const write = async (rel, content) => {
@@ -104,7 +128,7 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     const registry = new ProjectRegistry(dataDir);
     const { project } = await registry.add({ projectPath: root, name: 'acme' });
     const { analyzeProject } = await import('../lib/analyzer.js');
-    const result = await analyzeProject({ project, registry, llm: null, useModel: false, commit: false });
+    const result = await analyzeProject({ project, registry, llm: fakeArchitectureLlm(), useModel: false, commit: false });
     assert.equal(result.snapshot.version, '#1');
     assert.equal(result.snapshot.kind, '多项目组合');
     assert.equal(result.artifactCommit.committed, false);
@@ -123,7 +147,7 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     const updated = await registry.get(project.id);
     assert.equal(updated.latestVersion, '#1');
     assert.equal(updated.kind, '多项目组合');
-    const second = await analyzeProject({ project, registry, llm: null, useModel: false, commit: false });
+    const second = await analyzeProject({ project, registry, llm: fakeArchitectureLlm(), useModel: false, commit: false });
     assert.equal(second.snapshot.version, '#2');
     await second.architectureJob?.promise;
   } finally {
@@ -193,7 +217,7 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-api-'));
   const registry = new ProjectRegistry(dataDir);
-  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null });
   const server = createServer((req, res) => { handler(req, res); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/arcvista`;
@@ -252,7 +276,7 @@ test('sync sends metadata without local paths or README content', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-sync-'));
   const registry = new ProjectRegistry(dataDir);
-  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null });
   const server = createServer((req, res) => { handler(req, res); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/arcvista`;

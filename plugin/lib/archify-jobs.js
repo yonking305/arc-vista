@@ -9,11 +9,10 @@ import path from 'node:path';
 import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
 import { commitSnapshot } from './git.js';
 import { architectureArtifactPaths, drilldownArtifactPaths, readArchifyArtifact } from './archify.js';
-import { buildArchitectureContext, buildDrilldownContext, readReferenceCandidate } from './archify-context.js';
+import { buildArchitectureContext, buildDrilldownContext } from './archify-context.js';
 import { buildArchitecturePrompt, buildDrilldownPrompt } from './archify-prompt.js';
 import { draftArchitecture } from './archify-model.js';
 import {
-  buildCandidate,
   ensureCandidateLayout,
   renderCandidateArtifact,
   renderCandidateAt,
@@ -24,10 +23,6 @@ import { isJobActive, jobKey, markJobActive, markJobDone } from './job-state.js'
 
 const QUALITY = 'showcase';
 const active = new Map();
-
-function isTokenLimit(error) {
-  return /max[- ]?tokens|length|too many tokens|max(?:imum)?.*token|invalid.*max/i.test(String(error || ''));
-}
 
 function now() {
   return new Date().toISOString();
@@ -152,48 +147,6 @@ function ensureMeta(candidate, project, node = null) {
   return candidate;
 }
 
-async function fallbackReference(ctx, snapshot, warning) {
-  try {
-    const reference = await readReferenceCandidate(ctx.project.path);
-    if (!reference?.components?.length) return false;
-    const repository = await repositoryMeta(ctx.project, snapshot);
-    const candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(JSON.parse(JSON.stringify(reference)), ctx.project, repository), ctx.project));
-    if (!candidate?.components?.length) return false;
-    await beginStage(ctx, 'reference', '渲染项目已有 Archify 参考图', 90);
-    const render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
-    await endStage(ctx, render.ok, render.error);
-    if (!render.ok) return false;
-    await finishReady(ctx, {
-      candidate,
-      render,
-      source: 'reference-fallback',
-      warning: `${warning}；已回退到项目已有 Archify 参考图。`,
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function fallbackArchitecture(ctx, snapshot) {
-  await beginStage(ctx, 'fallback', '回退扫描架构图', 88);
-  const repository = await repositoryMeta(ctx.project, snapshot);
-  const candidate = ensureMeta(
-    sanitizeCandidate(buildCandidate(ctx.project, snapshot), ctx.project, repository),
-    ctx.project,
-  );
-  const render = await renderCandidateArtifact({
-    project: ctx.project,
-    candidate,
-    version: ctx.version,
-    quality: 'standard',
-    repoRoot: true,
-  });
-  await endStage(ctx, render.ok, render.error);
-  if (!render.ok) throw new Error(render.error || '回退架构图渲染失败');
-  return { candidate, render, source: 'scan-fallback' };
-}
-
 async function finishReady(ctx, { candidate, render, source, warning = null }) {
   await endStage(ctx);
   const generatedAt = now();
@@ -241,8 +194,6 @@ async function failJob(ctx, error) {
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   let candidate = null;
   let render = null;
-  let warning = null;
-  let source = 'archify+model';
   try {
     await beginStage(ctx, 'context', '收集架构上下文', 6);
     const context = await buildArchitectureContext({ project: ctx.project, snapshot, options: ctx.options || {} });
@@ -251,122 +202,80 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
 
     const selection = ctx.selection || await resolveSelection(llm, modelSelection);
     await save(ctx, { model: modelMeta(selection) });
+    if (!llm || typeof llm.stream !== 'function') {
+      throw new Error('DSH LLM 服务不可用：插件宿主没有拿到 llm 服务。');
+    }
+    if (!selection) {
+      throw new Error('DSH 没有选中的默认模型，且本次没有显式指定模型。请在 ArcVista 设置的“模型”里选择一个模型。');
+    }
 
-    if (!llm || !selection) {
-      warning = '模型不可用，已回退项目已有 Archify 参考图';
-      if (await fallbackReference(ctx, snapshot, warning)) return;
-      warning = '模型不可用，已回退扫描结构图';
-      const fallback = await fallbackArchitecture(ctx, snapshot);
-      candidate = fallback.candidate;
-      render = fallback.render;
-      source = 'scan-fallback';
-    } else {
-      const prompt = await buildArchitecturePrompt({
-        project: ctx.project,
-        context,
-        customPrompt: ctx.options?.customPrompt || '',
-      });
-      await beginStage(ctx, 'model', 'DSH 模型分析', 18);
-      let draft = await draftArchitecture({
+    const prompt = await buildArchitecturePrompt({
+      project: ctx.project,
+      context,
+      customPrompt: ctx.options?.customPrompt || '',
+    });
+    await beginStage(ctx, 'model', 'DSH 模型分析', 18);
+    const draft = await draftArchitecture({
+      llm,
+      modelSelection: selection,
+      prompt,
+      timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
+      maxTokens: ctx.options?.maxTokens || 32_000,
+    });
+    ctx.status.attempts = (ctx.status.attempts || 0) + 1;
+    if (!draft.ok && draft.raw) {
+      await writeFile(path.join(ctx.dir, 'model-output.txt'), draft.raw, 'utf8').catch(() => {});
+    }
+    await save(ctx, {
+      attempts: ctx.status.attempts,
+      model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
+      warning: draft.ok ? null : draft.error,
+    });
+    await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
+    if (!draft.ok) throw new Error(`模型调用失败：${draft.error || '没有返回 candidate'}`);
+
+    candidate = draft.candidate;
+    const repository = await repositoryMeta(ctx.project, snapshot);
+    candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project));
+    if (!candidate?.components?.length) throw new Error('模型返回的 candidate.components 为空。');
+
+    await beginStage(ctx, 'render', 'Archify 渲染与校验', 78);
+    render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
+    await endStage(ctx, render.ok, render.error);
+
+    let repairs = 0;
+    while (!render.ok && repairs < 2) {
+      repairs += 1;
+      await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
+      const extra = [
+        `上一次 Archify 渲染失败：${render.error}`,
+        '请只输出修正后的完整 JSON（candidate）。保留事实与来源，优先减少重叠、修正字段或 layout；不要删掉关键服务。',
+        '上一版 candidate：',
+        JSON.stringify(candidate).slice(0, 14_000),
+      ].join('\n');
+      const repaired = await draftArchitecture({
         llm,
         modelSelection: selection,
         prompt,
+        extra,
         timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
         maxTokens: ctx.options?.maxTokens || 32_000,
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
-      if (!draft.ok && draft.raw) {
-        await writeFile(path.join(ctx.dir, 'model-output.txt'), draft.raw, 'utf8').catch(() => {});
+      await save(ctx, { attempts: ctx.status.attempts });
+      if (!repaired.ok) {
+        await endStage(ctx, false, repaired.error);
+        throw new Error(`模型修复失败：${repaired.error || '没有返回 candidate'}`);
       }
-      await save(ctx, {
-        attempts: ctx.status.attempts,
-        model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
-        warning: draft.ok ? null : draft.error,
-      });
-      await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
-      if (!draft.ok && isTokenLimit(draft.error)) {
-        await beginStage(ctx, 'model-compact', '模型压缩输出重试', 34);
-        const compactPrompt = await buildArchitecturePrompt({
-          project: ctx.project,
-          context,
-          customPrompt: ctx.options?.customPrompt || '',
-          compact: true,
-        });
-        draft = await draftArchitecture({
-          llm,
-          modelSelection: selection,
-          prompt: compactPrompt,
-          timeoutMs: 240_000,
-          maxTokens: 16_000,
-        });
-        ctx.status.attempts = (ctx.status.attempts || 0) + 1;
-        if (!draft.ok && draft.raw) {
-          await writeFile(path.join(ctx.dir, 'model-output-compact.txt'), draft.raw, 'utf8').catch(() => {});
-        }
-        await save(ctx, {
-          attempts: ctx.status.attempts,
-          model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
-          warning: draft.ok ? null : draft.error,
-        });
-        await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
-      }
-      if (!draft.ok) throw new Error(draft.error || '模型没有返回 candidate');
-
-      candidate = draft.candidate;
-      const repository = await repositoryMeta(ctx.project, snapshot);
-      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project));
-      if (!candidate?.components?.length) throw new Error('candidate.components 为空');
-
-      await beginStage(ctx, 'render', 'Archify 渲染与校验', 78);
+      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
       render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
       await endStage(ctx, render.ok, render.error);
-
-      let repairs = 0;
-      while (!render.ok && repairs < 2) {
-        repairs += 1;
-        await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
-        const extra = [
-          `上一次 Archify 渲染失败：${render.error}`,
-          '请只输出修正后的完整 JSON（candidate）。保留事实与来源，优先减少重叠、修正字段或 layout；不要删掉关键服务。',
-          '上一版 candidate：',
-          JSON.stringify(candidate).slice(0, 14_000),
-        ].join('\n');
-        const repaired = await draftArchitecture({
-          llm,
-          modelSelection: selection,
-          prompt,
-          extra,
-          timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
-          maxTokens: ctx.options?.maxTokens || 32_000,
-        });
-        ctx.status.attempts = (ctx.status.attempts || 0) + 1;
-        await save(ctx, { attempts: ctx.status.attempts });
-        if (!repaired.ok) {
-          await endStage(ctx, false, repaired.error);
-          throw new Error(repaired.error || '模型修复失败');
-        }
-        candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
-        render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
-        await endStage(ctx, render.ok, render.error);
-      }
-      if (!render.ok) throw new Error(render.error || 'Archify 渲染失败');
     }
+    if (!render.ok) throw new Error(`Archify 渲染失败：${render.error || '布局校验未通过'}`);
 
-    await finishReady(ctx, { candidate, render, source, warning: warning || render.warning || null });
+    await finishReady(ctx, { candidate, render, source: 'archify+model', warning: render.warning || null });
   } catch (error) {
-    if (source !== 'scan-fallback') {
-      try {
-        warning = `模型分析失败：${String(error?.message || error).slice(0, 300)}`;
-        if (await fallbackReference(ctx, snapshot, warning)) return;
-        const fallback = await fallbackArchitecture(ctx, snapshot);
-        await finishReady(ctx, { ...fallback, warning });
-        return;
-      } catch (fallbackError) {
-        await failJob(ctx, `${error?.message || error}；回退扫描图也失败：${fallbackError?.message || fallbackError}`);
-        return;
-      }
-    }
-    await failJob(ctx, error);
+    await failJob(ctx, String(error?.message || error).slice(0, 800));
   }
 }
 
