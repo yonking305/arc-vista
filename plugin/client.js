@@ -928,7 +928,7 @@ window.__ModuleLoader__.load({
           doc.body.style.overflow = 'hidden';
           doc.documentElement.style.scrollbarWidth = 'none';
           const style = doc.createElement('style');
-          style.textContent = '*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';
+          style.textContent = '*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}#btn-theme,#btn-preset,#btn-motion,#btn-present,#btn-export,#preset-menu,#export-menu{display:none!important}';
           doc.head.appendChild(style);
         } catch { /* cross-origin should not happen on the plugin host */ }
         const attach = () => {
