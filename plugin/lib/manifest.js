@@ -27,8 +27,20 @@ function xmlValue(text, tag) {
   return text?.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1]?.trim() || null;
 }
 
+function normalizeDescription(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, 320) || null;
+}
+
+async function readmeSummary(root) {
+  const text = await read(path.join(root, 'README.md')) || await read(path.join(root, 'readme.md')) || await read(path.join(root, 'README.MD'));
+  if (!text) return null;
+  const paragraphs = text.split(/\n\s*\n/).map((item) => item.replace(/^#+\s+.*$/gm, '').replace(/```[\s\S]*?```/g, '').trim()).filter((item) => item.length > 20);
+  return normalizeDescription(paragraphs[0]);
+}
+
 export async function detectProject(root) {
   const stacks = [];
+  let description = null;
   const manifests = [];
   let name = null;
   let version = null;
@@ -45,6 +57,7 @@ export async function detectProject(root) {
       manifests.push('package.json');
       name = pkg.name || null;
       version = pkg.version || null;
+      description = normalizeDescription(pkg.description);
       info.stack.forEach(add);
       if (info.frontend && info.backend) { type = 'fullstack'; kind = '全栈应用'; }
       else if (info.frontend) { type = 'frontend'; kind = '前端应用'; }
@@ -62,6 +75,7 @@ export async function detectProject(root) {
     const projectName = xmlValue(pomText, 'name');
     if (!name) name = projectName || artifact;
     version ||= xmlValue(pomText, 'version');
+    description ||= normalizeDescription(xmlValue(pomText, 'description'));
     add('Java');
     add('Maven');
     if (/spring-boot/i.test(pomText)) add('Spring Boot');
@@ -97,6 +111,7 @@ export async function detectProject(root) {
     const cargoName = cargoText.match(/^\s*name\s*=\s*"([^"]+)"/m)?.[1];
     if (!name) name = cargoName;
     version ||= cargoText.match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
+    description ||= normalizeDescription(cargoText.match(/^\s*description\s*=\s*"([^"]+)"/m)?.[1]);
     add('Rust');
     if (!type || type === 'unknown') { type = 'backend'; kind = 'Rust 项目'; }
   }
@@ -109,6 +124,7 @@ export async function detectProject(root) {
       const projectName = pyproject.match(/^name\s*=\s*"([^"]+)"/m)?.[1];
       if (!name) name = projectName;
       version ||= pyproject.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+      description ||= normalizeDescription(pyproject.match(/^description\s*=\s*"([^"]+)"/m)?.[1]);
     }
     add('Python');
     if (/fastapi/i.test(`${pyproject || ''}${requirements || ''}`)) add('FastAPI');
@@ -122,6 +138,7 @@ export async function detectProject(root) {
       const composer = JSON.parse(composerText);
       manifests.push('composer.json');
       if (!name) name = composer.name;
+      description ||= normalizeDescription(composer.description);
       add('PHP');
       add('Composer');
       if (composer.require?.['laravel/framework']) add('Laravel');
@@ -141,6 +158,7 @@ export async function detectProject(root) {
       const rootNamespace = text?.match(/<RootNamespace>([^<]+)<\/RootNamespace>/i)?.[1]?.trim();
       name = assembly || rootNamespace || file.name.replace(/\.(csproj|sln)$/i, '');
     }
+    description ||= normalizeDescription(text?.match(/<Description>([^<]+)<\/Description>/i)?.[1]);
     add('.NET');
     add(csprojEntry ? 'C#' : '.NET Solution');
     if (!type || type === 'unknown') { type = 'backend'; kind = '.NET 项目'; }
@@ -152,13 +170,16 @@ export async function detectProject(root) {
     manifests.push('pubspec.yaml');
     const dartName = pubspecText.match(/^name:\s*([^\s#]+)/m)?.[1];
     if (!name) name = dartName;
+    description ||= normalizeDescription(pubspecText.match(/^description:\s*(.+)$/m)?.[1]?.replace(/^['"]|['"]$/g, ''));
     add('Dart');
     if (/flutter:/i.test(pubspecText)) add('Flutter');
     if (!type || type === 'unknown') { type = 'frontend'; kind = 'Flutter 应用'; }
   }
 
+  description ||= await readmeSummary(root);
   return {
     name: name || null,
+    description,
     version,
     kind: kind || '未知项目',
     type,

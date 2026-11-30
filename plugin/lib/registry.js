@@ -64,7 +64,7 @@ export class ProjectRegistry {
     return this.projects.find((project) => project.id === id) || null;
   }
 
-  async add({ projectPath, name }) {
+  async add({ projectPath, name, description }) {
     await this.init();
     if (!projectPath) throw new Error('projectPath is required');
     const resolved = path.resolve(projectPath);
@@ -74,7 +74,11 @@ export class ProjectRegistry {
     const duplicate = this.projects.find((project) => project.path === real);
     const detected = await detectProject(real);
     if (duplicate) {
-      if (!duplicate.kind) await this.update(duplicate.id, { kind: detected.kind, type: detected.type, stack: detected.stack, manifests: detected.manifests, manifestVersion: detected.version, packageManager: detected.packageManager });
+      const patch = {};
+      if (!duplicate.kind) Object.assign(patch, { kind: detected.kind, type: detected.type, stack: detected.stack, manifests: detected.manifests, manifestVersion: detected.version, packageManager: detected.packageManager });
+      if (name) patch.name = name;
+      if (description) patch.description = description;
+      if (Object.keys(patch).length) await this.update(duplicate.id, patch);
       return { project: duplicate, created: false, detected };
     }
 
@@ -89,6 +93,7 @@ export class ProjectRegistry {
     const project = {
       id,
       name: name || detected.name || path.basename(real),
+      description: description || detected.description || '',
       path: real,
       mode: 'local',
       kind: detected.kind,

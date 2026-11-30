@@ -255,7 +255,12 @@ window.__ModuleLoader__.load({
       .av-page .av-import-drop b { font:400 19px var(--av-serif); }
       .av-page .av-import-drop small { max-width:640px; color:var(--av-muted); font:11px/1.6 var(--av-mono); }
       .av-page .av-import-drop em { margin-top:5px; padding:3px 7px; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-rust); font:10px var(--av-mono); font-style:normal; }
-      .av-page .av-import-recents { margin-top:24px; }
+      .av-page .av-import-meta { display:grid; gap:10px; margin-top:16px; }
+      .av-page .av-import-meta label { display:grid; grid-template-columns:110px minmax(0,1fr); align-items:center; gap:12px; }
+      .av-page .av-import-meta label > span { color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-import-meta input, .av-page .av-import-meta textarea { width:100%; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); padding:8px 9px; font:12px var(--av-sans); outline:none; resize:vertical; }
+      .av-page .av-import-meta input:focus, .av-page .av-import-meta textarea:focus { border-color:var(--av-line-3); }
+
       .av-page .av-import-recents-head { padding-bottom:8px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-import-recent { display:flex; align-items:center; gap:11px; width:100%; padding:9px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; color:var(--av-ink-2); cursor:pointer; }
       .av-page .av-import-recent:hover b { color:var(--av-rust); }
@@ -400,6 +405,8 @@ window.__ModuleLoader__.load({
       .av-page .av-risk-n { font-size:14px; }
       .av-page .av-project-head h1 { font-size:43px; }
       .av-page .av-project-head p { font-size:11px; }
+      .av-page .av-project-description { margin-top:6px !important; color:var(--av-muted) !important; font:12px/1.6 var(--av-sans) !important; max-width:760px; }
+
       .av-page .av-chip { font-size:10px; }
       .av-page .av-back { font-size:12px; }
       .av-page .av-tabs .av-tab, .av-page .av-tab { font-size:12px; padding:11px 15px; }
@@ -870,6 +877,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-kicker' }, `${project.kind || 'PROJECT'} / ${version || 'NO SNAPSHOT'}`),
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
+            (detail?.description || project.description) && h('p', { className: 'av-project-description' }, detail?.description || project.description),
             h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
           h('div', { className: 'av-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
@@ -938,6 +946,8 @@ window.__ModuleLoader__.load({
       const [addOpen, setAddOpen] = useState(false);
       const [addDetection, setAddDetection] = useState(null);
       const [addError, setAddError] = useState('');
+      const [draftName, setDraftName] = useState('');
+      const [draftDescription, setDraftDescription] = useState('');
       const [nativeBusy, setNativeBusy] = useState(false);
       const fileInputRef = useRef(null);
       const [options, setOptions] = useState(() => ({
@@ -1030,7 +1040,7 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
-      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); setAddError(''); };
+      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); setDraftName(''); setDraftDescription(''); setAddError(''); };
       useEffect(() => {
         const input = fileInputRef.current;
         if (input) { input.setAttribute('webkitdirectory', ''); input.setAttribute('directory', ''); }
@@ -1048,6 +1058,12 @@ window.__ModuleLoader__.load({
         const rootName = rel.split('/')[0];
         return prefix.endsWith('/') ? `${prefix}${rootName}` : `${prefix}/${rootName}`;
       };
+      const applySelection = (selectedPath, detection) => {
+        setPath(selectedPath);
+        setAddDetection(detection || null);
+        setDraftName(detection?.name || selectedPath.split('/').filter(Boolean).pop() || '');
+        setDraftDescription(detection?.description || '');
+      };
       const pickDirectory = () => {
         if (!fileInputRef.current) return;
         fileInputRef.current.value = '';
@@ -1062,13 +1078,8 @@ window.__ModuleLoader__.load({
             if (data.error === 'picker_cancelled') return;
             throw new Error(data.message || data.error || '系统文件夹选择器不可用');
           }
-          setPath(data.path);
-          setAddDetection(null);
-          try {
-            const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(data.path)}`);
-            const detail = await detected.json();
-            if (detected.ok && detail.detection) setAddDetection(detail.detection);
-          } catch { /* host detects during import */ }
+          const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(data.path)}`).then((response) => response.ok ? response.json() : null).catch(() => null);
+          applySelection(data.path, detected?.detection || null);
         } catch (failure) { setAddError(String(failure.message || failure)); }
         finally { setNativeBusy(false); }
       };
@@ -1083,20 +1094,14 @@ window.__ModuleLoader__.load({
           return;
         }
         setAddError('');
-        setPath(root);
-        setAddDetection(null);
-        try {
-          const response = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(root)}`);
-          const data = await response.json();
-          if (response.ok && data.detection) setAddDetection(data.detection);
-        } catch { /* detection is optional; import still detects on the host */ }
+        const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(root)}`).then((response) => response.ok ? response.json() : null).catch(() => null);
+        applySelection(root, detected?.detection || null);
       };
 
       const selectFolder = () => {
         const chosen = folderData?.path;
         if (!chosen) return;
-        setPath(chosen);
-        setAddDetection(folderData?.detection || null);
+        applySelection(chosen, folderData?.detection || null);
         setFolderOpen(false);
       };
 
@@ -1125,12 +1130,12 @@ window.__ModuleLoader__.load({
         finally { setBusy(''); }
       };
 
-      const importProject = async (targetPath = path) => {
+      const importProject = async (targetPath = path, metadata = {}) => {
         const selectedPath = String(targetPath || '').trim();
         if (!selectedPath) return;
         setBusy('import'); setError('');
         try {
-          const response = await fetch('/arcvista/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: selectedPath }) });
+          const response = await fetch('/arcvista/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: selectedPath, name: metadata.name || draftName.trim() || undefined, description: metadata.description ?? draftDescription.trim() }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
@@ -1145,9 +1150,10 @@ window.__ModuleLoader__.load({
       };
 
       const startScan = () => {
-        if (!path.trim()) { setError('请先选择一个项目目录'); return; }
+        if (!path.trim()) { setAddError(tr('请先选择一个项目目录','Choose a project directory first')); return; }
+        if (!draftName.trim()) { setAddError(tr('请填写项目名称','Enter a project name')); return; }
         setAddOpen(false);
-        importProject(path);
+        importProject(path, { name: draftName.trim(), description: draftDescription.trim() });
       };
 
       const stats = useMemo(() => ({
@@ -1176,7 +1182,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-folder-crumbs' }, (folderData?.crumbs || []).map((crumb) => h('button', { key: crumb.path, type: 'button', onClick: () => loadFolder(crumb.path) }, crumb.name))),
           h('div', { className: 'av-folder-list' },
             folderLoading ? h('div', { className: 'av-loading' }, '读取目录…') : (folderData?.entries || []).map((entry) => h('button', { key: entry.path, type: 'button', className: `av-folder-entry ${entry.hidden ? 'hidden' : ''}`, onClick: () => loadFolder(entry.path) }, '▸ ', entry.name))),
-          h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, '导入并分析'))));
+          h('div', { className: 'av-folder-foot' }, h('span', null, '选择当前目录作为项目根目录'), h('button', { className: 'av-btn primary', type: 'button', disabled: !folderData?.path, onClick: selectFolder }, tr('选择此文件夹','Use this folder')))));
 
       const importSteps = [
         ['01', tr('选择来源','Select source'), tr('本地目录 / Git / 批量','Local / Git / Batch')],
@@ -1205,17 +1211,15 @@ window.__ModuleLoader__.load({
               h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
               h('b', null, nativeBusy ? tr('正在打开系统文件夹…','Opening system folder…') : path ? tr('已选择项目目录','Project directory selected') : tr('选择一个项目目录','Choose a project directory')),
               h('small', null, path || tr('支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。','Supports monorepos and multi-repo directories; ignores node_modules, dist and build output.')),
-              addDetection?.manifests?.length ? h('em', null, `已识别 ${addDetection.manifests.join(' · ')} · ${addDetection.name || '未命名'} · ${addDetection.kind}`) : null),
+              addDetection?.manifests?.length ? h('em', null, `${tr('已识别','Detected')} ${addDetection.manifests.join(' · ')} · ${addDetection.name || tr('未命名','Untitled')} · ${addDetection.kind}`) : null),
             addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
             h('div', { className: 'av-import-pickers' }, h('span', null, tr('系统原生文件夹选择','Native system folder picker')), h('button', { className: 'av-btn sm', type: 'button', onClick: pickDirectory }, tr('HTML 文件选择','HTML file picker'))),
-            h('div', { className: 'av-import-recents' },
-              h('div', { className: 'av-import-recents-head' }, tr('最近使用','Recently used')),
-              projects.slice(0, 4).map((project) => h('button', { key: project.id, type: 'button', className: 'av-import-recent', onClick: () => { setPath(project.path); setAddDetection({ name: project.name, kind: project.kind, stack: project.stack, manifests: project.manifests }); } },
-                h('span', { className: 'av-import-folder-icon small' }, h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }))),
-                h('span', null, h('b', null, project.name), h('small', null, `${project.path} · ${project.kind || '待识别'} · ${project.latestVersion || '未分析'}`))))),
+            h('div', { className: 'av-import-meta' },
+              h('label', null, h('span', null, tr('项目名称', 'Project name')), h('input', { type: 'text', value: draftName, onChange: (event) => setDraftName(event.target.value), placeholder: tr('从清单解析，可修改', 'Parsed from manifest; editable') })),
+              h('label', null, h('span', null, tr('项目描述', 'Project description')), h('textarea', { rows: 3, value: draftDescription, onChange: (event) => setDraftDescription(event.target.value), placeholder: tr('从 package.json / pom.xml / README 解析，可修改', 'Parsed from package.json / pom.xml / README; editable') }))),
             h('div', { className: 'av-import-foot' }, h('span', null, tr('只读扫描 · 不上传代码','Read-only scan · no code upload')), h('div', null,
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
-              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || Boolean(busy), onClick: startScan }, busy ? tr('扫描中…','Scanning…') : tr('开始扫描 →','Start scan →')))))));
+              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || !draftName.trim() || Boolean(busy), onClick: startScan }, busy ? tr('扫描中…','Scanning…') : tr('开始扫描 →','Start scan →')))))));
 
       const directoryInput = h('input', { ref: fileInputRef, type: 'file', multiple: true, webkitdirectory: '', directory: '', style: { display: 'none' }, onChange: onDirectoryFiles });
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;

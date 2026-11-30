@@ -227,7 +227,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           send(res, 400, { error: 'path_required', message: '请求体需要 path（本地项目目录）' });
           return;
         }
-        const result = await registry.add({ projectPath: body.path, name: body.name });
+        const result = await registry.add({ projectPath: body.path, name: body.name, description: body.description });
         send(res, result.created ? 201 : 200, result);
         return;
       }

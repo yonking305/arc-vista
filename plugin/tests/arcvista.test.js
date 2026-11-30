@@ -256,11 +256,12 @@ test('local snapshot diff reports endpoint and module changes', () => {
 
 test('manifest detection reads package.json name and stack', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-manifest-'));
-  await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'atlas-web', version: '2.1.0', dependencies: { react: '^19.0.0', vite: '^6.0.0', express: '^4.0.0' } }));
+  await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'atlas-web', version: '2.1.0', description: 'Customer-facing web console', dependencies: { react: '^19.0.0', vite: '^6.0.0', express: '^4.0.0' } }));
   const detected = await detectProject(root);
   await rm(root, { recursive: true, force: true });
   assert.equal(detected.name, 'atlas-web');
   assert.equal(detected.version, '2.1.0');
+  assert.equal(detected.description, 'Customer-facing web console');
   assert.equal(detected.kind, '全栈应用');
   assert.ok(detected.stack.includes('React'));
   assert.deepEqual(detected.manifests, ['package.json']);
