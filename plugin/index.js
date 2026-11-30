@@ -6,6 +6,8 @@
  */
 import os from 'node:os';
 import path from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ProjectRegistry } from './lib/registry.js';
 import { createLlmBridge } from './lib/llm.js';
 import { createArcVistaHandler } from './lib/http.js';
@@ -27,6 +29,38 @@ export function apply(ctx, config = {}) {
     picker = ctx.get('directoryPicker')?.capability?.() || null;
   } catch {
     picker = null;
+  }
+
+  // Register bundled skills (Archify) into the global skill registry. The
+  // skill files travel with this package, so no separate install is needed.
+  const pluginRoot = path.dirname(fileURLToPath(import.meta.url));
+  const skillsRoot = path.join(pluginRoot, 'skills');
+  try {
+    const skills = ctx.get('skills');
+    if (skills) {
+      for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const skillDir = path.join(skillsRoot, entry.name);
+        const text = readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
+        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+        const frontmatter = match?.[1] || '';
+        const body = (match?.[2] || text).trim();
+        const name = frontmatter.match(/^name:\s*(.+)$/m)?.[1]?.trim().replace(/^['"]|['"]$/g, '') || entry.name;
+        const rawDescription = frontmatter.match(/^description:\s*(.+)$/m)?.[1]?.trim() || name;
+        let description = rawDescription;
+        try { if (rawDescription.startsWith('"')) description = JSON.parse(rawDescription); } catch { /* keep */ }
+        ctx.effect(() => skills.register({
+          name,
+          description: String(description).slice(0, 1200),
+          content: body,
+          source: 'bundled',
+          resourceBase: { kind: 'directory', path: skillDir },
+          invocation: { modelInvocable: true, userInvocable: true },
+        }), `arcvista:skill:${name}`);
+      }
+    }
+  } catch (error) {
+    ctx.logger?.warn?.('arcvista bundled skill registration failed: %s', error?.message || error);
   }
 
   const dsh = createDshBridge(ctx);

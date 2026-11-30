@@ -13,6 +13,16 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 可选 Git 提交（仅 `commit: true`）；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 
+## 随包子插件
+
+安装 dsh-arcvista 时，bundle 会把以下子插件一起带入 DSH profile：
+
+- Comet（含 Superpowers、OpenSpec 技能）
+- Archify（随包 skill）
+- ArcVista 内置 CodeGraph（代码图谱与接口影响面）
+
+依赖在 `bundledDependencies` 中，离线安装包会携带对应 node_modules；`cordis.patch.yml` 同时插入子插件行。
+
 ## DSH UI 入口
 
 插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统画像 / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。

@@ -36,6 +36,7 @@
     "client.js",
     "lib/**",
     "cordis.patch.yml",
+    "skills/**",
     "locale/*.json",
     "docs",
     "icon.svg",
@@ -67,5 +68,15 @@
   "publishConfig": {
     "access": "public"
   },
-  "icon": "./icon.svg"
+  "icon": "./icon.svg",
+  "dependencies": {
+    "comet-dsh-plugin": "0.5.7",
+    "dsh-superpowers": "0.1.0",
+    "dsh-openspec-opsx": "1.0.0"
+  },
+  "bundledDependencies": [
+    "comet-dsh-plugin",
+    "dsh-superpowers",
+    "dsh-openspec-opsx"
+  ]
 }

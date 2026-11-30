@@ -211,3 +211,11 @@ v1 重写分支。
 - 选择目录后立即读取根目录清单与 README，自动填入项目名称和描述；
 - 名称与描述在导入弹窗中可编辑，并随项目写入 registry；
 - 项目详情展示描述。
+
+### 插件面板与随包子插件
+
+- 新增 DSH ArcVista「插件」页，展示 Comet / Superpowers / OpenSpec / Archify / CodeGraph 状态；
+- dsh-arcvista 通过 dependencies + bundledDependencies 随包安装子插件；
+- bundle patch 插入 Comet、Superpowers、OpenSpec 行；
+- Archify skill 随包注册到 skills 服务；
+- 外部 dsh-codegraph 0.1.3 与 DSH 0.2.2-rc.5 不兼容，CodeGraph 由 ArcVista 内置实现提供。

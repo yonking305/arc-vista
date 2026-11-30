@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
 import { readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { indexProject, interfaceImpact } from './codegraph.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject } from './manifest.js';
 import { pickNativeDirectory } from './native-picker.js';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
 
 const JSON_LIMIT = 1_000_000;
@@ -133,6 +137,53 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
         send(res, 200, await probePlatformHealth(target));
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'subplugins' && segments.length === 2) {
+        const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+        const requireFrom = createRequire(path.join(root, 'index.js'));
+        const resolvePackage = (name) => {
+          for (const base of [root, process.env.DSH_PROFILE_DIR, process.cwd()].filter(Boolean)) {
+            try { return requireFrom.resolve(`${name}/package.json`, { paths: [base, path.join(base, 'node_modules')] }); } catch { /* next */ }
+            try {
+              const main = requireFrom.resolve(name, { paths: [base, path.join(base, 'node_modules')] });
+              let current = path.dirname(main);
+              while (current && current !== path.dirname(current)) {
+                const candidate = path.join(current, 'package.json');
+                if (existsSync(candidate)) return candidate;
+                current = path.dirname(current);
+              }
+            } catch { /* next */ }
+          }
+          return null;
+        };
+        const definitions = [
+          { id: 'comet', name: 'Comet', package: 'comet-dsh-plugin', version: '0.5.7', description: '可恢复的长程任务工作流；自带 Superpowers 与 OpenSpec 子能力。', children: ['superpowers', 'openspec'] },
+          { id: 'superpowers', name: 'Superpowers', package: 'dsh-superpowers', version: '0.1.0', description: '软件工程方法论技能与会话启动引导。', children: [] },
+          { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
+          { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
+          { id: 'codegraph', name: 'CodeGraph', package: null, version: '内置', description: 'ArcVista 内置代码图谱索引与接口影响面。', children: [] },
+        ];
+        const bundleNames = new Set();
+        try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
+        const items = definitions.map((definition) => {
+          const packageFile = definition.package ? resolvePackage(definition.package) : null;
+          const installed = definition.id === 'archify' || definition.id === 'codegraph' || Boolean(packageFile);
+          let version = definition.version;
+          if (packageFile) {
+            try { version = requireFrom(packageFile).version || version; } catch { /* default */ }
+          }
+          return {
+            ...definition,
+            version,
+            installed,
+            bundled: installed,
+            enabled: bundleNames.has(definition.package) ? true : installed,
+            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'codegraph' ? 'arcvista core' : packageFile ? 'bundled package' : 'missing',
+          };
+        });
+        send(res, 200, { items });
         return;
       }
 
