@@ -1328,19 +1328,19 @@ window.__ModuleLoader__.load({
           setAddError(tr('复制失败，请手动选择目录','Copy failed; select the path manually'));
         }
       };
+      const pluginCards = subplugins.length ? subplugins.map((plugin) => h('section', { className: 'av-plugin-card', key: plugin.id },
+        h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : 'risk'}` }, plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed'))),
+        h('p', null, plugin.description),
+        h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
+        h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source),
+          plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setPluginsOpen(false) }, `← ${tr('返回项目列表','Back to projects')}`),
-        h('div', { className: 'av-kicker' }, 'CAPABILITIES · BUNDLED'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('随 ArcVista 一起安装。', 'Installed with ArcVista.')), h('p', null, tr('这些子插件随 dsh-arcvista 离线安装，不需要单独执行安装命令。', 'These child plugins ship with dsh-arcvista and install offline; no separate install command is needed.')))),
-        h('div', { className: 'av-plugin-grid' },
-          subplugins.length ? subplugins.map((plugin) => h('section', { className: 'av-plugin-card', key: plugin.id },
-            h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : 'risk'}` }, plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed'))),
-            h('p', null, plugin.description),
-            h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
-            h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source),
-              plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'))),
-        h('div', { className: 'av-info-grid' }, h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'OFFLINE BUNDLE'), h('h3', null, tr('一个包，整组能力', 'One package, the whole stack')), h('p', null, tr('Comet 自带 Superpowers 与 OpenSpec；Archify、CodeGraph 随 ArcVista 一起安装。', 'Comet brings Superpowers and OpenSpec; Archify and CodeGraph ship with ArcVista.'))))));
+        h('div', { className: 'av-kicker' }, 'ECOSYSTEM · BUNDLED'),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格、图表与代码图谱，随 dsh-arcvista 一起离线安装。', 'Workflows, specs, diagrams and code graph ship offline with dsh-arcvista.')))),
+        h('div', { className: 'av-plugin-grid' }, pluginCards)));
+
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, `← ${tr('返回项目列表', 'Back to projects')}`),
