@@ -244,20 +244,6 @@ window.__ModuleLoader__.load({
       .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
       .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
-      .av-page .av-arch-shell { margin:0; padding:0; border:0; border-radius:0; background:#f7f4ec; color:#25281f; }
-      .av-page .av-arch-topbar { display:flex; align-items:center; gap:18px; padding:10px 18px; border-bottom:1px solid #e4ded1; background:#fbf9f3; }
-      .av-page .av-arch-legend { display:flex; gap:16px; color:#767264; font:10px var(--av-sans); }
-      .av-page .av-arch-legend span { display:flex; align-items:center; gap:6px; }
-      .av-page .av-arch-legend i { width:6px; height:6px; border-radius:50%; display:inline-block; }
-      .av-page .av-arch-hint { color:#a49e8e; font:9px var(--av-mono); }
-      .av-page .av-arch-modes { display:flex; gap:4px; margin-left:auto; }
-      .av-page .av-arch-modes button { height:28px; padding:0 10px; border:1px solid #ddd6c7; border-radius:4px; background:#fbf9f3; color:#777467; font:10px var(--av-sans); cursor:pointer; }
-      .av-page .av-arch-modes button.on { color:#3b3e33; border-color:#b8ad95; background:#f4efe3; }
-      .av-page .av-arch-shell > svg { display:block; width:100%; height:auto; max-height:calc(100vh - 260px); background-color:#f7f4ec; background-image:linear-gradient(90deg,rgba(221,214,199,.18) 1px,transparent 1px),linear-gradient(rgba(221,214,199,.10) 1px,transparent 1px); background-size:112px 100%,100% 100%; }
-      .av-page .av-arch-card { cursor:pointer; }
-      .av-page .av-arch-card:hover > rect, .av-page .av-arch-card.on > rect { fill:#fdf8ed; stroke:#b9aa8a; }
-      .av-page .av-arch-card:focus { outline:none; }
-      .av-page .av-arch-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 18px; border-top:1px solid #e4ded1; background:#fbf9f3; color:#8f8a7b; font:9px var(--av-mono); }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 16px 12px; border-bottom:1px solid var(--av-line); }
@@ -405,17 +391,6 @@ window.__ModuleLoader__.load({
       .av-page .av-af-state .av-btn { margin-top:4px; padding:0 16px; }
       .av-page .av-af-state.loading .av-analysis-dot { margin-bottom:2px; }
       .av-page .av-af-version { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid rgba(174,194,116,.35); border-radius:1px; color:var(--av-sage); font:7.5px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
-      .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
-      .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
-      .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
-      .av-page .av-drill-head h3 { margin:4px 0 0; color:var(--av-ink); font:400 20px var(--av-serif); }
-      .av-page .av-drill-list { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; padding:0 16px 12px; }
-      .av-page .av-drill-list > div { display:grid; grid-template-columns:54px minmax(0,1fr) 60px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); font-size:11px; }
-      .av-page .av-drill-list b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font-weight:400; }
-      .av-page .av-drill-list em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; text-align:right; }
-      @media (max-width:900px) { .av-page .av-portrait-frame { height:420px; } .av-page .av-drill-list { grid-template-columns:1fr; } }
-      .av-page .av-map { margin-bottom:12px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
-      .av-page .av-map svg { width:100%; height:auto; display:block; }
       .av-page .av-sync-note { border-radius:2px; font:8.5px var(--av-mono); border-color:rgba(174,194,116,.3); background:rgba(174,194,116,.06); color:var(--av-sage); }
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
       .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; margin-top:auto; padding-top:24px; text-align:left; }
@@ -818,141 +793,6 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-tool-btn', type: 'button', onClick: onPlugins }, tr('插件','Plugins')),
             h('button', { className: 'av-tool-btn icon-only', type: 'button', onClick: onSettings, title: tr('插件设置','Plugin settings') }, '⚙')),
           h('span', { className: 'av-avatar', title: theme === 'day' ? '日间主题' : '夜航主题' }, 'ME')));
-    }
-
-    function SystemMap({ map }) {
-      if (!map) return null;
-      const clients = map.clients || [];
-      const gateway = map.gateway;
-      const services = map.services || [];
-      const libraries = map.libraries || [];
-      const data = map.data || [];
-      const edges = map.edges || [];
-      const width = 960;
-      const height = 500;
-      const place = (items, y, itemWidth, gap) => {
-        if (!items.length) return [];
-        const total = itemWidth * items.length + gap * (items.length - 1);
-        const start = (width - total) / 2;
-        return items.map((item, index) => ({ ...item, x: start + index * (itemWidth + gap), y, w: itemWidth, h: 48 }));
-      };
-      const clientNodes = place(clients, 36, 145, 20);
-      const gatewayNode = gateway ? { ...gateway, x: width / 2 - 100, y: 142, w: 200, h: 50 } : null;
-      const serviceNodes = place(services, 248, 130, 14);
-      const libraryNodes = place(libraries, 352, 135, 14);
-      const dataNodes = place(data, 432, 130, 20);
-      const byId = Object.fromEntries([...clientNodes, ...(gatewayNode ? [gatewayNode] : []), ...serviceNodes, ...libraryNodes].map((node) => [node.id, node]));
-      const drawNode = (node, kind) => h('g', { key: `${kind}-${node.id}` },
-        h('rect', { x: node.x, y: node.y, width: node.w, height: node.h, rx: 2, fill: 'var(--av-panel-2)', stroke: 'var(--av-line-2)' }),
-        h('text', { x: node.x + 8, y: node.y + 14, fill: 'var(--av-faint)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, kind),
-        h('text', { x: node.x + 8, y: node.y + 29, fill: 'var(--av-ink)', fontSize: 12, fontFamily: 'IBM Plex Mono, monospace' }, String(node.name).slice(0, 22)),
-        h('text', { x: node.x + 8, y: node.y + 41, fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech || '').slice(0, 30)));
-      return h('div', { className: 'av-map' },
-        h('div', { className: 'av-section-head' }, '架构图', h('span', null, map.codeGraph ? `代码图谱 · ${map.codeGraph.crossUnitEdges} 条边` : '结构推断')),
-        h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': '系统架构图' },
-          h('text', { x: 14, y: 22, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '01 / 接入'),
-          h('text', { x: 14, y: 132, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '02 / 网关'),
-          h('text', { x: 14, y: 234, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '03 / 服务'),
-          h('text', { x: 14, y: 338, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '04 / 公共库'),
-          h('text', { x: 14, y: 420, fill: 'var(--av-faint)', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, '05 / 数据'),
-          edges.map((edge, index) => {
-            const from = byId[edge.from];
-            const to = byId[edge.to];
-            if (!from || !to) return null;
-            const x1 = from.x + from.w / 2;
-            const y1 = from.y + from.h;
-            const x2 = to.x + to.w / 2;
-            const y2 = to.y;
-            return h('path', { key: `edge-${index}`, d: `M${x1} ${y1} C${x1} ${y1 + 32} ${x2} ${y2 - 32} ${x2} ${y2}`, fill: 'none', stroke: edge.kind === 'calls' || edge.kind === 'imports' ? 'var(--av-sage)' : 'var(--av-line-3)', strokeWidth: edge.kind === 'calls' || edge.kind === 'imports' ? 1.4 : 1, opacity: .65 });
-          }),
-          clientNodes.map((node) => drawNode(node, 'CLIENT')),
-          gatewayNode && drawNode(gatewayNode, 'GATEWAY'),
-          serviceNodes.map((node) => drawNode(node, 'SERVICE')),
-          libraryNodes.map((node) => drawNode(node, 'LIBRARY')),
-          dataNodes.map((node) => drawNode(node, 'DATA'))));
-    }
-
-    function ArchitectureCanvas({ data, selectedId, onSelect }) {
-      const [hovered, setHovered] = useState(null);
-      const [mode, setMode] = useState('all');
-      const clients = data?.clients || [];
-      const gateway = data?.gateway || null;
-      const services = data?.services || [];
-      const dataNodes = data?.data || [];
-      const edges = data?.edges || [];
-      const activeId = hovered || selectedId;
-      const nodes = [...clients, ...(gateway ? [gateway] : []), ...services, ...dataNodes];
-      const byId = Object.fromEntries(nodes.map((node) => [node.id, node]));
-      const connected = new Set(activeId ? [activeId] : []);
-      for (const edge of edges) {
-        if (edge.from === activeId) connected.add(edge.to);
-        if (edge.to === activeId) connected.add(edge.from);
-      }
-      if (gateway) { connected.add(gateway.id); }
-      const layout = {};
-      const place = (items, y, width, gap, maxWidth = 1400) => {
-        if (!items.length) return;
-        const total = items.length * width + (items.length - 1) * gap;
-        const start = 180 + Math.max(0, (maxWidth - total) / 2);
-        items.forEach((item, index) => { layout[item.id] = { x: start + index * (width + gap), y, w: width, h: 104 }; });
-      };
-      place(clients, 110, 300, 18);
-      if (gateway) layout[gateway.id] = { x: 620, y: 300, w: 360, h: 104 };
-      place(services, 510, 214, 12);
-      place(dataNodes, 750, 300, 28);
-      const dot = (type) => type === 'clients' ? '#587f88' : type === 'data' ? '#9b7d3f' : '#5f7955';
-      const layers = [
-        { key: 'clients', number: '01', label: '客户端', en: 'CLIENTS', y: 140 },
-        gateway ? { key: 'gateway', number: '02', label: '网关', en: 'EDGE', y: 330 } : null,
-        services.length ? { key: 'services', number: '03', label: '服务', en: 'SERVICES', y: 540 } : null,
-        dataNodes.length ? { key: 'data', number: '04', label: '数据', en: 'DATA', y: 780 } : null,
-      ].filter(Boolean);
-      const card = (node, kind) => {
-        const box = layout[node.id];
-        if (!box) return null;
-        const color = dot(kind);
-        const high = connected.has(node.id) || activeId === node.id;
-        return h('g', { key: node.id, className: `av-arch-card av-arch-kind-${kind} ${activeId === node.id ? 'on' : ''} ${high ? 'near' : ''}`, style: { opacity: mode === 'deps' && kind === 'clients' ? .28 : 1 }, onMouseEnter: () => setHovered(node.id), onMouseLeave: () => setHovered(null), onClick: () => onSelect(node.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(node.id); } },
-          h('title', null, `${node.name}${node.tech ? ` · ${node.tech}` : ''}`),
-          h('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 4, fill: activeId === node.id ? '#fdf8ed' : '#fbf9f3', stroke: activeId === node.id ? '#b9aa8a' : '#ded8c9', strokeWidth: activeId === node.id ? 1.8 : 1 }),
-          h('text', { x: box.x + 14, y: box.y + 23, fill: '#8d8a7b', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, node.category || kind.toUpperCase()),
-          h('circle', { cx: box.x + box.w - 16, cy: box.y + 18, r: 4, fill: color }),
-          h('text', { x: box.x + 14, y: box.y + 49, fill: '#25281f', fontSize: 16, fontFamily: 'Noto Sans SC, IBM Plex Sans, sans-serif', fontWeight: 500 }, String(node.name || '').slice(0, 20)),
-          node.tech && h('text', { x: box.x + 14, y: box.y + 69, fill: '#777467', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' }, String(node.tech).slice(0, 30)),
-          h('line', { x1: box.x + 14, y1: box.y + 79, x2: box.x + box.w - 14, y2: box.y + 79, stroke: '#e7e1d5', strokeWidth: 1 }),
-          h('text', { x: box.x + 14, y: box.y + 94, fill: '#969180', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, `${node.files || 0} 文件${node.endpoints ? ` · ${node.endpoints} 接口` : ''}`));
-      };
-      const pathFor = (edge) => {
-        const from = layout[edge.from]; const to = layout[edge.to];
-        if (!from || !to) return null;
-        const x1 = from.x + from.w / 2; const y1 = from.y + from.h;
-        const x2 = to.x + to.w / 2; const y2 = to.y;
-        const mid = (y1 + y2) / 2;
-        const active = activeId && (edge.from === activeId || edge.to === activeId);
-        const clientEdge = clients.some((node) => node.id === edge.from);
-        const nodeKind = byId[edge.to] && dataNodes.some((node) => node.id === edge.to) ? 'data' : 'service';
-        const color = active ? '#7c9a68' : (nodeKind === 'data' ? '#bab3a2' : '#b6b5aa');
-        return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`, fill: 'none', stroke: color, strokeWidth: active ? 1.8 : 1, strokeDasharray: nodeKind === 'data' ? '3 4' : undefined, opacity: mode === 'deps' && clientEdge ? .12 : activeId && !active ? .22 : .72 });
-      };
-      return h('div', { className: 'av-arch-shell' },
-        h('div', { className: 'av-arch-topbar' },
-          h('div', { className: 'av-arch-legend' }, [['clients', '接入层'], ['services', '服务层'], ['data', '数据层']].map(([key, label]) => h('span', { key }, h('i', { style: { background: dot(key) } }), label))),
-          h('span', { className: 'av-arch-hint' }, tr('悬停高亮链路 · 点击下钻', 'Hover to trace · click to drill')),
-          h('div', { className: 'av-arch-modes' }, h('button', { type: 'button', className: mode === 'all' ? 'on' : '', onClick: () => setMode('all') }, tr('全景', 'Full')), h('button', { type: 'button', className: mode === 'deps' ? 'on' : '', onClick: () => setMode(mode === 'deps' ? 'all' : 'deps') }, tr('依赖', 'Deps')))),
-        h('svg', { viewBox: '0 0 1600 1000', role: 'img', 'aria-label': '系统总体架构' },
-          h('defs', null, h('marker', { id: 'av-layer-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: '#b6b5aa' }))),
-          layers.map((layer) => h('g', { key: layer.key },
-            h('text', { x: 36, y: layer.y - 10, fill: '#9b9686', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, layer.number),
-            h('text', { x: 36, y: layer.y + 12, fill: '#4e5145', fontSize: 15, fontFamily: 'Noto Sans SC, IBM Plex Sans, sans-serif' }, layer.label),
-            h('text', { x: 36, y: layer.y + 28, fill: '#a39d8c', fontSize: 8, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.1em' }, layer.en),
-            ...(layer.key === 'clients' ? [h('line', { x1: 180, y1: 250, x2: 1560, y2: 250, stroke: '#e2ddd2', strokeWidth: 1, strokeDasharray: '3 8' })] : []),
-            ...(layer.key === 'services' ? [h('line', { x1: 180, y1: 690, x2: 1560, y2: 690, stroke: '#e2ddd2', strokeWidth: 1, strokeDasharray: '3 8' }), h('text', { x: 180, y: 715, fill: '#aaa493', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace', letterSpacing: '.08em' }, 'JDBC · CONNECTION POOL · MESSAGE')] : []))),
-          edges.map((edge) => pathFor(edge)),
-          clients.map((node) => card(node, 'clients')),
-          gateway && card(gateway, 'gateway'),
-          services.map((node) => card(node, 'services')),
-          dataNodes.map((node) => card(node, 'data'))),
-        h('div', { className: 'av-arch-footer' }, h('span', null, `${data?.stats?.endpoints ?? 0} 个契约端点 · ${data?.stats?.services ?? services.length} 个可下钻服务 · 快照已验证`), h('span', null, tr('点击任意服务查看模块、接口与风险', 'Click any service to inspect modules, endpoints and risks'))));
     }
 
     const AF_KIND = {
@@ -1489,7 +1329,6 @@ window.__ModuleLoader__.load({
       const endpoints = payload?.endpoints || [];
       const risks = payload?.risks || [];
       const comet = payload?.comet;
-      const ddd = payload?.ddd;
       const map = payload?.map;
       const tabs = [['overview', tr('概览','Overview')], ['modules', tr('系统画像','Portrait')], ['endpoints', tr('接口清单','Endpoints')], ['conventions', tr('规范','Conventions')], ['wiki', tr('业务 Wiki','Business Wiki')], ['workflow', tr('工作流','Workflow')]];
 
@@ -1575,27 +1414,6 @@ window.__ModuleLoader__.load({
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: regenerateArchitecture, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
-      const modulesView = h('div', null,
-        portraitView,
-        h('div', { className: 'av-section', style: { marginTop: 14 } },
-        h('div', { className: 'av-section-head' }, tr('模块结构','Modules'), h('span', null, `${modules.length} 个模块`)),
-        h(Table, {
-          columns: [
-            { key: 'name', label: tr('模块','Module'), width: 'minmax(180px,2fr)', render: (row) => h('span', null, h('b', null, row.name), h('div', { className: 'av-meta' }, row.type)) },
-            { key: 'unit', label: '单元', width: '160px' },
-            { key: 'files', label: '文件', width: '70px' },
-            { key: 'coverage', label: '覆盖', width: '70px', render: (row) => `${row.coverage ?? 0}%` },
-            { key: 'risk', label: tr('风险','Risk'), width: '60px', render: (row) => row.risk || '低' },
-          ],
-          rows: modules,
-          empty: tr('当前快照没有模块 payload','No module payload in this snapshot'),
-        }),
-        ddd && h('div', { className: 'av-section-head' }, 'DDD 判定', h('span', null, `${ddd.score ?? '—'} / 100`)),
-        ddd && h('div', { className: 'av-kv', style: { gridTemplateColumns: 'repeat(3,1fr)' } },
-          h('div', null, h('span', null, '等级'), h('b', null, ddd.level || '—')),
-          h('div', null, h('span', null, '上下文'), h('b', null, ddd.contexts ?? '—')),
-          h('div', null, h('span', null, '聚合 / 事件'), h('b', null, `${ddd.aggregates ?? '—'} / ${ddd.events ?? '—'}`)))));
-
       const endpointsView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
         h(Table, {
@@ -1697,7 +1515,7 @@ window.__ModuleLoader__.load({
               h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
               h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? modulesView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';

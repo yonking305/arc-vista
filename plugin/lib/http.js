@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { buildCandidate, buildNativeArchitecture, generateArchitectureArtifact } from './portrait.js';
+import { generateArchitectureArtifact } from './portrait.js';
 import { readArchifyArtifact } from './archify.js';
 
 const JSON_LIMIT = 1_000_000;
@@ -366,18 +366,6 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             risks: result.scan.risks,
             warnings: result.scan.scan.truncated ? ['扫描达到文件上限，结果可能不完整'] : [],
           });
-          return;
-        }
-
-        if (segments[3] === 'architecture' && req.method === 'GET' && segments.length === 4) {
-          const snapshots = await readSnapshots(project.path);
-          const requested = url.searchParams.get('version');
-          const snapshot = snapshots.find((item) => item.version === requested) || snapshots[0];
-          if (!snapshot) {
-            send(res, 404, { error: 'snapshot_required' });
-            return;
-          }
-          send(res, 200, buildNativeArchitecture(project, snapshot));
           return;
         }
 
