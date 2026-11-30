@@ -1287,10 +1287,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.')))),
         h('div', { className: 'av-settings-grid' },
           h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, interfacePanel, privacyPanel),
-          h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel))));
+          h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel)), addDialog, folderModal, directoryInput));
 
-      if (settingsOpen) return h(React.Fragment, null, settingsView, addDialog, folderModal, directoryInput);
-      if (selected) return h(React.Fragment, null, h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady }))), addDialog, folderModal, directoryInput);
+      if (settingsOpen) return settingsView;
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(true), syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady })), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
