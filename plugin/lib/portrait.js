@@ -25,7 +25,7 @@ function component(type, item, index, row, prefix) {
   };
 }
 
-function buildCandidate(project, snapshot) {
+export function buildCandidate(project, snapshot) {
   const payload = snapshot?.payload || {};
   const map = payload.map || {};
   const components = [];

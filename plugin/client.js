@@ -244,6 +244,11 @@ window.__ModuleLoader__.load({
       .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
       .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
+      .av-page .av-arch-canvas { padding: 18px; background: var(--av-panel-2); }
+      .av-page .av-arch-canvas svg { display:block; width:100%; height:auto; max-height:620px; }
+      .av-page .av-arch-node { cursor:pointer; }
+      .av-page .av-arch-node:hover rect, .av-page .av-arch-node.on rect { filter:brightness(1.08); }
+      .av-page .av-arch-node:focus { outline:none; }
       .av-page .av-portrait { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-portrait-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--av-line); }
       .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
@@ -719,6 +724,36 @@ window.__ModuleLoader__.load({
           dataNodes.map((node) => drawNode(node, 'DATA'))));
     }
 
+    function ArchitectureCanvas({ data, selectedId, onSelect }) {
+      const components = data?.components || [];
+      const connections = data?.connections || [];
+      const width = Math.max(900, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 60;
+      const height = Math.max(560, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 60;
+      const byId = Object.fromEntries(components.map((item) => [item.id, item]));
+      const colors = { frontend: '#8fc7d8', backend: '#8fbea2', cloud: '#d5ae67', database: '#aa95c8', external: '#9a9d8d', security: '#d08370', messagebus: '#c69b61' };
+      return h('div', { className: 'av-arch-canvas' },
+        h('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': '系统总体架构' },
+          h('defs', null, h('marker', { id: 'av-arch-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: 'var(--av-line-3)' }))),
+          connections.map((edge) => {
+            const from = byId[edge.from]; const to = byId[edge.to];
+            if (!from || !to) return null;
+            const x1 = from.pos[0] + from.size[0] / 2; const y1 = from.pos[1] + from.size[1] / 2;
+            const x2 = to.pos[0] + to.size[0] / 2; const y2 = to.pos[1] + to.size[1] / 2;
+            const mx = (x1 + x2) / 2;
+            return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, fill: 'none', stroke: edge.variant === 'emphasis' ? 'var(--av-sage)' : 'var(--av-line-3)', strokeWidth: edge.variant === 'emphasis' ? 1.5 : 1, strokeDasharray: edge.variant === 'dashed' ? '5 4' : undefined, markerEnd: 'url(#av-arch-arrow)', opacity: .8 });
+          }),
+          components.map((component) => {
+            const [x, y] = component.pos || [0, 0];
+            const [w, hh] = component.size || [180, 60];
+            const color = colors[component.type] || 'var(--av-line-3)';
+            return h('g', { key: component.id, className: `av-arch-node ${selectedId === component.id ? 'on' : ''}`, onClick: () => onSelect(component.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(component.id); } },
+              h('rect', { x, y, width: w, height: hh, rx: 4, fill: 'var(--av-panel)', stroke: color, strokeWidth: selectedId === component.id ? 2 : 1.2 }),
+              h('circle', { cx: x + 12, cy: y + 14, r: 3, fill: color }),
+              h('text', { x: x + w / 2, y: y + 25, textAnchor: 'middle', fill: 'var(--av-ink)', fontSize: 12, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
+              component.sublabel && h('text', { x: x + w / 2, y: y + 43, textAnchor: 'middle', fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
+          })));
+    }
+
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
@@ -736,6 +771,8 @@ window.__ModuleLoader__.load({
       const [impact, setImpact] = useState(null);
       const [impactBusy, setImpactBusy] = useState('');
       const [drill, setDrill] = useState(null);
+      const [architecture, setArchitecture] = useState(null);
+      const [architectureLoading, setArchitectureLoading] = useState(false);
       const [error, setError] = useState('');
 
       const loadDetail = async (preferLatest = false) => {
@@ -753,6 +790,17 @@ window.__ModuleLoader__.load({
       useEffect(() => { loadDetail(); }, [project.id]);
       useEffect(() => { try { window.localStorage.setItem('arcvista.projectTab', tab); } catch { /* ignore */ } }, [tab]);
       useEffect(() => { setDrill(null); }, [project.id, version]);
+      useEffect(() => {
+        if (!version) { setArchitecture(null); return undefined; }
+        let alive = true;
+        setArchitectureLoading(true);
+        fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/architecture?version=${encodeURIComponent(version)}`)
+          .then((response) => response.ok ? response.json() : Promise.reject(new Error('architecture unavailable')))
+          .then((data) => { if (alive) setArchitecture(data); })
+          .catch(() => { if (alive) setArchitecture(null); })
+          .finally(() => { if (alive) setArchitectureLoading(false); });
+        return () => { alive = false; };
+      }, [project.id, version]);
       const lastRefresh = useRef(0);
       useEffect(() => {
         if (!refreshToken || refreshToken === lastRefresh.current) return;
@@ -905,11 +953,6 @@ window.__ModuleLoader__.load({
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
       const portraitVersion = version || snapshot?.version || '';
-      const portraitUrl = `/arcvista/api/projects/${encodeURIComponent(project.id)}/portrait${portraitVersion ? `?version=${encodeURIComponent(portraitVersion)}` : ''}`;
-      const safeNodeId = (value) => {
-        const text = String(value || 'node').replace(/[^a-zA-Z0-9_-]/g, '-');
-        return /^[a-zA-Z]/.test(text) ? text : `n-${text}`;
-      };
       const drillNodes = [
         ...(map?.clients || []).map((item) => ({ ...item, kind: 'client', drillId: safeNodeId(item.id) })),
         ...(map?.gateway ? [{ ...map.gateway, kind: 'gateway', drillId: safeNodeId(map.gateway.id) }] : []),
@@ -919,36 +962,10 @@ window.__ModuleLoader__.load({
       ];
       const drillNode = drillNodes.find((item) => item.drillId === drill);
       const drillEndpoints = drillNode ? endpoints.filter((item) => item.service === drillNode.name) : [];
-      const bindPortraitNodes = (event) => {
-        const frame = event.currentTarget;
-        const doc = frame.contentDocument || frame.contentWindow?.document;
-        if (!doc) return;
-        try {
-          doc.documentElement.style.overflow = 'hidden';
-          doc.body.style.overflow = 'hidden';
-          doc.documentElement.style.scrollbarWidth = 'none';
-          const style = doc.createElement('style');
-          style.textContent = '*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}#btn-theme,#btn-preset,#btn-motion,#btn-present,#btn-export,#preset-menu,#export-menu{display:none!important}';
-          doc.head.appendChild(style);
-        } catch { /* cross-origin should not happen on the plugin host */ }
-        const attach = () => {
-          for (const node of doc.querySelectorAll('[data-node-id]')) {
-            if (node.dataset.arcvistaBound === '1') continue;
-            node.dataset.arcvistaBound = '1';
-            node.style.cursor = 'pointer';
-            node.addEventListener('click', (clickEvent) => {
-              clickEvent.preventDefault();
-              setDrill(node.getAttribute('data-node-id'));
-            }, true);
-          }
-        };
-        attach();
-        setTimeout(attach, 200);
-      };
       const portraitView = h('div', { className: 'av-portrait' },
         h('div', { className: 'av-portrait-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'ARCHIFY · OVERVIEW'), h('h2', null, tr('系统总体架构', 'System architecture'))), h('span', { className: 'av-sr-val' }, portraitVersion ? `snapshot ${portraitVersion}` : '—')),
-        h('div', { className: 'av-portrait-frame' }, h('iframe', { src: portraitUrl, title: tr('系统总体架构图','System architecture diagram'), onLoad: bindPortraitNodes })),
-        h('div', { className: 'av-portrait-hint' }, tr('点击架构图中的节点可下钻查看模块信息。', 'Click a node in the diagram to drill into module details.')),
+        architectureLoading ? h('div', { className: 'av-loading', style: { minHeight: 420 } }, tr('生成架构图…', 'Building architecture…')) : architecture?.components?.length ? h(ArchitectureCanvas, { data: architecture, selectedId: drill, onSelect: setDrill }) : map ? h(SystemMap, { map }) : h('div', { className: 'av-empty' }, tr('当前快照没有架构数据。', 'No architecture data in this snapshot.')),
+        h('div', { className: 'av-portrait-hint' }, tr('点击架构节点或下方模块可下钻查看信息。', 'Click a component or a module below to drill in.')),
         h('div', { className: 'av-portrait-nodes' }, drillNodes.map((node) => h('button', { key: node.drillId, type: 'button', className: drillNode?.drillId === node.drillId ? 'on' : '', onClick: () => setDrill(node.drillId) }, node.name))),
         drillNode ? h('div', { className: 'av-drill' },
           h('div', { className: 'av-drill-head' }, h('div', null, h('span', { className: 'av-tag' }, drillNode.kind), h('h3', null, drillNode.name)), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setDrill(null) }, tr('收起','Collapse'))),

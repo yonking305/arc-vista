@@ -227,3 +227,10 @@ v1 重写分支。
 - 架构节点来自源码扫描的 client / gateway / service / library / data 图；
 - 详情页内嵌 Archify 图，点击节点下钻查看模块类型、技术与接口；
 - 生成结果缓存在项目 `.arcvista/portraits/`。
+
+### 架构图原生渲染
+
+- 系统画像不再使用 Archify HTML iframe；
+- 后端返回 Archify architecture JSON，前端用 React + SVG 原生渲染；
+- 架构节点点击直接下钻，无跨 iframe 事件问题；
+- 保留 Archify HTML 端点供“浏览器打开”使用。
