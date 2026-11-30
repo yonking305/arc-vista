@@ -387,6 +387,7 @@ window.__ModuleLoader__.load({
       .av-page .av-af-state { display:flex; flex-direction:column; align-items:center; gap:9px; padding:64px 24px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); text-align:center; }
       .av-page .av-af-state b { color:var(--av-ink); font:400 21px/1.2 var(--av-serif); }
       .av-page .av-af-state p { max-width:560px; margin:0; color:var(--av-muted); font-size:11px; line-height:1.65; }
+      .av-page .av-af-state .av-af-state-note { color:var(--av-faint); font-size:9px; }
       .av-page .av-af-state code { max-width:720px; margin:2px 0; padding:7px 10px; border:1px solid rgba(226,102,74,.3); border-radius:2px; background:rgba(226,102,74,.06); color:var(--av-danger); font:8.5px/1.5 var(--av-mono); white-space:pre-wrap; text-align:left; }
       .av-page .av-af-state .av-btn { margin-top:4px; padding:0 16px; }
       .av-page .av-af-state.loading .av-analysis-dot { margin-bottom:2px; }
@@ -1197,7 +1198,7 @@ window.__ModuleLoader__.load({
         fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/archify?version=${encodeURIComponent(version)}`)
           .then(async (response) => {
             const data = await response.json().catch(() => null);
-            if (!response.ok) return { available: false, status: 'missing', version, error: data?.error || 'archify_unavailable' };
+            if (!response.ok) return { available: false, status: 'missing', version, error: data?.message || data?.error || `HTTP ${response.status}` };
             return data;
           })
           .then((data) => {
@@ -1369,8 +1370,15 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({ version }),
           });
           const data = await response.json().catch(() => null);
-          setArchify(data || { available: false, status: 'failed', version, error: '生成失败' });
-          setArchifyState(data?.available ? 'ready' : (data?.status || 'failed'));
+          if (!response.ok) {
+            setArchify({ available: false, status: 'failed', version, error: data?.message || data?.error || `HTTP ${response.status}` });
+            setArchifyState('failed');
+            return;
+          }
+          const next = data || { available: false, status: 'failed', version, error: '生成失败' };
+          if (!next.available && !next.error) next.error = data?.message || data?.error || null;
+          setArchify(next);
+          setArchifyState(next.available ? 'ready' : (next.status || 'failed'));
         } catch (failure) {
           setArchify({ available: false, status: 'failed', version, error: String(failure.message || failure) });
           setArchifyState('failed');
@@ -1379,6 +1387,7 @@ window.__ModuleLoader__.load({
         }
       };
       const archifyForVersion = archify && (!version || archify.version === version) ? archify : null;
+      const archifyHostHint = /404|not_found|unavailable/i.test(String(archifyForVersion?.error || ''));
       const archifyStatus = archifyForVersion?.status || archifyState;
       const archifyStatusLabel = archifyStatus === 'ready'
         ? tr('已生成', 'Ready')
@@ -1405,11 +1414,14 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'av-af-state' },
               h('b', null, tr('系统架构图生成失败', 'Architecture generation failed')),
               h('p', null, tr('这次分析的其他模块已经写入快照，可以单独重试系统架构图。', 'The rest of this analysis is saved; you can retry the architecture on its own.')),
-              archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
+              archifyForVersion?.error || archify?.error ? h('code', null, String(archifyForVersion?.error || archify?.error)) : null,
+              h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
               h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: regenerateArchitecture }, archifyBusy ? tr('生成中…', 'Generating…') : tr('重新生成', 'Regenerate')))
             : h('div', { className: 'av-af-state' },
               h('b', null, tr('该快照还没有系统架构图', 'No architecture for this snapshot')),
               h('p', null, tr('每次分析都会用 Archify 为对应版本生成一次。也可以现在为这个版本单独生成。', 'Every analysis generates one with Archify for its version. You can also generate this version now.')),
+              archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
+              archifyHostHint ? h('p', { className: 'av-af-state-note' }, tr('插件宿主尚未加载架构接口，请先重启 DSH 再生成。', 'The plugin host has not loaded the architecture API yet. Restart DSH first.')) : null,
               h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: regenerateArchitecture }, archifyBusy ? tr('生成中…', 'Generating…') : tr(`为 ${portraitVersion} 生成`, `Generate for ${portraitVersion}`)));
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: regenerateArchitecture, busy: archifyBusy })

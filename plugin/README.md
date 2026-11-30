@@ -36,6 +36,8 @@ dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 
 装好后 DSH Host 会挂载 `/arcvista`。
 
+> 更新插件源码后，刷新页面只会重载 Client half；`/arcvista` API 所在的 Host half 需要重启 DSH（或禁用 / 启用一次 bundle）才会加载新代码。
+
 ## HTTP API
 
 ```text

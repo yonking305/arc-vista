@@ -80,6 +80,9 @@ test('generates a versioned architecture artifact with status and candidate', as
     const status = JSON.parse(await readFile(path.join(root, '.arcvista', 'archify', 'v001', 'status.json'), 'utf8'));
     assert.equal(status.status, 'ready');
     assert.equal(status.generator, 'archify');
+    const snapshotFile = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
+    assert.equal(snapshotFile.payload.architecture.status, 'ready');
+    assert.equal(snapshotFile.payload.architecture.artifact, '.arcvista/archify/v001/architecture.html');
     const candidate = JSON.parse(await readFile(path.join(root, '.arcvista', 'archify', 'v001', 'candidate.json'), 'utf8'));
     assert.equal(candidate.components.length, 3);
     assert.deepEqual(candidate.cards.map((card) => card.title), ['项目', '规模', '依赖', '风险']);
@@ -174,6 +177,15 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
 
       const missingSnapshot = await fetch(`${base}/api/projects/acme/archify?version=%239`);
       assert.equal(missingSnapshot.status, 404);
+
+      const generated = await fetch(`${base}/api/projects/acme/archify?version=%232`, { method: 'POST' });
+      assert.equal(generated.status, 200);
+      const generatedBody = await generated.json();
+      assert.equal(generatedBody.available, true);
+      assert.equal(generatedBody.version, '#2');
+      assert.equal(generatedBody.status, 'ready');
+      const secondSnapshot = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v002.json'), 'utf8'));
+      assert.equal(secondSnapshot.payload.architecture.status, 'ready');
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
