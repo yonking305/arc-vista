@@ -952,6 +952,10 @@ window.__ModuleLoader__.load({
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
+      const safeNodeId = (value) => {
+        const text = String(value || 'node').replace(/[^a-zA-Z0-9_-]/g, '-');
+        return /^[a-zA-Z]/.test(text) ? text : `n-${text}`;
+      };
       const portraitVersion = version || snapshot?.version || '';
       const drillNodes = [
         ...(map?.clients || []).map((item) => ({ ...item, kind: 'client', drillId: safeNodeId(item.id) })),
