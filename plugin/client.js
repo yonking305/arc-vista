@@ -244,32 +244,29 @@ window.__ModuleLoader__.load({
       .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
       .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
-      .av-page .av-arch-shell { position:relative; background:var(--av-panel-2); border-bottom:1px solid var(--av-line); }
-      .av-page .av-arch-shell.full { position:fixed; inset:10px; z-index:90; border:1px solid var(--av-line-2); border-radius:3px; box-shadow:0 30px 100px rgba(0,0,0,.5); }
-      .av-page .av-arch-stage { min-height:420px; padding:22px 18px 10px; display:flex; align-items:center; justify-content:center; background-image:radial-gradient(var(--av-line) .7px,transparent .7px); background-size:18px 18px; }
-      .av-page .av-arch-shell.full .av-arch-stage { min-height:calc(100vh - 120px); }
+      .av-page .av-arch-shell { position:relative; margin:16px; padding:22px 24px 14px; border:1px solid #e4e3dc; border-radius:18px; background:#fbfbfa; color:#25281f; box-shadow:0 12px 32px rgba(40,38,28,.06); }
+      .av-page .av-arch-shell.full { position:fixed; inset:12px; z-index:90; margin:0; border-radius:18px; overflow:auto; }
+      .av-page .av-arch-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+      .av-page .av-arch-title { display:flex; align-items:flex-start; gap:10px; }
+      .av-page .av-arch-title > i { width:15px; height:15px; margin-top:6px; border-radius:50%; background:#5a9aa8; box-shadow:0 0 0 5px rgba(90,154,168,.12); }
+      .av-page .av-arch-title h2 { margin:0; color:#20231d; font:500 26px/1.2 var(--av-sans); letter-spacing:-.02em; }
+      .av-page .av-arch-title p { margin:5px 0 0; color:#85877a; font:11px var(--av-sans); }
+      .av-page .av-arch-toolbar { display:flex; align-items:center; gap:2px; padding:4px; border:1px solid #e4e3dc; border-radius:14px; background:#fff; box-shadow:0 4px 14px rgba(40,38,28,.05); }
+      .av-page .av-arch-toolbar button { border:0; background:transparent; color:#6f7165; min-width:28px; height:28px; padding:0 7px; font:11px var(--av-sans); cursor:pointer; border-radius:9px; }
+      .av-page .av-arch-toolbar button:hover { color:#20231d; background:#f2f1ec; }
+      .av-page .av-arch-toolbar span { color:#85877a; font:10px var(--av-mono); min-width:38px; text-align:center; }
+      .av-page .av-arch-stage { margin-top:16px; padding:28px 20px 12px; min-height:420px; display:flex; align-items:center; justify-content:center; border:1px solid #eeece5; border-radius:18px; background-color:#f8f8f5; background-image:radial-gradient(#dfded7 .8px,transparent .8px); background-size:19px 19px; }
+      .av-page .av-arch-shell.full .av-arch-stage { min-height:calc(100vh - 190px); }
       .av-page .av-arch-stage svg { display:block; width:100%; height:auto; max-height:600px; overflow:visible; }
-      .av-page .av-arch-toolbar { position:absolute; right:12px; top:10px; z-index:2; display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); }
-      .av-page .av-arch-toolbar button { border:0; background:transparent; color:var(--av-muted); min-width:26px; height:24px; padding:0 5px; font:10px var(--av-mono); cursor:pointer; }
-      .av-page .av-arch-toolbar button:hover { color:var(--av-ink); background:var(--av-panel-2); }
-      .av-page .av-arch-toolbar span { color:var(--av-faint); font:9px var(--av-mono); min-width:34px; text-align:center; }
+      .av-page .av-arch-card { filter:drop-shadow(0 2px 3px rgba(40,38,28,.04)); }
       .av-page .av-arch-node { cursor:pointer; }
-      .av-page .av-arch-node:hover rect, .av-page .av-arch-node.on rect { filter:brightness(1.08); }
-      .av-page .av-arch-node.on rect { fill:var(--av-rust-soft); }
-      .av-page .av-arch-node.near rect { stroke-width:1.8; }
+      .av-page .av-arch-node:hover .av-arch-card, .av-page .av-arch-node.on .av-arch-card { filter:drop-shadow(0 4px 10px rgba(40,38,28,.12)); }
       .av-page .av-arch-node:focus { outline:none; }
-      .av-page .av-arch-edge.on { filter:drop-shadow(0 0 3px rgba(226,108,61,.35)); }
-      .av-page .av-arch-legend { display:flex; flex-wrap:wrap; gap:14px; padding:0 18px 14px; color:var(--av-muted); font:9px var(--av-mono); }
-      .av-page .av-arch-legend span { display:flex; align-items:center; gap:5px; }
-      .av-page .av-arch-legend i { width:9px; height:9px; border-radius:2px; display:inline-block; }
-      .av-page .av-portrait { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
-      .av-page .av-portrait-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--av-line); }
-      .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
-      .av-page .av-portrait-frame { height:540px; background:var(--av-panel-2); }
-      .av-page .av-portrait-frame iframe { display:block; width:100%; height:100%; border:0; }
-      .av-page .av-portrait-nodes { display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; border-top:1px solid var(--av-line); background:var(--av-panel-2); }
-      .av-page .av-portrait-nodes button { border:1px solid var(--av-line-2); background:transparent; color:var(--av-muted); border-radius:2px; padding:3px 7px; font:9px var(--av-mono); cursor:pointer; }
-      .av-page .av-portrait-nodes button:hover, .av-page .av-portrait-nodes button.on { color:var(--av-ink); border-color:var(--av-rust); }
+      .av-page .av-arch-edge.on { filter:drop-shadow(0 0 3px rgba(76,163,107,.28)); }
+      .av-page .av-arch-legend { display:flex; flex-wrap:wrap; gap:18px; padding:14px 4px 0; color:#77796d; font:10px var(--av-sans); }
+      .av-page .av-arch-legend span { display:flex; align-items:center; gap:6px; }
+      .av-page .av-arch-legend i { width:13px; height:9px; border-radius:3px; display:inline-block; border:1px solid rgba(0,0,0,.08); }
+      .av-page .av-arch-legend b { color:#3b3e33; font-weight:500; font:10px var(--av-mono); }
       .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
       .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
@@ -742,31 +739,42 @@ window.__ModuleLoader__.load({
       const [full, setFull] = useState(false);
       const components = data?.components || [];
       const connections = data?.connections || [];
-      const width = Math.max(900, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 80;
-      const height = Math.max(380, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 90;
+      const width = Math.max(980, ...components.map((item) => (item.pos?.[0] || 0) + (item.size?.[0] || 200))) + 90;
+      const height = Math.max(430, ...components.map((item) => (item.pos?.[1] || 0) + (item.size?.[1] || 80))) + 100;
       const byId = Object.fromEntries(components.map((item) => [item.id, item]));
       const connected = new Set();
       if (selectedId) for (const edge of connections) {
         if (edge.from === selectedId) connected.add(edge.to);
         if (edge.to === selectedId) connected.add(edge.from);
       }
-      const colors = { frontend: '#8fc7d8', backend: '#8fbea2', cloud: '#d5ae67', database: '#aa95c8', external: '#9a9d8d', security: '#d08370', messagebus: '#c69b61' };
-      const labels = { frontend: '前端', backend: '后端', cloud: '云服务', database: '数据', external: '外部' };
+      const colors = {
+        frontend: { fill: '#e1f3f7', stroke: '#8fc7d8', icon: '▦', label: '前端' },
+        backend: { fill: '#e2f2e8', stroke: '#8fbea2', icon: '⌘', label: '后端' },
+        cloud: { fill: '#f9eed8', stroke: '#d5ae67', icon: '☁', label: '云服务' },
+        database: { fill: '#efeafb', stroke: '#aa95c8', icon: '▤', label: '数据' },
+        external: { fill: '#f1f1ed', stroke: '#a9aa9d', icon: '◇', label: '外部' },
+        security: { fill: '#f8e5df', stroke: '#d08370', icon: '◈', label: '安全' },
+        messagebus: { fill: '#f8efdd', stroke: '#c69b61', icon: '⇄', label: '消息' },
+      };
+      const counts = components.reduce((result, item) => { result[item.type] = (result[item.type] || 0) + 1; return result; }, {});
       const scale = Math.max(1, zoom);
       const viewW = width / scale;
       const viewH = height / scale;
       const viewX = (width - viewW) / 2;
       const viewY = (height - viewH) / 2;
+      const marker = (id, color) => h('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: color }));
       return h('div', { className: `av-arch-shell ${full ? 'full' : ''}` },
-        h('div', { className: 'av-arch-toolbar' },
-          h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value - .2))), title: '缩小' }, '−'),
-          h('span', null, `${Math.round(scale * 100)}%`),
-          h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value + .2))), title: '放大' }, '+'),
-          h('button', { type: 'button', onClick: () => setZoom(1), title: '适应视图' }, '适应'),
-          h('button', { type: 'button', onClick: () => setFull((value) => !value), title: full ? '退出全屏' : '全屏' }, full ? '×' : '⤢')),
+        h('div', { className: 'av-arch-head' },
+          h('div', { className: 'av-arch-title' }, h('i', null), h('div', null, h('h2', null, data?.meta?.title || '系统总体架构'), h('p', null, data?.meta?.subtitle || `${components.length} components`))),
+          h('div', { className: 'av-arch-toolbar' },
+            h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value - .2))), title: '缩小' }, '−'),
+            h('span', null, `${Math.round(scale * 100)}%`),
+            h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(1, Math.min(2.5, value + .2))), title: '放大' }, '+'),
+            h('button', { type: 'button', onClick: () => setZoom(1), title: '适应视图' }, '适应'),
+            h('button', { type: 'button', onClick: () => setFull((value) => !value), title: full ? '退出全屏' : '全屏' }, full ? '×' : '⤢'))),
         h('div', { className: 'av-arch-stage' },
           h('svg', { viewBox: `${viewX} ${viewY} ${viewW} ${viewH}`, role: 'img', 'aria-label': '系统总体架构', onWheel: (event) => { if (event.ctrlKey || event.metaKey) { event.preventDefault(); setZoom((value) => Math.max(1, Math.min(2.5, value + (event.deltaY > 0 ? -.1 : .1)))); } } },
-            h('defs', null, h('marker', { id: 'av-arch-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0L10 5L0 10Z', fill: 'var(--av-line-3)' }))),
+            h('defs', null, marker('av-arrow-green', '#4ca36b'), marker('av-arrow-purple', '#8f5bb3')),
             connections.map((edge) => {
               const from = byId[edge.from]; const to = byId[edge.to];
               if (!from || !to) return null;
@@ -774,20 +782,22 @@ window.__ModuleLoader__.load({
               const x2 = to.pos[0] + to.size[0] / 2; const y2 = to.pos[1] + to.size[1] / 2;
               const mx = (x1 + x2) / 2;
               const active = selectedId && (edge.from === selectedId || edge.to === selectedId);
-              return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, className: `av-arch-edge ${active ? 'on' : ''}`, fill: 'none', stroke: active ? 'var(--av-rust)' : 'var(--av-line-3)', strokeWidth: active ? 2 : 1.1, strokeDasharray: edge.variant === 'dashed' ? '5 4' : undefined, markerEnd: 'url(#av-arch-arrow)', opacity: active ? 1 : .55 });
+              const solid = edge.variant === 'emphasis';
+              return h('path', { key: edge.id || `${edge.from}-${edge.to}`, d: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, className: `av-arch-edge ${active ? 'on' : ''}`, fill: 'none', stroke: solid ? '#4ca36b' : '#8f5bb3', strokeWidth: active ? 2.2 : 1.4, strokeDasharray: solid ? undefined : '6 5', markerEnd: `url(#${solid ? 'av-arrow-green' : 'av-arrow-purple'})`, opacity: active ? 1 : .65 });
             }),
             components.map((component) => {
               const [x, y] = component.pos || [0, 0];
-              const [w, hh] = component.size || [180, 60];
-              const color = colors[component.type] || 'var(--av-line-3)';
+              const [w, hh] = component.size || [200, 64];
+              const style = colors[component.type] || colors.external;
               return h('g', { key: component.id, className: `av-arch-node ${selectedId === component.id ? 'on' : ''} ${connected.has(component.id) ? 'near' : ''}`, onClick: () => onSelect(component.id), tabIndex: 0, role: 'button', onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') onSelect(component.id); } },
                 h('title', null, `${component.label}${component.sublabel ? ` · ${component.sublabel}` : ''}`),
-                h('rect', { x, y, width: w, height: hh, rx: 4, fill: 'var(--av-panel)', stroke: color, strokeWidth: selectedId === component.id ? 2 : 1.2 }),
-                h('circle', { cx: x + 12, cy: y + 14, r: 3, fill: color }),
-                h('text', { x: x + w / 2, y: y + 25, textAnchor: 'middle', fill: 'var(--av-ink)', fontSize: 13, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
-                component.sublabel && h('text', { x: x + w / 2, y: y + 44, textAnchor: 'middle', fill: 'var(--av-muted)', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
+                h('rect', { className: 'av-arch-card', x, y, width: w, height: hh, rx: 10, fill: style.fill, stroke: style.stroke, strokeWidth: selectedId === component.id ? 2.4 : 1.2 }),
+                h('rect', { x: x + 12, y: y + 14, width: 20, height: 20, rx: 4, fill: 'rgba(255,255,255,.72)', stroke: style.stroke, strokeWidth: .8 }),
+                h('text', { x: x + 22, y: y + 29, textAnchor: 'middle', fill: style.stroke, fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' }, style.icon),
+                h('text', { x: x + 42, y: y + 25, fill: '#25281f', fontSize: 13, fontFamily: 'IBM Plex Mono, monospace' }, String(component.label || component.id).slice(0, 24)),
+                component.sublabel && h('text', { x: x + 42, y: y + 44, fill: '#7b7d70', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace' }, String(component.sublabel).slice(0, 30)));
             }))),
-        h('div', { className: 'av-arch-legend' }, Object.entries(labels).map(([type, label]) => h('span', { key: type }, h('i', { style: { background: colors[type] } }), label))));
+        h('div', { className: 'av-arch-legend' }, Object.entries(counts).map(([type, count]) => h('span', { key: type }, h('i', { style: { background: colors[type]?.stroke || '#a9aa9d' } }), colors[type]?.label || type, h('b', null, count)))));
     }
 
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
