@@ -265,3 +265,14 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 已删除实时测试项目 `live-fixture` / `cloudmall-e2e` 的插件注册项；
 - 临时 MySQL 与测试副本位于 `/tmp`，验证后停止并清理；
 - 本机已有的 3306 MySQL 实例未被修改。
+
+## Archify 产物原生渲染（2026-11-30）
+
+以 codespace 项目已有的 Archify 产物 `.archify/architecture-dajct-20261130-111326/` 为样本验证：
+
+- `readArchifyArtifact` 提取 15 个节点、22 条关系、4 张要点卡片、38 处源码证据；
+- SVG 去除内嵌 `<script>` / `<style>` 与原图图例后返回，viewBox 由 `1240×618` 裁到 `1240×570`；
+- 新增 `GET /arcvista/api/projects/:id/archify`，无产物时返回 404 `archify_artifact_missing`，前端回退原生架构图；
+- 截图：[plugin-archify.png](screenshots/plugin-archify.png)；
+- 用同一份 `client.js` + React 18 在浏览器中验证：节点点击打开来源 / 上下游、类型过滤、`dajct-core → dajct-stat` 有向路径（1 跳）、132% 缩放、节点查找、索引定位，窄屏 900px 无横向溢出，中英文界面均正常；
+- 插件测试：15/15 通过（新增 3 个 Archify 产物测试）。

@@ -258,6 +258,142 @@ window.__ModuleLoader__.load({
       .av-page .av-arch-card:hover > rect, .av-page .av-arch-card.on > rect { fill:#fdf8ed; stroke:#b9aa8a; }
       .av-page .av-arch-card:focus { outline:none; }
       .av-page .av-arch-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 18px; border-top:1px solid #e4ded1; background:#fbf9f3; color:#8f8a7b; font:9px var(--av-mono); }
+      /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
+      .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
+      .av-page .av-af-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 16px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-title h2 { margin:4px 0 0; color:var(--av-ink); font:400 26px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-af-title p { margin:5px 0 0; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.04em; }
+      .av-page .av-af-meta { display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:44%; color:var(--av-faint); font:8px var(--av-mono); text-align:right; }
+      .av-page .av-af-meta a { color:var(--av-rust); text-decoration:none; }
+      .av-page .av-af-meta a:hover { text-decoration:underline; }
+      .av-page .av-af-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-af-kinds { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+      .av-page .av-af-kind { display:inline-flex; align-items:center; gap:6px; height:25px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); letter-spacing:.05em; cursor:pointer; }
+      .av-page .av-af-kind:hover { border-color:var(--av-line-3); }
+      .av-page .av-af-kind.off { opacity:.38; }
+      .av-page .av-af-kind i { width:6px; height:6px; border-radius:50%; flex:0 0 auto; }
+      .av-page .av-af-kind em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-af-search { display:flex; align-items:center; gap:6px; height:25px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-af-search input { width:118px; border:0; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); outline:none; }
+      .av-page .av-af-search input::placeholder { color:var(--av-faint); }
+      .av-page .av-af-tools { display:flex; align-items:center; gap:5px; margin-left:auto; }
+      .av-page .av-af-tools button { height:25px; min-width:25px; padding:0 7px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); font:9px var(--av-mono); cursor:pointer; }
+      .av-page .av-af-tools button:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-af-tools button.on { color:var(--av-rust); border-color:rgba(226,108,61,.55); background:rgba(226,108,61,.08); }
+      .av-page .av-af-tools .av-af-zoom { min-width:44px; color:var(--av-muted); font-size:8px; }
+      .av-page .av-af-body { display:grid; grid-template-columns:minmax(0,1fr) 322px; height:min(62vh,600px); }
+      .av-page .av-af-canvas { position:relative; overflow:hidden; touch-action:none; cursor:grab; background-color:#f7f4ec; background-image:radial-gradient(rgba(112,102,78,.22) .6px,transparent .7px); background-size:14px 14px; }
+      .av-page .av-af-canvas.dragging { cursor:grabbing; }
+      .av-page .av-af-canvas:focus { outline:none; }
+      .av-page .av-af-canvas:focus-visible { outline:1px solid var(--av-rust); outline-offset:-1px; }
+      .av-page .av-af-svg-host { position:absolute; inset:0; --mask:#f7f4ec; --grid:#e7e0d0; --lane-fill:#f1ecdf; --lane-stroke:#e2dccb; --arrow:#b3ad9d; --text:#25281f; --text-muted:#6f6b5c; --text-dim:#9a9484; --frontend-stroke:#6c868b; --backend-stroke:#5f7955; --database-stroke:#8a6f5a; --cloud-stroke:#a98a4d; --security-stroke:#b5563f; --messagebus-stroke:#c47f3f; --external-stroke:#8a8574; }
+      .av-page .av-af-svg-host svg { display:block; width:100%; height:100%; transform-origin:0 0; will-change:transform; }
+      .av-page .av-af-svg-host svg text { font-family:var(--av-mono); }
+      .av-page .av-af-svg-host .c-grid { stroke:transparent; fill:none; }
+      .av-page .av-af-svg-host .c-mask { fill:#f7f4ec; stroke:none; }
+      .av-page .av-af-svg-host .c-frontend { fill:#eef1ec; stroke:#6c868b; }
+      .av-page .av-af-svg-host .c-backend { fill:#eff1e4; stroke:#5f7955; }
+      .av-page .av-af-svg-host .c-cloud { fill:#f7efdd; stroke:#a98a4d; }
+      .av-page .av-af-svg-host .c-database { fill:#f2ece4; stroke:#8a6f5a; }
+      .av-page .av-af-svg-host .c-security { fill:#f7e9e4; stroke:#b5563f; }
+      .av-page .av-af-svg-host .c-messagebus { fill:#f8efe2; stroke:#c47f3f; }
+      .av-page .av-af-svg-host .c-external { fill:#f2f1ec; stroke:#8a8574; }
+      .av-page .av-af-svg-host [data-node-id] > rect:not(.c-mask) { stroke-width:1.25px; filter:drop-shadow(0 1px 1px rgba(37,40,31,.04)); }
+      .av-page .av-af-svg-host [data-node-id] { cursor:pointer; transition:opacity .16s ease; }
+      .av-page .av-af-svg-host .t-primary { fill:#25281f; font-family:var(--av-sans); }
+      .av-page .av-af-svg-host .t-muted { fill:#6f6b5c; }
+      .av-page .av-af-svg-host .t-dim { fill:#9a9484; }
+      .av-page .av-af-svg-host .t-frontend { fill:#6c868b; }
+      .av-page .av-af-svg-host .t-backend { fill:#5f7955; }
+      .av-page .av-af-svg-host .t-database { fill:#8a6f5a; }
+      .av-page .av-af-svg-host .t-cloud { fill:#a98a4d; }
+      .av-page .av-af-svg-host .t-security { fill:#b5563f; }
+      .av-page .av-af-svg-host .t-messagebus { fill:#c47f3f; }
+      .av-page .av-af-svg-host .t-external { fill:#8a8574; }
+      .av-page .av-af-svg-host .t-edge-default { fill:#8d8a7b; }
+      .av-page .av-af-svg-host .t-edge-emphasis { fill:#7c9a68; }
+      .av-page .av-af-svg-host .a-default { stroke:#b3ad9d; fill:none; }
+      .av-page .av-af-svg-host .a-emphasis { stroke:#7c9a68; fill:none; }
+      .av-page .av-af-svg-host .a-security { stroke:#b5563f; fill:none; stroke-dasharray:5 5; }
+      .av-page .av-af-svg-host .a-dashed { stroke:#b9aa8a; fill:none; stroke-dasharray:4 4; }
+      .av-page .av-af-svg-host .m-default { fill:#b3ad9d; }
+      .av-page .av-af-svg-host .m-emphasis { fill:#7c9a68; }
+      .av-page .av-af-svg-host .m-security { fill:#b5563f; }
+      .av-page .av-af-svg-host .m-dashed { fill:#b9aa8a; }
+      .av-page .av-af-svg-host .semantic-sigil { fill:none; stroke:currentColor; stroke-width:1.35; stroke-linecap:round; stroke-linejoin:round; opacity:.76; pointer-events:none; }
+      .av-page .av-af-svg-host .semantic-sigil > * { vector-effect:non-scaling-stroke; }
+      .av-page .av-af-svg-host .semantic-sigil .sigil-fill { fill:currentColor; stroke:none; }
+      .av-page .av-af-svg-host .s-frontend { color:#6c868b; }
+      .av-page .av-af-svg-host .s-backend { color:#5f7955; }
+      .av-page .av-af-svg-host .s-database { color:#8a6f5a; }
+      .av-page .av-af-svg-host .s-cloud { color:#a98a4d; }
+      .av-page .av-af-svg-host .s-security { color:#b5563f; }
+      .av-page .av-af-svg-host .s-messagebus { color:#c47f3f; }
+      .av-page .av-af-svg-host .s-external { color:#8a8574; }
+      .av-page .av-af-svg-host [data-edge-from] { transition:opacity .16s ease; }
+      .av-page .av-af-svg-host .av-af-dim { opacity:.2; }
+      .av-page .av-af-svg-host .av-af-hot > rect:not(.c-mask) { stroke-width:2px; filter:drop-shadow(0 5px 10px rgba(37,40,31,.13)); }
+      .av-page .av-af-svg-host .av-af-near > rect:not(.c-mask) { stroke-width:1.7px; }
+      .av-page .av-af-svg-host .av-af-find > rect:not(.c-mask) { stroke:#e26c3d; stroke-width:1.9px; }
+      .av-page .av-af-svg-host .av-af-path > rect:not(.c-mask) { stroke:#b5563f; stroke-width:2.1px; }
+      .av-page .av-af-svg-host .av-af-edge-dim { opacity:.12; }
+      .av-page .av-af-svg-host .av-af-edge-hot { opacity:1; }
+      .av-page .av-af-svg-host .av-af-edge-path { opacity:1; }
+      .av-page .av-af-svg-host path.av-af-edge-path { stroke:#b5563f; stroke-width:2px; stroke-dasharray:none; }
+      .av-page .av-af-svg-host .av-af-edge-path .t-edge-default { fill:#b5563f; }
+      .av-page .av-af-svg-host [data-legend] { display:none; }
+      .av-page .av-af-hint { position:absolute; left:13px; bottom:10px; z-index:2; padding:4px 7px; border:1px solid #e2dccb; background:rgba(251,249,243,.9); color:#9a9484; font:8px var(--av-mono); letter-spacing:.05em; pointer-events:none; }
+      .av-page .av-af-pathbar { position:absolute; left:13px; top:12px; z-index:2; display:flex; align-items:center; gap:9px; max-width:calc(100% - 26px); padding:5px 8px; border:1px solid #e2dccb; background:rgba(251,249,243,.94); color:#4e5145; font:8.5px var(--av-mono); }
+      .av-page .av-af-pathbar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-af-pathbar button { flex:0 0 auto; height:20px; padding:0 6px; border:1px solid #d9d2c1; background:#fbf9f3; color:#777467; font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-af-rail { border-left:1px solid var(--av-line); background:var(--av-bg-soft); overflow-y:auto; scrollbar-width:none; }
+      .av-page .av-af-rail::-webkit-scrollbar { display:none; }
+      .av-page .av-af-rail-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px 7px; color:var(--av-ink-2); font:8.5px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-af-rail-head span { color:var(--av-faint); }
+      .av-page .av-af-cards { border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-card { padding:7px 13px 10px; border-top:1px solid var(--av-line); }
+      .av-page .av-af-card h4 { display:flex; align-items:center; gap:7px; margin:2px 0 5px; color:var(--av-ink-2); font:400 13px var(--av-serif); }
+      .av-page .av-af-card h4 i { width:6px; height:6px; border-radius:50%; flex:0 0 auto; }
+      .av-page .av-af-card ul { margin:0; padding:0; list-style:none; }
+      .av-page .av-af-card li { position:relative; margin:4px 0; padding-left:9px; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
+      .av-page .av-af-card li::before { content:'·'; position:absolute; left:0; color:var(--av-faint); }
+      .av-page .av-af-passport { padding:12px 13px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-passport-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      .av-page .av-af-kindchip { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--af-kind,#8a8574); border-radius:1px; color:var(--af-kind,#8a8574); font:7.5px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-af-close { width:22px; height:22px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:12px/1 var(--av-mono); cursor:pointer; }
+      .av-page .av-af-close:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-af-passport h3 { margin:8px 0 2px; color:var(--av-ink); font:400 22px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-af-sub { margin:0 0 8px; color:var(--av-muted); font-size:10px; }
+      .av-page .av-af-chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; }
+      .av-page .av-af-chips span, .av-page .av-af-chips code { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font:7.5px var(--av-mono); }
+      .av-page .av-af-sec { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 4px; color:var(--av-ink-2); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-af-sec em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-af-source { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; padding:5px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); text-decoration:none; }
+      .av-page .av-af-source strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); font-weight:400; }
+      .av-page .av-af-source small { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-af-source span { grid-column:1/-1; color:var(--av-faint); font-size:8.5px; }
+      .av-page a.av-af-source:hover strong { color:var(--av-rust); }
+      .av-page .av-af-rel { display:flex; align-items:center; gap:6px; width:100%; padding:5px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; color:var(--av-muted); font:9px var(--av-mono); text-align:left; cursor:pointer; }
+      .av-page .av-af-rel:hover { color:var(--av-ink); }
+      .av-page .av-af-rel i { width:5px; height:5px; border-radius:50%; flex:0 0 auto; }
+      .av-page .av-af-rel b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-af-rel em { margin-left:auto; color:var(--av-faint); font-style:normal; font-size:8px; }
+      .av-page .av-af-none { margin:4px 0 0; color:var(--av-faint); font-size:8.5px; }
+      .av-page .av-af-index { padding:0 13px 12px; }
+      .av-page .av-af-index button { display:grid; grid-template-columns:7px minmax(0,1fr) auto; gap:7px; align-items:center; width:100%; padding:5px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; color:var(--av-muted); font:9px var(--av-mono); text-align:left; cursor:pointer; }
+      .av-page .av-af-index button:hover, .av-page .av-af-index button.on { color:var(--av-ink-2); }
+      .av-page .av-af-index button.on b { color:var(--av-rust); }
+      .av-page .av-af-index i { width:5px; height:5px; border-radius:50%; }
+      .av-page .av-af-index b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
+      .av-page .av-af-index em { color:var(--av-faint); font-style:normal; font-size:7.5px; }
+      .av-page .av-af-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 14px; border-top:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
+      @media (max-width:1100px) {
+        .av-page .av-af-body { grid-template-columns:minmax(0,1fr); height:auto; }
+        .av-page .av-af-canvas { height:56vh; }
+        .av-page .av-af-rail { border-left:0; border-top:1px solid var(--av-line); max-height:420px; }
+        .av-page .av-af-meta { max-width:100%; align-items:flex-start; text-align:left; }
+        .av-page .av-af-head { flex-direction:column; }
+      }
       .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
       .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
@@ -808,6 +944,353 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-arch-footer' }, h('span', null, `${data?.stats?.endpoints ?? 0} 个契约端点 · ${data?.stats?.services ?? services.length} 个可下钻服务 · 快照已验证`), h('span', null, tr('点击任意服务查看模块、接口与风险', 'Click any service to inspect modules, endpoints and risks'))));
     }
 
+    const AF_KIND = {
+      frontend: { label: '前端', color: '#6c868b' },
+      backend: { label: '后端', color: '#5f7955' },
+      cloud: { label: '云服务', color: '#a98a4d' },
+      database: { label: '数据', color: '#8a6f5a' },
+      security: { label: '安全', color: '#b5563f' },
+      messagebus: { label: '消息', color: '#c47f3f' },
+      external: { label: '外部', color: '#8a8574' },
+    };
+    const AF_DOT = { cyan: '#6c868b', emerald: '#5f7955', amber: '#a98a4d', violet: '#8a6f5a', rose: '#b5563f', slate: '#8a8574' };
+    const afKind = (kind) => AF_KIND[kind] || { label: String(kind || '外部'), color: '#8a8574' };
+    const afClamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    function afPath(connections, from, to) {
+      if (!from || !to || from === to) return null;
+      const outgoing = new Map();
+      for (const connection of connections) {
+        if (!outgoing.has(connection.from)) outgoing.set(connection.from, []);
+        outgoing.get(connection.from).push(connection);
+      }
+      const queue = [[from, []]];
+      const seen = new Set([from]);
+      while (queue.length) {
+        const [id, edges] = queue.shift();
+        for (const edge of outgoing.get(id) || []) {
+          if (seen.has(edge.to)) continue;
+          const next = [...edges, edge];
+          if (edge.to === to) return { nodes: [from, ...next.map((item) => item.to)], edges: next };
+          seen.add(edge.to);
+          queue.push([edge.to, next]);
+        }
+      }
+      return null;
+    }
+
+    function afMoment(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function ArchifyArtifactView({ artifact }) {
+      const nodes = artifact.nodes || [];
+      const connections = artifact.connections || [];
+      const cards = artifact.cards || [];
+      const [selected, setSelected] = useState(null);
+      const [hovered, setHovered] = useState(null);
+      const [offKinds, setOffKinds] = useState(() => new Set());
+      const [zoom, setZoom] = useState(1);
+      const [pan, setPan] = useState({ x: 0, y: 0 });
+      const [dragging, setDragging] = useState(false);
+      const [query, setQuery] = useState('');
+      const [pathMode, setPathMode] = useState(false);
+      const [pathFrom, setPathFrom] = useState('');
+      const [pathTo, setPathTo] = useState('');
+      const hostRef = useRef(null);
+      const canvasRef = useRef(null);
+      const dragRef = useRef(null);
+      const suppressClick = useRef(false);
+
+      const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
+      const activeId = hovered || selected;
+      const neighbors = useMemo(() => {
+        const set = new Set();
+        if (!activeId) return set;
+        for (const connection of connections) {
+          if (connection.from === activeId) set.add(connection.to);
+          if (connection.to === activeId) set.add(connection.from);
+        }
+        return set;
+      }, [connections, activeId]);
+      const matches = useMemo(() => {
+        const text = query.trim().toLowerCase();
+        if (!text) return new Set();
+        return new Set(nodes.filter((node) => `${node.label} ${node.id} ${node.sublabel || ''}`.toLowerCase().includes(text)).map((node) => node.id));
+      }, [nodes, query]);
+      const path = useMemo(() => afPath(connections, pathFrom, pathTo), [connections, pathFrom, pathTo]);
+      const pathNodeIds = useMemo(() => new Set(path?.nodes || []), [path]);
+      const pathEdgeKeys = useMemo(() => new Set((path?.edges || []).map((edge) => `${edge.from}->${edge.to}`)), [path]);
+      const visibleNodes = query.trim() ? nodes.filter((node) => matches.has(node.id)) : nodes;
+      const selectedNode = selected ? byId[selected] : null;
+      const incoming = selected ? connections.filter((connection) => connection.to === selected) : [];
+      const outgoing = selected ? connections.filter((connection) => connection.from === selected) : [];
+
+      useEffect(() => {
+        const host = hostRef.current;
+        if (!host) return;
+        const domKinds = new Map();
+        for (const element of host.querySelectorAll('[data-node-id]')) domKinds.set(element.getAttribute('data-node-id'), element.getAttribute('data-node-kind'));
+        const kindOf = (id) => byId[id]?.kind || domKinds.get(id) || 'external';
+        for (const element of host.querySelectorAll('[data-node-id]')) {
+          const id = element.getAttribute('data-node-id');
+          const hidden = offKinds.has(kindOf(id));
+          const active = id === activeId;
+          const near = Boolean(activeId) && neighbors.has(id);
+          element.classList.toggle('av-af-dim', hidden || (Boolean(activeId) && !active && !near));
+          element.classList.toggle('av-af-hot', active);
+          element.classList.toggle('av-af-near', near);
+          element.classList.toggle('av-af-find', matches.has(id));
+          element.classList.toggle('av-af-path', pathNodeIds.has(id));
+        }
+        for (const element of host.querySelectorAll('[data-edge-from]')) {
+          const from = element.getAttribute('data-edge-from');
+          const to = element.getAttribute('data-edge-to');
+          const hidden = offKinds.has(kindOf(from)) || offKinds.has(kindOf(to));
+          const incident = Boolean(activeId) && (from === activeId || to === activeId);
+          const onPath = pathEdgeKeys.has(`${from}->${to}`);
+          element.classList.toggle('av-af-edge-dim', hidden || (Boolean(activeId) && !incident));
+          element.classList.toggle('av-af-edge-hot', incident || onPath);
+          element.classList.toggle('av-af-edge-path', onPath);
+        }
+      }, [byId, activeId, neighbors, matches, pathNodeIds, pathEdgeKeys, offKinds]);
+
+      useEffect(() => {
+        const svg = hostRef.current?.querySelector('svg');
+        if (svg) svg.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+      }, [pan, zoom]);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return undefined;
+        const onWheel = (event) => {
+          event.preventDefault();
+          const next = afClamp(zoom * (event.deltaY < 0 ? 1.12 : 0.89), 0.55, 2.4);
+          const ratio = next / zoom;
+          const rect = canvas.getBoundingClientRect();
+          setPan({
+            x: pan.x - (event.clientX - rect.left - pan.x) * (ratio - 1),
+            y: pan.y - (event.clientY - rect.top - pan.y) * (ratio - 1),
+          });
+          setZoom(next);
+        };
+        canvas.addEventListener('wheel', onWheel, { passive: false });
+        return () => canvas.removeEventListener('wheel', onWheel);
+      }, [zoom, pan]);
+
+      const applyZoom = (value) => {
+        const next = afClamp(value, 0.55, 2.4);
+        const canvas = canvasRef.current;
+        if (!canvas) { setZoom(next); return; }
+        const ratio = next / zoom;
+        const cx = canvas.clientWidth / 2;
+        const cy = canvas.clientHeight / 2;
+        setPan({ x: pan.x - (cx - pan.x) * (ratio - 1), y: pan.y - (cy - pan.y) * (ratio - 1) });
+        setZoom(next);
+      };
+      const resetView = () => { setZoom(1); setPan({ x: 0, y: 0 }); };
+      const selectNode = (id) => { setSelected(id); setHovered(null); };
+      const centerNode = (id) => {
+        const host = hostRef.current;
+        const canvas = canvasRef.current;
+        if (!host || !canvas) return;
+        const element = [...host.querySelectorAll('[data-node-id]')].find((item) => item.getAttribute('data-node-id') === id);
+        if (!element) return;
+        const canvasRect = canvas.getBoundingClientRect();
+        const nodeRect = element.getBoundingClientRect();
+        setPan({
+          x: pan.x + (canvasRect.width / 2 - (nodeRect.left - canvasRect.left + nodeRect.width / 2)),
+          y: pan.y + (canvasRect.height / 2 - (nodeRect.top - canvasRect.top + nodeRect.height / 2)),
+        });
+      };
+      const toggleKind = (kind) => {
+        const turningOff = !offKinds.has(kind);
+        if (turningOff && selected && byId[selected]?.kind === kind) setSelected(null);
+        setOffKinds((current) => {
+          const next = new Set(current);
+          if (next.has(kind)) next.delete(kind); else next.add(kind);
+          return next;
+        });
+      };
+      const togglePath = () => {
+        setPathMode((current) => !current);
+        setPathFrom('');
+        setPathTo('');
+      };
+      const pickForPath = (id) => {
+        if (!pathFrom || pathTo) { setPathFrom(id); setPathTo(''); return; }
+        if (id === pathFrom) { setPathFrom(''); return; }
+        setPathTo(id);
+      };
+      const onNodeClick = (id) => {
+        setSelected(id);
+        if (pathMode) pickForPath(id);
+      };
+      const handleClick = (event) => {
+        if (suppressClick.current) { suppressClick.current = false; return; }
+        const legend = event.target.closest?.('[data-legend-kind]');
+        if (legend) { toggleKind(legend.getAttribute('data-legend-kind')); return; }
+        const node = event.target.closest?.('[data-node-id]');
+        if (node) onNodeClick(node.getAttribute('data-node-id'));
+      };
+      const handleKeyDown = (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const node = event.target.closest?.('[data-node-id]');
+        if (!node) return;
+        event.preventDefault();
+        onNodeClick(node.getAttribute('data-node-id'));
+      };
+      const onPointerDown = (event) => {
+        if (event.button !== 0 || event.target.closest?.('button, input, a')) return;
+        dragRef.current = { x: event.clientX, y: event.clientY, pan, moved: false };
+        setDragging(true);
+      };
+      const onPointerMove = (event) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+        if (drag.moved) setPan({ x: drag.pan.x + dx, y: drag.pan.y + dy });
+      };
+      const endDrag = () => {
+        const drag = dragRef.current;
+        dragRef.current = null;
+        setDragging(false);
+        if (drag?.moved) {
+          suppressClick.current = true;
+          window.setTimeout(() => { suppressClick.current = false; }, 0);
+        }
+      };
+      useEffect(() => {
+        window.addEventListener('pointerup', endDrag);
+        return () => window.removeEventListener('pointerup', endDrag);
+      }, []);
+
+      const pathSummary = !pathFrom
+        ? '点击起点与终点，追踪有向路径'
+        : !pathTo
+          ? `起点 ${byId[pathFrom]?.label || pathFrom} · 再点一个终点`
+          : path
+            ? `已解析 · ${path.nodes.length - 1} 跳 · ${path.nodes.map((id) => byId[id]?.label || id).join(' → ')}`
+            : '两个节点之间没有有向关系';
+
+      const relationRow = (connection, otherKey) => {
+        const otherId = connection[otherKey];
+        const other = byId[otherId];
+        return h('button', { key: connection.id, type: 'button', className: 'av-af-rel', onClick: () => { selectNode(otherId); centerNode(otherId); } },
+          h('i', { style: { background: afKind(other?.kind).color } }),
+          h('b', null, other?.label || otherId),
+          connection.label ? h('em', null, connection.label) : null);
+      };
+
+      const passport = selectedNode ? h('div', { className: 'av-af-passport' },
+        h('div', { className: 'av-af-passport-head' },
+          h('span', { className: 'av-af-kindchip', style: { '--af-kind': afKind(selectedNode.kind).color } }, afKind(selectedNode.kind).label),
+          h('button', { className: 'av-af-close', type: 'button', onClick: () => setSelected(null), title: tr('关闭','Close') }, '×')),
+        h('h3', null, selectedNode.label),
+        selectedNode.sublabel ? h('p', { className: 'av-af-sub' }, selectedNode.sublabel) : null,
+        h('div', { className: 'av-af-chips' },
+          selectedNode.tag ? h('span', null, selectedNode.tag) : null,
+          selectedNode.context ? h('span', null, selectedNode.context) : null,
+          h('code', null, selectedNode.id)),
+        h('div', { className: 'av-af-sec' }, h('b', null, tr('已验证来源','Verified sources')), h('em', null, `${selectedNode.sources?.length || 0}`)),
+        (selectedNode.sources || []).length ? selectedNode.sources.slice(0, 10).map((source, index) => {
+          const label = source.line ? `L${source.line}${source.endLine ? `–${source.endLine}` : ''}` : '';
+          const content = [
+            h('strong', { key: 'path' }, source.path),
+            label ? h('small', { key: 'line' }, label) : null,
+            source.label ? h('span', { key: 'note' }, source.label) : null,
+          ];
+          return source.href
+            ? h('a', { key: index, className: 'av-af-source', href: source.href, target: '_blank', rel: 'noreferrer', title: source.path }, content)
+            : h('div', { key: index, className: 'av-af-source' }, content);
+        }) : h('p', { className: 'av-af-none' }, tr('这个节点没有记录源码引用。','No source references recorded for this node.')),
+        h('div', { className: 'av-af-sec' }, h('b', null, tr('上游','Upstream')), h('em', null, String(incoming.length))),
+        incoming.length ? incoming.map((connection) => relationRow(connection, 'from')) : h('p', { className: 'av-af-none' }, tr('没有上游关系。','No upstream relationship.')),
+        h('div', { className: 'av-af-sec' }, h('b', null, tr('下游','Downstream')), h('em', null, String(outgoing.length))),
+        outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.'))) : null;
+
+      const cardsBlock = h('div', { className: 'av-af-cards' },
+        h('div', { className: 'av-af-rail-head' }, tr('关键要点','Key notes'), h('span', null, String(cards.length))),
+        cards.length ? cards.map((card) => h('div', { className: 'av-af-card', key: card.title },
+          h('h4', null, h('i', { style: { background: AF_DOT[card.dot] || '#8a8574' } }), card.title),
+          h('ul', null, card.items.map((item, index) => h('li', { key: index }, item)))))
+          : h('p', { className: 'av-af-none', style: { padding: '0 13px 12px' } }, tr('产物没有附带要点卡片。','No notes cards in this artifact.')));
+
+      const nodeIndex = h('div', null,
+        h('div', { className: 'av-af-rail-head' }, tr('节点索引','Node index'), h('span', null, `${visibleNodes.length}/${nodes.length}`)),
+        h('div', { className: 'av-af-index' }, visibleNodes.map((node) => h('button', {
+          key: node.id,
+          type: 'button',
+          className: selected === node.id ? 'on' : '',
+          onClick: () => { selectNode(node.id); centerNode(node.id); },
+        }, h('i', { style: { background: afKind(node.kind).color } }), h('b', null, node.label), h('em', null, afKind(node.kind).label)))));
+
+      return h('div', { className: 'av-af' },
+        h('div', { className: 'av-af-head' },
+          h('div', { className: 'av-af-title' },
+            h('div', { className: 'av-kicker' }, 'ARCHIFY · SYSTEM ATLAS'),
+            h('h2', null, artifact.title),
+            h('p', null, `${nodes.length} ${tr('个组件','components')} · ${connections.length} ${tr('条关系','relationships')}${artifact.quality ? ` · ${artifact.quality}` : ''}`)),
+          h('div', { className: 'av-af-meta' },
+            h('span', null, artifact.directory),
+            h('span', null, `${tr('产物时间','Artifact')} ${afMoment(artifact.generatedAt)}`),
+            artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
+            artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),
+        h('div', { className: 'av-af-toolbar' },
+          h('div', { className: 'av-af-kinds' }, (artifact.legend || []).map((item) => {
+            const meta = afKind(item.kind);
+            return h('button', { key: item.kind, type: 'button', className: `av-af-kind ${offKinds.has(item.kind) ? 'off' : ''}`, onClick: () => toggleKind(item.kind), 'aria-pressed': !offKinds.has(item.kind) },
+              h('i', { style: { background: meta.color } }), item.label || meta.label, h('em', null, String(item.count)));
+          })),
+          h('label', { className: 'av-af-search' }, '⌕', h('input', {
+            value: query,
+            onChange: (event) => setQuery(event.target.value),
+            placeholder: tr('查找节点','Find node'),
+            'aria-label': tr('查找节点','Find node'),
+            onKeyDown: (event) => {
+              if (event.key !== 'Enter') return;
+              const first = visibleNodes[0];
+              if (first) { selectNode(first.id); centerNode(first.id); }
+            },
+          })),
+          h('div', { className: 'av-af-tools' },
+            h('button', { type: 'button', className: pathMode ? 'on' : '', onClick: togglePath, title: tr('追踪有向路径','Trace directed path'), 'aria-label': tr('追踪有向路径','Trace directed path') }, tr('路径','Path')),
+            h('button', { type: 'button', onClick: () => applyZoom(zoom * 0.87), title: tr('缩小','Zoom out'), 'aria-label': tr('缩小','Zoom out') }, '−'),
+            h('button', { type: 'button', className: 'av-af-zoom', onClick: resetView, title: tr('重置视图','Reset view'), 'aria-label': tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
+            h('button', { type: 'button', onClick: () => applyZoom(zoom * 1.15), title: tr('放大','Zoom in'), 'aria-label': tr('放大','Zoom in') }, '+'))),
+        h('div', { className: 'av-af-body' },
+          h('div', {
+            className: `av-af-canvas ${dragging ? 'dragging' : ''}`,
+            ref: canvasRef,
+            tabIndex: 0,
+            onPointerDown,
+            onPointerMove,
+            onPointerUp: endDrag,
+            onPointerCancel: endDrag,
+            onClick: handleClick,
+            onKeyDown: handleKeyDown,
+            onMouseOver: (event) => {
+              const node = event.target.closest?.('[data-node-id]');
+              setHovered(node ? node.getAttribute('data-node-id') : null);
+            },
+            onMouseLeave: () => setHovered(null),
+          },
+          h('div', { className: 'av-af-svg-host', ref: hostRef, dangerouslySetInnerHTML: { __html: artifact.svg } }),
+          pathMode ? h('div', { className: 'av-af-pathbar' },
+            h('span', null, pathSummary),
+            h('button', { type: 'button', onClick: () => { setPathFrom(''); setPathTo(''); } }, tr('清除','Clear'))) : null,
+          h('div', { className: 'av-af-hint' }, tr('滚轮缩放 · 拖拽平移 · 点击节点查看来源','Wheel to zoom · drag to pan · click a node for sources'))),
+          h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
+        h('div', { className: 'av-af-foot' },
+          h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}`),
+          h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista'))));
+    }
+
     function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
@@ -827,6 +1310,8 @@ window.__ModuleLoader__.load({
       const [drill, setDrill] = useState(null);
       const [architecture, setArchitecture] = useState(null);
       const [architectureLoading, setArchitectureLoading] = useState(false);
+      const [archify, setArchify] = useState(null);
+      const [archifyState, setArchifyState] = useState('idle');
       const [error, setError] = useState('');
 
       const loadDetail = async (preferLatest = false) => {
@@ -861,6 +1346,20 @@ window.__ModuleLoader__.load({
         lastRefresh.current = refreshToken;
         loadDetail(true);
       }, [refreshToken]);
+      useEffect(() => {
+        let alive = true;
+        setArchifyState('loading');
+        fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/archify`)
+          .then((response) => response.ok ? response.json() : null)
+          .then((data) => {
+            if (!alive) return;
+            const available = Boolean(data?.available && data?.svg);
+            setArchify(available ? data : null);
+            setArchifyState(available ? 'ready' : 'missing');
+          })
+          .catch(() => { if (alive) { setArchify(null); setArchifyState('missing'); } });
+        return () => { alive = false; };
+      }, [project.id, refreshToken]);
       useEffect(() => {
         if (!version) { setSnapshot(null); return undefined; }
         let alive = true;
@@ -1020,9 +1519,11 @@ window.__ModuleLoader__.load({
       ];
       const drillNode = drillNodes.find((item) => item.drillId === drill);
       const drillEndpoints = drillNode ? endpoints.filter((item) => item.service === drillNode.name) : [];
-      const portraitView = h('div', { className: 'av-portrait' },
+      const portraitView = archify?.available ? h(ArchifyArtifactView, { artifact: archify, key: archify.directory }) : archifyState === 'loading' ? h('div', { className: 'av-portrait' },
         h('div', { className: 'av-portrait-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'ARCHIFY · OVERVIEW'), h('h2', null, tr('系统总体架构', 'System architecture'))), h('span', { className: 'av-sr-val' }, portraitVersion ? `snapshot ${portraitVersion}` : '—')),
-        architectureLoading ? h('div', { className: 'av-loading', style: { minHeight: 420 } }, tr('生成架构图…', 'Building architecture…')) : architecture?.components?.length ? h(ArchitectureCanvas, { data: architecture, selectedId: drill, onSelect: setDrill }) : map ? h(SystemMap, { map }) : h('div', { className: 'av-empty' }, tr('当前快照没有架构数据。', 'No architecture data in this snapshot.')),
+        h('div', { className: 'av-loading', style: { minHeight: 420 } }, tr('读取 Archify 产物…', 'Reading Archify artifact…'))) : h('div', { className: 'av-portrait' },
+        h('div', { className: 'av-portrait-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'ARCHIFY · OVERVIEW'), h('h2', null, tr('系统总体架构', 'System architecture'))), h('span', { className: 'av-sr-val' }, portraitVersion ? `snapshot ${portraitVersion}` : '—')),
+        architectureLoading ? h('div', { className: 'av-loading', style: { minHeight: 420 } }, tr('生成架构图…', 'Building architecture…')) : (architecture?.clients?.length || architecture?.services?.length || architecture?.gateway || architecture?.data?.length) ? h(ArchitectureCanvas, { data: architecture, selectedId: drill, onSelect: setDrill }) : map ? h(SystemMap, { map }) : h('div', { className: 'av-empty' }, tr('当前快照没有架构数据。', 'No architecture data in this snapshot.')),
         h('div', { className: 'av-portrait-hint' }, tr('点击架构节点或下方模块可下钻查看信息。', 'Click a component or a module below to drill in.')),
         h('div', { className: 'av-portrait-nodes' }, drillNodes.map((node) => h('button', { key: node.drillId, type: 'button', className: drillNode?.drillId === node.drillId ? 'on' : '', onClick: () => setDrill(node.drillId) }, node.name))),
         drillNode ? h('div', { className: 'av-drill' },

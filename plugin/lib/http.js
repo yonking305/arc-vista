@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
 import { buildCandidate, buildNativeArchitecture, ensurePortrait } from './portrait.js';
+import { readArchifyArtifact } from './archify.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -376,6 +377,21 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             return;
           }
           send(res, 200, buildNativeArchitecture(project, snapshot));
+          return;
+        }
+
+        if (segments[3] === 'archify' && req.method === 'GET' && segments.length === 4) {
+          const artifactDir = url.searchParams.get('dir') || undefined;
+          const artifact = await readArchifyArtifact(project, { dir: artifactDir });
+          if (!artifact.available) {
+            send(res, 404, {
+              error: 'archify_artifact_missing',
+              reason: artifact.reason || 'no_architecture_artifact',
+              artifacts: artifact.artifacts || [],
+            });
+            return;
+          }
+          send(res, 200, artifact);
           return;
         }
 

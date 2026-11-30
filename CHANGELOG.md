@@ -234,3 +234,12 @@ v1 重写分支。
 - 后端返回 Archify architecture JSON，前端用 React + SVG 原生渲染；
 - 架构节点点击直接下钻，无跨 iframe 事件问题；
 - 保留 Archify HTML 端点供“浏览器打开”使用。
+
+### Archify 产物原生渲染
+
+- 系统画像优先读取项目 `.archify/architecture-*` 里最近一次 Archify 架构产物；
+- 后端提取 authored SVG 与语义：组件、关系、标注、源码证据与要点卡片；
+- 前端以自定义模板原生渲染，不使用 iframe；配色、字体与工具条对齐 ArcVista 暖纸 / 黄铜视觉；
+- 支持缩放、拖拽平移、节点悬停高亮、点击查看来源与上下游、类型过滤、节点查找与有向路径追踪；
+- 剥离 SVG 内的脚本、样式与原图图例，改由 ArcVista 工具条提供带计数的图例与过滤；
+- 没有 `.archify` 产物时回退到快照扫描生成的原生架构图。
