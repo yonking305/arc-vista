@@ -263,6 +263,9 @@ window.__ModuleLoader__.load({
       .av-page .av-af-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 16px 12px; border-bottom:1px solid var(--av-line); }
       .av-page .av-af-title h2 { margin:4px 0 0; color:var(--av-ink); font:400 26px/1.15 var(--av-serif); letter-spacing:-.02em; }
       .av-page .av-af-title p { margin:5px 0 0; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.04em; }
+      .av-page .av-af-path { display:flex; align-items:center; gap:7px; min-width:0; margin:7px 0 0; }
+      .av-page .av-af-path span { flex:0 0 auto; padding:1px 5px; border:1px solid var(--av-line-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-af-path code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); }
       .av-page .av-af-meta { display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:44%; color:var(--av-faint); font:8px var(--av-mono); text-align:right; }
       .av-page .av-af-meta a { color:var(--av-rust); text-decoration:none; }
       .av-page .av-af-meta a:hover { text-decoration:underline; }
@@ -393,6 +396,7 @@ window.__ModuleLoader__.load({
         .av-page .av-af-rail { border-left:0; border-top:1px solid var(--av-line); max-height:420px; }
         .av-page .av-af-meta { max-width:100%; align-items:flex-start; text-align:left; }
         .av-page .av-af-head { flex-direction:column; }
+        .av-page .av-af-path code { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
       }
       .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
@@ -1235,9 +1239,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-af-title' },
             h('div', { className: 'av-kicker' }, 'ARCHIFY · SYSTEM ATLAS'),
             h('h2', null, artifact.title),
-            h('p', null, `${nodes.length} ${tr('个组件','components')} · ${connections.length} ${tr('条关系','relationships')}${artifact.quality ? ` · ${artifact.quality}` : ''}`)),
+            h('p', null, `${nodes.length} ${tr('个组件','components')} · ${connections.length} ${tr('条关系','relationships')}${artifact.quality ? ` · ${artifact.quality}` : ''}`),
+            artifact.path ? h('div', { className: 'av-af-path', title: artifact.path }, h('span', null, tr('产物','Artifact')), h('code', null, artifact.path)) : null),
           h('div', { className: 'av-af-meta' },
-            h('span', null, artifact.directory),
             h('span', null, `${tr('产物时间','Artifact')} ${afMoment(artifact.generatedAt)}`),
             artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
             artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),

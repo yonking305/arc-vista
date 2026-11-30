@@ -316,6 +316,7 @@ function buildResult({ artifact, html, candidate, evidence }) {
   const repository = candidate?.meta?.repository || evidence?.repository || null;
   return {
     available: true,
+    path: artifact.htmlPath,
     directory: artifact.directory,
     html: artifact.html,
     generatedAt: new Date(artifact.stamp || Date.now()).toISOString(),

@@ -272,7 +272,7 @@ ArcVista 插件可选读取 GitNexus 索引：
 
 - `readArchifyArtifact` 提取 15 个节点、22 条关系、4 张要点卡片、38 处源码证据；
 - SVG 去除内嵌 `<script>` / `<style>` 与原图图例后返回，viewBox 由 `1240×618` 裁到 `1240×570`；
-- 新增 `GET /arcvista/api/projects/:id/archify`，无产物时返回 404 `archify_artifact_missing`，前端回退原生架构图；
+- 新增 `GET /arcvista/api/projects/:id/archify`，无产物时返回 404 `archify_artifact_missing`，前端回退原生架构图；产物头部左上角显示完整 artifact 路径；
 - 截图：[plugin-archify.png](screenshots/plugin-archify.png)；
 - 用同一份 `client.js` + React 18 在浏览器中验证：节点点击打开来源 / 上下游、类型过滤、`dajct-core → dajct-stat` 有向路径（1 跳）、132% 缩放、节点查找、索引定位，窄屏 900px 无横向溢出，中英文界面均正常；
 - 插件测试：15/15 通过（新增 3 个 Archify 产物测试）。

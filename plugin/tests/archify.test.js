@@ -64,6 +64,7 @@ test('reads authored Archify svg, semantics, sources and notes', async () => {
     assert.equal(artifact.available, true);
     assert.equal(artifact.title, 'Demo Atlas');
     assert.equal(artifact.directory, 'architecture-demo-20260101-120000');
+    assert.ok(artifact.path.endsWith(path.join('.archify', 'architecture-demo-20260101-120000', 'atlas-architecture.html')));
     assert.equal(artifact.quality, 'showcase');
     assert.equal(artifact.nodes.length, 2);
     assert.equal(artifact.connections.length, 1);
