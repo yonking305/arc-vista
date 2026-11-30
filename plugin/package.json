@@ -29,7 +29,8 @@
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./codegraph": "./subplugins/codegraph/lib/index.js"
   },
   "files": [
     "index.js",
@@ -41,7 +42,8 @@
     "docs",
     "icon.svg",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "subplugins/**"
   ],
   "scripts": {
     "check": "node --check index.js && node --check client.js && node --check lib/http.js && node --check lib/diff.js && node --check lib/manifest.js && node --check lib/native-picker.js && node --check lib/platform-health.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/wiki.js && node --check lib/codegraph.js && node --check lib/dsh.js && node --check lib/requirements.js && node --check lib/util.js && node --check lib/walk.js",
@@ -72,11 +74,13 @@
   "dependencies": {
     "comet-dsh-plugin": "0.5.7",
     "dsh-superpowers": "0.1.0",
-    "dsh-openspec-opsx": "1.0.0"
+    "dsh-openspec-opsx": "1.0.0",
+    "@deepseek-ai/schemastery": "^3.18.1"
   },
   "bundledDependencies": [
     "comet-dsh-plugin",
     "dsh-superpowers",
-    "dsh-openspec-opsx"
+    "dsh-openspec-opsx",
+    "@deepseek-ai/schemastery"
   ]
 }

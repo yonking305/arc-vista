@@ -163,7 +163,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           { id: 'superpowers', name: 'Superpowers', package: 'dsh-superpowers', version: '0.1.0', description: '软件工程方法论技能与会话启动引导。', children: [] },
           { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
           { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
-          { id: 'codegraph', name: 'CodeGraph', package: null, version: '内置', description: 'ArcVista 内置代码图谱索引与接口影响面。', children: [] },
+          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：代码图谱索引与 codegraph_explore 上下文（MIT）。', children: [] },
         ];
         const bundleNames = new Set();
         try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
@@ -180,7 +180,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             installed,
             bundled: installed,
             enabled: bundleNames.has(definition.package) ? true : installed,
-            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'codegraph' ? 'arcvista core' : packageFile ? 'bundled package' : 'missing',
+            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'codegraph' ? 'open-source package' : packageFile ? 'bundled package' : 'missing',
+            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'codegraph' ? path.join(root, 'subplugins', 'codegraph') : packageFile ? path.dirname(packageFile) : null,
           };
         });
         send(res, 200, { items });

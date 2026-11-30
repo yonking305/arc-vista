@@ -19,9 +19,9 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 
 - Comet（含 Superpowers、OpenSpec 技能）
 - Archify（随包 skill）
-- ArcVista 内置 CodeGraph（代码图谱与接口影响面）
+- CodeGraph（开源 dsh-codegraph 0.1.3，vendored；代码图谱与接口影响面）
 
-依赖在 `bundledDependencies` 中，离线安装包会携带对应 node_modules；`cordis.patch.yml` 同时插入子插件行。
+依赖在 `bundledDependencies` 中，离线安装包会携带对应 node_modules；`cordis.patch.yml` 同时插入子插件行。插件面板每张卡片底部显示子插件实际目录并可一键复制。
 
 ## DSH UI 入口
 

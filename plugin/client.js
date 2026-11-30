@@ -313,6 +313,9 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-kicker { color:var(--av-rust); font:8px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-plugin-card h2 { margin:5px 0 0; color:var(--av-ink); font:400 25px var(--av-serif); }
       .av-page .av-plugin-card p { margin:14px 0 0; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:12px; border-top:1px solid var(--av-line); }
+      .av-page .av-plugin-path code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-plugin-path .av-btn { flex:0 0 auto; }
       .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
@@ -459,6 +462,9 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-kicker { color:var(--av-rust); font:8px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-plugin-card h2 { margin:5px 0 0; color:var(--av-ink); font:400 25px var(--av-serif); }
       .av-page .av-plugin-card p { margin:14px 0 0; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:12px; border-top:1px solid var(--av-line); }
+      .av-page .av-plugin-path code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-plugin-path .av-btn { flex:0 0 auto; }
       .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
@@ -948,6 +954,7 @@ window.__ModuleLoader__.load({
       const [settingsOpen, setSettingsOpen] = useState(false);
       const [pluginsOpen, setPluginsOpen] = useState(false);
       const [subplugins, setSubplugins] = useState([]);
+      const [copiedPlugin, setCopiedPlugin] = useState('');
       const [folderBusy, setFolderBusy] = useState(false);
       const [folderOpen, setFolderOpen] = useState(false);
       const [folderData, setFolderData] = useState(null);
@@ -1311,6 +1318,16 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-stat-row' }, h('span', null, tr('数据目录', 'Data dir')), h('b', null, '~/.dsh/arcvista')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('快照', 'Snapshots')), h('b', null, String(stats.snapshots)))));
       const doctorPanel = panel(tr('诊断', 'Diagnostics'), 'DOCTOR', h('pre', { className: 'av-code-block' }, 'arcvista doctor\n✓ DSH host\n✓ .arcvista writable\n✓ git hooks\n✓ platform token'));
+      const copyPluginPath = async (plugin) => {
+        if (!plugin.directory) return;
+        try {
+          await navigator.clipboard.writeText(plugin.directory);
+          setCopiedPlugin(plugin.id);
+          setTimeout(() => setCopiedPlugin(''), 1800);
+        } catch {
+          setAddError(tr('复制失败，请手动选择目录','Copy failed; select the path manually'));
+        }
+      };
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setPluginsOpen(false) }, `← ${tr('返回项目列表','Back to projects')}`),
@@ -1320,6 +1337,7 @@ window.__ModuleLoader__.load({
           subplugins.length ? subplugins.map((plugin) => h('section', { className: 'av-plugin-card', key: plugin.id },
             h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : 'risk'}` }, plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed'))),
             h('p', null, plugin.description),
+            h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
             h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source),
               plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'))),
         h('div', { className: 'av-info-grid' }, h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'OFFLINE BUNDLE'), h('h3', null, tr('一个包，整组能力', 'One package, the whole stack')), h('p', null, tr('Comet 自带 Superpowers 与 OpenSpec；Archify、CodeGraph 随 ArcVista 一起安装。', 'Comet brings Superpowers and OpenSpec; Archify and CodeGraph ship with ArcVista.'))))));

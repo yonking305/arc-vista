@@ -218,4 +218,5 @@ v1 重写分支。
 - dsh-arcvista 通过 dependencies + bundledDependencies 随包安装子插件；
 - bundle patch 插入 Comet、Superpowers、OpenSpec 行；
 - Archify skill 随包注册到 skills 服务；
-- 外部 dsh-codegraph 0.1.3 与 DSH 0.2.2-rc.5 不兼容，CodeGraph 由 ArcVista 内置实现提供。
+- 外部 dsh-codegraph 0.1.3 与 DSH 0.2.2-rc.5 不兼容，改为 vendored 开源代码（MIT，保留 LICENSE/NOTICE），通过子路径 row 注册；
+- 插件卡片显示实际目录并提供复制。
