@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const tr = (zh, en) => activeLang === 'en' ? en : zh;
 
     const css = `
-      .av-page { height:100%; overflow-y:auto; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
+      .av-page { height:100%; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
       .av-wrap { width:100%; max-width:none; margin:0; flex:1; display:flex; flex-direction:column; }
       .av-kicker { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
       .av-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin:6px 0 4px; }
@@ -249,6 +249,9 @@ window.__ModuleLoader__.load({
       .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
       .av-page .av-portrait-frame { height:540px; background:var(--av-panel-2); }
       .av-page .av-portrait-frame iframe { display:block; width:100%; height:100%; border:0; }
+      .av-page .av-portrait-nodes { display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; border-top:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-portrait-nodes button { border:1px solid var(--av-line-2); background:transparent; color:var(--av-muted); border-radius:2px; padding:3px 7px; font:9px var(--av-mono); cursor:pointer; }
+      .av-page .av-portrait-nodes button:hover, .av-page .av-portrait-nodes button.on { color:var(--av-ink); border-color:var(--av-rust); }
       .av-page .av-portrait-hint { padding:8px 16px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-drill { border-top:1px solid var(--av-line-2); background:var(--av-panel-2); }
       .av-page .av-drill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 16px; }
@@ -264,6 +267,8 @@ window.__ModuleLoader__.load({
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
       .av-page .av-foot { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.03em; margin-top:auto; padding-top:24px; text-align:left; }
       .av-page .av-loading { color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page::-webkit-scrollbar, .av-page *::-webkit-scrollbar { width:0; height:0; display:none; }
+      .av-page * { scrollbar-width:none; -ms-overflow-style:none; }
       .av-page .av-import-scrim { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:32px; background:rgba(5,7,4,.64); backdrop-filter:blur(3px); }
       .av-page .av-import-modal { width:min(1200px,calc(100vw - 64px)); height:min(820px,calc(100vh - 80px)); display:grid; grid-template-columns:260px minmax(0,1fr); overflow:hidden; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 40px 120px rgba(0,0,0,.45); }
       .av-page .av-import-rail { display:flex; flex-direction:column; padding:30px 24px 24px; border-right:1px solid var(--av-line); background:var(--av-panel-2); }
@@ -907,17 +912,36 @@ window.__ModuleLoader__.load({
       const drillNode = drillNodes.find((item) => item.drillId === drill);
       const drillEndpoints = drillNode ? endpoints.filter((item) => item.service === drillNode.name) : [];
       const bindPortraitNodes = (event) => {
-        const doc = event.target.contentDocument;
+        const frame = event.currentTarget;
+        const doc = frame.contentDocument || frame.contentWindow?.document;
         if (!doc) return;
-        for (const node of doc.querySelectorAll('[data-node-id]')) {
-          node.style.cursor = 'pointer';
-          node.addEventListener('click', () => setDrill(node.getAttribute('data-node-id')));
-        }
+        try {
+          doc.documentElement.style.overflow = 'hidden';
+          doc.body.style.overflow = 'hidden';
+          doc.documentElement.style.scrollbarWidth = 'none';
+          const style = doc.createElement('style');
+          style.textContent = '*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';
+          doc.head.appendChild(style);
+        } catch { /* cross-origin should not happen on the plugin host */ }
+        const attach = () => {
+          for (const node of doc.querySelectorAll('[data-node-id]')) {
+            if (node.dataset.arcvistaBound === '1') continue;
+            node.dataset.arcvistaBound = '1';
+            node.style.cursor = 'pointer';
+            node.addEventListener('click', (clickEvent) => {
+              clickEvent.preventDefault();
+              setDrill(node.getAttribute('data-node-id'));
+            }, true);
+          }
+        };
+        attach();
+        setTimeout(attach, 200);
       };
       const portraitView = h('div', { className: 'av-portrait' },
         h('div', { className: 'av-portrait-head' }, h('div', null, h('div', { className: 'av-kicker' }, 'ARCHIFY · OVERVIEW'), h('h2', null, tr('系统总体架构', 'System architecture'))), h('span', { className: 'av-sr-val' }, portraitVersion ? `snapshot ${portraitVersion}` : '—')),
         h('div', { className: 'av-portrait-frame' }, h('iframe', { src: portraitUrl, title: tr('系统总体架构图','System architecture diagram'), onLoad: bindPortraitNodes })),
         h('div', { className: 'av-portrait-hint' }, tr('点击架构图中的节点可下钻查看模块信息。', 'Click a node in the diagram to drill into module details.')),
+        h('div', { className: 'av-portrait-nodes' }, drillNodes.map((node) => h('button', { key: node.drillId, type: 'button', className: drillNode?.drillId === node.drillId ? 'on' : '', onClick: () => setDrill(node.drillId) }, node.name))),
         drillNode ? h('div', { className: 'av-drill' },
           h('div', { className: 'av-drill-head' }, h('div', null, h('span', { className: 'av-tag' }, drillNode.kind), h('h3', null, drillNode.name)), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setDrill(null) }, tr('收起','Collapse'))),
           h('div', { className: 'av-kv' },
