@@ -5,6 +5,10 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useEffect, useMemo, useRef, useState } = React;
     let activeLang = 'zh';
+    let pendingHome = false;
+    const homeListeners = new Set();
+    const requestHome = () => { pendingHome = true; for (const listener of homeListeners) listener(); };
+    const readLastView = () => { try { return JSON.parse(window.localStorage.getItem('arcvista.lastView') || 'null') || { page: 'overview' }; } catch { return { page: 'overview' }; } };
     const tr = (zh, en) => activeLang === 'en' ? en : zh;
 
     const css = `
@@ -550,7 +554,7 @@ window.__ModuleLoader__.load({
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
-      return h('span', { style: { display: 'grid', placeItems: 'center', width: size, height: size, color: active ? 'var(--dsw-alias-brand-primary,#1d4ed8)' : 'inherit' } },
+      return h('span', { onClick: requestHome, title: 'ArcVista', style: { display: 'grid', placeItems: 'center', width: size, height: size, cursor: 'pointer', color: active ? 'var(--dsw-alias-brand-primary,#1d4ed8)' : 'inherit' } },
         h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
           h('circle', { cx: 12, cy: 12, r: 8.5 }), h('circle', { cx: 12, cy: 12, r: 3 }), h('path', { d: 'M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5' })));
     }
@@ -584,7 +588,7 @@ window.__ModuleLoader__.load({
       return tr(`${days} 天前`, `${days}d ago`);
     }
 
-    function TopBar({ projectName, query, onQuery, onAdd, onSettings, onPlugins, syncAt, theme, syncEnabled, health }) {
+    function TopBar({ projectName, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, syncAt, theme, syncEnabled, health }) {
       const inputRef = useRef(null);
       useEffect(() => {
         const onKey = (event) => {
@@ -605,6 +609,7 @@ window.__ModuleLoader__.load({
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
           h('button', { className: 'av-btn primary av-add-btn', type: 'button', onClick: onAdd }, `+ ${tr('添加项目','Add project')}`),
+          h('button', { className: 'av-icon-btn', type: 'button', onClick: onRefresh, title: tr('刷新本页','Refresh page') }, '↻'),
           h('button', { className: 'av-btn', type: 'button', onClick: onPlugins }, tr('插件','Plugins')),
           h('button', { className: 'av-icon-btn', type: 'button', onClick: onSettings, title: tr('插件设置','Plugin settings') }, '⚙'),
           h('span', { className: 'av-avatar', title: theme === 'day' ? '日间主题' : '夜航主题' }, 'ME')));
@@ -662,11 +667,11 @@ window.__ModuleLoader__.load({
           dataNodes.map((node) => drawNode(node, 'DATA'))));
     }
 
-    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled }) {
+    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
-      const [tab, setTab] = useState('overview');
+      const [tab, setTab] = useState(() => window.localStorage.getItem('arcvista.projectTab') || 'overview');
       const [loading, setLoading] = useState(true);
       const [busy, setBusy] = useState(false);
       const [syncing, setSyncing] = useState(false);
@@ -693,6 +698,13 @@ window.__ModuleLoader__.load({
         finally { setLoading(false); }
       };
       useEffect(() => { loadDetail(); }, [project.id]);
+      useEffect(() => { try { window.localStorage.setItem('arcvista.projectTab', tab); } catch { /* ignore */ } }, [tab]);
+      const lastRefresh = useRef(0);
+      useEffect(() => {
+        if (!refreshToken || refreshToken === lastRefresh.current) return;
+        lastRefresh.current = refreshToken;
+        loadDetail(true);
+      }, [refreshToken]);
       useEffect(() => {
         if (!version) { setSnapshot(null); return undefined; }
         let alive = true;
@@ -950,9 +962,13 @@ window.__ModuleLoader__.load({
       const [error, setError] = useState('');
       const [path, setPath] = useState('');
       const [busy, setBusy] = useState('');
+      const initialViewRef = useRef(readLastView());
       const [selected, setSelected] = useState(null);
-      const [settingsOpen, setSettingsOpen] = useState(false);
-      const [pluginsOpen, setPluginsOpen] = useState(false);
+      const [settingsOpen, setSettingsOpen] = useState(initialViewRef.current.page === 'settings');
+      const [pluginsOpen, setPluginsOpen] = useState(initialViewRef.current.page === 'plugins');
+      const viewRestoredRef = useRef(initialViewRef.current.page !== 'detail');
+      const [refreshToken, setRefreshToken] = useState(0);
+      const [pluginVersion, setPluginVersion] = useState('1.0.0');
       const [subplugins, setSubplugins] = useState([]);
       const [copiedPlugin, setCopiedPlugin] = useState('');
       const [folderBusy, setFolderBusy] = useState(false);
@@ -986,6 +1002,37 @@ window.__ModuleLoader__.load({
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
+
+      useEffect(() => {
+        const onHome = () => { pendingHome = false; viewRestoredRef.current = true; setSelected(null); setSettingsOpen(false); setPluginsOpen(false); setAddOpen(false); setFolderOpen(false); };
+        homeListeners.add(onHome);
+        if (pendingHome) onHome();
+        return () => homeListeners.delete(onHome);
+      }, []);
+      useEffect(() => {
+        if (!viewRestoredRef.current && !loading && projects.length) {
+          const wanted = initialViewRef.current;
+          if (wanted.page === 'detail') {
+            const project = projects.find((item) => item.id === wanted.projectId);
+            if (project) setSelected(project);
+          }
+          viewRestoredRef.current = true;
+        } else if (!viewRestoredRef.current && !loading && !projects.length) {
+          viewRestoredRef.current = true;
+        }
+      }, [projects, loading]);
+      useEffect(() => {
+        if (!viewRestoredRef.current) return;
+        const view = selected ? { page: 'detail', projectId: selected.id } : pluginsOpen ? { page: 'plugins' } : settingsOpen ? { page: 'settings' } : { page: 'overview' };
+        try { window.localStorage.setItem('arcvista.lastView', JSON.stringify(view)); } catch { /* ignore */ }
+      }, [selected?.id, pluginsOpen, settingsOpen]);
+      useEffect(() => {
+        fetch('/arcvista/health').then((response) => response.ok ? response.json() : null).then((data) => { if (data?.version) setPluginVersion(data.version); }).catch(() => {});
+      }, []);
+      const refreshCurrent = () => {
+        setRefreshToken((token) => token + 1);
+        if (!selected && !settingsOpen && !pluginsOpen) load();
+      };
 
       const probePlatform = async (target = platformUrl) => {
         if (!target || !/^https?:\/\//i.test(target.trim())) {
@@ -1024,7 +1071,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!pluginsOpen) return;
         fetch('/arcvista/api/subplugins').then((response) => response.ok ? response.json() : null).then((data) => { if (data) setSubplugins(data.items || []); }).catch(() => {});
-      }, [pluginsOpen]);
+      }, [pluginsOpen, refreshToken]);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
       useEffect(() => { window.localStorage.setItem('arcvista.themeMode', themeMode); }, [themeMode]);
       useEffect(() => { window.localStorage.setItem('arcvista.lang', lang); }, [lang]);
@@ -1052,7 +1099,7 @@ window.__ModuleLoader__.load({
           setModelCatalog(data);
           if (!modelSelection && data.current?.provider && data.current?.model) setModelSelection({ provider: data.current.provider, model: data.current.model, reasoningEffort: data.current.reasoningEffort });
         }).catch(() => {});
-      }, []);
+      }, [refreshToken]);
       useEffect(() => { window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0'); window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0'); }, [options]);
 
       const loadFolder = async (dir) => {
@@ -1335,14 +1382,14 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source),
           plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setPluginsOpen(false) }, `← ${tr('返回项目列表','Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'ECOSYSTEM · BUNDLED'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格、图表与代码图谱，随 dsh-arcvista 一起离线安装。', 'Workflows, specs, diagrams and code graph ship offline with dsh-arcvista.')))),
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, `← ${tr('返回项目列表', 'Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.')))),
@@ -1352,7 +1399,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady })), addDialog, folderModal, directoryInput);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -1387,7 +1434,7 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'av-empty' }, query ? tr('没有匹配的项目，换个关键词。','No matching projects. Try another keyword.') : tr('还没有项目。选择文件夹开始。','No projects yet. Choose a folder to begin.'));
 
       return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('div', { className: 'av-kicker' }, tr('LOCAL PROJECTS · 系统接入','LOCAL PROJECTS · SYSTEMS')),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('所有项目，一眼看清。','Every project, at a glance.')), h('p', null, tr('项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。','Projects and source stay on this machine. Open a project for its portrait, API, conventions, Wiki and workflow. Code never leaves the machine; the platform only receives metadata.')))),
         h('div', { className: 'av-stats' },
@@ -1402,7 +1449,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, tr('源码不离开本机','Source never leaves the machine')), h('p', null, tr('插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。','The plugin only scans the directory and writes .arcvista/ snapshots; the platform receives metadata only.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, tr('每次分析都是一份快照','Every analysis is a snapshot')), h('p', null, tr('版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。','Snapshots can be switched and compared; a new analysis never overwrites an old one.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, tr('元数据同步到管理端','Metadata syncs to the admin platform')), h('p', null, tr('管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。','Admins see every system health, risks, SDD requirements and delivery progress on the platform.')))),
-        h('div', { className: 'av-foot' }, tr('源码留在本机 · 分析结果只写入 .arcvista 快照 · 由 DSH 插件面板打开','Source stays local · analysis writes .arcvista snapshots · opened in the DSH plugin')), addDialog, folderModal, directoryInput));
+        h('div', { className: 'av-foot' }, `ArcVista v${pluginVersion}`), addDialog, folderModal, directoryInput));
     }
 
     return {
