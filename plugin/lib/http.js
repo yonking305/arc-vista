@@ -4,6 +4,7 @@ import { indexProject, interfaceImpact } from './codegraph.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject } from './manifest.js';
 import { pickNativeDirectory } from './native-picker.js';
+import { probePlatformHealth } from './platform-health.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -122,6 +123,16 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           localFirst: true,
           directoryPicker: picker?.kind || null,
         });
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'platform' && segments[2] === 'health' && segments.length === 3) {
+        const target = url.searchParams.get('url');
+        if (!target) {
+          send(res, 400, { ok: false, error: 'url_required', message: '缺少平台地址' });
+          return;
+        }
+        send(res, 200, await probePlatformHealth(target));
         return;
       }
 

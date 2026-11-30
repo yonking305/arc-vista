@@ -11,6 +11,7 @@ import { createDshBridge } from '../lib/dsh.js';
 import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
 import { detectProject } from '../lib/manifest.js';
+import { probePlatformHealth } from '../lib/platform-health.js';
 
 async function fixtureProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-project-'));
@@ -284,4 +285,20 @@ test('manifest detection reads csproj assembly name', async () => {
   assert.equal(detected.name, 'Acme.Api');
   assert.equal(detected.kind, '.NET 项目');
   assert.ok(detected.stack.includes('.NET'));
+});
+
+
+test('platform health probe reads /api/health', async () => {
+  const server = createServer((req, res) => {
+    res.writeHead(req.url === '/api/health' ? 200 : 404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, name: 'arcvista-platform', version: '1.0.0' }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const result = await probePlatformHealth(`http://127.0.0.1:${address.port}`);
+  await new Promise((resolve) => server.close(resolve));
+  assert.equal(result.ok, true);
+  assert.equal(result.status, 'online');
+  assert.equal(result.version, '1.0.0');
+  assert.ok(result.latencyMs >= 0);
 });
