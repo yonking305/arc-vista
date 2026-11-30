@@ -11,6 +11,7 @@ import { createDshBridge } from '../lib/dsh.js';
 import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
 import { detectProject } from '../lib/manifest.js';
+import { scanComet } from '../lib/comet.js';
 import { probePlatformHealth } from '../lib/platform-health.js';
 
 async function fixtureProject() {
@@ -302,4 +303,23 @@ test('platform health probe reads /api/health', async () => {
   assert.equal(result.status, 'online');
   assert.equal(result.version, '1.0.0');
   assert.ok(result.latencyMs >= 0);
+});
+
+
+test('comet dashboard reads OpenSpec change artifacts', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-comet-'));
+  const change = path.join(root, 'openspec', 'changes', 'order');
+  await mkdir(change, { recursive: true });
+  await writeFile(path.join(change, 'proposal.md'), '# Order checkout\n\nImplement checkout.\n');
+  await writeFile(path.join(change, 'design.md'), '# Design\n\nUse a queue.\n');
+  await writeFile(path.join(change, 'tasks.md'), '# Tasks\n\n- [x] API\n- [ ] UI\n');
+  await writeFile(path.join(change, '.openspec.yaml'), 'phase: build\nowner: chen\n');
+  const dashboard = await scanComet(root);
+  await rm(root, { recursive: true, force: true });
+  assert.equal(dashboard.detected, true);
+  assert.equal(dashboard.counts.total, 1);
+  assert.equal(dashboard.changes[0].title, 'Order checkout');
+  assert.equal(dashboard.changes[0].phase, 'build');
+  assert.equal(dashboard.changes[0].tasks.done, 1);
+  assert.equal(dashboard.changes[0].tasks.total, 2);
 });

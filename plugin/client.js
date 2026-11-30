@@ -219,6 +219,31 @@ window.__ModuleLoader__.load({
       .av-page .av-compare-kpis > div { background:var(--av-panel); }
       .av-page .av-change.add { color:var(--av-sage); }
       .av-page .av-change.del { color:var(--av-danger); }
+      .av-page .av-comet-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:0; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-comet-kpis .av-stat { border-right:1px solid var(--av-line); padding:12px 14px; }
+      .av-page .av-comet-kpis .av-stat:last-child { border-right:0; }
+      .av-page .av-comet-kpis .av-stat span { font-size:9px; }
+      .av-page .av-comet-kpis .av-stat b { font-size:23px; }
+      .av-page .av-comet-pipeline { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; margin:12px 0 18px; background:var(--av-line); border:1px solid var(--av-line); }
+      .av-page .av-comet-phase { position:relative; background:var(--av-panel); padding:10px 12px 12px; overflow:hidden; }
+      .av-page .av-comet-phase span { display:block; color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-comet-phase b { display:block; margin-top:3px; color:var(--av-ink); font:22px var(--av-serif); font-weight:400; }
+      .av-page .av-comet-phase i { position:absolute; left:0; bottom:0; height:2px; background:var(--av-rust); }
+      .av-page .av-comet-list { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-comet-change { border-bottom:1px solid var(--av-line); }
+      .av-page .av-comet-change:last-child { border-bottom:0; }
+      .av-page .av-comet-change summary { display:grid; grid-template-columns:56px minmax(0,1fr) 100px 90px; gap:10px; align-items:center; padding:11px 14px; cursor:pointer; list-style:none; }
+      .av-page .av-comet-change summary::-webkit-details-marker { display:none; }
+      .av-page .av-comet-change summary b { color:var(--av-ink-2); font:400 12px var(--av-sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-comet-change summary em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; text-align:right; }
+      .av-page .av-comet-bar { display:block; height:3px; background:var(--av-line); }
+      .av-page .av-comet-bar span { display:block; height:100%; background:var(--av-rust); }
+      .av-page .av-comet-body { padding:0 14px 13px 80px; }
+      .av-page .av-comet-body p { margin:0 0 8px; color:var(--av-muted); font-size:11px; line-height:1.65; }
+      .av-page .av-comet-meta { display:flex; flex-wrap:wrap; gap:5px 14px; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-comet-docs { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+      .av-page .av-comet-docs span { padding:2px 5px; border:1px solid var(--av-line-2); color:var(--av-muted); font:8px var(--av-mono); }
+      @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
       .av-page .av-portrait { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-portrait-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid var(--av-line); }
       .av-page .av-portrait-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 22px var(--av-serif); }
@@ -952,12 +977,34 @@ window.__ModuleLoader__.load({
           h('summary', null, h('span', null, article.title), h('em', null, article.category)),
           h('div', { className: 'av-collapse-body' }, h('p', null, article.summary), (article.sections || []).flatMap((section) => section.paragraphs || []).join(' ')))) : h('div', { className: 'av-empty' }, '当前快照没有 Wiki payload'));
 
-      const workflowView = h('div', { className: 'av-section' },
-        h('div', { className: 'av-section-head' }, '工作流', h('span', null, comet?.detected ? 'Comet / SDD' : '未接入')),
-        comet?.detected ? h('div', { className: 'av-kv' },
-          h('div', null, h('span', null, '规范数量'), h('b', null, comet.specs || 0)),
-          h('div', null, h('span', null, '产物目录'), h('b', null, comet.location || '—')),
-          h('div', null, h('span', null, '需求映射'), h('b', null, '插件端维护'))) : h('div', { className: 'av-empty' }, '这个项目还没有工作流产物'));
+      const cometChanges = comet?.changes || [];
+      const phaseLabels = { open: tr('需求','Open'), design: tr('设计','Design'), build: tr('开发','Build'), verify: tr('验收','Verify'), archive: tr('归档','Archive') };
+      const changeCards = cometChanges.length ? h('div', { className: 'av-comet-list' },
+        cometChanges.map((change) => h('details', { className: 'av-comet-change', key: change.name, open: !change.archived },
+          h('summary', null,
+            h('span', { className: `av-tag ${change.archived ? '' : change.phase === 'verify' ? 'warn' : 'ok'}` }, phaseLabels[change.phase] || change.phase),
+            h('b', null, change.title),
+            h('em', null, `${change.tasks.done}/${change.tasks.total} · ${change.progress}%`),
+            h('i', { className: 'av-comet-bar' }, h('span', { style: { width: `${change.progress}%` } }))),
+          h('div', { className: 'av-comet-body' },
+            h('p', null, change.summary || tr('暂无摘要','No summary yet')),
+            h('div', { className: 'av-comet-meta' },
+              h('span', null, `change: ${change.name}`),
+              change.owner && h('span', null, `${tr('负责人','Owner')}: ${change.owner}`),
+              change.targetAt && h('span', null, `${tr('目标','Target')}: ${change.targetAt}`),
+              change.lastActivityAt && h('span', null, `${tr('更新','Updated')}: ${new Date(change.lastActivityAt).toLocaleDateString('zh-CN')}`)),
+            h('div', { className: 'av-comet-docs' }, change.docs.map((doc) => h('span', { key: doc }, doc)))))),
+      ) : h('div', { className: 'av-empty' }, tr('这个项目还没有 Comet 变更产物。','No Comet change artifacts in this project.'));
+      const workflowView = h('div', null,
+        h('div', { className: 'av-comet-kpis' },
+          h('div', { className: 'av-stat' }, h('span', null, tr('变更','Changes')), h('b', null, comet?.counts?.total ?? cometChanges.length)),
+          h('div', { className: 'av-stat' }, h('span', null, tr('进行中','Active')), h('b', null, comet?.counts?.active ?? 0)),
+          h('div', { className: 'av-stat' }, h('span', null, tr('已归档','Archived')), h('b', null, comet?.counts?.archived ?? 0)),
+          h('div', { className: 'av-stat' }, h('span', null, tr('任务完成','Tasks')), h('b', null, `${comet?.tasks?.done ?? 0}/${comet?.tasks?.total ?? 0}`))),
+        h('div', { className: 'av-comet-pipeline' }, ['open', 'design', 'build', 'verify', 'archive'].map((phase) => h('div', { key: phase, className: 'av-comet-phase' },
+          h('span', null, phaseLabels[phase]), h('b', null, comet?.phases?.[phase] ?? 0), h('i', { style: { width: `${Math.min(100, (comet?.phases?.[phase] || 0) * 18)}%` } })))),
+        h('div', { className: 'av-section-head' }, tr('Comet 变更看板', 'Comet changes'), h('span', null, comet?.location || '—')),
+        changeCards);
 
       return h('div', null,
         h('button', { className: 'av-back', type: 'button', onClick: onBack }, `← ${tr('返回项目列表','Back to projects')}`),
