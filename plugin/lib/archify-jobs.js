@@ -243,6 +243,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
     await endStage(ctx, render.ok, render.error);
 
+    const renderFailure = render.error;
     let repairs = 0;
     while (!render.ok && repairs < 2) {
       repairs += 1;
@@ -265,7 +266,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       await save(ctx, { attempts: ctx.status.attempts });
       if (!repaired.ok) {
         await endStage(ctx, false, repaired.error);
-        throw new Error(`模型修复失败：${repaired.error || '没有返回 candidate'}`);
+        throw new Error(`Archify 渲染失败：${renderFailure}；模型修复失败：${repaired.error || '没有返回 candidate'}`);
       }
       candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
       render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
@@ -331,6 +332,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
     });
     await endStage(ctx, render.ok, render.error);
 
+    const renderFailure = render.error;
     let repairs = 0;
     while (!render.ok && repairs < 2) {
       repairs += 1;
@@ -449,7 +451,7 @@ export async function startArchitectureJob({ project, snapshot, llm, modelSelect
   markJobActive(key, { startedAt: Date.now() });
   active.set(key, ctx);
   try {
-    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队' });
+    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_000, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
     await syncSnapshot(ctx);
   } catch (error) {
     active.delete(key);
@@ -489,7 +491,7 @@ export async function startDrilldownJob({ project, snapshot, llm, modelSelection
   markJobActive(key, { startedAt: Date.now() });
   active.set(key, ctx);
   try {
-    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队' });
+    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_000, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
   } catch (error) {
     active.delete(key);
     markJobDone(key);

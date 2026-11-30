@@ -12,6 +12,7 @@ import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
 import { buildArchitectureContext } from '../lib/archify-context.js';
 import { detectProject } from '../lib/manifest.js';
+import { sanitizeCandidate } from '../lib/portrait.js';
 import { scanComet } from '../lib/comet.js';
 import { probePlatformHealth } from '../lib/platform-health.js';
 
@@ -153,6 +154,27 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('sanitizeCandidate clamps or drops source lines past EOF', async () => {
+  const root = await fixtureProject();
+  try {
+    await writeFile(path.join(root, 'five-lines.txt'), '1\n2\n3\n4\n5\n');
+    const candidate = {
+      diagram_type: 'architecture',
+      components: [
+        { id: 'a', type: 'backend', label: 'A', sources: [{ path: 'five-lines.txt', line: 1, end_line: 99 }] },
+        { id: 'b', type: 'backend', label: 'B', sources: [{ path: 'five-lines.txt', line: 99, end_line: 120 }] },
+      ],
+      connections: [],
+    };
+    const clean = sanitizeCandidate(candidate, { path: root }, { url: 'https://example.com/repo.git', provider: 'git', revision: 'a'.repeat(40) });
+    assert.equal(clean.components[0].sources[0].end_line, 5);
+    assert.equal(clean.components[1].sources[0].line, undefined);
+    assert.equal(clean.components[1].sources[0].end_line, undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 

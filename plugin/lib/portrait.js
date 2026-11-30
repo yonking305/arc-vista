@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -181,16 +181,42 @@ export async function repositoryMeta(project, snapshot) {
   return { url, provider, revision };
 }
 
+function sourceLineCount(file) {
+  try {
+    const text = readFileSync(file, 'utf8');
+    if (text.length > 2 * 1024 * 1024) return 0;
+    const lines = text.split('\n').length;
+    return text.endsWith('\n') ? Math.max(0, lines - 1) : lines;
+  } catch {
+    return 0;
+  }
+}
+
 function cleanSources(list, project, repository) {
   if (!repository || !Array.isArray(list)) return [];
   const result = [];
+  const counts = new Map();
   for (const source of list.slice(0, 6)) {
     const rel = String(source?.path || '').replace(/\\/g, '/');
-    if (!rel || !existsSync(path.join(project.path, rel))) continue;
+    if (!rel) continue;
+    const absolute = path.join(project.path, rel);
+    if (!existsSync(absolute)) continue;
+    if (!counts.has(absolute)) counts.set(absolute, sourceLineCount(absolute));
+    const lineCount = counts.get(absolute);
+    let line = Number.isFinite(Number(source.line)) ? Math.floor(Number(source.line)) : null;
+    let endLine = Number.isFinite(Number(source.end_line ?? source.endLine)) ? Math.floor(Number(source.end_line ?? source.endLine)) : null;
+    if (line !== null && (line < 1 || (lineCount > 0 && line > lineCount))) {
+      line = null;
+      endLine = null;
+    }
+    if (endLine !== null) {
+      if (lineCount > 0 && endLine > lineCount) endLine = lineCount;
+      if (line !== null && endLine < line) endLine = null;
+    }
     result.push({
       path: rel,
-      ...(Number.isFinite(Number(source.line)) ? { line: Number(source.line) } : {}),
-      ...(Number.isFinite(Number(source.end_line ?? source.endLine)) ? { end_line: Number(source.end_line ?? source.endLine) } : {}),
+      ...(line !== null ? { line } : {}),
+      ...(endLine !== null ? { end_line: endLine } : {}),
       ...(source.label ? { label: String(source.label).slice(0, 80) } : {}),
     });
   }

@@ -15,6 +15,18 @@ import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 
 const JSON_LIMIT = 1_000_000;
 
+function tokenLimit(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return undefined;
+  return Math.max(1024, Math.min(128000, Math.floor(number)));
+}
+
+function timeoutLimit(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return undefined;
+  return Math.max(30_000, Math.min(900_000, Math.floor(number)));
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -334,6 +346,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   useModel: body.useModel !== false,
                   commit: body.commit === true,
                   modelSelection: body.modelSelection || null,
+                  architectureMaxTokens: tokenLimit(body.maxTokens),
+                  architectureTimeoutMs: timeoutLimit(body.modelTimeoutMs),
                   onProgress: async ({ stage, progress }) => {
                     await registry.update(project.id, { analysisStage: stage, analysisProgress: progress });
                   },
@@ -358,6 +372,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             useModel: body.useModel !== false,
             commit: body.commit === true,
             modelSelection: body.modelSelection || null,
+            architectureMaxTokens: tokenLimit(body.maxTokens),
+            architectureTimeoutMs: timeoutLimit(body.modelTimeoutMs),
           });
           send(res, 200, {
             project: result.project,
@@ -393,8 +409,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   version: snapshot.version,
                   contextMode: body.contextMode === 'sources' ? 'sources' : 'default',
                   customPrompt: typeof body.customPrompt === 'string' ? body.customPrompt.slice(0, 4000) : '',
-                  maxTokens: Number(body.maxTokens) || undefined,
-                  modelTimeoutMs: Number(body.modelTimeoutMs) || undefined,
+                  maxTokens: tokenLimit(body.maxTokens),
+                  modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
                 },
               });
             } catch (error) {

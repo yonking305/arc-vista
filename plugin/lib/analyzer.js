@@ -11,7 +11,7 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, architecture: withArchitecture = true }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, architectureMaxTokens = null, architectureTimeoutMs = null, architecture: withArchitecture = true }) {
   if (!project?.path) throw new Error('project path is missing');
   const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
   await emit('读取项目文件', 8);
@@ -82,7 +82,12 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
         snapshot: artifacts.snapshot,
         llm,
         modelSelection,
-        options: { version: snapshotVersion, commit: commit === true },
+        options: {
+          version: snapshotVersion,
+          commit: commit === true,
+          maxTokens: architectureMaxTokens || undefined,
+          modelTimeoutMs: architectureTimeoutMs || undefined,
+        },
       });
     } catch (error) {
       await emit('系统架构图排队失败', 99);
