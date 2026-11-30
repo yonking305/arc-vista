@@ -15,7 +15,7 @@ ArcVista 在本地看清系统，在平台让组织看清项目。
 - 从 `docs/comet/specs` 提取 SDD 需求、负责人与时间；
 - 可选调用 DSH 当前默认模型补充摘要与 Wiki；
 - 快照写入项目 `.arcvista/`，可选 Git 提交；
-- 每次分析用 Archify 生成系统架构图，写入 `.arcvista/archify/vNNN/` 并绑定快照版本与状态；
+- 快照完成后在后台用 Archify skill + DSH 模型生成系统架构图，写入 `.arcvista/archify/vNNN/`，记录阶段/耗时/状态；节点下钻生成子架构与详情；
 - 通过平台 API 同步项目、快照与需求元数据（不含源码）。
 
 ## 接口
@@ -33,6 +33,9 @@ GET  /arcvista/api/projects/:id/snapshots/:version
 GET  /arcvista/api/projects/:id/diff?from=...&to=...
 GET  /arcvista/api/projects/:id/archify?version=%234
 POST /arcvista/api/projects/:id/archify?version=%234
+GET  /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
+POST /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
+POST /arcvista/api/projects/:id/archify?version=%234
 GET  /arcvista/api/projects/:id/impact?path=...&method=...
 POST /arcvista/api/projects/:id/codegraph
 POST /arcvista/api/projects/:id/sync    { platformUrl?, token?, version? }
@@ -41,7 +44,7 @@ GET  /arcvista/api/dsh/bundles
 
 ## 系统画像
 
-每次分析在写完扫描、需求、规范与 Wiki 后，用 Archify 为对应快照生成一次系统架构图，写入 `.arcvista/archify/vNNN/`（`candidate.json`、`architecture.html`、`status.json`），并把 `status/version/generatedAt` 写入快照 `payload.architecture`。前端按当前快照版本读取该版本产物，用 ArcVista 模板原生渲染：缩放、拖拽、节点高亮、上下游、类型过滤、节点查找与有向路径追踪。未生成、生成中或失败时显示对应状态和单独重试入口；不会读取未绑定版本的 `.archify/` 目录。
+快照写入后，系统架构作为独立后台任务运行：读取随包 Archify skill/schema 与扫描事实、关键配置、模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`，失败回退扫描结构图。任务持续写入 `status.json`（queued/running/ready/failed/interrupted、阶段、进度、耗时、模型、阶段明细、错误），并同步到快照 `payload.architecture`。前端按快照版本轮询状态，完成后原生渲染；节点下钻自动启动同样的子任务，产出子架构和职责/入口/依赖/数据/风险/证据详情。手动生成可弹窗选择模型、上下文范围和自定义提示词。
 
 ## 边界
 

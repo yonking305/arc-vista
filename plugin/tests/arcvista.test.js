@@ -72,6 +72,16 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
   }
 });
 
+async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const data = await fetch(`${base}/api/projects/${projectId}/archify?version=${encodeURIComponent(version)}`).then((response) => response.json());
+    if (data.available || data.status === 'failed' || data.status === 'interrupted') return data;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error('architecture job did not finish');
+}
+
 test('analyzer writes .arcvista snapshot and registry entry', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-data-'));
@@ -83,8 +93,9 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     assert.equal(result.snapshot.version, '#1');
     assert.equal(result.snapshot.kind, '多项目组合');
     assert.equal(result.artifactCommit.committed, false);
-    assert.equal(result.architecture.status, 'ready');
+    assert.equal(result.architecture.status, 'queued');
     assert.equal(result.architecture.version, '#1');
+    await result.architectureJob?.promise;
     const artifact = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
     assert.equal(artifact.version, '#1');
     assert.match(artifact.payload.readme, /Acme/);
@@ -99,6 +110,7 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     assert.equal(updated.kind, '多项目组合');
     const second = await analyzeProject({ project, registry, llm: null, useModel: false, commit: false });
     assert.equal(second.snapshot.version, '#2');
+    await second.architectureJob?.promise;
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
@@ -158,6 +170,10 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     assert.equal(analyzedBody.snapshot.version, '#1');
     assert.equal(analyzedBody.model, null);
 
+    const architecture = await waitForArchitecture(base, 'acme', '#1');
+    assert.equal(architecture.available, true);
+    assert.equal(architecture.status, 'ready');
+
     const snapshots = await fetch(`${base}/api/projects/acme/snapshots`).then((response) => response.json());
     assert.equal(snapshots.items.length, 1);
     assert.equal(snapshots.items[0].version, '#1');
@@ -212,6 +228,7 @@ test('sync sends metadata without local paths or README content', async () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ useModel: false }),
     });
+    await waitForArchitecture(base, 'acme', '#1');
     const response = await fetch(`${base}/api/projects/acme/sync`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

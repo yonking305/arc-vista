@@ -252,6 +252,7 @@ window.__ModuleLoader__.load({
       .av-page .av-af-path { display:flex; align-items:center; gap:7px; min-width:0; margin:7px 0 0; }
       .av-page .av-af-path span { flex:0 0 auto; padding:1px 5px; border:1px solid var(--av-line-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
       .av-page .av-af-path code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); }
+      .av-page .av-af-warning { margin-top:7px; padding:5px 8px; border:1px solid rgba(217,168,78,.35); border-radius:2px; color:var(--av-amber); font:9px/1.5 var(--av-mono); }
       .av-page .av-af-meta { display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:44%; color:var(--av-faint); font:8px var(--av-mono); text-align:right; }
       .av-page .av-af-meta a { color:var(--av-rust); text-decoration:none; }
       .av-page .av-af-meta a:hover { text-decoration:underline; }
@@ -376,6 +377,38 @@ window.__ModuleLoader__.load({
       .av-page .av-af-index b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
       .av-page .av-af-index em { color:var(--av-faint); font-style:normal; font-size:7.5px; }
       .av-page .av-af-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 14px; border-top:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-af-drill { display:flex; flex-direction:column; gap:6px; padding:2px 0 4px; }
+      .av-page .av-af-drill-summary { margin:0; color:var(--av-ink-2); font-size:10px; line-height:1.6; }
+      .av-page .av-af-drill .av-progress { height:3px; margin:3px 0; }
+      .av-page .av-af-drill-error { display:block; margin:2px 0; padding:6px 7px; border:1px solid rgba(226,102,74,.3); color:var(--av-danger); font:8px/1.5 var(--av-mono); white-space:pre-wrap; }
+      .av-page .av-drill-modal { width:min(1240px,96vw); height:min(86vh,900px); display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 40px 120px rgba(0,0,0,.5); }
+      .av-page .av-drill-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:14px 18px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-drill-modal-head h2 { margin:3px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); }
+      .av-page .av-drill-modal-head p { margin:4px 0 0; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-drill-modal-body { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(340px,.65fr); }
+      .av-page .av-drill-diagram { position:relative; height:100%; overflow:hidden; cursor:default; border-right:1px solid var(--av-line); }
+      .av-page .av-drill-diagram .av-af-svg-host { position:absolute; inset:0; }
+      .av-page .av-drill-detail { overflow-y:auto; padding:16px 18px; background:var(--av-bg-soft); }
+      .av-page .av-drill-summary { margin:0 0 12px; color:var(--av-ink-2); font-size:11px; line-height:1.65; }
+      .av-page .av-drill-block { margin-bottom:13px; }
+      .av-page .av-drill-block > b { display:block; margin-bottom:5px; color:var(--av-faint); font:7.5px var(--av-mono); letter-spacing:.12em; text-transform:uppercase; }
+      .av-page .av-drill-block ul { margin:0; padding:0; list-style:none; }
+      .av-page .av-drill-block li { position:relative; margin:4px 0; padding-left:9px; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
+      .av-page .av-drill-block li::before { content:'·'; position:absolute; left:0; color:var(--av-faint); }
+      .av-page .av-drill-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:7px; align-items:center; padding:5px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-drill-row em { color:var(--av-faint); font-style:normal; font-size:8px; text-align:right; }
+      .av-page .av-drill-path { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); }
+      .av-page .av-drill-dir { color:var(--av-rust); }
+      .av-page .av-drill-evidence { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; padding:5px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); text-decoration:none; }
+      .av-page .av-drill-evidence span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); }
+      .av-page .av-drill-evidence em { color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-drill-evidence small { grid-column:1/-1; color:var(--av-faint); font-size:8.5px; }
+      .av-page a.av-drill-evidence:hover span { color:var(--av-rust); }
+      .av-page .av-drill-foot { margin-top:10px; color:var(--av-faint); font:8px var(--av-mono); }
+      @media (max-width:1000px) {
+        .av-page .av-drill-modal-body { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(260px,1fr) minmax(220px,.8fr); }
+        .av-page .av-drill-diagram { border-right:0; border-bottom:1px solid var(--av-line); }
+      }
       @media (max-width:1100px) {
         .av-page .av-af-body { grid-template-columns:minmax(0,1fr); height:auto; }
         .av-page .av-af-canvas { height:56vh; }
@@ -390,7 +423,32 @@ window.__ModuleLoader__.load({
       .av-page .av-af-state .av-af-state-note { color:var(--av-faint); font-size:9px; }
       .av-page .av-af-state code { max-width:720px; margin:2px 0; padding:7px 10px; border:1px solid rgba(226,102,74,.3); border-radius:2px; background:rgba(226,102,74,.06); color:var(--av-danger); font:8.5px/1.5 var(--av-mono); white-space:pre-wrap; text-align:left; }
       .av-page .av-af-state .av-btn { margin-top:4px; padding:0 16px; }
+      .av-page .av-af-state.running { align-items:stretch; text-align:left; padding:28px 30px; }
+      .av-page .av-af-progress-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .av-page .av-af-progress-head em { color:var(--av-rust); font:9px var(--av-mono); font-style:normal; }
+      .av-page .av-af-state .av-progress { width:100%; margin:8px 0 6px; }
+      .av-page .av-af-meta-line { color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-af-stages { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+      .av-page .av-af-stage { padding:3px 6px; border:1px solid var(--av-line-2); border-radius:2px; color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-af-stage.ok { color:var(--av-sage); border-color:rgba(174,194,116,.3); }
+      .av-page .av-af-stage.running { color:var(--av-amber); border-color:rgba(217,168,78,.35); }
+      .av-page .av-af-stage.failed { color:var(--av-danger); border-color:rgba(226,102,74,.35); }
+      .av-page .av-arch-dialog { width:min(640px,100%); max-height:86vh; overflow:auto; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 30px 90px rgba(0,0,0,.5); }
+      .av-page .av-arch-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:18px 20px 14px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-arch-dialog-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-arch-dialog-head p { margin:5px 0 0; color:var(--av-muted); font-size:10px; }
+      .av-page .av-arch-dialog-body { display:flex; flex-direction:column; gap:14px; padding:16px 20px; }
+      .av-page .av-arch-field { display:flex; flex-direction:column; gap:6px; color:var(--av-ink-2); font:8.5px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-arch-textarea { width:100%; min-height:96px; padding:9px 10px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); font:10px/1.6 var(--av-sans); resize:vertical; outline:none; }
+      .av-page .av-arch-textarea:focus { border-color:var(--av-line-3); }
+      .av-page .av-arch-dialog-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 20px 16px; border-top:1px solid var(--av-line); }
+      .av-page .av-arch-dialog-foot span { max-width:360px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-arch-dialog-foot > div { display:flex; gap:8px; }
       .av-page .av-af-state.loading .av-analysis-dot { margin-bottom:2px; }
+      .av-page .av-arch-banner { display:flex; align-items:center; gap:9px; margin:12px 0 0; padding:9px 12px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); font:10px var(--av-mono); }
+      .av-page .av-arch-banner b { font-weight:400; }
+      .av-page .av-arch-banner em { margin-left:auto; color:var(--av-faint); font-style:normal; }
+      .av-page .av-arch-banner .av-btn { margin-left:8px; }
       .av-page .av-af-version { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid rgba(174,194,116,.35); border-radius:1px; color:var(--av-sage); font:7.5px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
       .av-page .av-sync-note { border-radius:2px; font:8.5px var(--av-mono); border-color:rgba(174,194,116,.3); background:rgba(174,194,116,.06); color:var(--av-sage); }
       .av-page .av-error { border-radius:2px; font:8.5px var(--av-mono); }
@@ -831,6 +889,15 @@ window.__ModuleLoader__.load({
       return null;
     }
 
+    function afDuration(value) {
+      const total = Math.max(0, Number(value) || 0);
+      const seconds = Math.floor(total / 1000);
+      const minutes = Math.floor(seconds / 60);
+      const hours = Math.floor(minutes / 60);
+      if (hours) return `${hours}:${String(minutes % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
     function afMoment(value) {
       if (!value) return '—';
       const date = new Date(value);
@@ -838,7 +905,7 @@ window.__ModuleLoader__.load({
       return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
     }
 
-    function ArchifyArtifactView({ artifact, onRegenerate, busy = false }) {
+    function ArchifyArtifactView({ artifact, projectId, onRegenerate, busy = false }) {
       const nodes = artifact.nodes || [];
       const connections = artifact.connections || [];
       const cards = artifact.cards || [];
@@ -856,6 +923,10 @@ window.__ModuleLoader__.load({
       const canvasRef = useRef(null);
       const dragRef = useRef(null);
       const suppressClick = useRef(false);
+      const [drill, setDrill] = useState(null);
+      const [drillOpen, setDrillOpen] = useState(false);
+      const [drillClock, setDrillClock] = useState(Date.now());
+      const drillStarted = useRef(new Set());
 
       const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
       const activeId = hovered || selected;
@@ -880,6 +951,36 @@ window.__ModuleLoader__.load({
       const selectedNode = selected ? byId[selected] : null;
       const incoming = selected ? connections.filter((connection) => connection.to === selected) : [];
       const outgoing = selected ? connections.filter((connection) => connection.from === selected) : [];
+      const drillRunning = drill && ['queued', 'running'].includes(drill.status);
+      const drillStartedMs = drill?.startedAt ? new Date(drill.startedAt).getTime() : null;
+      const drillElapsed = drillStartedMs ? Math.max(0, drillClock - drillStartedMs) : (drill?.elapsedMs || 0);
+      const drillProgress = Number.isFinite(Number(drill?.progress)) ? Math.max(0, Math.min(100, Number(drill.progress))) : 0;
+      const drillStageChips = (drill?.stages || []).slice(-5).map((stage, index) => h('span', {
+        key: `${stage.key || index}-${index}`,
+        className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
+      }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
+      const drillSection = !drill
+        ? h('p', { className: 'av-af-none' }, tr('准备深度分析…', 'Preparing deep analysis…'))
+        : drill.status === 'missing'
+          ? h('div', { className: 'av-af-drill' },
+            h('p', { className: 'av-af-none' }, tr('深度分析尚未开始。', 'Deep analysis has not started.')),
+            h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('开始深度分析', 'Start deep analysis')))
+          : drillRunning
+            ? h('div', { className: 'av-af-drill' },
+              h('div', { className: 'av-af-progress-head' }, h('b', null, tr('模型分析中', 'Model analysis')), h('em', null, `${drillProgress}%`)),
+              h('div', { className: 'av-progress' }, h('i', { style: { width: `${drillProgress}%` } })),
+              h('div', { className: 'av-af-meta-line' }, `${drill.stageLabel || tr('准备中', 'Preparing')} · ${tr('已用', 'Elapsed')} ${afDuration(drillElapsed)}${drill.model?.model ? ` · ${drill.model.model}` : ''}`),
+              drillStageChips.length ? h('div', { className: 'av-af-stages' }, drillStageChips) : null,
+              h('p', { className: 'av-af-none' }, tr('子架构与详情在后台生成，完成后可在这里打开。', 'The sub-architecture and detail are generated in the background.')))
+            : drill.status === 'ready'
+              ? h('div', { className: 'av-af-drill' },
+                h('p', { className: 'av-af-drill-summary' }, drill.detail?.summary || tr('子架构分析已完成。', 'Sub-architecture analysis is ready.')),
+                h('div', { className: 'av-af-meta-line' }, `${drill.nodes?.length || 0} ${tr('个组件', 'components')} · ${afDuration(drill.durationMs || 0)}${drill.model?.model ? ` · ${drill.model.model}` : ''}`),
+                h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => setDrillOpen(true) }, tr('查看子架构与详情', 'Open sub-architecture')))
+              : h('div', { className: 'av-af-drill' },
+                h('p', { className: 'av-af-none' }, tr('深度分析失败。', 'Deep analysis failed.')),
+                drill.error ? h('code', { className: 'av-af-drill-error' }, String(drill.error)) : null,
+                h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('重试', 'Retry')));
 
       useEffect(() => {
         const host = hostRef.current;
@@ -914,6 +1015,78 @@ window.__ModuleLoader__.load({
         const svg = hostRef.current?.querySelector('svg');
         if (svg) svg.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
       }, [pan, zoom]);
+
+      useEffect(() => {
+        setDrillOpen(false);
+        setDrill(null);
+        if (!selected || !artifact.version || !projectId) return undefined;
+        let alive = true;
+        const nodeId = selected;
+        const version = artifact.version;
+        const endpoint = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(version)}&node=${encodeURIComponent(nodeId)}`;
+        const timer = window.setTimeout(async () => {
+          try {
+            const response = await fetch(endpoint);
+            let data = await response.json().catch(() => null);
+            if (!alive) return;
+            if ((!data || data.status === 'missing') && !drillStarted.current.has(nodeId)) {
+              drillStarted.current.add(nodeId);
+              const started = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ version, nodeId }),
+              });
+              data = await started.json().catch(() => null);
+              if (!alive) return;
+            }
+            if (data?.error && !data.status) data = { ...data, status: 'failed' };
+            if (data?.started && (!data.status || data.status === 'missing')) data = { ...data, status: 'queued' };
+            setDrill(data || { status: 'missing' });
+          } catch {
+            if (alive) setDrill({ status: 'failed', error: tr('无法读取下钻任务', 'Could not read drilldown job') });
+          }
+        }, 500);
+        return () => { alive = false; window.clearTimeout(timer); };
+      }, [selected, artifact.version, projectId]);
+
+      useEffect(() => {
+        if (!selected || !projectId || !drill || !['queued', 'running'].includes(drill.status)) return undefined;
+        let alive = true;
+        const nodeId = selected;
+        const timer = window.setInterval(async () => {
+          try {
+            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`);
+            const data = await response.json().catch(() => null);
+            if (alive && data) setDrill(data);
+          } catch { /* keep polling */ }
+        }, 2000);
+        tick().catch(() => {});
+        return () => { alive = false; window.clearInterval(timer); };
+      }, [selected, projectId, drill?.status, artifact.version]);
+
+      useEffect(() => {
+        if (!drill || !['queued', 'running'].includes(drill.status)) return undefined;
+        const timer = window.setInterval(() => setDrillClock(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+      }, [drill?.status]);
+
+      const startDrill = async () => {
+        if (!selected || !artifact.version || !projectId) return;
+        drillStarted.current.add(selected);
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ version: artifact.version, nodeId: selected }),
+          });
+          const data = await response.json().catch(() => null);
+          const next = data?.error && !data.status ? { ...data, status: 'failed' } : (data || { status: 'failed', error: tr('生成失败', 'Generation failed') });
+          if (data?.started && (!next.status || next.status === 'missing')) next.status = 'queued';
+          setDrill(next);
+        } catch (error) {
+          setDrill({ status: 'failed', error: String(error.message || error) });
+        }
+      };
 
       const applyZoom = (value) => {
         const next = afClamp(value, 0.55, 2.4);
@@ -1046,7 +1219,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-af-sec' }, h('b', null, tr('上游','Upstream')), h('em', null, String(incoming.length))),
         incoming.length ? incoming.map((connection) => relationRow(connection, 'from')) : h('p', { className: 'av-af-none' }, tr('没有上游关系。','No upstream relationship.')),
         h('div', { className: 'av-af-sec' }, h('b', null, tr('下游','Downstream')), h('em', null, String(outgoing.length))),
-        outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.'))) : null;
+        outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.')),
+        h('div', { className: 'av-af-sec' }, h('b', null, tr('深度分析','Deep analysis')), h('em', null, drill?.status === 'ready' ? tr('完成','Ready') : drillRunning ? tr('生成中','Running') : '')),
+        drillSection) : null;
 
       const cardsBlock = h('div', { className: 'av-af-cards' },
         h('div', { className: 'av-af-rail-head' }, tr('关键要点','Key notes'), h('span', null, String(cards.length))),
@@ -1064,16 +1239,66 @@ window.__ModuleLoader__.load({
           onClick: () => { selectNode(node.id); centerNode(node.id); },
         }, h('i', { style: { background: afKind(node.kind).color } }), h('b', null, node.label), h('em', null, afKind(node.kind).label)))));
 
-      return h('div', { className: 'av-af' },
+      const drillDetail = drill?.detail || {};
+      const drillModal = drillOpen && drill?.available ? h('div', {
+        className: 'av-folder-scrim',
+        onClick: (event) => { if (event.target === event.currentTarget) setDrillOpen(false); },
+      }, h('div', { className: 'av-drill-modal' },
+        h('div', { className: 'av-drill-modal-head' },
+          h('div', null,
+            h('div', { className: 'av-kicker' }, `DRILLDOWN · ${artifact.version || ''}`),
+            h('h2', null, selectedNode?.label || drill.nodeId || tr('子架构', 'Sub-architecture')),
+            h('p', null, `${drill.nodes?.length || 0} ${tr('个组件', 'components')} · ${afDuration(drill.durationMs || 0)}${drill.model?.model ? ` · ${drill.model.model}` : ''}`)),
+          h('button', { className: 'av-af-close', type: 'button', onClick: () => setDrillOpen(false), title: tr('关闭', 'Close') }, '×')),
+        h('div', { className: 'av-drill-modal-body' },
+          h('div', { className: 'av-drill-diagram av-af-canvas' }, h('div', { className: 'av-af-svg-host', dangerouslySetInnerHTML: { __html: drill.svg } })),
+          h('div', { className: 'av-drill-detail' },
+            drillDetail.summary ? h('p', { className: 'av-drill-summary' }, drillDetail.summary) : null,
+            (drillDetail.responsibilities || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('职责', 'Responsibilities')),
+              h('ul', null, drillDetail.responsibilities.map((item, index) => h('li', { key: index }, item)))) : null,
+            (drillDetail.entrypoints || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('入口', 'Entrypoints')),
+              drillDetail.entrypoints.map((endpoint, index) => h('div', { className: 'av-drill-row', key: index },
+                h('span', { className: `av-method ${endpoint.method}` }, endpoint.method || '—'),
+                h('span', { className: 'av-drill-path' }, endpoint.path || '—'),
+                h('em', null, endpoint.auth || '—')))) : null,
+            (drillDetail.dependencies || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('依赖', 'Dependencies')),
+              drillDetail.dependencies.map((item, index) => h('div', { className: 'av-drill-row', key: index },
+                h('span', { className: 'av-drill-dir' }, item.direction === 'upstream' ? '←' : '→'),
+                h('span', null, item.name),
+                h('em', null, item.label || '')))) : null,
+            (drillDetail.data || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('数据', 'Data')),
+              drillDetail.data.map((item, index) => h('div', { className: 'av-drill-row', key: index }, h('span', null, item.name), h('em', null, item.tech || '')))) : null,
+            (drillDetail.risks || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('风险', 'Risks')),
+              h('ul', null, drillDetail.risks.map((item, index) => h('li', { key: index }, item)))) : null,
+            (drillDetail.evidence || []).length ? h('div', { className: 'av-drill-block' },
+              h('b', null, tr('已验证来源', 'Verified sources')),
+              drillDetail.evidence.map((source, index) => {
+                const label = source.line ? `L${source.line}${source.endLine ? `–${source.endLine}` : ''}` : '';
+                return source.href
+                  ? h('a', { key: index, className: 'av-drill-evidence', href: source.href, target: '_blank', rel: 'noreferrer' }, h('span', null, source.path), h('em', null, label), source.label ? h('small', null, source.label) : null)
+                  : h('div', { key: index, className: 'av-drill-evidence' }, h('span', null, source.path), h('em', null, label), source.label ? h('small', null, source.label) : null);
+              })) : null,
+            h('div', { className: 'av-drill-foot' }, `${drill.stageLabel || '完成'} · ${afDuration(drill.durationMs || 0)}`))))) : null;
+
+      return h(React.Fragment, null, h('div', { className: 'av-af' },
         h('div', { className: 'av-af-head' },
           h('div', { className: 'av-af-title' },
             h('div', { className: 'av-kicker' }, `ARCHIFY · SYSTEM ATLAS${artifact.version ? ` · ${artifact.version}` : ''}`),
             h('h2', null, artifact.title),
             h('p', null, `${nodes.length} ${tr('个组件','components')} · ${connections.length} ${tr('条关系','relationships')}${artifact.quality ? ` · ${artifact.quality}` : ''}`),
-            artifact.path ? h('div', { className: 'av-af-path', title: artifact.path }, h('span', null, tr('产物','Artifact')), h('code', null, artifact.path)) : null),
+            artifact.path ? h('div', { className: 'av-af-path', title: artifact.path }, h('span', null, tr('产物','Artifact')), h('code', null, artifact.path)) : null,
+            artifact.warning ? h('div', { className: 'av-af-warning' }, artifact.warning) : null),
           h('div', { className: 'av-af-meta' },
             h('span', { className: 'av-af-version' }, `${artifact.version || ''} · ${artifact.status === 'ready' ? tr('已生成','Ready') : tr('状态未知','Unknown')}`),
             h('span', null, `${tr('产物时间','Artifact')} ${afMoment(artifact.generatedAt)}`),
+            artifact.durationMs ? h('span', null, `${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}`) : null,
+            artifact.source ? h('span', null, artifact.source === 'scan-fallback' ? tr('来源 扫描回退','Source scan fallback') : tr('来源 Archify + 模型','Source Archify + model')) : null,
+            artifact.model?.model ? h('span', null, `${tr('模型','Model')} ${artifact.model.model}`) : null,
             artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
             artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),
         h('div', { className: 'av-af-toolbar' },
@@ -1124,10 +1349,10 @@ window.__ModuleLoader__.load({
           h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
           h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}`),
-          h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista'))));
+          h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
     }
 
-    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, syncEnabled, refreshToken }) {
+    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -1146,6 +1371,9 @@ window.__ModuleLoader__.load({
       const [archify, setArchify] = useState(null);
       const [archifyState, setArchifyState] = useState('idle');
       const [archifyBusy, setArchifyBusy] = useState(false);
+      const [archifyDialogOpen, setArchifyDialogOpen] = useState(false);
+      const [archifyForm, setArchifyForm] = useState({ provider: '', model: '', reasoningEffort: '', contextMode: 'default', customPrompt: '' });
+      const [clock, setClock] = useState(Date.now());
       const [error, setError] = useState('');
 
       const loadDetail = async (preferLatest = false) => {
@@ -1341,15 +1569,42 @@ window.__ModuleLoader__.load({
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
       const portraitVersion = version || snapshot?.version || '';
-      const regenerateArchitecture = async () => {
+      const openArchifyDialog = () => {
+        if (!version) return;
+        const providers = modelCatalog?.providers || [];
+        const provider = archifyForm.provider || modelSelection?.provider || modelCatalog?.current?.provider || providers[0]?.id || '';
+        const providerInfo = providers.find((item) => item.id === provider);
+        const model = archifyForm.model || modelSelection?.model || modelCatalog?.current?.model || providerInfo?.models?.[0]?.id || '';
+        setArchifyForm((current) => ({
+          ...current,
+          provider,
+          model,
+          reasoningEffort: modelSelection?.reasoningEffort || '',
+        }));
+        setArchifyDialogOpen(true);
+      };
+      const startArchitectureGeneration = async () => {
         if (!version || archifyBusy) return;
         setArchifyBusy(true);
+        setArchifyDialogOpen(false);
         setArchifyState('loading');
         try {
+          const body = {
+            version,
+            contextMode: archifyForm.contextMode,
+            customPrompt: archifyForm.customPrompt,
+          };
+          if (archifyForm.provider && archifyForm.model) {
+            body.modelSelection = {
+              provider: archifyForm.provider,
+              model: archifyForm.model,
+              ...(archifyForm.reasoningEffort ? { reasoningEffort: archifyForm.reasoningEffort } : {}),
+            };
+          }
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/archify`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ version }),
+            body: JSON.stringify(body),
           });
           const data = await response.json().catch(() => null);
           if (!response.ok) {
@@ -1358,6 +1613,7 @@ window.__ModuleLoader__.load({
             return;
           }
           const next = data || { available: false, status: 'failed', version, error: '生成失败' };
+          if (data?.started && (!next.status || next.status === 'missing')) next.status = 'queued';
           if (!next.available && !next.error) next.error = data?.message || data?.error || null;
           setArchify(next);
           setArchifyState(next.available ? 'ready' : (next.status || 'failed'));
@@ -1375,38 +1631,126 @@ window.__ModuleLoader__.load({
         ? tr('已生成', 'Ready')
         : archifyStatus === 'failed'
           ? tr('生成失败', 'Failed')
-          : archifyStatus === 'pending'
-            ? tr('生成中', 'Pending')
-            : tr('未生成', 'Missing');
+          : archifyStatus === 'interrupted'
+            ? tr('已中断', 'Interrupted')
+            : archifyStatus === 'queued'
+              ? tr('排队', 'Queued')
+              : archifyStatus === 'running'
+                ? tr('生成中', 'Running')
+                : archifyStatus === 'pending'
+                  ? tr('生成中', 'Pending')
+                  : tr('未生成', 'Missing');
+      const archifyRunning = archifyStatus === 'queued' || archifyStatus === 'running';
+      const archifyStartedMs = archifyForVersion?.startedAt ? new Date(archifyForVersion.startedAt).getTime() : null;
+      const archifyElapsed = archifyStartedMs ? Math.max(0, clock - archifyStartedMs) : (archifyForVersion?.elapsedMs || 0);
+      const archifyProgress = Number.isFinite(Number(archifyForVersion?.progress))
+        ? Math.max(0, Math.min(100, Number(archifyForVersion.progress)))
+        : (archifyStatus === 'queued' ? 0 : archifyRunning ? 20 : 100);
+      const archifyStages = Array.isArray(archifyForVersion?.stages) ? archifyForVersion.stages : [];
+      const archifyModelLabel = archifyForVersion?.model?.model
+        ? `${archifyForVersion.model.provider ? `${archifyForVersion.model.provider} / ` : ''}${archifyForVersion.model.model}`
+        : tr('跟随 DSH 默认', 'DSH default');
+      useEffect(() => {
+        if (!archifyRunning) return undefined;
+        const timer = window.setInterval(() => setClock(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+      }, [archifyRunning]);
+      useEffect(() => {
+        if (!version || !archifyRunning) return undefined;
+        let alive = true;
+        const tick = async () => {
+          try {
+            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/archify?version=${encodeURIComponent(version)}`);
+            const data = await response.json().catch(() => null);
+            if (!alive || !data) return;
+            setArchify(data);
+            setArchifyState(data.available ? 'ready' : (data.status || 'missing'));
+          } catch { /* keep polling */ }
+        };
+        const timer = window.setInterval(tick, 2000);
+        tick();
+        return () => { alive = false; window.clearInterval(timer); };
+      }, [project.id, version, archifyRunning]);
       const portraitHead = h('div', { className: 'av-portrait-head' },
         h('div', null,
           h('div', { className: 'av-kicker' }, `ARCHIFY · SYSTEM ARCHITECTURE${portraitVersion ? ` · ${portraitVersion}` : ''}`),
           h('h2', null, tr('系统总体架构', 'System architecture'))),
         h('span', { className: 'av-sr-val' }, portraitVersion ? `${portraitVersion} · ${archifyStatusLabel}` : '—'));
+      const archifyStageChips = archifyStages.slice(-7).map((stage, index) => h('span', {
+        key: `${stage.key || index}-${stage.startedAt || index}`,
+        className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
+      }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
       const portraitStateView = !version
         ? h('div', { className: 'av-af-state' },
           h('b', null, tr('还没有快照', 'No snapshot yet')),
-          h('p', null, tr('先完成一次分析，系统架构图会随快照一起生成。', 'Run an analysis first; the architecture is generated with the snapshot.')))
+          h('p', null, tr('先完成一次分析；快照写入后架构图会在后台生成。', 'Run an analysis first; the architecture is generated in the background after the snapshot is written.')))
         : archifyState === 'loading'
           ? h('div', { className: 'av-af-state loading' },
             h('span', { className: 'av-analysis-dot' }),
-            h('b', null, archifyBusy ? tr('正在用 Archify 生成系统架构图', 'Generating architecture with Archify') : tr('读取架构产物', 'Reading artifact')),
-            h('p', null, tr(`${portraitVersion} · 生成完成后会自动加载`, `${portraitVersion} · it will load automatically when ready`)))
-          : archifyStatus === 'failed'
-            ? h('div', { className: 'av-af-state' },
-              h('b', null, tr('系统架构图生成失败', 'Architecture generation failed')),
-              h('p', null, tr('这次分析的其他模块已经写入快照，可以单独重试系统架构图。', 'The rest of this analysis is saved; you can retry the architecture on its own.')),
-              archifyForVersion?.error || archify?.error ? h('code', null, String(archifyForVersion?.error || archify?.error)) : null,
-              h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
-              h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: regenerateArchitecture }, archifyBusy ? tr('生成中…', 'Generating…') : tr('重新生成', 'Regenerate')))
-            : h('div', { className: 'av-af-state' },
-              h('b', null, tr('该快照还没有系统架构图', 'No architecture for this snapshot')),
-              h('p', null, tr('每次分析都会用 Archify 为对应版本生成一次。也可以现在为这个版本单独生成。', 'Every analysis generates one with Archify for its version. You can also generate this version now.')),
-              archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
-              archifyHostHint ? h('p', { className: 'av-af-state-note' }, tr('插件宿主尚未加载架构接口，请先重启 DSH 再生成。', 'The plugin host has not loaded the architecture API yet. Restart DSH first.')) : null,
-              h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: regenerateArchitecture }, archifyBusy ? tr('生成中…', 'Generating…') : tr(`为 ${portraitVersion} 生成`, `Generate for ${portraitVersion}`)));
+            h('b', null, tr('读取架构任务状态', 'Reading architecture job')),
+            h('p', null, tr(`${portraitVersion} · 任务状态会自动刷新`, `${portraitVersion} · status refreshes automatically`)))
+          : archifyRunning
+            ? h('div', { className: 'av-af-state running' },
+              h('div', { className: 'av-af-progress-head' }, h('b', null, archifyStatus === 'queued' ? tr('排队等待生成', 'Queued') : tr('正在生成系统架构图', 'Generating architecture')), h('em', null, `${archifyProgress}%`)),
+              h('div', { className: 'av-progress' }, h('i', { style: { width: `${archifyProgress}%` } })),
+              h('div', { className: 'av-af-meta-line' }, `${archifyForVersion?.stageLabel || tr('准备中', 'Preparing')} · ${tr('已用', 'Elapsed')} ${afDuration(archifyElapsed)} · ${archifyModelLabel}${archifyForVersion?.attempts ? ` · ${tr('第', 'Attempt')} ${archifyForVersion.attempts} ${tr('次模型调用', 'model call')}` : ''}`),
+              archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
+              h('p', { className: 'av-af-state-note' }, tr('任务在本地 Host 后台运行，离开页面不会中断。生成完成后这里会自动加载。', 'Runs in the local host; leaving this page does not interrupt it. The diagram loads here when ready.')))
+            : archifyStatus === 'failed' || archifyStatus === 'interrupted'
+              ? h('div', { className: 'av-af-state' },
+                h('b', null, archifyStatus === 'interrupted' ? tr('架构任务已中断', 'Architecture job interrupted') : tr('系统架构图生成失败', 'Architecture generation failed')),
+                h('p', null, tr('这次分析的其他模块已经写入快照，可以单独重试系统架构图。', 'The rest of this analysis is saved; you can retry the architecture on its own.')),
+                archifyForVersion?.error || archify?.error ? h('code', null, String(archifyForVersion?.error || archify?.error)) : null,
+                archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
+                h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
+                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('重新生成', 'Regenerate')))
+              : h('div', { className: 'av-af-state' },
+                h('b', null, tr('该快照还没有系统架构图', 'No architecture for this snapshot')),
+                h('p', null, tr('自动分析会用 Archify + DSH 模型为对应版本生成一次。也可以现在手动生成。', 'Automatic analysis generates one with Archify + the DSH model for this version. You can also generate it now.')),
+                archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
+                archifyHostHint ? h('p', { className: 'av-af-state-note' }, tr('插件宿主尚未加载架构接口，请先重启 DSH 再生成。', 'The plugin host has not loaded the architecture API yet. Restart DSH first.')) : null,
+                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr(`为 ${portraitVersion} 生成`, `Generate for ${portraitVersion}`)));
+      const archifyModelOptions = [];
+      for (const provider of modelCatalog?.providers || []) {
+        for (const model of provider.models || []) {
+          archifyModelOptions.push({ value: `${provider.id}::${model.id}`, label: `${provider.name || provider.id} / ${model.name || model.id}` });
+        }
+      }
+      const archifyModelValue = archifyForm.provider && archifyForm.model ? `${archifyForm.provider}::${archifyForm.model}` : '';
+      const archifyDialog = archifyDialogOpen ? h('div', {
+        className: 'av-folder-scrim',
+        onClick: (event) => { if (event.target === event.currentTarget) setArchifyDialogOpen(false); },
+      }, h('div', { className: 'av-arch-dialog' },
+        h('div', { className: 'av-arch-dialog-head' },
+          h('div', null,
+            h('div', { className: 'av-kicker' }, 'ARCHIFY · MANUAL'),
+            h('h2', null, tr('单独生成系统架构图', 'Generate architecture')),
+            h('p', null, tr(`为 ${portraitVersion} 选择模型、上下文范围和自定义提示词。`, `Choose the model, context scope and custom prompt for ${portraitVersion}.`))),
+          h('button', { className: 'av-af-close', type: 'button', onClick: () => setArchifyDialogOpen(false), title: tr('关闭', 'Close') }, '×')),
+        h('div', { className: 'av-arch-dialog-body' },
+          h('label', { className: 'av-arch-field' },
+            h('span', null, tr('模型', 'Model')),
+            h('select', { className: 'av-select', value: archifyModelValue, onChange: (event) => {
+              const [provider, model] = event.target.value.split('::');
+              setArchifyForm((current) => ({ ...current, provider: provider || '', model: model || '' }));
+            } },
+            h('option', { value: '' }, tr('跟随 DSH 默认', 'DSH default')),
+            archifyModelOptions.map((option) => h('option', { key: option.value, value: option.value }, option.label)))),
+          h('label', { className: 'av-arch-field' },
+            h('span', null, tr('上下文', 'Context')),
+            h('select', { className: 'av-select', value: archifyForm.contextMode, onChange: (event) => setArchifyForm((current) => ({ ...current, contextMode: event.target.value })) },
+              h('option', { value: 'default' }, tr('扫描结构 + 关键配置 + 模块路径', 'Scan facts + configs + module paths')),
+              h('option', { value: 'sources' }, tr('再加关键源码片段', 'Also include key source snippets')))),
+          h('label', { className: 'av-arch-field' },
+            h('span', null, tr('自定义提示词', 'Custom prompt')),
+            h('textarea', { className: 'av-arch-textarea', rows: 4, maxLength: 4000, value: archifyForm.customPrompt, onChange: (event) => setArchifyForm((current) => ({ ...current, customPrompt: event.target.value })), placeholder: tr('例如：重点分析网关路由、鉴权、订单链路与数据边界；不要省略 stat 服务。', 'For example: focus on gateway routes, auth, order flow and data boundaries; do not omit the stat service.') }))),
+        h('div', { className: 'av-arch-dialog-foot' },
+          h('span', null, tr('自动分析使用默认方案；这里只影响本次手动生成。', 'Automatic analysis uses defaults; this only affects this manual run.')),
+          h('div', null,
+            h('button', { className: 'av-btn', type: 'button', onClick: () => setArchifyDialogOpen(false) }, tr('取消', 'Cancel')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: startArchitectureGeneration }, archifyBusy ? tr('启动中…', 'Starting…') : tr('开始生成', 'Start')))))) : null;
       const portraitView = archifyForVersion?.available
-        ? h(ArchifyArtifactView, { artifact: archifyForVersion, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: regenerateArchitecture, busy: archifyBusy })
+        ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
       const endpointsView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
@@ -1489,6 +1833,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-progress' }, h('i', { style: { width: `${detail.analysisProgress || 0}%` } })),
           h('small', null, '任务在本地 Host 运行；离开此页面不会中断。')),
         detail?.analysisStatus === 'error' && h('div', { className: 'av-error', style: { marginTop: 12 } }, `分析失败：${detail.analysisError || '未知错误'}`),
+        archifyRunning && h('div', { className: 'av-arch-banner' },
+          h('span', { className: 'av-analysis-dot' }),
+          h('b', null, tr('系统架构图生成中', 'Architecture generation running')),
+          h('em', null, `${archifyProgress}% · ${afDuration(archifyElapsed)}${archifyForVersion?.stageLabel ? ` · ${archifyForVersion.stageLabel}` : ''}`),
+          h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('modules') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
         impact && h('div', { className: 'av-impact' },
           h('div', { className: 'av-impact-head' }, h('b', null, impact.available ? `接口影响 · ${impact.route}` : '接口影响'), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setImpact(null) }, '关闭')),
@@ -1509,7 +1858,7 @@ window.__ModuleLoader__.load({
               h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
               h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView, archifyDialog);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
@@ -1964,7 +2313,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')

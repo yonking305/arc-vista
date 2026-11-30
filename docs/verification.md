@@ -266,14 +266,11 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 临时 MySQL 与测试副本位于 `/tmp`，验证后停止并清理；
 - 本机已有的 3306 MySQL 实例未被修改。
 
-## 系统架构随分析生成（2026-11-30）
+## 模型驱动的系统架构与下钻（2026-11-30）
 
-以 codespace 快照为样本，在临时项目目录中执行分析验证：
-
-- 每次分析在快照写入前调用 Archify，生成 `.arcvista/archify/vNNN/{candidate.json,architecture.html,status.json}`；
-- 状态写入 `status.json` 并同步到快照 `payload.architecture`，字段包含 `version/status/generatedAt/artifact/componentCount/error`；
-- `GET /arcvista/api/projects/:id/archify?version=#4` 只返回该版本产物；未生成返回 `available:false,status:missing`，失败返回错误与重试入口；
-- `POST /arcvista/api/projects/:id/archify?version=#4` 可单独生成 / 重试，并回写快照元数据；
-- 浏览器验证：`#4` 显示生成产物（8 组件 / 9 关系 / 4 张要点卡片），`#3` 显示未生成并可单独生成，`#2` 显示失败原因与重试；切换版本不会串用其它版本的架构图；
-- 截图：[plugin-archify.png](screenshots/plugin-archify.png)；
-- 插件测试：17/17 通过（新增生成、失败、版本读取、旧版本缺失、HTTP 绑定测试）。
+- 快照先写入，架构图作为独立后台任务启动；状态文件持续记录 `queued/running/ready/failed/interrupted`、阶段、进度、起止时间、耗时、模型、尝试次数与阶段耗时；
+- 架构任务读取随包 Archify skill/schema、扫描事实、关键配置与模块文件路径，调用 DSH 模型输出 candidate；有源码证据时走 `archify finalize`，无证据走 `deliver`，失败会去证据重绘或回退扫描图；
+- 下钻任务沿用同一管线，产出子架构 + 职责/入口/依赖/数据/风险/证据详情，独立状态与耗时；
+- 浏览器验证：手动生成弹窗（模型/上下文/自定义提示词）、运行中阶段与实时耗时、完成后 15 组件富架构图、节点下钻子图与详情弹窗均正常；切换节点/版本不会串状态；
+- 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)；
+- 插件测试 21/21 通过（fake model stream 验证生成、失败回退、下钻、宿主中断、HTTP 绑定）；真实 DSH 模型输出需在应用 Host 中运行验证。

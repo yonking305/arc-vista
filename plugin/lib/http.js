@@ -10,8 +10,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { generateArchitectureArtifact } from './portrait.js';
-import { readArchifyArtifact } from './archify.js';
+import { readArchifyArtifact, readDrilldownArtifact } from './archify.js';
+import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -125,7 +125,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           name: 'ArcVista',
           cn: '观界',
           version: '1.0.0',
-          architectureApi: 2,
+          architectureApi: 3,
           dataDir,
           model: selection ? { provider: selection.provider, model: selection.model } : null,
           localFirst: true,
@@ -379,16 +379,78 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 404, { error: 'snapshot_required' });
             return;
           }
-          let generation = null;
+          let started = null;
           if (req.method === 'POST') {
+            const modelSelection = body.modelSelection?.provider && body.modelSelection?.model ? body.modelSelection : null;
             try {
-              generation = await generateArchitectureArtifact(project, snapshot, { version: snapshot.version });
+              started = await startArchitectureJob({
+                project,
+                snapshot,
+                llm,
+                modelSelection,
+                options: {
+                  version: snapshot.version,
+                  contextMode: body.contextMode === 'sources' ? 'sources' : 'default',
+                  customPrompt: typeof body.customPrompt === 'string' ? body.customPrompt.slice(0, 4000) : '',
+                  maxTokens: Number(body.maxTokens) || undefined,
+                  modelTimeoutMs: Number(body.modelTimeoutMs) || undefined,
+                },
+              });
             } catch (error) {
-              generation = { status: 'failed', version: snapshot.version, error: String(error?.message || error) };
+              send(res, 500, { error: 'architecture_start_failed', message: String(error?.message || error) });
+              return;
             }
           }
           const artifact = await readArchifyArtifact(project, { version: snapshot.version });
-          send(res, 200, { ...artifact, version: snapshot.version, ...(generation ? { generation } : {}) });
+          const merged = started?.started && (artifact.status === 'missing' || !artifact.status)
+            ? { ...artifact, ...started.status, available: false, path: artifact.path, directory: artifact.directory }
+            : artifact;
+          send(res, 200, { ...merged, version: snapshot.version, ...(started ? { started: started.started, jobKey: started.key || null } : {}) });
+          return;
+        }
+
+        if (segments[3] === 'archify' && segments[4] === 'drilldown' && segments.length === 5 && (req.method === 'GET' || req.method === 'POST')) {
+          const snapshots = await readSnapshots(project.path);
+          const body = req.method === 'POST' ? await readBody(req) : {};
+          const requested = body.version || url.searchParams.get('version');
+          const snapshot = requested ? snapshots.find((item) => item.version === normalizeVersion(requested)) : snapshots[0];
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_required' });
+            return;
+          }
+          const nodeId = String(body.nodeId || url.searchParams.get('node') || '').trim();
+          if (!nodeId) {
+            send(res, 400, { error: 'nodeId_required' });
+            return;
+          }
+          let started = null;
+          if (req.method === 'POST') {
+            const modelSelection = body.modelSelection?.provider && body.modelSelection?.model ? body.modelSelection : null;
+            try {
+              started = await startDrilldownJob({
+                project,
+                snapshot,
+                llm,
+                modelSelection,
+                nodeId,
+                options: {
+                  version: snapshot.version,
+                  contextMode: body.contextMode === 'sources' ? 'sources' : 'default',
+                  customPrompt: typeof body.customPrompt === 'string' ? body.customPrompt.slice(0, 4000) : '',
+                  modelTimeoutMs: Number(body.modelTimeoutMs) || undefined,
+                  maxTokens: Number(body.maxTokens) || undefined,
+                },
+              });
+            } catch (error) {
+              send(res, 500, { error: 'drilldown_start_failed', message: String(error?.message || error) });
+              return;
+            }
+          }
+          const drill = await readDrilldownArtifact(project, snapshot.version, nodeId);
+          const merged = started?.started && (drill.status === 'missing' || !drill.status)
+            ? { ...drill, ...started.status, available: false, path: drill.path, directory: drill.directory }
+            : drill;
+          send(res, 200, { ...merged, version: snapshot.version, nodeId, ...(started ? { started: started.started, jobKey: started.key || null } : {}) });
           return;
         }
 
@@ -401,17 +463,13 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             res.end('<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}</style><h2>还没有快照</h2><p>先完成一次分析，再生成系统架构图。</p>');
             return;
           }
-          let artifact = await readArchifyArtifact(project, { version: snapshot.version });
-          if (!artifact.available) {
-            await generateArchitectureArtifact(project, snapshot, { version: snapshot.version });
-            artifact = await readArchifyArtifact(project, { version: snapshot.version });
-          }
+          const artifact = await readArchifyArtifact(project, { version: snapshot.version });
           if (artifact.available) {
             res.end(await readFile(artifact.path, 'utf8'));
             return;
           }
           const escape = (value) => String(value || '').replace(/[<>&]/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char]));
-          res.end(`<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}pre{white-space:pre-wrap;color:#e2664a}</style><h2>${escape(snapshot.version)} 的系统架构图未生成</h2><p>状态：${escape(artifact.status || 'missing')}</p>${artifact.error ? `<pre>${escape(artifact.error)}</pre>` : ''}`);
+          res.end(`<!doctype html><meta charset="utf-8"><style>body{background:#131710;color:#ece7d9;font:14px/1.6 system-ui;padding:32px}h2{font-family:serif;font-weight:400}pre{white-space:pre-wrap;color:#e2664a}</style><meta http-equiv="refresh" content="${artifact.status === 'running' || artifact.status === 'queued' ? 3 : 30}"><h2>${escape(snapshot.version)} 的系统架构图${artifact.status === 'running' || artifact.status === 'queued' ? '生成中' : '未生成'}</h2><p>状态：${escape(artifact.status || 'missing')}${artifact.stageLabel ? ` · ${escape(artifact.stageLabel)}` : ''}</p>${artifact.error ? `<pre>${escape(artifact.error)}</pre>` : ''}<p>此页面每 3 秒自动刷新。</p>`);
           return;
         }
 

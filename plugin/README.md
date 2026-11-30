@@ -11,7 +11,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；开启模型分析时对核心条目做中文改写，失败回退确定性内容；
 - 从 `docs/comet/specs` 提取 SDD 需求：负责人、开始时间、验收进度、阶段与阻塞原因；
 - 可选 Git 提交（仅 `commit: true`）；
-- 每次分析用 Archify 生成系统架构图（`.arcvista/archify/vNNN/`），绑定快照版本与状态，在系统画像中原生渲染（无 iframe）；
+- 快照完成后在后台用「Archify skill + DSH 模型」生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 
 ## 随包子插件
@@ -26,7 +26,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 
 ## DSH UI 入口
 
-插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统架构（Archify 产物原生渲染，可缩放、查看上下游与类型过滤） / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。
+插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱、接口影响面，以及概览 / 系统架构（Archify + DSH 模型后台生成，可缩放、查看上下游与类型过滤，节点下钻生成子架构与详情） / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。
 
 ## 安装
 
@@ -48,8 +48,10 @@ POST /arcvista/api/projects/:id/analyze  { useModel?, commit? }
 GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
-GET  /arcvista/api/projects/:id/archify?version=%234  # 读取该版本的架构产物
-POST /arcvista/api/projects/:id/archify?version=%234  # 单独生成/重试该版本
+GET  /arcvista/api/projects/:id/archify?version=%234          # 读取状态/产物
+POST /arcvista/api/projects/:id/archify?version=%234          # 后台生成/重试（可带模型、上下文、提示词）
+GET  /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
+POST /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
 POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
 POST /arcvista/api/projects/:id/codegraph  # GitNexus 按需索引
 GET  /arcvista/api/dsh/bundles

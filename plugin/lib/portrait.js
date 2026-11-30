@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
+import { execSafe } from './util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const ARCHIFY = path.join(ROOT, 'skills', 'archify', 'bin', 'archify.mjs');
@@ -101,12 +102,146 @@ export function buildCandidate(project, snapshot) {
   };
 }
 
-function runDeliver(cwd) {
+function runDeliver(cwd, options = {}) {
+  const args = [ARCHIFY, 'deliver', 'architecture', 'candidate.json', 'architecture.html', '--quality', options.quality || 'standard', '--json'];
+  if (options.repoRoot) args.push('--repo-root', options.repoRoot);
   return new Promise((resolve) => {
-    execFile(process.execPath, [ARCHIFY, 'deliver', 'architecture', 'candidate.json', 'architecture.html', '--quality', 'standard', '--json'], {
+    execFile(process.execPath, args, {
       cwd,
-      timeout: 120_000,
-      maxBuffer: 4 * 1024 * 1024,
+      timeout: options.timeoutMs || 240_000,
+      maxBuffer: 8 * 1024 * 1024,
+    }, (error, stdout, stderr) => resolve({ error, stdout: String(stdout || ''), stderr: String(stderr || '') }));
+  });
+}
+
+export async function repositoryMeta(project, snapshot) {
+  const remote = await execSafe('git', ['-C', project.path, 'remote', 'get-url', 'origin'], { timeout: 5_000 });
+  let url = remote.ok ? remote.stdout.trim() : '';
+  if (url.startsWith('git@')) url = url.replace(/^git@([^:]+):/, 'https://$1/');
+  if (!/^https?:\/\//i.test(url)) return null;
+  const full = await execSafe('git', ['-C', project.path, 'rev-parse', 'HEAD'], { timeout: 5_000 });
+  const revision = (full.ok ? full.stdout : null) || snapshot?.payload?.git?.commit || null;
+  const provider = /gitee/i.test(url) ? 'gitee' : /github/i.test(url) ? 'github' : 'git';
+  return { url, provider, revision };
+}
+
+function cleanSources(list, project, repository) {
+  if (!repository || !Array.isArray(list)) return [];
+  const result = [];
+  for (const source of list.slice(0, 6)) {
+    const rel = String(source?.path || '').replace(/\\/g, '/');
+    if (!rel || !existsSync(path.join(project.path, rel))) continue;
+    result.push({
+      path: rel,
+      ...(Number.isFinite(Number(source.line)) ? { line: Number(source.line) } : {}),
+      ...(Number.isFinite(Number(source.end_line ?? source.endLine)) ? { end_line: Number(source.end_line ?? source.endLine) } : {}),
+      ...(source.label ? { label: String(source.label).slice(0, 80) } : {}),
+    });
+  }
+  return result;
+}
+
+export function sanitizeCandidate(candidate, project, repository) {
+  if (!candidate || !Array.isArray(candidate.components)) return null;
+  const seen = new Set();
+  const idMap = new Map();
+  candidate.components = candidate.components.filter((component) => {
+    const original = String(component?.id || '').trim();
+    if (!original || seen.has(original)) return false;
+    seen.add(original);
+    let id = original.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+/, '') || 'component';
+    let suffix = 2;
+    while ([...idMap.values()].includes(id)) id = `${id}-${suffix++}`;
+    idMap.set(original, id);
+    component.id = id;
+    if (component.sources) component.sources = cleanSources(component.sources, project, repository);
+    if (!component.sources?.length) delete component.sources;
+    return true;
+  });
+  const ids = new Set(candidate.components.map((component) => component.id));
+  if (Array.isArray(candidate.connections)) {
+    candidate.connections = candidate.connections.map((connection) => ({
+      ...connection,
+      from: idMap.get(String(connection?.from || '')) || String(connection?.from || ''),
+      to: idMap.get(String(connection?.to || '')) || String(connection?.to || ''),
+    })).filter((connection) => ids.has(connection.from) && ids.has(connection.to) && connection.from !== connection.to);
+  }
+  if (!candidate.meta || typeof candidate.meta !== 'object') candidate.meta = {};
+  if (candidate.components.some((component) => component.sources?.length) && repository) {
+    candidate.meta.repository = repository;
+  } else if (candidate.meta.repository) {
+    delete candidate.meta.repository;
+  }
+  return candidate;
+}
+
+export async function renderCandidateAt({ dir, project, candidate, quality = 'showcase', repoRoot = true, mode = null }) {
+  await mkdir(dir, { recursive: true });
+  const candidatePath = path.join(dir, 'candidate.json');
+  const htmlPath = path.join(dir, 'architecture.html');
+  await writeFile(candidatePath, `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
+  const hasSources = Array.isArray(candidate.components) && candidate.components.some((component) => component.sources?.length);
+  const selectedMode = mode || (hasSources ? 'finalize' : 'deliver');
+  const outDir = path.join(dir, 'review');
+  let result = selectedMode === 'finalize'
+    ? await runFinalize(dir, { quality, repoRoot: repoRoot ? project.path : null, outDir })
+    : await runDeliver(dir, { quality, repoRoot: repoRoot ? project.path : null });
+  let parsed = null;
+  try { parsed = JSON.parse(String(result.stdout || '')); } catch { parsed = null; }
+  let ready = !result.error && (!parsed || parsed.ok !== false) && existsSync(htmlPath);
+  let warning = null;
+  let renderMode = selectedMode;
+  if (selectedMode === 'finalize') {
+    await rm(outDir, { recursive: true, force: true }).catch(() => {});
+  }
+  if (!ready && hasSources) {
+    const stripped = JSON.parse(JSON.stringify(candidate));
+    for (const component of stripped.components || []) delete component.sources;
+    if (stripped.meta) delete stripped.meta.repository;
+    const retry = await runDeliver(dir, { quality, repoRoot: repoRoot ? project.path : null });
+    let retryParsed = null;
+    try { retryParsed = JSON.parse(String(retry.stdout || '')); } catch { retryParsed = null; }
+    if (!retry.error && (!retryParsed || retryParsed.ok !== false) && existsSync(htmlPath)) {
+      ready = true;
+      warning = '源码证据渲染失败，已移除证据后重新渲染图。';
+      renderMode = 'deliver-no-sources';
+      result = retry;
+    }
+  }
+  return {
+    ok: ready,
+    error: ready ? null : deliveryFailure(result),
+    warning,
+    dir,
+    candidatePath,
+    htmlPath: ready ? htmlPath : null,
+    componentCount: candidate.components?.length || 0,
+    connectionCount: candidate.connections?.length || 0,
+    quality,
+    mode,
+    delivery: result,
+  };
+}
+
+export async function renderCandidateArtifact({ project, candidate, version, quality = 'showcase', repoRoot = true }) {
+  const normalized = normalizeVersion(version);
+  const folder = versionFolder(normalized);
+  const dir = path.join(project.path, '.arcvista', 'archify', folder);
+  return renderCandidateAt({ dir, project, candidate, quality, repoRoot });
+}
+
+function runFinalize(cwd, options = {}) {
+  const args = [
+    ARCHIFY, 'finalize', 'architecture', 'candidate.json', 'architecture.html',
+    '--quality', options.quality || 'showcase', '--json',
+    '--out-dir', options.outDir || path.join(cwd, 'review'),
+  ];
+  if (options.repoRoot) args.push('--repo-root', options.repoRoot);
+  return new Promise((resolve) => {
+    execFile(process.execPath, args, {
+      cwd,
+      timeout: options.timeoutMs || 300_000,
+      maxBuffer: 16 * 1024 * 1024,
     }, (error, stdout, stderr) => resolve({ error, stdout: String(stdout || ''), stderr: String(stderr || '') }));
   });
 }
@@ -116,7 +251,7 @@ function deliveryFailure(result) {
   if (stdout.startsWith('{')) {
     try {
       const parsed = JSON.parse(stdout);
-      const message = parsed.error || parsed.diagnostics?.[0]?.message;
+      const message = parsed.error || parsed.diagnostics?.[0]?.message || (parsed.ok === false ? 'Archify 校验未通过' : null);
       if (message) return String(message).slice(0, 500);
     } catch {
       // Fall through to stderr.
@@ -133,7 +268,7 @@ export async function generateArchitectureArtifact(project, snapshot, options = 
   const htmlPath = path.join(dir, 'architecture.html');
   const statusPath = path.join(dir, 'status.json');
   await mkdir(dir, { recursive: true });
-  const candidate = buildCandidate(project, snapshot);
+  const candidate = sanitizeCandidate(buildCandidate(project, snapshot), project, await repositoryMeta(project, snapshot));
   await writeFile(candidatePath, `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
   const startedAt = new Date().toISOString();
   const base = {
@@ -155,7 +290,7 @@ export async function generateArchitectureArtifact(project, snapshot, options = 
   let result = null;
   let error = null;
   try {
-    result = await (options.deliver || runDeliver)(dir);
+    result = await (options.deliver || ((target) => runDeliver(target, { quality: 'standard', repoRoot: project.path })))(dir);
   } catch (failure) {
     error = String(failure?.message || failure);
   }

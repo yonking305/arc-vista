@@ -7,9 +7,10 @@
  * render them with its own template.
  */
 import { existsSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeVersion, versionFolder } from './artifacts.js';
+import { isJobActive, jobKey } from './job-state.js';
 
 const cache = new Map();
 
@@ -35,6 +36,22 @@ function plainText(html) {
 function readAttribute(tag, name) {
   const match = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
   return match ? decodeEntities(match[1]) : '';
+}
+
+export function drilldownArtifactPaths(project, version, nodeId) {
+  const base = architectureArtifactPaths(project, version);
+  const safe = String(nodeId || 'node').replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+/, '') || 'node';
+  const dir = path.join(base.dir, 'nodes', safe);
+  return {
+    ...base,
+    nodeId: safe,
+    nodeDir: dir,
+    nodeRelativeDir: path.join(base.relativeDir, 'nodes', safe),
+    detail: path.join(dir, 'detail.json'),
+    nodeStatus: path.join(dir, 'status.json'),
+    nodeCandidate: path.join(dir, 'candidate.json'),
+    nodeHtml: path.join(dir, 'architecture.html'),
+  };
 }
 
 export function architectureArtifactPaths(project, version) {
@@ -305,14 +322,28 @@ function buildResult({ artifact, html, candidate, evidence }) {
 }
 
 function unavailable(version, paths, status, error = null, meta = null) {
+  const startedAt = meta?.startedAt || null;
   return {
     available: false,
     version,
     status,
+    stage: meta?.stage || null,
+    stageLabel: meta?.stageLabel || null,
+    progress: Number.isFinite(Number(meta?.progress)) ? Number(meta.progress) : null,
     path: paths.html,
     directory: paths.relativeDir,
     generatedAt: meta?.generatedAt || null,
-    error,
+    startedAt,
+    updatedAt: meta?.updatedAt || null,
+    finishedAt: meta?.finishedAt || null,
+    elapsedMs: startedAt ? Math.max(0, Date.now() - new Date(startedAt).getTime()) : null,
+    durationMs: meta?.durationMs ?? null,
+    model: meta?.model || null,
+    attempts: meta?.attempts ?? null,
+    source: meta?.source || null,
+    warning: meta?.warning || null,
+    stages: Array.isArray(meta?.stages) ? meta.stages : [],
+    error: error || meta?.error || null,
     statusInfo: meta,
   };
 }
@@ -329,6 +360,17 @@ export async function readArchifyArtifact(project, options = {}) {
   }
   if (!meta) return unavailable(version, paths, 'missing');
   if (meta.status !== 'ready') {
+    if ((meta.status === 'running' || meta.status === 'queued') && !isJobActive(jobKey('architecture', project.id, version))) {
+      meta = {
+        ...meta,
+        status: 'interrupted',
+        stage: 'interrupted',
+        stageLabel: '任务中断',
+        error: meta.error || '任务因插件宿主重启中断，请重新生成。',
+        finishedAt: new Date().toISOString(),
+      };
+      try { await writeFile(paths.status, `${JSON.stringify(meta, null, 2)}\n`, 'utf8'); } catch { /* best effort */ }
+    }
     return unavailable(version, paths, meta.status || 'failed', meta.error || null, meta);
   }
   if (!existsSync(paths.html)) {
@@ -362,8 +404,120 @@ export async function readArchifyArtifact(project, options = {}) {
     ...parsed,
     version,
     status: 'ready',
-    source: meta.generator || 'archify',
+    stage: 'ready',
+    stageLabel: meta.stageLabel || '完成',
+    progress: 100,
+    source: meta.source || meta.generator || 'archify',
     generatedAt: meta.generatedAt || parsed.generatedAt,
+    startedAt: meta.startedAt || null,
+    finishedAt: meta.finishedAt || null,
+    durationMs: meta.durationMs ?? null,
+    model: meta.model || null,
+    attempts: meta.attempts ?? null,
+    warning: meta.warning || null,
+    stages: Array.isArray(meta.stages) ? meta.stages : [],
+    statusInfo: meta,
+  };
+  cache.set(key, result);
+  if (cache.size > 12) cache.delete(cache.keys().next().value);
+  return result;
+}
+
+
+export async function readDrilldownArtifact(project, version, nodeId) {
+  if (!project?.path) return { available: false, status: 'missing', error: 'project_missing' };
+  const paths = drilldownArtifactPaths(project, version, nodeId);
+  let meta = null;
+  try {
+    meta = JSON.parse(await readFile(paths.nodeStatus, 'utf8'));
+  } catch {
+    meta = null;
+  }
+  if (!meta) {
+    return {
+      available: false,
+      version: paths.version,
+      nodeId: paths.nodeId,
+      status: 'missing',
+      path: paths.nodeHtml,
+      directory: paths.nodeRelativeDir,
+    };
+  }
+  if (meta.status !== 'ready') {
+    if ((meta.status === 'running' || meta.status === 'queued') && !isJobActive(jobKey('drilldown', project.id, paths.version, paths.nodeId))) {
+      meta = {
+        ...meta,
+        status: 'interrupted',
+        stage: 'interrupted',
+        stageLabel: '任务中断',
+        error: meta.error || '任务因插件宿主重启中断，请重新生成。',
+        finishedAt: new Date().toISOString(),
+      };
+      try { await writeFile(paths.nodeStatus, `${JSON.stringify(meta, null, 2)}\n`, 'utf8'); } catch { /* best effort */ }
+    }
+    return {
+      ...unavailable(paths.version, { html: paths.nodeHtml, relativeDir: paths.nodeRelativeDir }, meta.status || 'failed', meta.error || null, meta),
+      nodeId: paths.nodeId,
+    };
+  }
+  if (!existsSync(paths.nodeHtml)) {
+    return {
+      available: false,
+      version: paths.version,
+      nodeId: paths.nodeId,
+      status: 'failed',
+      path: paths.nodeHtml,
+      directory: paths.nodeRelativeDir,
+      error: 'architecture.html 不存在',
+      statusInfo: meta,
+    };
+  }
+  let stamp = 0;
+  try { stamp = (await stat(paths.nodeHtml)).mtimeMs; } catch { stamp = 0; }
+  const key = `${paths.nodeHtml}:${stamp}`;
+  const cached = cache.get(key);
+  if (cached) return { ...cached, statusInfo: meta };
+  const html = await readFile(paths.nodeHtml, 'utf8');
+  let candidate = null;
+  try { candidate = JSON.parse(await readFile(paths.nodeCandidate, 'utf8')); } catch { candidate = null; }
+  let detail = null;
+  try { detail = JSON.parse(await readFile(paths.detail, 'utf8')); } catch { detail = null; }
+  const parsed = buildResult({
+    artifact: { directory: paths.nodeRelativeDir, html: 'architecture.html', htmlPath: paths.nodeHtml, stamp },
+    html,
+    candidate,
+    evidence: extractEvidence(html),
+  });
+  if (!parsed) {
+    return {
+      available: false,
+      version: paths.version,
+      nodeId: paths.nodeId,
+      status: 'failed',
+      path: paths.nodeHtml,
+      directory: paths.nodeRelativeDir,
+      error: 'SVG 未生成',
+      statusInfo: meta,
+    };
+  }
+  const result = {
+    ...parsed,
+    nodeId: paths.nodeId,
+    version: paths.version,
+    status: 'ready',
+    stage: 'ready',
+    stageLabel: meta.stageLabel || '完成',
+    progress: 100,
+    source: meta.source || 'archify+model',
+    generatedAt: meta.generatedAt || parsed.generatedAt,
+    startedAt: meta.startedAt || null,
+    finishedAt: meta.finishedAt || null,
+    durationMs: meta.durationMs ?? null,
+    model: meta.model || null,
+    attempts: meta.attempts ?? null,
+    warning: meta.warning || null,
+    stages: Array.isArray(meta.stages) ? meta.stages : [],
+    detail,
     statusInfo: meta,
   };
   cache.set(key, result);

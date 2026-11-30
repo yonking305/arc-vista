@@ -3,7 +3,7 @@ import { scanProject } from './scanner.js';
 import { nextVersion, versionFolder, writeSnapshot } from './artifacts.js';
 import { commitSnapshot } from './git.js';
 import { buildWiki } from './wiki.js';
-import { generateArchitectureArtifact } from './portrait.js';
+import { startArchitectureJob } from './archify-jobs.js';
 
 function statusForHealth(health) {
   if (health >= 80) return 'ok';
@@ -47,29 +47,23 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   }
   await emit('构建业务 Wiki', 84);
   const snapshotVersion = version || (await nextVersion(project.path));
-  await emit('生成系统架构图', 90);
-  let architecture = null;
-  if (withArchitecture !== false) {
-    try {
-      architecture = await generateArchitectureArtifact(project, {
-        version: snapshotVersion,
-        coverage: scan.coverage,
-        payload: scan,
-      }, { version: snapshotVersion });
-    } catch (error) {
-      architecture = {
-        version: snapshotVersion,
-        folder: versionFolder(snapshotVersion),
-        status: 'failed',
-        generatedAt: null,
-        componentCount: 0,
-        connectionCount: 0,
-        generator: 'archify',
-        error: String(error?.message || error),
-      };
-    }
-  }
-  await emit('写入 .arcvista 快照', 96);
+  const queuedArchitecture = withArchitecture === false ? null : {
+    version: snapshotVersion,
+    folder: versionFolder(snapshotVersion),
+    status: 'queued',
+    stage: 'queued',
+    stageLabel: '排队',
+    progress: 0,
+    startedAt: new Date().toISOString(),
+    generatedAt: null,
+    componentCount: null,
+    connectionCount: null,
+    generator: 'archify+model',
+    source: 'archify+model',
+    model: null,
+    error: null,
+  };
+  await emit('写入 .arcvista 快照', 94);
   const artifacts = await writeSnapshot({
     root: project.path,
     project,
@@ -77,8 +71,24 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     model,
     wiki,
     version: snapshotVersion,
-    architecture,
+    architecture: queuedArchitecture,
   });
+  let architectureJob = null;
+  if (withArchitecture !== false) {
+    await emit('排队生成系统架构图', 97);
+    try {
+      architectureJob = await startArchitectureJob({
+        project,
+        snapshot: artifacts.snapshot,
+        llm,
+        modelSelection,
+        options: { version: snapshotVersion, commit: commit === true },
+      });
+    } catch (error) {
+      await emit('系统架构图排队失败', 99);
+      architectureJob = { started: false, error: String(error?.message || error) };
+    }
+  }
   const artifactCommit = commit
     ? await commitSnapshot(project.path, snapshotVersion, `chore(arcvista): snapshot ${snapshotVersion}`)
     : { committed: false, reason: 'not-requested' };
@@ -105,7 +115,8 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
       manifest: artifacts.manifest,
     },
     artifactCommit,
-    architecture,
+    architecture: queuedArchitecture,
+    architectureJob,
     scan,
     wiki,
   };

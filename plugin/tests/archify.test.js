@@ -9,6 +9,16 @@ import { createArcVistaHandler } from '../lib/http.js';
 import { readArchifyArtifact } from '../lib/archify.js';
 import { generateArchitectureArtifact } from '../lib/portrait.js';
 
+async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const data = await fetch(`${base}/api/projects/${projectId}/archify?version=${encodeURIComponent(version)}`).then((response) => response.json());
+    if (data.available || data.status === 'failed' || data.status === 'interrupted') return data;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error('architecture job did not finish');
+}
+
 const SVG = [
   '<svg viewBox="0 0 120 80" data-node-ui>',
   '<style>svg [data-node-id] > rect { stroke-width: 1.25px; }</style>',
@@ -181,9 +191,10 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
       const generated = await fetch(`${base}/api/projects/acme/archify?version=%232`, { method: 'POST' });
       assert.equal(generated.status, 200);
       const generatedBody = await generated.json();
-      assert.equal(generatedBody.available, true);
       assert.equal(generatedBody.version, '#2');
-      assert.equal(generatedBody.status, 'ready');
+      const generatedReady = await waitForArchitecture(base, 'acme', '#2');
+      assert.equal(generatedReady.available, true);
+      assert.equal(generatedReady.status, 'ready');
       const secondSnapshot = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v002.json'), 'utf8'));
       assert.equal(secondSnapshot.payload.architecture.status, 'ready');
     } finally {

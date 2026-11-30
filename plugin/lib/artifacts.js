@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeWiki } from './wiki.js';
 
@@ -60,13 +60,24 @@ export function architectureRecord(architecture, version) {
   return {
     version: architecture.version || version,
     status: architecture.status || 'failed',
+    stage: architecture.stage || null,
+    stageLabel: architecture.stageLabel || null,
+    progress: architecture.progress ?? null,
     generatedAt: architecture.generatedAt || null,
+    startedAt: architecture.startedAt || null,
+    finishedAt: architecture.finishedAt || null,
+    durationMs: architecture.durationMs ?? null,
     artifact: architecture.htmlPath ? `${ARTIFACT_DIR}/archify/${architecture.folder}/architecture.html` : null,
     candidate: `${ARTIFACT_DIR}/archify/${architecture.folder}/candidate.json`,
     statusFile: `${ARTIFACT_DIR}/archify/${architecture.folder}/status.json`,
     componentCount: architecture.componentCount ?? null,
     connectionCount: architecture.connectionCount ?? null,
     generator: architecture.generator || 'archify',
+    source: architecture.source || null,
+    model: architecture.model || null,
+    attempts: architecture.attempts ?? null,
+    warning: architecture.warning || null,
+    stages: Array.isArray(architecture.stages) ? architecture.stages : [],
     error: architecture.error || null,
   };
 }
@@ -83,12 +94,16 @@ export async function updateSnapshotArchitecture(root, version, architecture) {
   if (!snapshot?.payload) return false;
   const meta = architectureRecord(architecture, normalized);
   snapshot.payload.architecture = meta;
-  await writeFile(file, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(tmp, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  await rename(tmp, file);
   try {
     const profilePath = path.join(root, ARTIFACT_DIR, 'profile.json');
     const profile = JSON.parse(await readFile(profilePath, 'utf8'));
     profile.architecture = meta;
-    await writeFile(profilePath, `${JSON.stringify(profile, null, 2)}\n`, 'utf8');
+    const profileTmp = `${profilePath}.${process.pid}.${Date.now()}.tmp`;
+    await writeFile(profileTmp, `${JSON.stringify(profile, null, 2)}\n`, 'utf8');
+    await rename(profileTmp, profilePath);
   } catch {
     // The profile is a convenience copy; the snapshot is authoritative.
   }
