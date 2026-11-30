@@ -915,24 +915,6 @@ window.__ModuleLoader__.load({
         if (svg) svg.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
       }, [pan, zoom]);
 
-      useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return undefined;
-        const onWheel = (event) => {
-          event.preventDefault();
-          const next = afClamp(zoom * (event.deltaY < 0 ? 1.12 : 0.89), 0.55, 2.4);
-          const ratio = next / zoom;
-          const rect = canvas.getBoundingClientRect();
-          setPan({
-            x: pan.x - (event.clientX - rect.left - pan.x) * (ratio - 1),
-            y: pan.y - (event.clientY - rect.top - pan.y) * (ratio - 1),
-          });
-          setZoom(next);
-        };
-        canvas.addEventListener('wheel', onWheel, { passive: false });
-        return () => canvas.removeEventListener('wheel', onWheel);
-      }, [zoom, pan]);
-
       const applyZoom = (value) => {
         const next = afClamp(value, 0.55, 2.4);
         const canvas = canvasRef.current;
@@ -1138,7 +1120,7 @@ window.__ModuleLoader__.load({
           pathMode ? h('div', { className: 'av-af-pathbar' },
             h('span', null, pathSummary),
             h('button', { type: 'button', onClick: () => { setPathFrom(''); setPathTo(''); } }, tr('清除','Clear'))) : null,
-          h('div', { className: 'av-af-hint' }, tr('滚轮缩放 · 拖拽平移 · 点击节点查看来源','Wheel to zoom · drag to pan · click a node for sources'))),
+          h('div', { className: 'av-af-hint' }, tr('拖拽平移 · 点击节点查看来源','Drag to pan · click a node for sources'))),
           h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
           h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}`),
