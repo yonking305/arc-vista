@@ -794,6 +794,8 @@ window.__ModuleLoader__.load({
       .av-page .av-breadcrumb { display:flex; align-items:center; gap:9px; min-width:0; color:var(--av-faint); font:12px var(--av-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .av-page .av-breadcrumb i { color:var(--av-line-3); font-style:normal; }
       .av-page .av-breadcrumb strong { color:var(--av-ink-2); font-weight:400; text-transform:uppercase; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; }
+      .av-page .av-breadcrumb button { padding:0; border:0; background:transparent; color:var(--av-faint); font:inherit; cursor:pointer; }
+      .av-page .av-breadcrumb button:hover { color:var(--av-ink); }
       .av-page .av-top-actions { display:flex; align-items:center; gap:9px; margin-left:auto; flex:0 0 auto; }
       .av-page .av-search { display:flex; align-items:center; gap:7px; width:250px; height:34px; padding:0 9px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-faint); }
       .av-page .av-search > span { font:15px var(--av-serif); line-height:1; color:var(--av-muted); }
@@ -892,7 +894,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-brand' },
           h('span', { className: 'av-brand-mark' }, h(ArcVistaIcon, { size: 24 })),
           h('div', null, h('b', null, 'ArcVista.'), h('small', null, '观界 · 系统观测台'))),
-        h('div', { className: 'av-breadcrumb' }, h('span', null, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL')),
+        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL')),
         h('div', { className: 'av-top-actions' },
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
@@ -1536,7 +1538,7 @@ window.__ModuleLoader__.load({
           h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
     }
 
-    function ProjectDetailView({ project, onBack, onChanged, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
+    function ProjectDetailView({ project, onChanged, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -1999,7 +2001,6 @@ window.__ModuleLoader__.load({
         changeCards);
 
       return h('div', null,
-        h('button', { className: 'av-back', type: 'button', onClick: onBack }, `← ${tr('返回项目列表','Back to projects')}`),
         h('div', { className: 'av-project-head' },
           h('div', null,
             h('div', { className: 'av-kicker' }, `${project.kind || 'PROJECT'} / ${version || 'NO SNAPSHOT'}`),
@@ -2527,7 +2528,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onBack: () => { setSelected(null); load(); }, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
