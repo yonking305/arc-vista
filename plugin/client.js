@@ -2633,6 +2633,13 @@ window.__ModuleLoader__.load({
       const graphElapsedMs = graphJob?.startedAt
         ? Math.max(0, (graphJob.finishedAt ? new Date(graphJob.finishedAt).getTime() : graphClock) - new Date(graphJob.startedAt).getTime())
         : (graphJob?.elapsedMs || 0);
+      const selectedGraphEngine = options?.graphEngine || 'graphify';
+      const graphEngineMeta = {
+        graphify: { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: 'Graphify 在项目内抽取 AST，图数据写入 .arcvista/codegraph/，不修改源码。' },
+        codegraph: { label: 'CodeGraph', artifact: '.codegraph/', registry: '~/.codegraph', note: 'CodeGraph 索引写入项目 .codegraph/，ArcVista 只读取其中的调用与导入关系。' },
+        gitnexus: { label: 'GitNexus', artifact: '.gitnexus/', registry: '~/.gitnexus/registry.json', note: 'GitNexus 索引写入项目 .gitnexus/，不修改源码。' },
+      }[selectedGraphEngine] || { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: '' };
+      const graphArtifactRoot = project.path.replace(/\/$/, '');
       const graphArtifactForVersion = graphArtifact && graphArtifact.engine === selectedGraphEngine && (!version || graphArtifact.version === version) ? graphArtifact : null;
       const graphInsight = graphRunning ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' && graphJob.engine === selectedGraphEngine ? graphJob?.insight : null));
       const graphDuration = graphJob?.status === 'ready' && graphJob.engine === selectedGraphEngine ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
@@ -2651,7 +2658,7 @@ window.__ModuleLoader__.load({
           className: `av-codegraph-stage ${stage.status}`,
         }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`))) : null,
         (graphJob.attempts || []).length ? h('p', { className: 'av-codegraph-job-note' }, `${tr('尝试', 'Attempts')} ${graphJob.attempts.length} · ${graphJob.attempts.map((attempt) => `${attempt.flags.join(' ')}${attempt.status === 'failed' ? ` (${tr('失败','failed')})` : ''}`).join(' | ')}`) : null,
-        graphJob.runtime?.version ? h('p', { className: 'av-codegraph-job-note' }, `GitNexus ${graphJob.runtime.version} · ${graphJob.runtime.source || ''}`) : null,
+        graphJob.runtime?.version ? h('p', { className: 'av-codegraph-job-note' }, `${graphJob.engineLabel || 'Code graph'} ${graphJob.runtime.version} · ${graphJob.runtime.source || ''}`) : null,
         graphJob.error ? h('code', { className: 'av-codegraph-error' }, graphJob.error) : null,
         graphFailed ? h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy, onClick: buildCodeGraph }, tr('重试构建', 'Retry')) : null) : null;
       const graphInsightView = graphInsight ? h('div', { className: 'av-codegraph-insight' },
@@ -2666,13 +2673,6 @@ window.__ModuleLoader__.load({
         (graphInsight.reading || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('建议先读', 'Read first')),
           (graphInsight.reading || []).map((item) => h('div', { key: item }, h('em', null, item)))) : null) : null;
 
-      const selectedGraphEngine = options?.graphEngine || 'graphify';
-      const graphEngineMeta = {
-        graphify: { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: 'Graphify 在项目内抽取 AST，图数据写入 .arcvista/codegraph/，不修改源码。' },
-        codegraph: { label: 'CodeGraph', artifact: '.codegraph/', registry: '~/.codegraph', note: 'CodeGraph 索引写入项目 .codegraph/，ArcVista 只读取其中的调用与导入关系。' },
-        gitnexus: { label: 'GitNexus', artifact: '.gitnexus/', registry: '~/.gitnexus/registry.json', note: 'GitNexus 索引写入项目 .gitnexus/，不修改源码。' },
-      }[selectedGraphEngine] || { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: '' };
-      const graphArtifactRoot = project.path.replace(/\/$/, '');
       const codeGraphView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
           h('span', null, graphRunning
