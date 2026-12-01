@@ -394,6 +394,17 @@ window.__ModuleLoader__.load({
       .av-page .av-af-index i { width:5px; height:5px; border-radius:50%; }
       .av-page .av-af-index b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:400; }
       .av-page .av-af-index em { color:var(--av-faint); font-style:normal; font-size:7.5px; }
+      @keyframes avDrillSpin { to { transform: rotate(360deg); } }
+      .av-page .av-drill-badge { pointer-events:none; }
+      .av-page .av-drill-badge .bdg-bg { fill:var(--av-panel); stroke:var(--av-line-3); stroke-width:1; }
+      .av-page .av-drill-badge.ready .bdg-bg { fill:var(--av-sage); stroke:var(--av-panel-2); stroke-width:1.5; }
+      .av-page .av-drill-badge.failed .bdg-bg { fill:var(--av-panel); stroke:var(--av-danger); }
+      .av-page .av-drill-badge .bdg-glyph { fill:none; stroke:var(--av-rust); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+      .av-page .av-drill-badge.ready .bdg-glyph { stroke:#151a10; stroke-width:1.8; }
+      .av-page .av-drill-badge.failed .bdg-glyph { stroke:var(--av-danger); stroke-width:2.2; }
+      .av-page .av-drill-badge .bdg-track { fill:none; stroke:var(--av-line-2); stroke-width:1.4; }
+      .av-page .av-drill-badge .bdg-arc { fill:none; stroke:var(--av-rust); stroke-width:1.6; stroke-linecap:round; }
+      .av-page .av-drill-badge .bdg-spin { transform-box:fill-box; transform-origin:center; animation:avDrillSpin 1.5s linear infinite; }
       .av-page .av-af-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 14px; border-top:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-af-drill { display:flex; flex-direction:column; gap:6px; padding:2px 0 4px; }
       .av-page .av-af-drill-summary { margin:0; color:var(--av-ink-2); font-size:10px; line-height:1.6; }
@@ -907,6 +918,57 @@ window.__ModuleLoader__.load({
     const afKind = (kind) => AF_KIND[kind] || { label: String(kind || '外部'), color: '#8a8574' };
     const afClamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+    const AF_SVG = 'http://www.w3.org/2000/svg';
+    const afSafeNodeKey = (value) => String(value || 'node').replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+/, '') || 'node';
+
+    function afDrillBadge(state, labels) {
+      const status = state.status === 'ready' ? 'ready' : (state.status === 'running' || state.status === 'queued') ? 'running' : 'failed';
+      const progress = Number.isFinite(Number(state.progress)) ? Math.max(0, Math.min(100, Number(state.progress))) : 0;
+      const group = document.createElementNS(AF_SVG, 'g');
+      group.setAttribute('class', `av-drill-badge ${status}`);
+      const title = document.createElementNS(AF_SVG, 'title');
+      title.textContent = status === 'ready'
+        ? labels.ready
+        : status === 'running' ? `${labels.running} · ${progress}%` : `${state.status === 'interrupted' ? labels.interrupted : labels.failed}${state.error ? ` · ${state.error}` : ''}`;
+      group.appendChild(title);
+      const circle = document.createElementNS(AF_SVG, 'circle');
+      circle.setAttribute('r', '9');
+      circle.setAttribute('class', 'bdg-bg');
+      group.appendChild(circle);
+      if (status === 'running') {
+        const track = document.createElementNS(AF_SVG, 'circle');
+        track.setAttribute('r', '6.9');
+        track.setAttribute('class', 'bdg-track');
+        group.appendChild(track);
+        const spin = document.createElementNS(AF_SVG, 'g');
+        spin.setAttribute('class', 'bdg-spin');
+        const arc = document.createElementNS(AF_SVG, 'circle');
+        arc.setAttribute('r', '6.9');
+        arc.setAttribute('class', 'bdg-arc');
+        const circumference = 2 * Math.PI * 6.9;
+        arc.setAttribute('stroke-dasharray', `${circumference.toFixed(2)} ${circumference.toFixed(2)}`);
+        arc.setAttribute('stroke-dashoffset', `${(circumference * (1 - progress / 100)).toFixed(2)}`);
+        arc.setAttribute('transform', 'rotate(-90)');
+        spin.appendChild(arc);
+        group.appendChild(spin);
+        const glyph = document.createElementNS(AF_SVG, 'path');
+        glyph.setAttribute('d', 'M0 -3 L0 1.9 M-2.4 -0.4 L0 2 L2.4 -0.4');
+        glyph.setAttribute('class', 'bdg-glyph');
+        group.appendChild(glyph);
+      } else if (status === 'ready') {
+        const glyph = document.createElementNS(AF_SVG, 'path');
+        glyph.setAttribute('d', 'M0 -3.2 L0 2.1 M-2.5 -0.4 L0 2.2 L2.5 -0.4');
+        glyph.setAttribute('class', 'bdg-glyph');
+        group.appendChild(glyph);
+      } else {
+        const mark = document.createElementNS(AF_SVG, 'path');
+        mark.setAttribute('d', 'M0 -3.9 L0 1 M0 3.5 L0 3.6');
+        mark.setAttribute('class', 'bdg-glyph bdg-bang');
+        group.appendChild(mark);
+      }
+      return group;
+    }
+
     function afPath(connections, from, to) {
       if (!from || !to || from === to) return null;
       const outgoing = new Map();
@@ -966,6 +1028,7 @@ window.__ModuleLoader__.load({
       const [drill, setDrill] = useState(null);
       const [drillOpen, setDrillOpen] = useState(false);
       const [drillClock, setDrillClock] = useState(Date.now());
+      const [drillStates, setDrillStates] = useState({});
 
       const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
       const activeId = hovered || selected;
@@ -987,6 +1050,19 @@ window.__ModuleLoader__.load({
       const pathNodeIds = useMemo(() => new Set(path?.nodes || []), [path]);
       const pathEdgeKeys = useMemo(() => new Set((path?.edges || []).map((edge) => `${edge.from}->${edge.to}`)), [path]);
       const visibleNodes = query.trim() ? nodes.filter((node) => matches.has(node.id)) : nodes;
+      const drillSummary = useMemo(() => {
+        let ready = 0;
+        let running = 0;
+        let failed = 0;
+        for (const node of nodes) {
+          const state = drillStates[afSafeNodeKey(node.id)];
+          if (!state) continue;
+          if (state.status === 'ready') ready += 1;
+          else if (state.status === 'running' || state.status === 'queued') running += 1;
+          else failed += 1;
+        }
+        return { ready, running, failed };
+      }, [nodes, drillStates]);
       const selectedNode = selected ? byId[selected] : null;
       const incoming = selected ? connections.filter((connection) => connection.to === selected) : [];
       const outgoing = selected ? connections.filter((connection) => connection.from === selected) : [];
@@ -1093,6 +1169,86 @@ window.__ModuleLoader__.load({
         }, 500);
         return () => { alive = false; window.clearTimeout(timer); };
       }, [selected, artifact.version, projectId]);
+
+      useEffect(() => {
+        if (!projectId || !artifact.version) { setDrillStates({}); return undefined; }
+        let alive = true;
+        let timer = null;
+        let perNodeFallback = false;
+        const base = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify`;
+        const query = (nodeId) => `${base}/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`;
+        const fetchList = async () => {
+          const response = await fetch(`${base}/drilldowns?version=${encodeURIComponent(artifact.version)}`);
+          if (response.status === 404) { perNodeFallback = true; return null; }
+          if (!response.ok) return null;
+          const data = await response.json().catch(() => null);
+          return Array.isArray(data?.items) ? data.items : null;
+        };
+        const fetchNode = async (node) => {
+          const response = await fetch(query(node.id));
+          const data = await response.json().catch(() => null);
+          if (!data || !data.status || data.status === 'missing') return null;
+          return {
+            key: afSafeNodeKey(node.id),
+            nodeId: node.id,
+            status: data.status,
+            progress: Number(data.progress) || 0,
+            stageLabel: data.stageLabel || null,
+            error: data.error || null,
+            componentCount: data.nodes?.length ?? data.statusInfo?.componentCount ?? null,
+          };
+        };
+        const load = async () => {
+          try {
+            let items = await fetchList();
+            if (!items && perNodeFallback) {
+              items = (await Promise.all((artifact.nodes || []).map(fetchNode))).filter(Boolean);
+            }
+            if (!alive || !Array.isArray(items)) return;
+            const next = {};
+            for (const item of items) next[item.key || item.nodeId] = item;
+            setDrillStates(next);
+            if (items.some((item) => item.status === 'running' || item.status === 'queued')) {
+              timer = window.setTimeout(load, 2500);
+            }
+          } catch { /* keep the last known badges */ }
+        };
+        load();
+        return () => { alive = false; if (timer) window.clearTimeout(timer); };
+      }, [projectId, artifact.version, drill?.status]);
+
+      useEffect(() => {
+        const host = hostRef.current;
+        if (!host) return;
+        for (const element of host.querySelectorAll('.av-drill-badge')) element.remove();
+        if (!host.querySelector('svg') || !Object.keys(drillStates).length) return;
+        const labels = {
+          ready: tr('子架构已下钻，可查看详情', 'Sub-architecture drilled down'),
+          running: tr('正在下钻分析', 'Drilldown running'),
+          failed: tr('下钻分析失败', 'Drilldown failed'),
+          interrupted: tr('下钻已中断，可重试', 'Drilldown interrupted'),
+        };
+        for (const element of host.querySelectorAll('[data-node-id]')) {
+          const state = drillStates[afSafeNodeKey(element.getAttribute('data-node-id'))];
+          if (!state) continue;
+          const badge = afDrillBadge(state, labels);
+          const rect = element.querySelector('rect:not(.c-mask)') || element.querySelector('rect');
+          let cx;
+          let cy;
+          if (rect && rect.getAttribute('x') !== null && rect.getAttribute('width') !== null) {
+            cx = Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')) - 15;
+            cy = Number(rect.getAttribute('y')) + 15;
+          } else {
+            const box = element.getBBox?.();
+            if (!box) continue;
+            cx = box.x + box.width - 15;
+            cy = box.y + 15;
+          }
+          if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
+          badge.setAttribute('transform', `translate(${cx} ${cy})`);
+          element.appendChild(badge);
+        }
+      }, [artifact.version, drillStates, artifact.svg]);
 
       useEffect(() => {
         if (!selected || !projectId || !drill || !['queued', 'running'].includes(drill.status)) return undefined;
@@ -1376,7 +1532,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-af-hint' }, tr('拖拽平移 · 点击节点查看来源','Drag to pan · click a node for sources'))),
           h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
-          h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}`),
+          h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}${drillSummary.ready ? ` · ${drillSummary.ready} ${tr('个已下钻','drilled')}` : ''}${drillSummary.running ? ` · ${drillSummary.running} ${tr('个分析中','analyzing')}` : ''}${drillSummary.failed ? ` · ${drillSummary.failed} ${tr('个下钻中断','drilldown interrupted')}` : ''}`),
           h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
     }
 

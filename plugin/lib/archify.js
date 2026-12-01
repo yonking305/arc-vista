@@ -7,7 +7,7 @@
  * render them with its own template.
  */
 import { existsSync } from 'node:fs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeVersion, versionFolder } from './artifacts.js';
 import { isJobActive, jobKey } from './job-state.js';
@@ -423,6 +423,38 @@ export async function readArchifyArtifact(project, options = {}) {
   return result;
 }
 
+
+export async function listDrilldownStatuses(project, version) {
+  if (!project?.path) return [];
+  const base = architectureArtifactPaths(project, version);
+  const nodesDir = path.join(base.dir, 'nodes');
+  let entries = [];
+  try { entries = await readdir(nodesDir, { withFileTypes: true }); } catch { return []; }
+  const items = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    let meta = null;
+    try { meta = JSON.parse(await readFile(path.join(nodesDir, entry.name, 'status.json'), 'utf8')); } catch { meta = null; }
+    if (!meta) continue;
+    const nodeId = String(meta.nodeId || entry.name);
+    let status = meta.status || 'unknown';
+    if ((status === 'running' || status === 'queued') && !isJobActive(jobKey('drilldown', project.id, base.version, nodeId))) {
+      status = 'interrupted';
+    }
+    items.push({
+      key: entry.name,
+      nodeId,
+      status,
+      stage: meta.stage || null,
+      stageLabel: meta.stageLabel || null,
+      progress: Number.isFinite(Number(meta.progress)) ? Math.max(0, Math.min(100, Number(meta.progress))) : 0,
+      updatedAt: meta.updatedAt || meta.finishedAt || meta.startedAt || null,
+      componentCount: meta.componentCount ?? null,
+      error: meta.error || null,
+    });
+  }
+  return items;
+}
 
 export async function readDrilldownArtifact(project, version, nodeId) {
   if (!project?.path) return { available: false, status: 'missing', error: 'project_missing' };

@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
-import { readArchifyArtifact } from '../lib/archify.js';
+import { listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
 import { generateArchitectureArtifact } from '../lib/portrait.js';
 
 async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
@@ -203,6 +203,10 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
       assert.equal(readyBody.version, '#1');
       assert.equal(readyBody.status, 'ready');
 
+      const emptyDrills = await fetch(`${base}/api/projects/acme/archify/drilldowns?version=%231`);
+      assert.equal(emptyDrills.status, 200);
+      assert.deepEqual((await emptyDrills.json()).items, []);
+
       const latest = await fetch(`${base}/api/projects/acme/archify`);
       const latestBody = await latest.json();
       assert.equal(latestBody.version, '#2');
@@ -227,5 +231,31 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('lists drilldown statuses for the architecture nodes', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-drills-'));
+  try {
+    const nodes = path.join(root, '.arcvista', 'archify', 'v001', 'nodes');
+    await mkdir(path.join(nodes, 'ui-shop'), { recursive: true });
+    await writeFile(path.join(nodes, 'ui-shop', 'status.json'), JSON.stringify({
+      nodeId: 'ui-shop', status: 'ready', progress: 100, componentCount: 4, updatedAt: '2026-12-01T06:00:00.000Z',
+    }));
+    await mkdir(path.join(nodes, 'gateway'), { recursive: true });
+    await writeFile(path.join(nodes, 'gateway', 'status.json'), JSON.stringify({
+      nodeId: 'gateway', status: 'running', progress: 42,
+    }));
+    const items = await listDrilldownStatuses({ id: 'acme', path: root }, '#1');
+    const byKey = Object.fromEntries(items.map((item) => [item.key, item]));
+    assert.equal(items.length, 2);
+    assert.equal(byKey['ui-shop'].status, 'ready');
+    assert.equal(byKey['ui-shop'].progress, 100);
+    assert.equal(byKey['ui-shop'].componentCount, 4);
+    // No live job exists in this process, so a stale running status reports interrupted.
+    assert.equal(byKey.gateway.status, 'interrupted');
+    assert.equal(byKey.gateway.progress, 42);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });

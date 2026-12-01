@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { readArchifyArtifact, readDrilldownArtifact } from './archify.js';
+import { listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 
 const JSON_LIMIT = 1_000_000;
@@ -436,6 +436,19 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             ? { ...artifact, ...started.status, available: false, path: artifact.path, directory: artifact.directory }
             : artifact;
           send(res, 200, { ...merged, version: snapshot.version, ...(started ? { started: started.started, jobKey: started.key || null } : {}) });
+          return;
+        }
+
+        if (segments[3] === 'archify' && segments[4] === 'drilldowns' && segments.length === 5 && req.method === 'GET') {
+          const snapshots = await readSnapshots(project.path);
+          const requested = url.searchParams.get('version');
+          const snapshot = requested ? snapshots.find((item) => item.version === normalizeVersion(requested)) : snapshots[0];
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_required' });
+            return;
+          }
+          const items = await listDrilldownStatuses(project, snapshot.version);
+          send(res, 200, { version: snapshot.version, items });
           return;
         }
 
