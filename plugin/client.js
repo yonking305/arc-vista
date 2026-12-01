@@ -2397,19 +2397,6 @@ window.__ModuleLoader__.load({
       const gitCommit = git?.commit || snapshot?.commit || null;
       const archifyHostHint = /404|not_found|unavailable/i.test(String(archifyForVersion?.error || ''));
       const archifyStatus = archifyForVersion?.status || archifyState;
-      const archifyStatusLabel = archifyStatus === 'ready'
-        ? tr('已生成', 'Ready')
-        : archifyStatus === 'failed'
-          ? tr('生成失败', 'Failed')
-          : archifyStatus === 'interrupted'
-            ? tr('已中断', 'Interrupted')
-            : archifyStatus === 'queued'
-              ? tr('排队', 'Queued')
-              : archifyStatus === 'running'
-                ? tr('生成中', 'Running')
-                : archifyStatus === 'pending'
-                  ? tr('生成中', 'Pending')
-                  : tr('未生成', 'Missing');
       const archifyRunning = archifyStatus === 'queued' || archifyStatus === 'running';
       const archifyStartedMs = archifyForVersion?.startedAt ? new Date(archifyForVersion.startedAt).getTime() : null;
       const archifyElapsed = archifyStartedMs ? Math.max(0, clock - archifyStartedMs) : (archifyForVersion?.elapsedMs || 0);
@@ -2441,11 +2428,6 @@ window.__ModuleLoader__.load({
         tick();
         return () => { alive = false; window.clearInterval(timer); };
       }, [project.id, version, archifyRunning]);
-      const portraitHead = h('div', { className: 'av-portrait-head' },
-        h('div', null,
-          h('div', { className: 'av-kicker' }, 'ARCHIFY · SYSTEM ARCHITECTURE'),
-          h('h2', null, tr('系统总体架构', 'System architecture'))),
-        h('span', { className: 'av-sr-val' }, version ? archifyStatusLabel : '—'));
       const archifyStageChips = archifyStages.slice(-7).map((stage, index) => h('span', {
         key: `${stage.key || index}-${stage.startedAt || index}`,
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
@@ -2521,7 +2503,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: startArchitectureGeneration }, archifyBusy ? tr('启动中…', 'Starting…') : tr('开始生成', 'Start')))))) : null;
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
-        : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
+        : h('div', { className: 'av-portrait' }, portraitStateView);
       const graphRunning = Boolean(graphJob && ['queued', 'running'].includes(graphJob.status));
       const graphFailed = Boolean(graphJob && ['failed', 'interrupted'].includes(graphJob.status));
       const graphElapsedMs = graphJob?.startedAt
