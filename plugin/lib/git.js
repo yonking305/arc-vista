@@ -5,20 +5,26 @@ import { execSafe } from './util.js';
 export async function gitInfo(root) {
   const inside = await execSafe('git', ['-C', root, 'rev-parse', '--is-inside-work-tree']);
   if (!inside.ok || inside.stdout !== 'true') {
-    return { isRepo: false, branch: null, commit: null, dirty: null };
+    return { isRepo: false, branch: null, commit: null, dirty: null, remote: null };
   }
-  const [branch, commit, status, author] = await Promise.all([
+  const [branch, commit, status, author, origin, remotes] = await Promise.all([
     execSafe('git', ['-C', root, 'rev-parse', '--abbrev-ref', 'HEAD']),
     execSafe('git', ['-C', root, 'rev-parse', '--short', 'HEAD']),
     execSafe('git', ['-C', root, 'status', '--porcelain']),
     execSafe('git', ['-C', root, 'log', '-1', '--format=%an']),
+    execSafe('git', ['-C', root, 'remote', 'get-url', 'origin']),
+    execSafe('git', ['-C', root, 'remote', '-v']),
   ]);
+  const firstRemote = remotes.ok
+    ? remotes.stdout.split('\n').map((line) => line.trim().split(/\s+/)[1]).find(Boolean) || null
+    : null;
   return {
     isRepo: true,
     branch: branch.ok ? branch.stdout : null,
     commit: commit.ok ? commit.stdout : null,
     dirty: status.ok ? status.stdout.length > 0 : null,
     author: author.ok ? author.stdout : null,
+    remote: origin.ok ? origin.stdout : firstRemote,
   };
 }
 

@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
 import { listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
+import { gitInfo } from './git.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -323,8 +324,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
 
         if (req.method === 'GET' && segments.length === 3) {
           const snapshots = await readSnapshots(project.path);
+          const git = await gitInfo(project.path).catch(() => null);
           send(res, 200, {
             ...project,
+            git: git?.isRepo ? git : null,
             snapshots: snapshots.map(snapshotSummary),
           });
           return;

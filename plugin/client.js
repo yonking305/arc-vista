@@ -709,6 +709,10 @@ window.__ModuleLoader__.load({
       .av-page .av-project-head h1 { font-size:43px; }
       .av-page .av-project-head p { font-size:11px; }
       .av-page .av-project-description { margin-top:6px !important; color:var(--av-muted) !important; font:12px/1.6 var(--av-sans) !important; max-width:760px; }
+      .av-page .av-project-git { display:flex; align-items:center; gap:8px; min-width:0; margin-top:9px; color:var(--av-faint); font:8.5px var(--av-mono); }
+      .av-page .av-project-git code, .av-page .av-project-git a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); text-decoration:none; }
+      .av-page .av-project-git a:hover { color:var(--av-rust); }
+      .av-page .av-project-git em { color:var(--av-faint); font-style:normal; white-space:nowrap; }
 
       .av-page .av-chip { font-size:10px; }
       .av-page .av-back { font-size:12px; }
@@ -1731,12 +1735,24 @@ window.__ModuleLoader__.load({
       const risks = payload?.risks || [];
       const comet = payload?.comet;
       const map = payload?.map;
-      const tabs = [['overview', tr('概览','Overview')], ['modules', tr('系统画像','Portrait')], ['endpoints', tr('接口清单','Endpoints')], ['conventions', tr('规范','Conventions')], ['wiki', tr('业务 Wiki','Business Wiki')], ['workflow', tr('工作流','Workflow')]];
+      const git = detail?.git?.isRepo ? detail.git : payload?.git;
+      const hasBackend = Boolean(map?.services?.length || map?.gateway || modules.some((module) => /后端|backend/i.test(`${module.unit || ''} ${module.type || ''}`)));
+      const tabs = [
+        ['overview', tr('概览','Overview')],
+        ['modules', tr('系统画像','Portrait')],
+        ...(hasBackend ? [['endpoints', tr('接口清单','Endpoints')]] : []),
+        ['conventions', tr('规范','Conventions')],
+        ['wiki', tr('业务 Wiki','Business Wiki')],
+        ['workflow', tr('工作流','Workflow')],
+      ];
+      useEffect(() => {
+        if (!hasBackend && tab === 'endpoints') setTab('overview');
+      }, [hasBackend, tab]);
 
       const overview = h('div', { className: 'av-section' },
         h('div', { className: 'av-kv' },
           h('div', null, h('span', null, tr('健康度','Health')), h('b', null, snapshot?.health ?? '—')),
-          h('div', null, h('span', null, tr('接口','Endpoints')), h('b', null, endpoints.length || '—')),
+          hasBackend && h('div', null, h('span', null, tr('接口','Endpoints')), h('b', null, endpoints.length || '—')),
           h('div', null, h('span', null, tr('模块','Modules')), h('b', null, modules.length || '—')),
           h('div', null, h('span', null, tr('风险','Risks')), h('b', null, risks.length || snapshot?.riskCount || 0)),
           h('div', null, h('span', null, '能力覆盖'), h('b', null, `${snapshot?.coverage ?? 0}%`)),
@@ -2011,7 +2027,15 @@ window.__ModuleLoader__.load({
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
             (detail?.description || project.description) && h('p', { className: 'av-project-description' }, detail?.description || project.description),
-            h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)))),
+            h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech))),
+            git?.isRepo ? h('div', { className: 'av-project-git' },
+              h('span', { className: 'av-tag' }, 'GIT'),
+              git.remote
+                ? (/^https?:\/\//i.test(git.remote)
+                  ? h('a', { href: git.remote, target: '_blank', rel: 'noreferrer', title: git.remote }, git.remote)
+                  : h('code', { title: git.remote }, git.remote))
+                : h('code', null, tr('本地仓库','Local repository')),
+              h('em', null, [git.branch, git.commit].filter(Boolean).join('@'))) : null),
           h('div', { className: 'av-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
             h('button', { className: 'av-btn', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('建图中…','Building…') : tr('代码图谱','Code graph')),
