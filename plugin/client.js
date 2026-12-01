@@ -1455,7 +1455,7 @@ window.__ModuleLoader__.load({
       const analyze = async () => {
         setBusy(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection, maxTokens: options?.architectureMaxTokens, modelTimeoutMs: options?.architectureTimeoutMs }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
           setDetail((current) => ({ ...(current || project), analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描', analysisError: null }));
@@ -1489,7 +1489,7 @@ window.__ModuleLoader__.load({
           const indexResult = await indexed.json();
           if (!indexed.ok) throw new Error(indexResult.message || indexResult.error || '代码图谱构建失败');
           const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: false, modelSelection, maxTokens: options?.architectureMaxTokens, modelTimeoutMs: options?.architectureTimeoutMs }),
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: false, modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }),
           });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '代码图谱分析失败');
@@ -1593,8 +1593,8 @@ window.__ModuleLoader__.load({
             version,
             contextMode: archifyForm.contextMode,
             customPrompt: archifyForm.customPrompt,
-            maxTokens: options?.architectureMaxTokens,
-            modelTimeoutMs: options?.architectureTimeoutMs,
+            maxTokens: options?.modelMaxTokens,
+            modelTimeoutMs: options?.modelTimeoutMs,
           };
           if (archifyForm.provider && archifyForm.model) {
             body.modelSelection = {
@@ -1752,7 +1752,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn', type: 'button', onClick: () => setArchifyDialogOpen(false) }, tr('取消', 'Cancel')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: startArchitectureGeneration }, archifyBusy ? tr('启动中…', 'Starting…') : tr('开始生成', 'Start')))))) : null;
       const portraitView = archifyForVersion?.available
-        ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.architectureMaxTokens, modelTimeoutMs: options?.architectureTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
+        ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
       const endpointsView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
@@ -1909,8 +1909,8 @@ window.__ModuleLoader__.load({
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
-        architectureMaxTokens: Number(window.localStorage.getItem('arcvista.architectureMaxTokens')) || 32000,
-        architectureTimeoutMs: Number(window.localStorage.getItem('arcvista.architectureTimeoutMs')) || 300000,
+        modelMaxTokens: Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens')) || 32768,
+        modelTimeoutMs: Number(window.localStorage.getItem('arcvista.modelTimeoutMs')) || Number(window.localStorage.getItem('arcvista.architectureTimeoutMs')) || 300000,
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
@@ -2021,8 +2021,8 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0');
         window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0');
-        window.localStorage.setItem('arcvista.architectureMaxTokens', String(options.architectureMaxTokens || 32000));
-        window.localStorage.setItem('arcvista.architectureTimeoutMs', String(options.architectureTimeoutMs || 300000));
+        window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 32768));
+        window.localStorage.setItem('arcvista.modelTimeoutMs', String(options.modelTimeoutMs || 300000));
       }, [options]);
 
       const loadFolder = async (dir) => {
@@ -2143,7 +2143,7 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.architectureMaxTokens, modelTimeoutMs: options.architectureTimeoutMs }) });
+          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }) });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '分析启动失败');
           setPath('');
@@ -2268,16 +2268,16 @@ window.__ModuleLoader__.load({
           h('select', { className: 'av-select', value: selectedModel, onChange: (event) => chooseModel(event.target.value) }, (providerInfo?.models || []).map((model) => h('option', { key: model.id, value: model.id }, model.name || model.id))))),
         settingRow(tr('使用模型增强摘要与 Wiki', 'Enrich summaries and Wiki with model'), tr('架构图始终使用模型；这个开关只控制摘要与 Wiki 是否再调用模型。', 'Architecture always uses the model; this only toggles summary/Wiki enrichment.'), toggle(options.useModel, () => setOptions((current) => ({ ...current, useModel: !current.useModel })))),
         settingRow(tr('当前模型', 'Current model'), tr('来自 DSH 模型服务；分析结果会记录 provider / model。', 'Resolved from the DSH model service; snapshots record provider/model.'), h('span', { className: 'av-sr-val' }, modelLabel)),
-        settingRow(tr('架构输出上限', 'Architecture output limit'), tr('单次架构/下钻模型调用的 maxTokens；DSH 提供商仍可能有更小的硬上限。修改后立即用于下一次任务。', 'maxTokens for each architecture/drilldown call; the provider may still impose a lower hard cap. Applies to the next run immediately.'), h('select', {
+        settingRow(tr('模型输出上限', 'Model output limit'), tr('所有分析业务（摘要、Wiki、架构、下钻）单次模型调用的 maxTokens；DSH 提供商仍可能有更小的硬上限。修改后立即用于下一次任务。', 'maxTokens for every analysis model call (summary, Wiki, architecture, drilldown); the provider may still impose a lower hard cap. Applies to the next run immediately.'), h('select', {
           className: 'av-select',
-          value: String(options.architectureMaxTokens || 32000),
-          onChange: (event) => setOptions((current) => ({ ...current, architectureMaxTokens: Number(event.target.value) || 32000 })),
-        }, [[8192, '8k'], [16384, '16k'], [32000, '32k'], [65536, '64k'], [128000, '128k']].map(([value, label]) => h('option', { key: value, value: String(value) }, `${label} tokens`)))),
-        settingRow(tr('架构任务超时', 'Architecture timeout'), tr('单次模型调用的等待上限；超时会直接报错，不降级。', 'Maximum wait for one model call; timeout fails directly without fallback.'), h('select', {
+          value: String(options.modelMaxTokens || 32768),
+          onChange: (event) => setOptions((current) => ({ ...current, modelMaxTokens: Number(event.target.value) || 32768 })),
+        }, [[8192, '8k'], [16384, '16k'], [32768, '32k'], [65536, '64k'], [131072, '128k'], [262144, '256k'], [393216, '384k']].map(([value, label]) => h('option', { key: value, value: String(value) }, `${label} tokens`)))),
+        settingRow(tr('模型调用超时', 'Model call timeout'), tr('所有分析业务单次模型调用的等待上限；超时直接报错，不降级。', 'Maximum wait for every analysis model call; timeout fails directly without fallback.'), h('select', {
           className: 'av-select',
-          value: String(options.architectureTimeoutMs || 300000),
-          onChange: (event) => setOptions((current) => ({ ...current, architectureTimeoutMs: Number(event.target.value) || 300000 })),
-        }, [60000, 120000, 180000, 300000, 600000, 900000].map((value) => h('option', { key: value, value: String(value) }, `${value / 60000} min`)))),
+          value: String(options.modelTimeoutMs || 300000),
+          onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 300000 })),
+        }, [60000, 120000, 180000, 300000, 600000, 900000, 1800000, 3600000].map((value) => h('option', { key: value, value: String(value) }, `${value / 60000} min`)))),
         settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
         settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
         settingRow(tr('分析后生成 Git 提交', 'Commit after analysis'), tr('在项目里生成一个 chore 提交，记录本次快照。', 'Create a chore commit recording this snapshot.'), toggle(options.commit, () => setOptions((current) => ({ ...current, commit: !current.commit })))),

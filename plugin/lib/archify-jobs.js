@@ -220,7 +220,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       modelSelection: selection,
       prompt,
       timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
-      maxTokens: ctx.options?.maxTokens || 32_000,
+      maxTokens: ctx.options?.maxTokens || 32_768,
     });
     ctx.status.attempts = (ctx.status.attempts || 0) + 1;
     if (!draft.ok && draft.raw) {
@@ -260,7 +260,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
         prompt,
         extra,
         timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
-        maxTokens: ctx.options?.maxTokens || 32_000,
+        maxTokens: ctx.options?.maxTokens || 32_768,
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });
@@ -306,7 +306,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
       modelSelection: selection,
       prompt,
       timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
-      maxTokens: ctx.options?.maxTokens || 32_000,
+      maxTokens: ctx.options?.maxTokens || 32_768,
     });
     ctx.status.attempts = (ctx.status.attempts || 0) + 1;
     await save(ctx, {
@@ -349,7 +349,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
         prompt,
         extra,
         timeoutMs: ctx.options?.modelTimeoutMs || 300_000,
-        maxTokens: ctx.options?.maxTokens || 32_000,
+        maxTokens: ctx.options?.maxTokens || 32_768,
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });
@@ -451,7 +451,7 @@ export async function startArchitectureJob({ project, snapshot, llm, modelSelect
   markJobActive(key, { startedAt: Date.now() });
   active.set(key, ctx);
   try {
-    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_000, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
+    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_768, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
     await syncSnapshot(ctx);
   } catch (error) {
     active.delete(key);
@@ -491,7 +491,7 @@ export async function startDrilldownJob({ project, snapshot, llm, modelSelection
   markJobActive(key, { startedAt: Date.now() });
   active.set(key, ctx);
   try {
-    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_000, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
+    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_768, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
   } catch (error) {
     active.delete(key);
     markJobDone(key);

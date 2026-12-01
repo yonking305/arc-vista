@@ -11,7 +11,7 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, architectureMaxTokens = null, architectureTimeoutMs = null, architecture: withArchitecture = true }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, modelMaxTokens = null, modelTimeoutMs = null, architecture: withArchitecture = true }) {
   if (!project?.path) throw new Error('project path is missing');
   const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
   await emit('读取项目文件', 8);
@@ -19,7 +19,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   await emit('生成系统画像', 58);
   let model = null;
   if (useModel && llm) {
-    model = await llm.enrich(scan, { modelSelection });
+    model = await llm.enrich(scan, { modelSelection, maxTokens: modelMaxTokens || undefined, timeoutMs: modelTimeoutMs || undefined });
     if (model && !model.skipped) {
       if (model.summary) scan.summary = model.summary;
       if (model.kind) scan.kind = model.kind;
@@ -41,7 +41,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   await emit('提取规范与需求', 72);
   const wiki = buildWiki(scan, { projectName: project.name });
   if (useModel && llm?.enrichWiki && model?.meta?.status === 'ok') {
-    const enriched = await llm.enrichWiki(wiki, scan, { projectName: project.name, modelSelection });
+    const enriched = await llm.enrichWiki(wiki, scan, { projectName: project.name, modelSelection, maxTokens: modelMaxTokens || undefined, timeoutMs: modelTimeoutMs || undefined });
     wiki.model = enriched?.meta || null;
     if (enriched?.changed) wiki.source = 'model+scan';
   }
@@ -85,8 +85,8 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
         options: {
           version: snapshotVersion,
           commit: commit === true,
-          maxTokens: architectureMaxTokens || undefined,
-          modelTimeoutMs: architectureTimeoutMs || undefined,
+          maxTokens: modelMaxTokens || undefined,
+          modelTimeoutMs: modelTimeoutMs || undefined,
         },
       });
     } catch (error) {

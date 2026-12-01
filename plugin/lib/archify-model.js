@@ -24,7 +24,7 @@ function normalizeSelection(llm, modelSelection) {
   }
 }
 
-export async function draftArchitecture({ llm, modelSelection, prompt, timeoutMs = 300_000, maxTokens = 32_000, extra = '' }) {
+export async function draftArchitecture({ llm, modelSelection, prompt, timeoutMs = 300_000, maxTokens = 32_768, extra = '' }) {
   const current = normalizeSelection(llm, modelSelection);
   if (!llm || typeof llm.stream !== 'function' || !current) {
     const error = !llm || typeof llm.stream !== 'function'

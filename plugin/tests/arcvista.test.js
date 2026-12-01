@@ -157,6 +157,37 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   }
 });
 
+test('analysis forwards the global model maxTokens and timeout to summary and Wiki calls', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-model-options-'));
+  try {
+    const registry = new ProjectRegistry(dataDir);
+    const { project } = await registry.add({ projectPath: root, name: 'acme' });
+    const calls = [];
+    const llm = {
+      selection: () => ({ provider: 'test', model: 'fake-model' }),
+      async enrich(scan, options) {
+        calls.push(['enrich', options]);
+        return { skipped: false, meta: { status: 'ok' }, summary: '模型摘要', kind: '多项目组合', confidence: 80, dddLevel: '部分落地', risks: [] };
+      },
+      async enrichWiki(wiki, scan, options) {
+        calls.push(['wiki', options]);
+        return { changed: false, meta: { status: 'ok' } };
+      },
+    };
+    const { analyzeProject } = await import('../lib/analyzer.js');
+    await analyzeProject({ project, registry, llm, useModel: true, architecture: false, modelMaxTokens: 65536, modelTimeoutMs: 120000 });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0][1].maxTokens, 65536);
+    assert.equal(calls[0][1].timeoutMs, 120000);
+    assert.equal(calls[1][1].maxTokens, 65536);
+    assert.equal(calls[1][1].timeoutMs, 120000);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('sanitizeCandidate clamps or drops source lines past EOF', async () => {
   const root = await fixtureProject();
   try {

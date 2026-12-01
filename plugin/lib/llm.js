@@ -66,7 +66,7 @@ export function createLlmBridge(ctx) {
     }
     const started = Date.now();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 45_000);
+    const timeout = setTimeout(() => controller.abort(), Math.min(Number(options.timeoutMs) || 45_000, 3_600_000));
     const endpointSample = (scan.endpoints || []).slice(0, 12).map((endpoint) => `${endpoint.method} ${endpoint.path}`).join('\n') || '(none)';
     const prompt = [
       '你是系统架构分析助手。只根据给出的扫描摘要输出一个 JSON 对象，不要输出 Markdown。',
@@ -92,7 +92,7 @@ export function createLlmBridge(ctx) {
         system: '你是严谨的软件架构分析器。只输出请求的 JSON。',
         messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
         temperature: 0.2,
-        maxTokens: 900,
+        maxTokens: Math.min(Number(options.maxTokens) || 900, 393_216),
         signal: controller.signal,
       });
       for await (const chunk of stream) {
@@ -151,7 +151,7 @@ export function createLlmBridge(ctx) {
     if (!selected.length) return { changed: false, meta: { used: false, status: 'no-articles', provider: current.provider, model: current.model } };
     const started = Date.now();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 45_000);
+    const timeout = setTimeout(() => controller.abort(), Math.min(Number(options.timeoutMs) || 45_000, 3_600_000));
     const prompt = [
       '你是业务知识编辑。根据给定的扫描事实与 Wiki 草稿，重写这 5 个条目的 summary 和 sections。',
       '只使用提供的事实，不编造接口、模块、依赖或业务规则；不确定的内容保持简短或删除。',
@@ -178,7 +178,7 @@ export function createLlmBridge(ctx) {
         system: '你是严谨的业务 Wiki 编辑，只输出请求的 JSON。',
         messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
         temperature: 0.3,
-        maxTokens: 2400,
+        maxTokens: Math.min(Number(options.maxTokens) || 2_400, 393_216),
         signal: controller.signal,
       });
       for await (const chunk of stream) {
