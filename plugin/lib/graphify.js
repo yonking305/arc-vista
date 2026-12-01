@@ -1,0 +1,144 @@
+/**
+ * Graphify engine: AST extraction into graphify-out/graph.json.
+ *
+ * The CLI writes into <project>/graphify-out; ArcVista copies the graph into
+ * .arcvista/codegraph/graphify.json and removes the CLI output when it created
+ * it, so the project keeps no tool-specific artifacts.
+ */
+import { access, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runGitNexus } from './gitnexus.js';
+
+function pluginRoot() {
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+}
+
+function packageRoot() {
+  return path.join(pluginRoot(), 'subplugins', 'graphify', 'runtime', 'node_modules', '@dreamtree-org', 'graphify');
+}
+
+async function exists(file) {
+  try { await access(file); return true; } catch { return false; }
+}
+
+export async function resolveGraphify() {
+  const root = packageRoot();
+  const cli = path.join(root, 'bin', 'graphify.js');
+  if (await exists(cli)) {
+    let version = null;
+    try { version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version || null; } catch { version = null; }
+    return {
+      file: cli,
+      bin: cli,
+      node: process.execPath,
+      electron: true,
+      source: 'bundled',
+      version,
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
+  const error = new Error('未找到 Graphify CLI：内置运行时缺失，也没有检测到系统安装。请重装 ArcVista，或设置 GRAPHIFY_BIN。');
+  error.code = 'graphify_missing';
+  throw error;
+}
+
+function unitForFile(units, file) {
+  const normalized = String(file || '').replace(/\\/g, '/');
+  return units
+    .filter((unit) => unit.path && (normalized === unit.path || normalized.startsWith(`${unit.path}/`)))
+    .sort((a, b) => b.path.length - a.path.length)[0] || units.find((unit) => !unit.path) || null;
+}
+
+function normalizeGraphify(graph) {
+  const fileOf = new Map();
+  for (const node of graph?.nodes || []) {
+    const file = node?.attributes?.sourceFile;
+    if (node?.key && file) fileOf.set(node.key, file);
+  }
+  const files = new Map();
+  for (const edge of graph?.edges || []) {
+    const relation = edge?.attributes?.relation;
+    const kind = relation === 'imports_from' ? 'imports' : relation === 'calls' ? 'calls' : null;
+    if (!kind) continue;
+    const from = fileOf.get(edge.source);
+    const to = fileOf.get(edge.target);
+    if (!from || !to || from === to) continue;
+    const key = `${from}|${to}|${kind}`;
+    const current = files.get(key) || { from, to, kind, count: 0 };
+    current.count += 1;
+    files.set(key, current);
+  }
+  return {
+    engine: 'graphify',
+    generatedAt: new Date().toISOString(),
+    stats: { nodes: (graph?.nodes || []).length, edges: (graph?.edges || []).length },
+    files: [...files.values()],
+  };
+}
+
+export async function buildGraphify(root, { units = [], version = null } = {}) {
+  const runtime = await resolveGraphify();
+  if (process.env.GRAPHIFY_BIN) runtime.file = process.env.GRAPHIFY_BIN;
+  const outputDir = path.join(root, 'graphify-out');
+  const existed = await exists(outputDir);
+  const started = Date.now();
+  try {
+    const result = await runGitNexus(runtime, [root, '--no-viz', '--no-install', '--no-hooks'], {
+      cwd: root,
+      timeoutMs: 20 * 60_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const graphFile = path.join(outputDir, 'graph.json');
+    const raw = JSON.parse(await readFile(graphFile, 'utf8'));
+    const normalized = normalizeGraphify(raw);
+    normalized.version = version;
+    const dir = path.join(root, '.arcvista', 'codegraph');
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'graphify.json'), `${JSON.stringify({ ...normalized, runtime: { version: runtime.version, source: runtime.source } }, null, 2)}\n`, 'utf8');
+    return {
+      graph: aggregateGraphify(normalized, units),
+      output: `${result.stdout || ''}${result.stderr || ''}`.trim().split('\n').slice(-8).join('\n'),
+      durationMs: Date.now() - started,
+      runtime: { version: runtime.version, source: runtime.source },
+      normalized,
+    };
+  } finally {
+    if (!existed) await rm(outputDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+export function aggregateGraphify(normalized, units) {
+  const edges = new Map();
+  let calls = 0;
+  let imports = 0;
+  for (const row of normalized?.files || []) {
+    const from = unitForFile(units, row.from);
+    const to = unitForFile(units, row.to);
+    if (!from || !to || from.id === to.id || from.type !== to.type) continue;
+    const key = `${from.id}->${to.id}`;
+    const current = edges.get(key) || { from: from.id, to: to.id, kind: row.kind, weight: 0, calls: 0, imports: 0 };
+    current.weight += Number(row.count || 0);
+    if (row.kind === 'calls') { current.calls += Number(row.count || 0); calls += Number(row.count || 0); }
+    else { current.imports += Number(row.count || 0); imports += Number(row.count || 0); }
+    edges.set(key, current);
+  }
+  return {
+    engine: 'graphify',
+    name: 'Graphify',
+    indexedAt: normalized?.generatedAt || null,
+    stats: normalized?.stats || null,
+    calls,
+    imports,
+    edges: [...edges.values()].sort((a, b) => b.weight - a.weight),
+  };
+}
+
+export async function loadGraphify(root, units) {
+  try {
+    const raw = JSON.parse(await readFile(path.join(root, '.arcvista', 'codegraph', 'graphify.json'), 'utf8'));
+    return aggregateGraphify(raw, units);
+  } catch {
+    return null;
+  }
+}

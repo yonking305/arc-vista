@@ -206,13 +206,15 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           { id: 'superpowers', name: 'Superpowers', package: 'dsh-superpowers', version: '0.1.0', description: '软件工程方法论技能与会话启动引导。', children: [] },
           { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
           { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
-          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：为 Agent 提供 codegraph_explore 查询（MIT）；索引由 GitNexus 完成。', children: [] },
+          { id: 'graphify', name: 'Graphify', package: null, version: '1.9.7', description: '内置代码图谱引擎：AST 抽取、导入/调用关系与社区聚类；默认引擎。', children: [] },
+          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：为 Agent 提供 codegraph_explore 查询（MIT）。', children: [] },
         ];
         const bundleNames = new Set();
         try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
         const items = definitions.map((definition) => {
           const packageFile = definition.package ? resolvePackage(definition.package) : null;
-          const installed = definition.id === 'archify' || definition.id === 'codegraph' || Boolean(packageFile);
+          const bundledLocal = definition.id === 'archify' || definition.id === 'graphify' || definition.id === 'codegraph';
+          const installed = bundledLocal || Boolean(packageFile);
           let version = definition.version;
           if (packageFile) {
             try { version = requireFrom(packageFile).version || version; } catch { /* default */ }
@@ -223,8 +225,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             installed,
             bundled: installed,
             enabled: bundleNames.has(definition.package) ? true : installed,
-            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'codegraph' ? 'open-source package' : packageFile ? 'bundled package' : 'missing',
-            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'codegraph' ? path.join(root, 'subplugins', 'codegraph') : packageFile ? path.dirname(packageFile) : null,
+            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'graphify' ? 'bundled runtime' : definition.id === 'codegraph' ? 'open-source package' : packageFile ? 'bundled package' : 'missing',
+            runtime: definition.id === 'graphify',
+            bundled: installed,
+            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'graphify' ? path.join(root, 'subplugins', 'graphify', 'runtime') : definition.id === 'codegraph' ? path.join(root, 'subplugins', 'codegraph') : packageFile ? path.dirname(packageFile) : null,
           };
         });
         let gitnexus = {
@@ -422,6 +426,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   modelSelection: body.modelSelection || null,
                   modelMaxTokens: tokenLimit(body.maxTokens),
                   modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+                  graphEngine: body.graphEngine || null,
                   onProgress: async ({ stage, progress }) => {
                     await registry.update(project.id, { analysisStage: stage, analysisProgress: progress });
                   },
@@ -448,6 +453,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             modelSelection: body.modelSelection || null,
             modelMaxTokens: tokenLimit(body.maxTokens),
             modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+            graphEngine: body.graphEngine || null,
           });
           send(res, 200, {
             project: result.project,
@@ -686,6 +692,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             const started = startCodeGraphJob({
               project,
               llm,
+              engine: body.engine || 'graphify',
               modelSelection,
               maxTokens: tokenLimit(body.maxTokens),
               modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),

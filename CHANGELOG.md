@@ -43,6 +43,8 @@ v1 重写分支。
 
 ### 代码图谱
 
+- 新增内置 **Graphify** 引擎（AST 抽取、导入/调用与社区聚类），默认用于代码图谱；设置页可切换 Graphify / CodeGraph / GitNexus，构建与重新分析都按所选引擎执行；
+
 - 修复宿主 PATH 找不到 `gitnexus` 的问题：优先使用随包运行时，其次自动定位 nvm、npm-global、项目依赖中的 CLI，并用 Node 或 Electron 的 Node 模式执行；
 - 构建改为后台任务：定位运行时 → 模型规划索引参数 → GitNexus 索引 → 写快照 → 模型解读，逐阶段展示进度与耗时；
 - 索引失败时由模型读取错误并调整参数重试（`--force`、`--max-file-size`、`--worker-timeout`），最多 3 次；
@@ -84,6 +86,8 @@ v1 重写分支。
 - 安装使用 allowlist，避免平台任意执行 profile 变更。
 
 ### 代码图谱
+
+- 新增内置 **Graphify** 引擎（AST 抽取、导入/调用与社区聚类），默认用于代码图谱；设置页可切换 Graphify / CodeGraph / GitNexus，构建与重新分析都按所选引擎执行；
 
 - 可选接入 GitNexus：读取 `.gitnexus/` 的 CALLS / IMPORTS 跨单元边；
 - 架构图显示真实调用链与公共库层，过滤跨语言误报；

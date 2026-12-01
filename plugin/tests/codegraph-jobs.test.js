@@ -31,7 +31,7 @@ test('fails fast when the project has no snapshot', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-cg-empty-'));
   try {
     const project = { id: `cg-empty-${Date.now()}`, name: 'empty', path: root };
-    startCodeGraphJob({ project, deps: { resolveGitNexus: async () => ({ source: 'fake', file: '/fake', node: null }) } });
+    startCodeGraphJob({ project, engine: 'gitnexus', deps: { resolveGitNexus: async () => ({ source: 'fake', file: '/fake', node: null }) } });
     const state = await waitForJob(project);
     assert.equal(state.job.status, 'failed');
     assert.match(state.job.error, /快照/);
@@ -69,12 +69,12 @@ test('records stages, elapsed time and the model insight', async () => {
       planCodeGraph: async () => ({ flags: ['--force'], reason: '首次索引', meta: { model: 'fake-model', status: 'ok' } }),
       summarizeCodeGraph: async () => ({ summary: '解读', hubs: [], risks: [], reading: [], meta: { model: 'fake-model' } }),
     };
-    startCodeGraphJob({ project, llm, deps });
+    startCodeGraphJob({ project, llm, engine: 'gitnexus', deps });
     const state = await waitForJob(project);
     assert.equal(state.job.status, 'ready');
     assert.equal(state.job.version, '#2');
     assert.equal(state.job.insight.summary, '解读');
-    assert.deepEqual(state.job.stages.map((stage) => stage.key), ['prepare', 'gitnexus', 'plan', 'index', 'snapshot', 'insight']);
+    assert.deepEqual(state.job.stages.map((stage) => stage.key), ['prepare', 'engine', 'plan', 'index', 'snapshot', 'insight']);
     assert.ok(state.job.stages.every((stage) => stage.status === 'ok' && stage.durationMs >= 0));
     assert.ok(state.job.durationMs >= 0);
     assert.deepEqual(calls, [['--force']]);
@@ -117,7 +117,7 @@ test('retries a failed index and asks the model for new flags', async () => {
       },
       summarizeCodeGraph: async () => ({ summary: 's', hubs: [], risks: [], reading: [], meta: { model: 'm' } }),
     };
-    startCodeGraphJob({ project, llm, deps });
+    startCodeGraphJob({ project, llm, engine: 'gitnexus', deps });
     const state = await waitForJob(project);
     assert.equal(state.job.status, 'ready');
     assert.deepEqual(attempts[0], ['--force']);

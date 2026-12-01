@@ -11,11 +11,11 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, modelMaxTokens = null, modelTimeoutMs = null, architecture: withArchitecture = true }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, modelMaxTokens = null, modelTimeoutMs = null, architecture: withArchitecture = true, graphEngine = null }) {
   if (!project?.path) throw new Error('project path is missing');
   const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
   await emit('读取项目文件', 8);
-  const scan = await scanProject(project.path);
+  const scan = await scanProject(project.path, { graphEngine });
   await emit('生成系统画像', 58);
   let model = null;
   if (useModel && llm) {

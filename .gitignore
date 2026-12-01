@@ -34,3 +34,7 @@ temp/
 
 # Bundled GitNexus runtime (keep dependency files such as dist/)
 !plugin/subplugins/gitnexus/runtime/node_modules/**
+
+# Bundled Graphify runtime
+!plugin/subplugins/graphify/runtime/node_modules/
+!plugin/subplugins/graphify/runtime/node_modules/**

@@ -65,15 +65,15 @@ GET  /arcvista/api/capabilities
 
 分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
 
-## 代码图谱（内置 GitNexus）
+## 代码图谱（Graphify / CodeGraph / GitNexus）
 
-GitNexus CLI 与索引依赖随插件内置在 `subplugins/gitnexus/runtime`，安装 ArcVista 后无需再装。项目详情点「构建代码图谱」即可索引，也可手动执行：
+Graphify 与 GitNexus 的运行时都随插件内置，CodeGraph 复用已安装的 codegraph CLI。设置页可选择引擎，默认 Graphify。项目详情点「构建代码图谱」即可索引，也可手动执行 GitNexus：
 
 ```bash
 node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js analyze . --index-only --skip-git --name my-project
 ```
 
-ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。内置运行时支持 macOS x64 / arm64；如需使用系统已安装的 GitNexus，可设置 `GITNEXUS_BIN`。
+ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`；CodeGraph 写入 `.codegraph/`；GitNexus 写入 `.gitnexus/`。内置运行时支持 macOS x64 / arm64；如需使用系统已安装的 GitNexus，可设置 `GITNEXUS_BIN`。
 
 内置 GitNexus 使用 PolyForm Noncommercial 1.0.0 许可，许可证与来源说明见 `subplugins/gitnexus/LICENSE` 和 `NOTICE`；商业使用需自行确认其许可条款。
 

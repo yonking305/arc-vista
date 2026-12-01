@@ -2303,7 +2303,7 @@ window.__ModuleLoader__.load({
       const analyze = async () => {
         setBusy(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), graphEngine: options?.graphEngine || 'graphify', modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
           setDetail((current) => ({ ...(current || project), analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描', analysisError: null }));
@@ -2336,7 +2336,7 @@ window.__ModuleLoader__.load({
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/codegraph`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }),
+            body: JSON.stringify({ engine: options?.graphEngine || 'graphify', modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }),
           });
           const data = await response.json().catch(() => null);
           if (!response.ok) throw new Error(data?.message || data?.error || '代码图谱构建失败');
@@ -2633,15 +2633,15 @@ window.__ModuleLoader__.load({
       const graphElapsedMs = graphJob?.startedAt
         ? Math.max(0, (graphJob.finishedAt ? new Date(graphJob.finishedAt).getTime() : graphClock) - new Date(graphJob.startedAt).getTime())
         : (graphJob?.elapsedMs || 0);
-      const graphArtifactForVersion = graphArtifact && (!version || graphArtifact.version === version) ? graphArtifact : null;
-      const graphInsight = graphRunning ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
-      const graphDuration = graphJob?.status === 'ready' ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
+      const graphArtifactForVersion = graphArtifact && graphArtifact.engine === selectedGraphEngine && (!version || graphArtifact.version === version) ? graphArtifact : null;
+      const graphInsight = graphRunning ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' && graphJob.engine === selectedGraphEngine ? graphJob?.insight : null));
+      const graphDuration = graphJob?.status === 'ready' && graphJob.engine === selectedGraphEngine ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
       const graphPercent = Math.max(0, Math.min(100, Number(graphJob?.progress) || 0));
-      const graphJobVisible = Boolean(graphJob && (graphRunning || !version || !graphJob.version || graphJob.version === version));
+      const graphJobVisible = Boolean(graphJob && (graphRunning || (graphJob.engine === selectedGraphEngine && (!graphJob.version || graphJob.version === version))));
       const graphJobCard = graphJobVisible ? h('div', { className: `av-codegraph-job ${graphJob.status === 'interrupted' ? 'failed' : graphJob.status}` },
         h('div', { className: 'av-codegraph-job-head' },
           h('div', null,
-            h('span', { className: 'av-kicker' }, 'GITNEXUS · LLM'),
+            h('span', { className: 'av-kicker' }, `${(graphJob.engineLabel || 'CODE GRAPH').toUpperCase()} · LLM`),
             h('b', null, graphRunning ? tr('正在构建代码图谱', 'Building the code graph') : graphFailed ? tr('代码图谱构建失败', 'Code graph build failed') : tr('代码图谱构建完成', 'Code graph build finished'))),
           h('em', null, graphRunning ? `${graphPercent}% · ${afDuration(graphElapsedMs)}` : afDuration(graphJob.durationMs || 0))),
         graphRunning ? h('div', { className: 'av-progress' }, h('i', { style: { width: `${graphPercent}%` } })) : null,
@@ -2666,6 +2666,13 @@ window.__ModuleLoader__.load({
         (graphInsight.reading || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('建议先读', 'Read first')),
           (graphInsight.reading || []).map((item) => h('div', { key: item }, h('em', null, item)))) : null) : null;
 
+      const selectedGraphEngine = options?.graphEngine || 'graphify';
+      const graphEngineMeta = {
+        graphify: { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: 'Graphify 在项目内抽取 AST，图数据写入 .arcvista/codegraph/，不修改源码。' },
+        codegraph: { label: 'CodeGraph', artifact: '.codegraph/', registry: '~/.codegraph', note: 'CodeGraph 索引写入项目 .codegraph/，ArcVista 只读取其中的调用与导入关系。' },
+        gitnexus: { label: 'GitNexus', artifact: '.gitnexus/', registry: '~/.gitnexus/registry.json', note: 'GitNexus 索引写入项目 .gitnexus/，不修改源码。' },
+      }[selectedGraphEngine] || { label: 'Graphify', artifact: '.arcvista/codegraph/graphify.json', registry: '—', note: '' };
+      const graphArtifactRoot = project.path.replace(/\/$/, '');
       const codeGraphView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
           h('span', null, graphRunning
@@ -2674,13 +2681,14 @@ window.__ModuleLoader__.load({
               ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
               : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, 'GitNexus')),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${project.path.replace(/\/$/, '')}/.gitnexus/` }, `${project.path.replace(/\/$/, '')}/.gitnexus/`)),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', { title: '~/.gitnexus/registry.json' }, '~/.gitnexus/registry.json')),
-          h('p', { className: 'av-codegraph-source-note' }, tr('代码图谱由 GitNexus 索引生成，索引只写入项目 .gitnexus/，不修改源码。','The code graph is indexed by GitNexus; artifacts go to the project .gitnexus/ and source is not modified.'))),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, graphEngineMeta.label)),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${graphArtifactRoot}/${graphEngineMeta.artifact}` }, `${graphArtifactRoot}/${graphEngineMeta.artifact}`)),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', { title: graphEngineMeta.registry }, graphEngineMeta.registry)),
+          h('p', { className: 'av-codegraph-source-note' }, tr(graphEngineMeta.note, graphEngineMeta.note))),
         graphJobCard,
         codeGraph ? h(React.Fragment, null,
           h('div', { className: 'av-codegraph-meta' },
+            h('span', null, tr('当前引擎','Engine'), h('b', null, codeGraph.engine ? (codeGraph.engine === selectedGraphEngine ? graphEngineMeta.label : `${codeGraph.engine} → ${graphEngineMeta.label}`) : tr('未记录','Unrecorded'))),
             h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
             !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
             !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
@@ -2703,7 +2711,7 @@ window.__ModuleLoader__.load({
             empty: tr('没有跨单元关系','No cross-unit relationships'),
           }) : h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')))
           : h('div', { className: 'av-codegraph-empty' },
-            h('p', null, graphRunning ? tr('GitNexus 正在索引，完成后会自动写入新快照。','GitNexus is indexing; a new snapshot is written when it finishes.') : version ? tr('这个快照还没有代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
+            h('p', null, graphRunning ? tr(`${graphEngineMeta.label} 正在索引，完成后会自动写入新快照。`,`${graphEngineMeta.label} is indexing; a new snapshot is written when it finishes.`) : version ? tr(`这个快照还没有 ${graphEngineMeta.label} 代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。`,`This snapshot has no ${graphEngineMeta.label} code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.`) : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
             graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, tr('构建代码图谱','Build code graph'))),
         graphInsightView);
       const endpointsView = h(EndpointsPanel, { endpoints, version, impactBusy, onImpact: openImpact });
@@ -2903,6 +2911,7 @@ window.__ModuleLoader__.load({
         commit: window.localStorage.getItem('arcvista.commit') === '1',
         modelMaxTokens: Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens')) || 32768,
         modelTimeoutMs: Number(window.localStorage.getItem('arcvista.modelTimeoutMs')) || Number(window.localStorage.getItem('arcvista.architectureTimeoutMs')) || 300000,
+        graphEngine: window.localStorage.getItem('arcvista.graphEngine') || 'graphify',
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
@@ -3026,6 +3035,7 @@ window.__ModuleLoader__.load({
         window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0');
         window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 32768));
         window.localStorage.setItem('arcvista.modelTimeoutMs', String(options.modelTimeoutMs || 300000));
+        window.localStorage.setItem('arcvista.graphEngine', options.graphEngine || 'graphify');
       }, [options]);
 
       const loadFolder = async (dir) => {
@@ -3079,7 +3089,7 @@ window.__ModuleLoader__.load({
       const analyzeProject = async (project) => {
         setBusy(project.id); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit), graphEngine: options.graphEngine || 'graphify', modelSelection }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析失败');
           await load();
@@ -3110,7 +3120,7 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }) });
+          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), graphEngine: options.graphEngine || 'graphify', modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }) });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '分析启动失败');
           setPath('');
@@ -3243,6 +3253,11 @@ window.__ModuleLoader__.load({
           value: String(options.modelTimeoutMs || 300000),
           onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 300000 })),
         }, [60000, 120000, 180000, 300000, 600000, 900000, 1800000, 3600000].map((value) => h('option', { key: value, value: String(value) }, `${value / 60000} min`)))),
+        settingRow(tr('代码图谱引擎', 'Code graph engine'), tr('构建与重新分析时使用；默认 Graphify（内置，零额外安装）。切换后需重新构建代码图谱；接口影响面查询仍使用 GitNexus 索引。', 'Used when building and re-analyzing; Graphify is built in and the default. Rebuild after switching; endpoint impact still reads the GitNexus index.'), h('select', {
+          className: 'av-select',
+          value: options.graphEngine || 'graphify',
+          onChange: (event) => setOptions((current) => ({ ...current, graphEngine: event.target.value })),
+        }, [['graphify', 'Graphify'], ['codegraph', 'CodeGraph'], ['gitnexus', 'GitNexus']].map(([value, label]) => h('option', { key: value, value }, label)))),
         settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
         settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
         settingRow(tr('分析后生成 Git 提交', 'Commit after analysis'), tr('在项目里生成一个 chore 提交，记录本次快照。', 'Create a chore commit recording this snapshot.'), toggle(options.commit, () => setOptions((current) => ({ ...current, commit: !current.commit })))),

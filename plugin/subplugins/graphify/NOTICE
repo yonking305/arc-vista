@@ -1,0 +1,15 @@
+Graphify bundled runtime
+=======================
+
+This directory vendors Graphify (https://github.com/graphify-dev/graphify) so
+ArcVista can build a code graph without a separate install.
+
+- Version: 1.9.7
+- License: MIT (see LICENSE)
+- Source: https://www.npmjs.com/package/@dreamtree-org/graphify
+
+The bundled copy keeps the CLI, AST parsers and indexing dependencies. The
+optional visualisation bundles (vis-network / vis-data / vis-util), LLM SDK,
+MySQL extraction and other non-indexing dependencies are omitted to keep the
+offline package small; ArcVista runs Graphify with --no-viz, --no-install and
+--no-hooks and only reads graphify-out/graph.json.
