@@ -65,15 +65,15 @@ GET  /arcvista/api/capabilities
 
 分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
 
-## 代码图谱（可选）
+## 代码图谱（内置 GitNexus）
 
-安装 GitNexus 后可在项目根目录建索引：
+GitNexus CLI 与索引依赖随插件内置在 `subplugins/gitnexus/runtime`，安装 ArcVista 后无需再装。项目详情点「构建代码图谱」即可索引，也可手动执行：
 
 ```bash
-npx gitnexus analyze . --index-only --skip-git --name my-project
+node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js analyze . --index-only --skip-git --name my-project
 ```
 
-ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。
+ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。内置运行时支持 macOS x64 / arm64；如需使用系统已安装的 GitNexus，可设置 `GITNEXUS_BIN`。
 
 ## DSH 运行时桥
 

@@ -9,7 +9,7 @@
  */
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, open, readdir, realpath } from 'node:fs/promises';
+import { access, open, readFile, readdir, realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,9 +55,14 @@ function pluginRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 }
 
+function bundledPackageRoot() {
+  return path.join(pluginRoot(), 'subplugins', 'gitnexus', 'runtime', 'node_modules', 'gitnexus');
+}
+
 async function candidates(projectPath) {
   const list = [];
   if (process.env.GITNEXUS_BIN) list.push(process.env.GITNEXUS_BIN);
+  list.push(path.join(bundledPackageRoot(), 'dist', 'cli', 'index.js'));
   for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
     if (dir) list.push(path.join(dir, 'gitnexus'));
   }
@@ -91,18 +96,24 @@ export async function resolveGitNexus(projectPath) {
     if (nodeScript) {
       const runner = await runnerFor(candidate);
       if (!runner.node) continue;
+      const bundled = candidate.startsWith(bundledPackageRoot());
+      let bundledVersion = null;
+      if (bundled) {
+        try { bundledVersion = JSON.parse(await readFile(path.join(bundledPackageRoot(), 'package.json'), 'utf8')).version || null; } catch { bundledVersion = null; }
+      }
       return {
         file,
         bin: candidate,
         node: runner.node,
         electron: runner.electron,
-        source: candidate === process.env.GITNEXUS_BIN ? 'env' : candidate.includes(`${path.sep}node_modules${path.sep}.bin${path.sep}`) ? 'package' : 'path',
+        source: candidate === process.env.GITNEXUS_BIN ? 'env' : bundled ? 'bundled' : candidate.includes(`${path.sep}node_modules${path.sep}.bin${path.sep}`) ? 'package' : 'path',
+        version: bundledVersion,
         env: runner.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {},
       };
     }
     return { file, bin: candidate, node: null, electron: false, source: 'binary', env: {} };
   }
-  const error = new Error('未找到 GitNexus CLI。请安装 GitNexus（npm i -g gitnexus@1.6.12），或在插件设置里设置 GITNEXUS_BIN。');
+  const error = new Error('未找到 GitNexus CLI：内置运行时缺失，也没有检测到系统安装。请重装 ArcVista，或设置 GITNEXUS_BIN。');
   error.code = 'gitnexus_missing';
   throw error;
 }

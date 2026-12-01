@@ -322,10 +322,10 @@ npm publish
 
 ### 代码图谱与影响面
 
-安装 GitNexus 后可在项目根目录建索引：
+GitNexus CLI 与索引依赖随插件内置（macOS x64 / arm64），安装 ArcVista 后无需额外安装。也可以手动建索引：
 
 ```bash
-npx gitnexus analyze . --index-only --skip-git --name my-project
+node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js analyze . --index-only --skip-git --name my-project
 ```
 
 ArcVista 分析时读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构与影响面；没有索引时保持结构推断。项目详情提供「代码图谱」按钮，按需执行索引 → 重新分析 → 刷新快照。

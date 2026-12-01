@@ -182,7 +182,7 @@ export function startCodeGraphJob({ project, llm = null, modelSelection = null, 
 
     await beginStage(job, 'gitnexus', '定位 GitNexus 运行时', 10);
     const runtime = await resolve(project.path);
-    const version = await versionOf(runtime);
+    const version = runtime.version || await versionOf(runtime);
     job.runtime = { source: runtime.source, file: runtime.file, node: runtime.node || null, electron: Boolean(runtime.electron), version };
     await endStage(job);
 

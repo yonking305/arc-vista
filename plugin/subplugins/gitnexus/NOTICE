@@ -1,0 +1,18 @@
+GitNexus bundled runtime
+========================
+
+This directory vendors GitNexus (https://github.com/abhigyanpatwari/GitNexus)
+so ArcVista can index a repository without a separate install.
+
+- Version: 1.6.5
+- Copyright: Abhigyan Patwari and GitNexus contributors
+- License: PolyForm Noncommercial 1.0.0 (see LICENSE)
+- Source: https://github.com/abhigyanpatwari/GitNexus
+
+The bundled copy keeps the CLI, macOS language parsers and native binaries
+(darwin-x64 and darwin-arm64) plus the indexing dependencies. Optional embedding
+runtime (onnxruntime / Hugging Face transformers), other platform binaries,
+parser sources and build tooling are omitted to keep the offline package small;
+`analyze --index-only` and `cypher` do not use them.
+
+Commercial use of GitNexus may require a separate license from its authors.

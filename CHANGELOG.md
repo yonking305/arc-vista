@@ -43,11 +43,11 @@ v1 重写分支。
 
 ### 代码图谱
 
-- 修复宿主 PATH 找不到 `gitnexus` 的问题：自动定位 nvm、npm-global、项目依赖中的 GitNexus CLI，并用 Node 或 Electron 的 Node 模式执行；
+- 修复宿主 PATH 找不到 `gitnexus` 的问题：优先使用随包运行时，其次自动定位 nvm、npm-global、项目依赖中的 CLI，并用 Node 或 Electron 的 Node 模式执行；
 - 构建改为后台任务：定位运行时 → 模型规划索引参数 → GitNexus 索引 → 写快照 → 模型解读，逐阶段展示进度与耗时；
 - 索引失败时由模型读取错误并调整参数重试（`--force`、`--max-file-size`、`--worker-timeout`），最多 3 次；
 - 构建结果写入 `.arcvista/codegraph/`，刷新后仍能看到构建耗时、阶段记录与模型解读。
-- 生态圈新增 GitNexus 外部运行时卡片：检测版本与可执行路径并给出安装提示；GitNexus 是独立 CLI/MCP 服务，不随插件打包。
+- GitNexus 运行时随插件内置（`plugin/subplugins/gitnexus/runtime`，含 CLI 与索引依赖），离线安装 ArcVista 即拥有完整代码图谱能力；生态圈显示「已内置」，没有内置或系统安装时给出提示。
 
 ### 接口清单
 

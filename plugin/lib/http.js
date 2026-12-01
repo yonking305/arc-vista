@@ -232,26 +232,33 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           name: 'GitNexus',
           package: null,
           version: '—',
-          description: '外部代码图谱索引引擎：ArcVista 通过 CLI 调用它生成跨单元调用/导入，不随插件打包；需要单独安装。',
+          description: '代码图谱索引引擎：随 ArcVista 内置，包含索引依赖，无需单独安装。',
           children: [],
-          external: true,
+          runtime: true,
+          external: false,
           installed: false,
           bundled: false,
           enabled: false,
-          source: 'external CLI',
+          source: 'bundled runtime',
           directory: null,
           license: 'PolyForm Noncommercial 1.0.0',
         };
         try {
           const runtime = await resolveGitNexus(null);
-          const detected = await gitnexusVersion(runtime);
+          const detected = runtime.version || await gitnexusVersion(runtime);
+          const bundled = runtime.source === 'bundled';
           gitnexus = {
             ...gitnexus,
-            version: detected ? String(detected).replace(/^gitnexus\s*/i, '') : '—',
+            version: runtime.version || (detected ? String(detected).replace(/^gitnexus\s*/i, '') : '—'),
             installed: true,
             enabled: true,
-            directory: runtime.bin || runtime.file,
-            source: 'external CLI',
+            bundled,
+            external: !bundled,
+            directory: bundled ? path.join(root, 'subplugins', 'gitnexus', 'runtime') : (runtime.bin || runtime.file),
+            source: bundled ? 'bundled runtime' : 'external CLI',
+            description: bundled
+              ? '代码图谱索引引擎：随 ArcVista 内置，包含索引依赖，无需单独安装。'
+              : '外部代码图谱索引引擎：ArcVista 通过 CLI 调用它生成跨单元调用/导入；需要单独安装。',
           };
         } catch { /* keep the not-found card */ }
         items.push(gitnexus);
