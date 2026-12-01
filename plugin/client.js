@@ -305,6 +305,10 @@ window.__ModuleLoader__.load({
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 16px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-title > .av-kicker,
+      .av-page .av-af-title > h2,
+      .av-page .av-af-title > p,
+      .av-page .av-af-head .av-af-meta { display:none; }
       .av-page .av-af-title h2 { margin:4px 0 0; color:var(--av-ink); font:400 26px/1.15 var(--av-serif); letter-spacing:-.02em; }
       .av-page .av-af-title p { margin:5px 0 0; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.04em; }
       .av-page .av-af-path { display:flex; align-items:center; gap:7px; min-width:0; margin:7px 0 0; }
