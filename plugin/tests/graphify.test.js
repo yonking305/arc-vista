@@ -27,7 +27,7 @@ test('aggregates Graphify file edges into units', () => {
   assert.equal(graph.imports, 2);
 });
 
-test('builds a Graphify index in a temp project and cleans its output', async () => {
+test('builds a Graphify index in a temp project and keeps graphify-out', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-'));
   try {
     await mkdir(path.join(root, 'a'));
@@ -41,7 +41,10 @@ test('builds a Graphify index in a temp project and cleans its output', async ()
     assert.equal(result.graph.edges[0].to, 'u-b');
     assert.ok(result.graph.imports >= 1);
     await access(path.join(root, '.arcvista', 'codegraph', 'graphify.json'));
-    await assert.rejects(access(path.join(root, 'graphify-out')));
+    await access(path.join(root, 'graphify-out', 'graph.json'));
+    await access(path.join(root, 'graphify-out', 'graph.html'));
+    await access(path.join(root, 'graphify-out', 'GRAPH_REPORT.md'));
+    await access(path.join(root, 'graphify-out', 'cache'));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

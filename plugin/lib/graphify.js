@@ -1,12 +1,12 @@
 /**
  * Graphify engine: AST extraction into graphify-out/graph.json.
  *
- * The CLI writes into <project>/graphify-out; ArcVista copies the graph into
- * .arcvista/codegraph/graphify.json and removes the CLI output when it created
- * it, so the project keeps no tool-specific artifacts.
+ * The CLI writes the persistent project artifacts into <project>/graphify-out
+ * (graph.html, GRAPH_REPORT.md, graph.json, cache/). ArcVista keeps that output
+ * and also copies the normalized graph into .arcvista/codegraph/graphify.json.
  */
 import { execFile } from 'node:child_process';
-import { access, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { access, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -101,31 +101,33 @@ export async function buildGraphify(root, { units = [], version = null } = {}) {
   const runtime = await resolveGraphify();
   if (process.env.GRAPHIFY_BIN) runtime.file = process.env.GRAPHIFY_BIN;
   const outputDir = path.join(root, 'graphify-out');
-  const existed = await exists(outputDir);
   const started = Date.now();
-  try {
-    const result = await runCli(runtime, [root, '--no-viz', '--no-install', '--no-hooks'], {
-      cwd: root,
-      timeoutMs: 20 * 60_000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    const graphFile = path.join(outputDir, 'graph.json');
-    const raw = JSON.parse(await readFile(graphFile, 'utf8'));
-    const normalized = normalizeGraphify(raw);
-    normalized.version = version;
-    const dir = path.join(root, '.arcvista', 'codegraph');
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'graphify.json'), `${JSON.stringify({ ...normalized, runtime: { version: runtime.version, source: runtime.source } }, null, 2)}\n`, 'utf8');
-    return {
-      graph: aggregateGraphify(normalized, units),
-      output: `${result.stdout || ''}${result.stderr || ''}`.trim().split('\n').slice(-8).join('\n'),
-      durationMs: Date.now() - started,
-      runtime: { version: runtime.version, source: runtime.source },
-      normalized,
-    };
-  } finally {
-    if (!existed) await rm(outputDir, { recursive: true, force: true }).catch(() => {});
-  }
+  const result = await runCli(runtime, [root, '--no-install', '--no-hooks'], {
+    cwd: root,
+    timeoutMs: 20 * 60_000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const graphFile = path.join(outputDir, 'graph.json');
+  const raw = JSON.parse(await readFile(graphFile, 'utf8'));
+  const normalized = normalizeGraphify(raw);
+  normalized.version = version;
+  const dir = path.join(root, '.arcvista', 'codegraph');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'graphify.json'), `${JSON.stringify({ ...normalized, runtime: { version: runtime.version, source: runtime.source } }, null, 2)}\n`, 'utf8');
+  return {
+    graph: aggregateGraphify(normalized, units),
+    output: `${result.stdout || ''}${result.stderr || ''}`.trim().split('\n').slice(-8).join('\n'),
+    durationMs: Date.now() - started,
+    runtime: { version: runtime.version, source: runtime.source },
+    normalized,
+    outputDir,
+    artifacts: {
+      graph: path.join(outputDir, 'graph.json'),
+      html: path.join(outputDir, 'graph.html'),
+      report: path.join(outputDir, 'GRAPH_REPORT.md'),
+      cache: path.join(outputDir, 'cache'),
+    },
+  };
 }
 
 export function aggregateGraphify(normalized, units) {

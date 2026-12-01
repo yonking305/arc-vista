@@ -2627,6 +2627,7 @@ window.__ModuleLoader__.load({
         : (graphJob?.elapsedMs || 0);
       const graphFileExists = Boolean(graphFile?.exists);
       const graphFilePath = graphFileExists ? graphFile.path : null;
+      const graphOutputDir = `${project.path.replace(/\/$/, '')}/graphify-out/`;
       const graphArtifactReady = Boolean(codeGraph && graphFileExists);
       const graphArtifactMissing = Boolean(codeGraph) && graphFile != null && !graphFileExists;
       const graphArtifactForVersion = graphArtifact && (!version || graphArtifact.version === version) ? graphArtifact : null;
@@ -2673,11 +2674,11 @@ window.__ModuleLoader__.load({
               : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, 'Graphify')),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), graphFilePath
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('项目产物','Project artifacts')), h('code', { title: graphOutputDir }, graphOutputDir)),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('快照副本','Snapshot copy')), graphFilePath
             ? h('code', { title: graphFilePath }, graphFilePath)
             : h('span', { className: 'av-codegraph-missing' }, tr('尚未生成','Not generated'))),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', null, '—')),
-          h('p', { className: 'av-codegraph-source-note' }, tr('Graphify 在项目内抽取 AST，图数据写入 .arcvista/codegraph/，不修改源码。', 'Graphify extracts the AST inside the project; graph data goes to .arcvista/codegraph/ without touching source.'))),
+          h('p', { className: 'av-codegraph-source-note' }, tr('Graphify 在项目内生成 graphify-out/：graph.html、GRAPH_REPORT.md、graph.json、cache/；ArcVista 另存 .arcvista/codegraph/graphify.json 供快照使用，不修改源码。', 'Graphify writes graphify-out/ with graph.html, GRAPH_REPORT.md, graph.json and cache/; ArcVista also stores .arcvista/codegraph/graphify.json for snapshots. Source is untouched.'))),
         graphJobCard,
         graphArtifactReady ? h(React.Fragment, null,
           h('div', { className: 'av-codegraph-meta' },
