@@ -812,6 +812,26 @@ window.__ModuleLoader__.load({
       .av-page .av-codegraph-meta span { display:flex; align-items:center; gap:5px; }
       .av-page .av-codegraph-meta b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-codegraph-meta .av-btn { margin-left:auto; }
+      .av-page .av-codegraph-graph { padding:12px 14px 8px; border-bottom:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-codegraph-graph-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+      .av-page .av-codegraph-graph-head b { color:var(--av-ink-2); font:400 15px var(--av-serif); }
+      .av-page .av-codegraph-graph-head span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-codegraph-graph-head em { margin-left:auto; color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-codegraph-legend { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0 2px; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-codegraph-legend span { display:inline-flex; align-items:center; gap:5px; }
+      .av-page .av-codegraph-legend i { width:6px; height:6px; border-radius:50%; }
+      .av-page .av-codegraph-legend em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-codegraph-graph svg { display:block; width:100%; height:auto; margin-top:4px; }
+      .av-page .av-cg-edge path { opacity:.42; }
+      .av-page .av-cg-edge.hot path { opacity:.95; stroke-width:3; }
+      .av-page .av-cg-weight { fill:var(--av-faint); font:7px var(--av-mono); paint-order:stroke; stroke:var(--av-panel); stroke-width:3px; }
+      .av-page .av-cg-node { cursor:default; transition:opacity .12s ease; }
+      .av-page .av-cg-node rect { fill:var(--av-panel-2); stroke-width:1.2; }
+      .av-page .av-cg-node.dim { opacity:.26; }
+      .av-page .av-cg-node.hot rect { fill:color-mix(in srgb,var(--av-rust) 8%,var(--av-panel-2)); stroke-width:2; }
+      .av-page .av-cg-node-name { fill:var(--av-ink-2); font:9px var(--av-sans); }
+      .av-page .av-cg-node-kind { fill:var(--av-faint); font:7px var(--av-mono); }
+      .av-page .av-codegraph-graph-empty { margin:12px 14px; padding:24px; border:1px dashed var(--av-line-2); color:var(--av-faint); font-size:11px; text-align:center; }
       .av-page .av-codegraph-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; text-align:center; color:var(--av-muted); font-size:12px; }
       .av-page .av-codegraph-empty p { margin:0; max-width:620px; line-height:1.7; }
       .av-page .av-codegraph-job { padding:13px 15px 12px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
@@ -1069,6 +1089,110 @@ window.__ModuleLoader__.load({
       if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, tr('需关注','Watch'));
       if (project.latestVersion) return h('span', { className: 'av-tag ok' }, tr('已接入','Connected'));
       return h('span', { className: 'av-tag' }, tr('待同步','Not synced'));
+    }
+
+    function CodeGraphCanvas({ units, edges, names }) {
+      const [hovered, setHovered] = useState(null);
+      const byId = useMemo(() => Object.fromEntries((units || []).map((unit) => [unit.id, unit])), [units]);
+      const ids = useMemo(() => [...new Set((edges || []).flatMap((edge) => [edge.from, edge.to]).filter(Boolean))], [edges]);
+      if (!ids.length) {
+        return h('div', { className: 'av-codegraph-graph-empty' }, tr('当前快照没有跨单元调用或导入关系，暂时画不出关系图。', 'No cross-unit calls or imports in this snapshot, so there is no graph to draw.'));
+      }
+      const W = 1100;
+      const H = 540;
+      const sorted = [...ids].sort((a, b) => {
+        const ua = byId[a] || {};
+        const ub = byId[b] || {};
+        return `${ua.type || ''}:${ua.name || a}`.localeCompare(`${ub.type || ''}:${ub.name || b}`);
+      });
+      const degree = new Map();
+      for (const edge of edges) {
+        degree.set(edge.from, (degree.get(edge.from) || 0) + Number(edge.weight || edge.calls || 1));
+        degree.set(edge.to, (degree.get(edge.to) || 0) + Number(edge.weight || edge.calls || 1));
+      }
+      const rx = Math.min(390, 210 + sorted.length * 12);
+      const ry = Math.min(205, 110 + sorted.length * 7);
+      const nodes = sorted.map((id, index) => {
+        const angle = -Math.PI / 2 + (index * Math.PI * 2) / sorted.length;
+        return {
+          id,
+          unit: byId[id] || { id, name: names.get(id) || id, type: 'external' },
+          x: W / 2 + Math.cos(angle) * rx,
+          y: H / 2 + Math.sin(angle) * ry,
+          degree: degree.get(id) || 0,
+        };
+      });
+      const positions = new Map(nodes.map((node) => [node.id, node]));
+      const nodeW = 128;
+      const nodeH = 44;
+      const trimmed = (value, limit = 18) => {
+        const text = String(value || '');
+        return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+      };
+      const edgeColor = (edge) => edge.kind === 'imports' ? 'var(--av-sage)' : 'var(--av-rust)';
+      const edgesSvg = (edges || []).map((edge, index) => {
+        const from = positions.get(edge.from);
+        const to = positions.get(edge.to);
+        if (!from || !to) return null;
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const ux = dx / length;
+        const uy = dy / length;
+        const trim = 64;
+        const sx = from.x + ux * trim;
+        const sy = from.y + uy * trim;
+        const ex = to.x - ux * trim;
+        const ey = to.y - uy * trim;
+        const bend = (index % 2 ? -1 : 1) * Math.min(34, length / 9);
+        const mx = (sx + ex) / 2 - uy * bend;
+        const my = (sy + ey) / 2 + ux * bend;
+        const hot = hovered && (hovered === edge.from || hovered === edge.to);
+        const weight = Number(edge.weight || 0);
+        return h('g', { key: `${edge.from}->${edge.to}-${edge.kind}-${index}`, className: `av-cg-edge ${hot ? 'hot' : ''}` },
+          h('path', {
+            d: `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`,
+            fill: 'none',
+            stroke: edgeColor(edge),
+            strokeWidth: Math.min(4, 1 + Math.log2(weight + 1)),
+            strokeDasharray: edge.kind === 'imports' ? '5 4' : null,
+            markerEnd: `url(#av-cg-arrow-${edge.kind === 'imports' ? 'import' : 'call'})`,
+          }),
+          weight >= 10 ? h('text', { x: mx, y: my - 4, className: 'av-cg-weight', textAnchor: 'middle' }, String(weight)) : null);
+      });
+      const nodesSvg = nodes.map((node) => {
+        const kind = afKind(node.unit.type || 'external');
+        const hot = hovered === node.id;
+        const linked = hovered && (edges || []).some((edge) => (edge.from === hovered && edge.to === node.id) || (edge.to === hovered && edge.from === node.id));
+        return h('g', {
+          key: node.id,
+          className: `av-cg-node ${hot ? 'hot' : ''} ${hovered && !hot && !linked ? 'dim' : ''}`,
+          onMouseEnter: () => setHovered(node.id),
+          onMouseLeave: () => setHovered(null),
+        },
+          h('title', null, `${node.unit.name || node.id} · ${kind.label} · ${node.degree}`),
+          h('rect', { x: node.x - nodeW / 2, y: node.y - nodeH / 2, width: nodeW, height: nodeH, rx: 2, stroke: kind.color }),
+          h('circle', { cx: node.x - nodeW / 2 + 12, cy: node.y - 3, r: 3.5, fill: kind.color }),
+          h('text', { x: node.x + 5, y: node.y - 2, className: 'av-cg-node-name', textAnchor: 'middle' }, trimmed(node.unit.name || node.id)),
+          h('text', { x: node.x + 5, y: node.y + 12, className: 'av-cg-node-kind', textAnchor: 'middle' }, kind.label));
+      });
+      const types = new Map();
+      for (const node of nodes) {
+        const kind = afKind(node.unit.type || 'external');
+        types.set(kind.label, { label: kind.label, color: kind.color, count: (types.get(kind.label)?.count || 0) + 1 });
+      }
+      return h('div', { className: 'av-codegraph-graph' },
+        h('div', { className: 'av-codegraph-graph-head' },
+          h('b', null, tr('单元关系图','Unit graph')),
+          h('span', null, `${nodes.length} ${tr('个单元','units')} · ${(edges || []).length} ${tr('条跨单元关系','cross-unit edges')}`),
+          h('em', null, tr('按扫描单元聚合；不是 GitNexus 全量符号图','Aggregated by scanned units; not the full GitNexus symbol graph'))),
+        h('div', { className: 'av-codegraph-legend' }, [...types.values()].map((type) => h('span', { key: type.label }, h('i', { style: { background: type.color } }), type.label, h('em', null, String(type.count))))),
+        h('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': tr('代码图谱单元关系图','Code graph unit relationships') },
+          h('defs', null,
+            h('marker', { id: 'av-cg-arrow-call', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, h('path', { d: 'M 0 0 L 8 4 L 0 8 Z', fill: 'var(--av-rust)' })),
+            h('marker', { id: 'av-cg-arrow-import', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, h('path', { d: 'M 0 0 L 8 4 L 0 8 Z', fill: 'var(--av-sage)' }))),
+          edgesSvg,
+          nodesSvg));
     }
 
     function Table({ columns, rows, empty = '暂无数据' }) {
@@ -2563,7 +2687,9 @@ window.__ModuleLoader__.load({
             h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))),
             h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))),
             h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))),
+            codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
             h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
+          h(CodeGraphCanvas, { units: payload?.units || [], edges: codeGraph.edges || [], names: unitNames }),
           (codeGraph.edges || []).length ? h(Table, {
             columns: [
               { key: 'from', label: tr('来源单元','From'), width: 'minmax(160px,1fr)', render: (row) => h('b', null, unitNames.get(row.from) || row.from) },
