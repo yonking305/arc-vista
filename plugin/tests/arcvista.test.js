@@ -123,6 +123,38 @@ test('README description endpoint summarizes through the DSH model', async () =>
   }
 });
 
+test('serves the Graphify graph and report artifacts', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-api-'));
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-api-data-'));
+  await mkdir(path.join(root, 'graphify-out'), { recursive: true });
+  await writeFile(path.join(root, 'graphify-out', 'graph.json'), JSON.stringify({
+    nodes: [
+      { key: 'a', attributes: { label: 'a.js', sourceFile: 'a.js', sourceLocation: 'L1', community: 1, communityLabel: 'one' } },
+      { key: 'b', attributes: { label: 'b.js', sourceFile: 'b.js', sourceLocation: 'L1', community: 2, communityLabel: 'two' } },
+    ],
+    edges: [{ key: 'a->b', source: 'a', target: 'b', attributes: { relation: 'imports' } }],
+  }));
+  await writeFile(path.join(root, 'graphify-out', 'GRAPH_REPORT.md'), '# Report\n\n## Summary\n\n- Nodes: 2\n');
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    await registry.add({ projectPath: root, name: 'graph' });
+    const graph = await fetch(`${base}/api/projects/graph/graphify/graph?maxNodes=100`).then((response) => response.json());
+    assert.equal(graph.nodes.length, 2);
+    assert.equal(graph.edges.length, 1);
+    assert.equal(graph.truncated, false);
+    const report = await fetch(`${base}/api/projects/graph/graphify/report`).then((response) => response.json());
+    assert.match(report.text, /Summary/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('scanner identifies units, endpoints and comet without source upload', async () => {
   const root = await fixtureProject();
   try {

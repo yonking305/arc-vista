@@ -540,6 +540,10 @@ window.__ModuleLoader__.load({
       .av-page .av-af-state p { max-width:560px; margin:0; color:var(--av-muted); font-size:11px; line-height:1.65; }
       .av-page .av-af-state .av-af-state-note { color:var(--av-faint); font-size:9px; }
       .av-page .av-af-state code { max-width:720px; margin:2px 0; padding:7px 10px; border:1px solid rgba(226,102,74,.3); border-radius:2px; background:rgba(226,102,74,.06); color:var(--av-danger); font:8.5px/1.5 var(--av-mono); white-space:pre-wrap; text-align:left; }
+      .av-page .av-af-repair { width:100%; max-width:720px; margin:3px 0; padding:11px 13px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel-2); text-align:left; }
+      .av-page .av-af-repair > strong { display:block; margin-bottom:5px; color:var(--av-ink-2); font:400 12px var(--av-serif); }
+      .av-page .av-af-repair ul { margin:0; padding-left:16px; color:var(--av-muted); font-size:10.5px; line-height:1.65; }
+      .av-page .av-af-repair li { margin:3px 0; }
       .av-page .av-af-state .av-btn { margin-top:4px; padding:0 16px; }
       .av-page .av-af-state.running { align-items:stretch; text-align:left; padding:28px 30px; }
       .av-page .av-af-progress-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -816,6 +820,59 @@ window.__ModuleLoader__.load({
       .av-page .av-codegraph-meta span { display:flex; align-items:center; gap:5px; }
       .av-page .av-codegraph-meta b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-codegraph-meta .av-btn { margin-left:auto; }
+      .av-page .av-graphify-loading { padding:28px 16px; color:var(--av-faint); font:9px var(--av-mono); text-align:center; }
+      .av-page .av-graphify-error { margin:10px 14px; padding:8px 10px; border:1px solid rgba(226,102,74,.3); color:var(--av-danger); font:9px var(--av-mono); }
+      .av-page .av-graphify-view { border-bottom:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-graphify-head { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:12px 14px 8px; }
+      .av-page .av-graphify-title { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+      .av-page .av-graphify-title b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-graphify-title span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+      .av-page .av-graphify-search { display:flex; align-items:center; gap:5px; height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-bg-soft); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-graphify-search input { width:150px; border:0; outline:none; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-graphify-search input::placeholder { color:var(--av-faint); }
+      .av-page .av-graphify-controls .av-select { height:27px; font:8px var(--av-mono); }
+      .av-page .av-graphify-zoom { display:flex; gap:3px; }
+      .av-page .av-graphify-zoom button { height:27px; min-width:27px; padding:0 7px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:9px var(--av-mono); cursor:pointer; }
+      .av-page .av-graphify-zoom .av-graphify-level { min-width:42px; color:var(--av-muted); }
+      .av-page .av-graphify-results { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:0 14px 7px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-results button { display:flex; align-items:baseline; gap:5px; max-width:260px; padding:2px 5px; border:1px solid var(--av-line); background:transparent; color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-graphify-results button:hover { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-graphify-results em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font-style:normal; }
+      .av-page .av-graphify-canvas { position:relative; overflow:hidden; touch-action:none; cursor:grab; background-color:var(--av-af-paper); background-image:radial-gradient(var(--av-af-dot) .6px,transparent .7px); background-size:14px 14px; }
+      .av-page .av-graphify-canvas:active { cursor:grabbing; }
+      .av-page .av-graphify-canvas svg { display:block; width:100%; height:min(66vh,680px); }
+      .av-page .av-graphify-edge { opacity:.36; stroke-width:1; }
+      .av-page .av-graphify-edge.hot { opacity:.85; stroke-width:2; }
+      .av-page .av-graphify-edge.dim { opacity:.04; }
+      .av-page .av-graphify-node { cursor:pointer; }
+      .av-page .av-graphify-node.dim { opacity:.12; }
+      .av-page .av-graphify-node.hot circle { filter:drop-shadow(0 0 4px var(--av-rust)); }
+      .av-page .av-graphify-label { fill:var(--av-ink-2); font:9px var(--av-mono); paint-order:stroke; stroke:var(--av-panel); stroke-width:3px; }
+      .av-page .av-graphify-selected { position:absolute; top:12px; right:12px; width:min(300px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--av-line-2); background:color-mix(in srgb,var(--av-panel) 94%,transparent); box-shadow:0 12px 34px rgba(0,0,0,.2); }
+      .av-page .av-graphify-selected > b { color:var(--av-ink); font:400 19px var(--av-serif); word-break:break-word; }
+      .av-page .av-graphify-selected > code { color:var(--av-muted); font:9px var(--av-mono); word-break:break-all; }
+      .av-page .av-graphify-selected > p { margin:0; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-selected .av-af-close { align-self:flex-end; }
+      .av-page .av-graphify-related { display:flex; flex-direction:column; gap:3px; margin-top:4px; padding-top:6px; border-top:1px solid var(--av-line); }
+      .av-page .av-graphify-related button { display:flex; justify-content:space-between; gap:8px; padding:2px 0; border:0; background:transparent; color:var(--av-ink-2); font:9px var(--av-sans); text-align:left; cursor:pointer; }
+      .av-page .av-graphify-related em { color:var(--av-faint); font:7px var(--av-mono); font-style:normal; }
+      .av-page .av-graphify-truncated { margin:0; padding:6px 14px 9px; color:var(--av-amber); font:8px var(--av-mono); }
+      .av-page .av-graphify-report { border-bottom:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-graphify-report-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; padding:14px 16px 9px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-graphify-report-head b { display:block; margin-top:4px; color:var(--av-ink-2); font:400 20px var(--av-serif); }
+      .av-page .av-graphify-report-head > span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-report-body { max-height:560px; overflow:auto; padding:14px 18px 18px; }
+      .av-page .av-md { color:var(--av-muted); font-size:12px; line-height:1.75; }
+      .av-page .av-md h2, .av-page .av-md h3, .av-page .av-md h4, .av-page .av-md h5 { color:var(--av-ink-2); font-family:var(--av-serif); font-weight:400; line-height:1.3; margin:16px 0 6px; }
+      .av-page .av-md h2 { font-size:22px; } .av-page .av-md h3 { font-size:17px; } .av-page .av-md h4 { font-size:14px; } .av-page .av-md h5 { font-size:12px; }
+      .av-page .av-md p { margin:6px 0; }
+      .av-page .av-md ul, .av-page .av-md ol { margin:5px 0 10px; padding-left:20px; }
+      .av-page .av-md li { margin:2px 0; }
+      .av-page .av-md code { color:var(--av-rust); font:10px var(--av-mono); }
+      .av-page .av-md strong { color:var(--av-ink-2); font-weight:500; }
+      .av-page .av-md pre { overflow:auto; padding:9px; border:1px solid var(--av-line); background:var(--av-bg-soft); font:10px/1.6 var(--av-mono); }
+      .av-page .av-graphify-empty { padding:28px 16px; color:var(--av-faint); font:9px var(--av-mono); text-align:center; }
       .av-page .av-codegraph-graph { padding:12px 14px 8px; border-bottom:1px solid var(--av-line); background:var(--av-panel); }
       .av-page .av-codegraph-graph-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
       .av-page .av-codegraph-graph-head b { color:var(--av-ink-2); font:400 15px var(--av-serif); }
@@ -1199,6 +1256,240 @@ window.__ModuleLoader__.load({
           nodesSvg));
     }
 
+    const GRAPH_PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
+
+    function GraphifyGraphView({ graph }) {
+      const [query, setQuery] = useState('');
+      const [community, setCommunity] = useState('all');
+      const [selected, setSelected] = useState(null);
+      const [hovered, setHovered] = useState(null);
+      const [zoom, setZoom] = useState(1);
+      const [pan, setPan] = useState({ x: 0, y: 0 });
+      const dragRef = useRef(null);
+      const W = 1200;
+      const H = 720;
+      const model = useMemo(() => {
+        const nodes = (graph.nodes || []).map((node) => {
+          const attributes = node.attributes || {};
+          const communityValue = attributes.community ?? attributes.communityLabel ?? 0;
+          return {
+            id: node.key,
+            label: attributes.label || node.key,
+            file: attributes.sourceFile || '',
+            loc: attributes.sourceLocation || '',
+            community: String(communityValue),
+            communityLabel: attributes.communityLabel || String(communityValue),
+          };
+        });
+        const ids = new Set(nodes.map((node) => node.id));
+        const edges = (graph.edges || []).filter((edge) => ids.has(edge.source) && ids.has(edge.target)).map((edge) => ({
+          id: edge.key || `${edge.source}->${edge.target}`,
+          source: edge.source,
+          target: edge.target,
+          relation: edge.attributes?.relation || 'related',
+        }));
+        const degree = new Map();
+        for (const edge of edges) {
+          degree.set(edge.source, (degree.get(edge.source) || 0) + 1);
+          degree.set(edge.target, (degree.get(edge.target) || 0) + 1);
+        }
+        const groups = new Map();
+        for (const node of nodes) {
+          const group = groups.get(node.community) || { key: node.community, label: node.communityLabel, nodes: [] };
+          group.nodes.push(node);
+          groups.set(node.community, group);
+        }
+        const orderedGroups = [...groups.values()].sort((a, b) => b.nodes.length - a.nodes.length);
+        const cols = Math.max(1, Math.ceil(Math.sqrt(orderedGroups.length)));
+        const rows = Math.max(1, Math.ceil(orderedGroups.length / cols));
+        const cellW = W / cols;
+        const cellH = H / rows;
+        const positions = new Map();
+        orderedGroups.forEach((group, groupIndex) => {
+          const angle = groupIndex * 2.399963229728653;
+          const ring = Math.sqrt((groupIndex + 0.5) / Math.max(1, orderedGroups.length));
+          const centerRadius = Math.min(W, H) * 0.42;
+          const cx = W / 2 + Math.cos(angle) * centerRadius * ring * 1.35;
+          const cy = H / 2 + Math.sin(angle) * centerRadius * ring * 0.9;
+          const groupRadius = Math.min(78, 8 + Math.sqrt(group.nodes.length) * 10);
+          group.nodes.forEach((node, index) => {
+            const theta = index * 2.399963229728653;
+            const radius = Math.min(groupRadius, 4 + Math.sqrt(index) * 7);
+            positions.set(node.id, { x: cx + Math.cos(theta) * radius, y: cy + Math.sin(theta) * radius });
+          });
+        });
+        const points = [...positions.values()];
+        const minX = Math.min(...points.map((point) => point.x));
+        const maxX = Math.max(...points.map((point) => point.x));
+        const minY = Math.min(...points.map((point) => point.y));
+        const maxY = Math.max(...points.map((point) => point.y));
+        const scaleX = (W - 100) / Math.max(1, maxX - minX);
+        const scaleY = (H - 100) / Math.max(1, maxY - minY);
+        const scale = Math.min(scaleX, scaleY, 2.4);
+        const offsetX = (W - (maxX - minX) * scale) / 2;
+        const offsetY = (H - (maxY - minY) * scale) / 2;
+        for (const [id, point] of positions) {
+          positions.set(id, { x: (point.x - minX) * scale + offsetX, y: (point.y - minY) * scale + offsetY });
+        }
+        const colors = new Map();
+        orderedGroups.forEach((group, index) => colors.set(group.key, GRAPH_PALETTE[index % GRAPH_PALETTE.length]));
+        return { nodes, edges, degree, positions, groups: orderedGroups, colors, nodeById: new Map(nodes.map((node) => [node.id, node])) };
+      }, [graph]);
+      const queryText = query.trim().toLowerCase();
+      const matches = useMemo(() => queryText ? model.nodes.filter((node) => `${node.label} ${node.file}`.toLowerCase().includes(queryText)) : [], [model.nodes, queryText]);
+      const matchIds = useMemo(() => new Set(matches.map((node) => node.id)), [matches]);
+      const visibleNode = (node) => (community === 'all' || node.community === community) && (!queryText || matchIds.has(node.id));
+      const visibleEdge = (edge) => {
+        const from = model.nodeById.get(edge.source);
+        const to = model.nodeById.get(edge.target);
+        return Boolean(from && to && visibleNode(from) && visibleNode(to));
+      };
+      const selectedNode = selected ? model.nodeById.get(selected) : null;
+      const related = selected ? model.edges.filter((edge) => edge.source === selected || edge.target === selected).slice(0, 12) : [];
+      const lineColor = (relation) => relation === 'calls' ? 'var(--av-rust)' : relation === 'imports' ? 'var(--av-sage)' : 'var(--av-line-3)';
+      const dragStart = (event) => {
+        if (event.target.closest?.('[data-gnode]') || event.target.closest?.('button')) return;
+        dragRef.current = { x: event.clientX, y: event.clientY, pan };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      };
+      const dragMove = (event) => {
+        if (!dragRef.current) return;
+        setPan({ x: dragRef.current.pan.x + event.clientX - dragRef.current.x, y: dragRef.current.pan.y + event.clientY - dragRef.current.y });
+      };
+      const dragEnd = () => { dragRef.current = null; };
+      const focusNode = (id) => {
+        const point = model.positions.get(id);
+        if (!point) return;
+        const nextZoom = 1.25;
+        setSelected(id);
+        setZoom(nextZoom);
+        setPan({ x: W / 2 - point.x * nextZoom, y: H / 2 - point.y * nextZoom });
+      };
+      if (!model.nodes.length) return h('div', { className: 'av-graphify-empty' }, tr('Graphify 图谱为空。','The Graphify graph is empty.'));
+      return h('div', { className: 'av-graphify-view' },
+        h('div', { className: 'av-graphify-head' },
+          h('div', { className: 'av-graphify-title' },
+            h('b', null, tr('Graphify 关系图','Graphify graph')),
+            h('span', null, `${model.nodes.length.toLocaleString()} ${tr('节点','nodes')} · ${model.edges.length.toLocaleString()} ${tr('关系','edges')}${graph.truncated ? ` · ${tr('已按度数截取','degree-sampled')} ${graph.total?.nodes?.toLocaleString() || '?'}` : ''}`)),
+          h('div', { className: 'av-graphify-controls' },
+            h('label', { className: 'av-graphify-search' }, '⌕', h('input', { value: query, onChange: (event) => setQuery(event.target.value), placeholder: tr('搜索节点、文件','Search nodes or files'), 'aria-label': tr('搜索图谱节点','Search graph nodes') })),
+            h('select', { className: 'av-select', value: community, onChange: (event) => setCommunity(event.target.value), 'aria-label': tr('按社区过滤','Filter by community') },
+              h('option', { value: 'all' }, tr('全部社区','All communities')),
+              model.groups.map((group) => h('option', { key: group.key, value: group.key }, `${group.label} (${group.nodes.length})`))),
+            h('div', { className: 'av-graphify-zoom' },
+              h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(0.55, value * 0.85)), title: tr('缩小','Zoom out') }, '−'),
+              h('button', { type: 'button', className: 'av-graphify-level', onClick: () => { setZoom(1); setPan({ x: 0, y: 0 }); }, title: tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
+              h('button', { type: 'button', onClick: () => setZoom((value) => Math.min(2.4, value * 1.15)), title: tr('放大','Zoom in') }, '+')))),
+        queryText ? h('div', { className: 'av-graphify-results' },
+          h('span', null, `${matches.length} ${tr('个匹配','matches')}`),
+          matches.slice(0, 8).map((node) => h('button', { key: node.id, type: 'button', onClick: () => focusNode(node.id) }, h('b', null, node.label), h('em', null, node.file)))) : null,
+        h('div', { className: 'av-graphify-canvas' },
+          h('svg', {
+            viewBox: `0 0 ${W} ${H}`,
+            role: 'img',
+            'aria-label': tr('Graphify 代码关系图','Graphify code relationship graph'),
+            onPointerDown: dragStart,
+            onPointerMove: dragMove,
+            onPointerUp: dragEnd,
+            onPointerCancel: dragEnd,
+            onMouseLeave: () => { dragEnd(); setHovered(null); },
+          },
+            h('g', { transform: `translate(${pan.x} ${pan.y}) scale(${zoom})` },
+              model.edges.map((edge) => {
+                const from = model.positions.get(edge.source);
+                const to = model.positions.get(edge.target);
+                if (!from || !to) return null;
+                const active = visibleEdge(edge);
+                const hot = selected && (edge.source === selected || edge.target === selected);
+                return h('line', {
+                  key: edge.id,
+                  x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+                  className: `av-graphify-edge ${active ? '' : 'dim'} ${hot ? 'hot' : ''}`,
+                  stroke: lineColor(edge.relation),
+                });
+              }),
+              model.nodes.map((node) => {
+                const position = model.positions.get(node.id);
+                const active = visibleNode(node);
+                const hot = selected === node.id || hovered === node.id;
+                const color = model.colors.get(node.community) || '#8a8574';
+                return h('g', {
+                  key: node.id,
+                  className: `av-graphify-node ${active ? '' : 'dim'} ${hot ? 'hot' : ''}`,
+                  'data-gnode': node.id,
+                  onMouseEnter: () => setHovered(node.id),
+                  onClick: () => setSelected(node.id),
+                },
+                  h('title', null, `${node.label}${node.file ? `\n${node.file}${node.loc ? `:${node.loc}` : ''}` : ''}\n${node.communityLabel}`),
+                  h('circle', { cx: position.x, cy: position.y, r: hot ? 7 : 4.3, fill: color, stroke: 'var(--av-panel)', strokeWidth: 1 }),
+                  hot ? h('text', { x: position.x + 8, y: position.y + 3, className: 'av-graphify-label' }, node.label) : null);
+              }))),
+          selectedNode ? h('aside', { className: 'av-graphify-selected' },
+            h('button', { type: 'button', className: 'av-af-close', onClick: () => setSelected(null), title: tr('关闭','Close') }, '×'),
+            h('span', { className: 'av-kicker' }, selectedNode.communityLabel),
+            h('b', null, selectedNode.label),
+            selectedNode.file ? h('code', null, `${selectedNode.file}${selectedNode.loc ? `:${selectedNode.loc}` : ''}`) : null,
+            h('p', null, `${model.degree.get(selectedNode.id) || 0} ${tr('条关系','relationships')}`),
+            related.length ? h('div', { className: 'av-graphify-related' }, related.map((edge) => {
+              const other = model.nodeById.get(edge.source === selectedNode.id ? edge.target : edge.source);
+              return other ? h('button', { key: edge.id, type: 'button', onClick: () => setSelected(other.id) }, other.label, h('em', null, edge.relation)) : null;
+            })) : null) : null),
+        graph.truncated ? h('p', { className: 'av-graphify-truncated' }, tr(`图为按度数截取的 ${model.nodes.length} 个节点（全量 ${graph.total?.nodes} 个），搜索仅覆盖截取范围。`, `Showing a degree-sampled ${model.nodes.length} nodes of ${graph.total?.nodes}; search covers the sample.`)) : null);
+    }
+
+    function mdInline(text, keyPrefix) {
+      return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
+        if (part.startsWith('**') && part.endsWith('**')) return h('strong', { key: `${keyPrefix}-${index}` }, part.slice(2, -2));
+        if (part.startsWith('`') && part.endsWith('`')) return h('code', { key: `${keyPrefix}-${index}` }, part.slice(1, -1));
+        return part;
+      });
+    }
+
+    function MarkdownLite({ text }) {
+      const lines = String(text || '').split(/\r?\n/);
+      const blocks = [];
+      let list = null;
+      let code = null;
+      const flushList = () => {
+        if (!list) return;
+        blocks.push(list.type === 'ol'
+          ? h('ol', { key: `list-${blocks.length}` }, list.items)
+          : h('ul', { key: `list-${blocks.length}` }, list.items));
+        list = null;
+      };
+      for (let index = 0; index < lines.length; index += 1) {
+        const raw = lines[index];
+        const line = raw.trim();
+        if (/^```/.test(line)) {
+          if (code) { blocks.push(h('pre', { key: `code-${index}` }, code.join('\n'))); code = null; }
+          else { flushList(); code = []; }
+          continue;
+        }
+        if (code) { code.push(raw); continue; }
+        if (!line) { flushList(); continue; }
+        const heading = line.match(/^(#{1,4})\s+(.*)$/);
+        if (heading) {
+          flushList();
+          const level = heading[1].length;
+          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}` }, mdInline(heading[2], `h-${index}`)));
+          continue;
+        }
+        const bullet = line.match(/^[-*]\s+(.*)$/);
+        const numbered = line.match(/^\d+\.\s+(.*)$/);
+        if (bullet || numbered) {
+          const type = numbered ? 'ol' : 'ul';
+          if (!list || list.type !== type) { flushList(); list = { type, items: [] }; }
+          list.items.push(h('li', { key: `li-${index}` }, mdInline((bullet || numbered)[1], `li-${index}`)));
+          continue;
+        }
+        flushList();
+        blocks.push(h('p', { key: `p-${index}` }, mdInline(line, `p-${index}`)));
+      }
+      flushList();
+      if (code) blocks.push(h('pre', { key: 'code-final' }, code.join('\n')));
+      return h('div', { className: 'av-md' }, blocks);
+    }
+
     function Table({ columns, rows, empty = '暂无数据' }) {
       const grid = columns.map((column) => column.width || '1fr').join(' ');
       return h('div', { className: 'av-table' },
@@ -1385,6 +1676,33 @@ window.__ModuleLoader__.load({
       const hours = Math.floor(minutes / 60);
       if (hours) return `${hours}:${String(minutes % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
       return `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
+    function archifyRepairAdvice(error, status = 'failed') {
+      const text = String(error || '');
+      const advice = [];
+      if (status === 'interrupted') {
+        advice.push(tr('任务因插件宿主重启中断，直接点「重新生成」即可。', 'The job was interrupted by a host restart; click Regenerate.'));
+        advice.push(tr('如果反复中断，重启 DSH 后再试。', 'If it keeps interrupting, restart DSH and retry.'));
+        return advice;
+      }
+      const fix = text.match(/Suggested fix:\s*([^\n]+)/i)?.[1]?.trim();
+      if (fix) advice.push(`${tr('Archify 的几何定位：', 'Archify geometry fix: ')}${fix}${tr('。重新生成时让模型按此调整标签位置。', ' Ask the model to apply it on regeneration.')}`);
+      if (/overlap|label|layout|布局|重叠|越界/i.test(text)) {
+        advice.push(tr('这是布局 / 标签冲突：换一个模型重新生成，或在自定义提示词中要求合并基础设施节点、减少非主干连接并避免标签重叠。', 'This is a layout / label collision: regenerate with another model, or ask the custom prompt to merge infrastructure nodes, reduce non-trunk edges and avoid label overlaps.'));
+        advice.push(tr('手动生成时可以把这条错误贴进「自定义提示词」，让模型优先修复该几何冲突。', 'Paste this error into the custom prompt so the model prioritizes that geometry conflict.'));
+      }
+      if (/timeout|aborted|超时|timed out/i.test(text)) {
+        advice.push(tr('模型调用超时：到「设置 → 分析与模型」把「架构任务超时」调大，或换更快的模型。', 'Model call timed out: raise the architecture timeout in Settings → Analysis & model, or use a faster model.'));
+      } else if (/max.?tokens|token|截断|truncated/i.test(text)) {
+        advice.push(tr('模型输出可能被截断：到设置里把「架构输出上限」调大后重试。', 'The model output may be truncated: raise the architecture output limit in Settings and retry.'));
+      }
+      if (/模型修复失败|没有返回 candidate|LLM|模型|model/i.test(text)) {
+        advice.push(tr('换一个 DSH 模型再试；如果刚更新过插件，重启 DSH 以加载新的插件宿主。', 'Try another DSH model; restart DSH after an update so the new plugin host loads.'));
+      } else {
+        advice.push(tr('换一个模型或调整提示词后重试；连续失败时重启 DSH 再生成。', 'Retry with another model or prompt; restart DSH if it keeps failing.'));
+      }
+      return advice.slice(0, 4);
     }
 
     function afMoment(value) {
@@ -2161,6 +2479,10 @@ window.__ModuleLoader__.load({
       const [graphJob, setGraphJob] = useState(null);
       const [graphArtifact, setGraphArtifact] = useState(null);
       const [graphFile, setGraphFile] = useState(null);
+      const [graphifyGraph, setGraphifyGraph] = useState(null);
+      const [graphifyReport, setGraphifyReport] = useState('');
+      const [graphifyLoading, setGraphifyLoading] = useState(false);
+      const [graphifyError, setGraphifyError] = useState('');
       const [graphClock, setGraphClock] = useState(Date.now());
       const [compareOpen, setCompareOpen] = useState(false);
       const [compareReports, setCompareReports] = useState([]);
@@ -2548,6 +2870,7 @@ window.__ModuleLoader__.load({
         key: `${stage.key || index}-${stage.startedAt || index}`,
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
       }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
+      const archifyFailureAdvice = archifyRepairAdvice(archifyForVersion?.error || archify?.error, archifyStatus);
       const portraitStateView = !version
         ? h('div', { className: 'av-af-state' },
           h('b', null, tr('还没有快照', 'No snapshot yet')),
@@ -2569,6 +2892,9 @@ window.__ModuleLoader__.load({
                 h('b', null, archifyStatus === 'interrupted' ? tr('架构任务已中断', 'Architecture job interrupted') : tr('系统架构图生成失败', 'Architecture generation failed')),
                 h('p', null, tr('这次分析的其他模块已经写入快照，可以单独重试系统架构图。', 'The rest of this analysis is saved; you can retry the architecture on its own.')),
                 archifyForVersion?.error || archify?.error ? h('code', null, String(archifyForVersion?.error || archify?.error)) : null,
+                archifyFailureAdvice.length ? h('div', { className: 'av-af-repair' },
+                  h('strong', null, tr('修复建议', 'Repair suggestions')),
+                  h('ul', null, archifyFailureAdvice.map((item, index) => h('li', { key: index }, item)))) : null,
                 archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
                 h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
                 h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('重新生成', 'Regenerate')))
@@ -2620,6 +2946,30 @@ window.__ModuleLoader__.load({
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitStateView);
+      useEffect(() => {
+        if (tab !== 'codegraph' || !graphFile?.exists) {
+          setGraphifyGraph(null); setGraphifyReport(''); setGraphifyLoading(false); setGraphifyError('');
+          return undefined;
+        }
+        let alive = true;
+        setGraphifyLoading(true); setGraphifyError('');
+        const base = `/arcvista/api/projects/${encodeURIComponent(project.id)}/graphify`;
+        Promise.all([
+          fetch(`${base}/graph?maxNodes=1200`).then(async (response) => ({ ok: response.ok, data: await response.json().catch(() => null) })),
+          fetch(`${base}/report`).then(async (response) => ({ ok: response.ok, data: await response.json().catch(() => null) })),
+        ]).then(([graphResult, reportResult]) => {
+          if (!alive) return;
+          if (graphResult.ok && graphResult.data?.nodes) setGraphifyGraph(graphResult.data);
+          else setGraphifyError(graphResult.data?.message || tr('读取 Graphify 图谱失败','Could not read the Graphify graph'));
+          if (reportResult.ok && reportResult.data?.text) setGraphifyReport(reportResult.data.text);
+        }).catch((failure) => {
+          if (alive) setGraphifyError(String(failure?.message || failure));
+        }).finally(() => {
+          if (alive) setGraphifyLoading(false);
+        });
+        return () => { alive = false; };
+      }, [tab, project.id, graphFile?.exists, graphFile?.updatedAt, version]);
+
       const graphRunning = Boolean(graphJob && ['queued', 'running'].includes(graphJob.status));
       const graphFailed = Boolean(graphJob && ['failed', 'interrupted'].includes(graphJob.status));
       const graphElapsedMs = graphJob?.startedAt
@@ -2667,7 +3017,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
           h('span', null, graphRunning
             ? `${graphPercent}% · ${graphJob.stageLabel || tr('构建中','Building')}`
-            : graphArtifactReady
+            : graphifyGraph
+              ? `${Number(graphifyGraph.total?.nodes || graphifyGraph.nodes?.length || 0).toLocaleString()} ${tr('节点','nodes')} · ${Number(graphifyGraph.total?.edges || graphifyGraph.edges?.length || 0).toLocaleString()} ${tr('关系','relations')}`
+              : graphArtifactReady
               ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
               : graphArtifactMissing ? tr('索引产物缺失','Index artifact missing')
               : graphFileExists ? tr('产物已生成，快照未写入','Artifact ready, snapshot not written')
@@ -2685,13 +3037,22 @@ window.__ModuleLoader__.load({
             h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
             !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
             !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
-            h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))),
-            h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))),
-            h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))),
+            !graphifyGraph ? h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))) : null,
+            !graphifyGraph ? h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))) : null,
+            !graphifyGraph ? h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))) : null,
             codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
             h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
-          h(CodeGraphCanvas, { units: payload?.units || [], edges: codeGraph.edges || [], names: unitNames }),
-          (codeGraph.edges || []).length ? h(Table, {
+          graphifyLoading ? h('div', { className: 'av-graphify-loading' }, tr('读取 graphify-out 图谱与分析报告…','Loading graphify-out graph and report…'))
+            : graphifyGraph ? h(GraphifyGraphView, { graph: graphifyGraph })
+            : h(React.Fragment, null,
+              graphifyError ? h('div', { className: 'av-graphify-error' }, graphifyError) : null,
+              h(CodeGraphCanvas, { units: payload?.units || [], edges: codeGraph.edges || [], names: unitNames })),
+          graphifyReport ? h('section', { className: 'av-graphify-report' },
+            h('div', { className: 'av-graphify-report-head' },
+              h('div', null, h('span', { className: 'av-kicker' }, 'GRAPHIFY · REPORT'), h('b', null, tr('代码图谱分析报告','Code graph report'))),
+              h('span', null, tr('来自 graphify-out/GRAPH_REPORT.md','From graphify-out/GRAPH_REPORT.md'))),
+            h('div', { className: 'av-graphify-report-body' }, h(MarkdownLite, { text: graphifyReport }))) : null,
+          !graphifyGraph && (codeGraph.edges || []).length ? h(Table, {
             columns: [
               { key: 'from', label: tr('来源单元','From'), width: 'minmax(160px,1fr)', render: (row) => h('b', null, unitNames.get(row.from) || row.from) },
               { key: 'to', label: tr('目标单元','To'), width: 'minmax(160px,1fr)', render: (row) => h('span', null, unitNames.get(row.to) || row.to) },
@@ -2702,7 +3063,7 @@ window.__ModuleLoader__.load({
             ],
             rows: (codeGraph.edges || []).slice(0, 120).map((edge, index) => ({ ...edge, id: `${edge.from}-${edge.to}-${index}` })),
             empty: tr('没有跨单元关系','No cross-unit relationships'),
-          }) : h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')))
+          }) : (!graphifyGraph && codeGraph ? h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')) : null))
           : h('div', { className: 'av-codegraph-empty' },
             h('p', null, graphRunning
               ? tr('Graphify 正在索引，完成后会自动写入新快照。','Graphify is indexing; a new snapshot is written when it finishes.')
@@ -2712,7 +3073,7 @@ window.__ModuleLoader__.load({
                   ? tr('Graphify 产物已存在，但当前快照没有写入代码图谱。重新构建会重新扫描并写入快照。','The Graphify artifact exists, but this snapshot has not written it. Rebuilding re-analyzes and writes the snapshot.')
                   : version ? tr('这个快照还没有 Graphify 代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no Graphify code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
             graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, (graphArtifactMissing || graphFileExists) ? tr('重新构建','Rebuild') : tr('构建代码图谱','Build code graph'))),
-        graphInsightView);
+        graphifyGraph ? null : graphInsightView);
       const endpointsView = h(EndpointsPanel, { endpoints, version });
 
       const conventions = payload?.conventions;

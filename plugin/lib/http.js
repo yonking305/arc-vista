@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
-import { lstat, readFile, rm, unlink } from 'node:fs/promises';
+import { lstat, readFile, rm, stat, unlink } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
@@ -653,6 +653,59 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             return;
           }
           send(res, 200, { ok: true, path: artifact.path });
+          return;
+        }
+
+        if (segments[3] === 'graphify' && segments[4] === 'graph' && req.method === 'GET' && segments.length === 5) {
+          const file = path.join(project.path, 'graphify-out', 'graph.json');
+          try {
+            const raw = JSON.parse(await readFile(file, 'utf8'));
+            const allNodes = Array.isArray(raw.nodes) ? raw.nodes : [];
+            const allEdges = Array.isArray(raw.edges) ? raw.edges : [];
+            const maxNodes = Math.max(100, Math.min(1200, Number(url.searchParams.get('maxNodes')) || 800));
+            let nodes = allNodes;
+            let edges = allEdges;
+            let truncated = false;
+            if (allNodes.length > maxNodes) {
+              const degree = new Map();
+              for (const edge of allEdges) {
+                degree.set(edge.source, (degree.get(edge.source) || 0) + 1);
+                degree.set(edge.target, (degree.get(edge.target) || 0) + 1);
+              }
+              const keep = new Set([...allNodes]
+                .sort((a, b) => (degree.get(b.key) || 0) - (degree.get(a.key) || 0))
+                .slice(0, maxNodes)
+                .map((node) => node.key));
+              nodes = allNodes.filter((node) => keep.has(node.key));
+              edges = allEdges.filter((edge) => keep.has(edge.source) && keep.has(edge.target));
+              truncated = true;
+            }
+            send(res, 200, {
+              nodes,
+              edges,
+              options: raw.options || null,
+              attributes: raw.attributes || null,
+              total: { nodes: allNodes.length, edges: allEdges.length },
+              returned: { nodes: nodes.length, edges: edges.length },
+              truncated,
+              maxNodes,
+            });
+          } catch (error) {
+            if (error?.code === 'ENOENT') send(res, 404, { error: 'graphify_graph_missing', message: '还没有 graphify-out/graph.json。' });
+            else send(res, 500, { error: 'graphify_graph_failed', message: String(error?.message || error) });
+          }
+          return;
+        }
+
+        if (segments[3] === 'graphify' && segments[4] === 'report' && req.method === 'GET' && segments.length === 5) {
+          const file = path.join(project.path, 'graphify-out', 'GRAPH_REPORT.md');
+          try {
+            const [text, info] = await Promise.all([readFile(file, 'utf8'), stat(file)]);
+            send(res, 200, { text, path: file, updatedAt: info.mtime.toISOString() });
+          } catch (error) {
+            if (error?.code === 'ENOENT') send(res, 404, { error: 'graphify_report_missing', message: '还没有 graphify-out/GRAPH_REPORT.md。' });
+            else send(res, 500, { error: 'graphify_report_failed', message: String(error?.message || error) });
+          }
           return;
         }
 
