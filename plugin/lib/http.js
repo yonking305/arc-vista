@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { lstat, readFile, rm, unlink } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
@@ -359,8 +359,22 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
 
         if (req.method === 'DELETE' && segments.length === 3) {
+          const projectRoot = path.resolve(project.path);
+          const artifactDir = path.join(projectRoot, '.arcvista');
+          if (path.basename(artifactDir) !== '.arcvista' || path.dirname(artifactDir) !== projectRoot || projectRoot === path.parse(projectRoot).root) {
+            send(res, 400, { error: 'invalid_project_path', message: '项目路径不安全，已停止移除。' });
+            return;
+          }
+          try {
+            const info = await lstat(artifactDir).catch(() => null);
+            if (info?.isSymbolicLink()) await unlink(artifactDir);
+            else if (info) await rm(artifactDir, { recursive: true, force: true });
+          } catch (error) {
+            send(res, 500, { error: 'artifact_remove_failed', message: `删除 .arcvista 产物失败：${String(error?.message || error)}` });
+            return;
+          }
           const removed = await registry.remove(project.id);
-          send(res, removed ? 200 : 404, { removed });
+          send(res, removed ? 200 : 404, { removed, artifactsRemoved: true });
           return;
         }
 

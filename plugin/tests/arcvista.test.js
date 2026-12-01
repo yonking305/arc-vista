@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -382,6 +383,12 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
 
     const projects = await fetch(`${base}/api/projects`).then((response) => response.json());
     assert.equal(projects.items[0].latestSnapshot.version, '#1');
+
+    const removedProject = await fetch(`${base}/api/projects/acme`, { method: 'DELETE' });
+    assert.equal(removedProject.status, 200);
+    assert.equal((await removedProject.json()).artifactsRemoved, true);
+    assert.equal(existsSync(path.join(root, '.arcvista')), false);
+    assert.equal(existsSync(path.join(root, 'README.md')), true);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await rm(root, { recursive: true, force: true });

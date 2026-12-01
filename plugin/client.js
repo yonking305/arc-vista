@@ -3067,7 +3067,7 @@ window.__ModuleLoader__.load({
       };
 
       const removeProject = async (project) => {
-        if (!window.confirm(`从 ArcVista 移除「${project.name}」？不会删除本地源码与 .arcvista 快照。`)) return;
+        if (!window.confirm(`从 ArcVista 移除「${project.name}」？会删除项目内的 .arcvista 分析产物，但不会删除本地源码。`)) return;
         setBusy(project.id); setError('');
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}`, { method: 'DELETE' });
