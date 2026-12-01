@@ -192,6 +192,52 @@ window.__ModuleLoader__.load({
       .av-page .av-tab.on { color:var(--av-ink); border-bottom-color:var(--av-rust); }
       .av-page .av-section-head { padding:12px 15px; border-bottom:1px solid var(--av-line); color:var(--av-ink-2); font:400 16px var(--av-serif); }
       .av-page .av-section-head span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-ep-summary { display:flex; flex-wrap:wrap; gap:20px; padding:11px 15px; border-bottom:1px solid var(--av-line); color:var(--av-muted); font:8px var(--av-mono); letter-spacing:.04em; }
+      .av-page .av-ep-summary b { margin-right:4px; color:var(--av-ink); font:400 17px var(--av-serif); letter-spacing:0; }
+      .av-page .av-ep-summary .pub b { color:var(--av-amber); }
+      .av-page .av-ep-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:9px 15px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-ep-search { display:flex; align-items:center; gap:7px; flex:1 1 250px; min-width:190px; height:29px; padding:0 9px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-faint); }
+      .av-page .av-ep-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--av-ink); font:inherit; font-size:10px; }
+      .av-page .av-ep-search input::placeholder { color:var(--av-faint); }
+      .av-page .av-ep-methods, .av-page .av-ep-actions { display:flex; flex-wrap:wrap; gap:4px; }
+      .av-page .av-ep-methods button, .av-page .av-ep-actions button { height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-ep-methods button:hover, .av-page .av-ep-actions button:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-ep-methods button.on { color:var(--av-rust); border-color:var(--av-rust); }
+      .av-page .av-ep-public { height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-ep-public:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-ep-public.on { color:var(--av-rust); border-color:var(--av-rust); }
+      .av-page .av-ep-actions button.on { color:var(--av-ink); border-color:var(--av-line-3); background:var(--av-panel-3); }
+      .av-page .av-ep-group { border-bottom:1px solid var(--av-line); }
+      .av-page .av-ep-group:last-of-type { border-bottom:0; }
+      .av-page .av-ep-group-head { display:grid; grid-template-columns:13px minmax(110px,1.1fr) minmax(100px,1fr) auto auto 46px; gap:10px; align-items:center; width:100%; padding:9px 15px; border:0; background:transparent; color:var(--av-muted); text-align:left; cursor:pointer; }
+      .av-page .av-ep-group-head:hover, .av-page .av-ep-group.open .av-ep-group-head { background:var(--av-panel-2); }
+      .av-page .av-ep-caret { color:var(--av-faint); font-size:9px; }
+      .av-page .av-ep-group-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink); font:400 16px var(--av-serif); letter-spacing:-.01em; }
+      .av-page .av-ep-group-code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-ep-group-service, .av-page .av-ep-group-methods { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-ep-group-count { justify-self:end; color:var(--av-ink-2); font:10px var(--av-mono); }
+      .av-page .av-ep-rows { border-top:1px dashed var(--av-line); }
+      .av-page .av-ep-row { display:grid; grid-template-columns:52px minmax(0,1fr) 62px 26px 58px; gap:12px; align-items:center; padding:8px 15px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-ep-row:last-child { border-bottom:0; }
+      .av-page .av-ep-row:hover { background:var(--av-panel-2); }
+      .av-page .av-ep-main { display:flex; flex-direction:column; gap:2px; min-width:0; }
+      .av-page .av-ep-main b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:400 12.5px var(--av-serif); }
+      .av-page .av-ep-main code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:8.5px var(--av-mono); }
+      .av-page .av-ep-auth { color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-ep-auth.pub { color:var(--av-amber); }
+      .av-page .av-ep-copy { height:24px; border:1px solid transparent; background:transparent; color:var(--av-faint); font:9px var(--av-mono); cursor:pointer; }
+      .av-page .av-ep-copy:hover { color:var(--av-ink); border-color:var(--av-line-2); }
+      .av-page .av-ep-empty { padding:30px 15px; color:var(--av-faint); font-size:11px; text-align:center; }
+      .av-page .av-ep-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 15px; border-top:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      @media (max-width:1100px) {
+        .av-page .av-ep-group-head { grid-template-columns:13px minmax(110px,1fr) minmax(90px,1fr) auto 46px; }
+        .av-page .av-ep-group-service { display:none; }
+      }
+      @media (max-width:760px) {
+        .av-page .av-ep-row { grid-template-columns:48px minmax(0,1fr) 26px 54px; }
+        .av-page .av-ep-auth { display:none; }
+        .av-page .av-ep-group-methods { display:none; }
+      }
       .av-page .av-tr { border-bottom:1px solid var(--av-line); padding:9px 15px; color:var(--av-muted); font:9px var(--av-mono); }
       .av-page .av-tr.head { background:var(--av-panel-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-tr b { color:var(--av-ink-2); font:9px var(--av-mono); font-weight:400; }
@@ -1617,6 +1663,229 @@ window.__ModuleLoader__.load({
           h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
     }
 
+    const EP_TOKEN_ZH = {
+      get: '获取', list: '列表', page: '分页', query: '查询', search: '搜索', add: '新增', create: '创建',
+      save: '保存', update: '更新', edit: '修改', delete: '删除', remove: '删除', export: '导出',
+      import: '导入', upload: '上传', download: '下载', login: '登录', logout: '登出', register: '注册',
+      reset: '重置', change: '修改', bind: '绑定', unbind: '解绑', send: '发送', verify: '验证',
+      check: '检查', test: '测试', info: '信息', detail: '详情', status: '状态', enable: '启用',
+      disable: '停用', refresh: '刷新', sync: '同步', preview: '预览', publish: '发布', cancel: '取消',
+      close: '关闭', approve: '审批', reject: '驳回', assign: '分配', grant: '授权', copy: '复制',
+      move: '移动', sort: '排序', count: '数量', stat: '统计', summary: '概览', overview: '概览',
+      dashboard: '看板', workbench: '工作台', profile: '个人中心', avatar: '头像', password: '密码',
+      passwd: '密码', sms: '短信', code: '验证码', social: '社交', tenant: '租户', client: '客户端',
+      captcha: '验证码', email: '邮箱', phone: '手机号', mobile: '手机号', role: '角色', user: '用户',
+      menu: '菜单', dept: '部门', post: '岗位', dict: '字典', data: '数据', config: '参数',
+      setting: '设置', settings: '设置', notice: '公告', log: '日志', online: '在线', job: '任务',
+      task: '任务', server: '服务', cache: '缓存', file: '文件', oss: '存储', order: '订单',
+      product: '商品', pay: '支付', finance: '财务', logistics: '物流', mall: '商城', app: '应用',
+      web: '网站', api: '接口', system: '系统', sys: '系统', monitor: '监控', tool: '工具',
+      auth: '认证', workflow: '工作流', im: '即时通讯', message: '消息', chat: '聊天',
+      notification: '通知', location: '定位', project: '项目', requirement: '需求', comment: '评论',
+      history: '历史', record: '记录', report: '报表', home: '首页', index: '首页', route: '路由',
+      router: '路由', permission: '权限', employee: '员工', staff: '员工', customer: '客户',
+      inventory: '库存', stock: '库存', category: '分类', brand: '品牌', cart: '购物车',
+      coupon: '优惠券', address: '地址', refund: '退款', contract: '合同', plan: '计划',
+      alert: '告警', rule: '规则', template: '模板', tag: '标签', group: '分组', org: '组织',
+      region: '区域', version: '版本', param: '参数', params: '参数', type: '类型', name: '名称',
+      title: '标题', content: '内容', image: '图片', file: '文件', doc: '文档', folder: '文件夹',
+      directory: '目录', path: '路径', url: '链接', token: '令牌', session: '会话', device: '设备',
+      account: '账号', flow: '流程', node: '节点', instance: '实例', definition: '定义',
+      deploy: '部署', form: '表单', field: '字段', table: '表格', database: '数据库', db: '数据库',
+      redis: '缓存', kafka: '消息', queue: '队列', topic: '主题', gateway: '网关', service: '服务',
+      cloud: '云', docker: '容器', git: '仓库', repo: '仓库', branch: '分支', commit: '提交',
+      merge: '合并', release: '发布', issue: '问题', bug: '缺陷', sprint: '迭代', board: '看板',
+      card: '卡片', member: '成员', invite: '邀请', join: '加入', leave: '离开', priority: '优先级',
+      start: '开始', end: '结束', archive: '归档', restore: '恢复', backup: '备份',
+      migration: '迁移', init: '初始化', install: '安装', upgrade: '升级', license: '授权',
+      audit: '审计', gen: '生成', codegen: '代码生成', operlog: '操作日志', loginlog: '登录日志',
+    };
+    const EP_VERBS = new Set(['get', 'list', 'page', 'query', 'search', 'add', 'create', 'save', 'update', 'edit', 'delete', 'remove', 'export', 'import', 'upload', 'download', 'login', 'logout', 'register', 'reset', 'change', 'bind', 'unbind', 'send', 'verify', 'check', 'test', 'refresh', 'sync', 'preview', 'publish', 'cancel', 'close', 'approve', 'reject', 'assign', 'grant', 'copy', 'move', 'sort', 'count', 'stat', 'enable', 'disable', 'restore', 'archive', 'start', 'stop', 'run', 'gen']);
+    const EP_MODULE_ZH = {
+      auth: '认证', system: '系统管理', monitor: '系统监控', tool: '系统工具', im: '即时通讯',
+      demo: '示例', workflow: '工作流', resource: '资源', codegen: '代码生成', common: '公共',
+      app: '应用', web: '网站', admin: '管理端', api: '接口', user: '用户', role: '角色',
+      menu: '菜单', dept: '部门', dict: '字典', config: '参数', notice: '公告', log: '日志',
+      online: '在线用户', job: '定时任务', server: '服务监控', cache: '缓存', profile: '个人中心',
+      tenant: '租户', client: '客户端', social: '社交登录', oss: '文件存储', file: '文件',
+      order: '订单', product: '商品', pay: '支付', finance: '财务', logistics: '物流',
+    };
+    const epWords = (value) => String(value || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\-./]+/g, ' ').split(/\s+/).filter(Boolean);
+    const epLookup = (word) => EP_TOKEN_ZH[word.toLowerCase()] || EP_TOKEN_ZH[word.toLowerCase().replace(/s$/, '')] || '';
+    const epTranslate = (value) => {
+      const words = epWords(value);
+      if (!words.length) return '';
+      const out = words.map(epLookup);
+      return out.every(Boolean) ? out.join('') : '';
+    };
+    const epHumanize = (value) => epWords(value).map((word) => word.toLowerCase()).join(' ') || String(value || '');
+    const epNameFromPath = (pathValue) => {
+      const parts = String(pathValue || '').split('/').filter(Boolean).filter((part) => !/^(api|rest|app|v\d+)$/i.test(part) && !/^\d+$/.test(part));
+      if (!parts.length) return '';
+      const last = parts[parts.length - 1];
+      const previous = parts[parts.length - 2] || '';
+      const words = epWords(last);
+      if (words.length === 1 && EP_VERBS.has(words[0].toLowerCase())) {
+        const noun = epTranslate(previous);
+        const verb = epTranslate(words[0]);
+        return verb ? (noun && noun !== verb ? `${noun}${verb}` : verb) : '';
+      }
+      return epTranslate(last);
+    };
+    const epModuleMeta = (endpoint) => {
+      if (endpoint.module) return { code: endpoint.module, label: endpoint.moduleLabel || endpoint.module };
+      const parts = String(endpoint.path || '').split('/').filter(Boolean).filter((part) => !/^(api|rest|app|v\d+)$/i.test(part) && !/^\d+$/.test(part));
+      const key = parts[0] || 'root';
+      return { code: key, label: EP_MODULE_ZH[key.toLowerCase()] || epTranslate(key) || epHumanize(key) };
+    };
+    const epDisplayName = (endpoint) => endpoint.name || epNameFromPath(endpoint.path) || epTranslate(endpoint.path) || endpoint.path;
+
+    function EndpointsPanel({ endpoints, version, impactBusy, onImpact }) {
+      const [query, setQuery] = useState('');
+      const [methods, setMethods] = useState(() => new Set());
+      const [publicOnly, setPublicOnly] = useState(false);
+      const [openKeys, setOpenKeys] = useState(() => new Set());
+      const [copied, setCopied] = useState('');
+      const searchRef = useRef(null);
+
+      const groups = useMemo(() => {
+        const map = new Map();
+        for (const endpoint of endpoints) {
+          const meta = epModuleMeta(endpoint);
+          const key = `${endpoint.service || ''}::${meta.code}`;
+          let group = map.get(key);
+          if (!group) {
+            group = { key, code: meta.code, label: meta.label, service: endpoint.service || '—', rows: [] };
+            map.set(key, group);
+          }
+          group.rows.push(endpoint);
+        }
+        const list = [...map.values()];
+        for (const group of list) {
+          group.rows.sort((left, right) => String(left.path).localeCompare(String(right.path)));
+          group.methods = group.rows.reduce((acc, row) => { acc[row.method] = (acc[row.method] || 0) + 1; return acc; }, {});
+        }
+        list.sort((left, right) => right.rows.length - left.rows.length || left.label.localeCompare(right.label));
+        return list;
+      }, [endpoints]);
+
+      const methodCounts = useMemo(() => endpoints.reduce((acc, row) => { acc[row.method] = (acc[row.method] || 0) + 1; return acc; }, {}), [endpoints]);
+      const publicCount = useMemo(() => endpoints.filter((row) => row.auth === '公开').length, [endpoints]);
+
+      const signature = `${version || ''}:${endpoints.length}`;
+      useEffect(() => {
+        const initial = endpoints.length > 0 && endpoints.length <= 250;
+        setOpenKeys(initial ? new Set(groups.map((group) => group.key)) : new Set());
+      }, [signature]);
+
+      useEffect(() => {
+        const onKeyDown = (event) => {
+          if (event.key !== '/' || event.defaultPrevented) return;
+          const target = event.target;
+          if (target && /^(input|textarea|select)$/i.test(target.tagName || '')) return;
+          event.preventDefault();
+          searchRef.current?.focus();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, []);
+
+      const visibleGroups = useMemo(() => {
+        const text = query.trim().toLowerCase();
+        return groups.map((group) => {
+          const rows = group.rows.filter((row) => {
+            if (methods.size && !methods.has(row.method)) return false;
+            if (publicOnly && row.auth !== '公开') return false;
+            if (!text) return true;
+            return `${epDisplayName(row)} ${row.path} ${row.service || ''} ${group.label} ${group.code}`.toLowerCase().includes(text);
+          });
+          if (!rows.length) return null;
+          return { ...group, rows, methods: rows.reduce((acc, row) => { acc[row.method] = (acc[row.method] || 0) + 1; return acc; }, {}) };
+        }).filter(Boolean);
+      }, [groups, query, methods, publicOnly]);
+
+      const visibleCount = visibleGroups.reduce((sum, group) => sum + group.rows.length, 0);
+      const searching = Boolean(query.trim());
+      const isOpen = (key) => searching || openKeys.has(key);
+      const methodSummary = (counts) => ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].filter((method) => counts[method]).map((method) => `${method} ${counts[method]}`).join(' · ');
+
+      const toggleGroup = (key) => setOpenKeys((current) => {
+        const next = new Set(current);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        return next;
+      });
+      const toggleMethod = (method) => setMethods((current) => {
+        const next = new Set(current);
+        if (next.has(method)) next.delete(method); else next.add(method);
+        return next;
+      });
+      const copyPath = async (row) => {
+        const key = `${row.method} ${row.path}`;
+        try {
+          await navigator.clipboard.writeText(row.path);
+          setCopied(key);
+          window.setTimeout(() => setCopied((current) => current === key ? '' : current), 1200);
+        } catch { /* clipboard unavailable */ }
+      };
+
+      const renderRow = (row) => {
+        const key = `${row.method} ${row.path}`;
+        const busy = impactBusy === key;
+        return h('div', { className: 'av-ep-row', key, title: row.file ? `${row.file}${row.line ? `:${row.line}` : ''}` : undefined },
+          h('span', { className: `av-method ${row.method}` }, row.method),
+          h('div', { className: 'av-ep-main' },
+            h('b', null, epDisplayName(row)),
+            h('code', null, row.path)),
+          h('span', { className: `av-ep-auth ${row.auth === '公开' ? 'pub' : ''}` }, row.auth || '—'),
+          h('button', { className: 'av-ep-copy', type: 'button', title: tr('复制路径', 'Copy path'), onClick: () => copyPath(row) }, copied === key ? '✓' : '⧉'),
+          h('button', { className: 'av-btn sm', type: 'button', disabled: busy, onClick: () => onImpact(row) }, busy ? '…' : tr('查看', 'Open')));
+      };
+
+      return h('div', { className: 'av-section av-ep' },
+        h('div', { className: 'av-section-head' }, tr('接口清单', 'Endpoints'), h('span', null, `${endpoints.length} ${tr('个接口', 'endpoints')} · ${groups.length} ${tr('个模块', 'modules')}`)),
+        h('div', { className: 'av-ep-summary' },
+          h('span', null, h('b', null, String(endpoints.length)), tr('个接口', 'endpoints')),
+          h('span', null, h('b', null, String(groups.length)), tr('个模块', 'modules')),
+          h('span', { className: 'pub' }, h('b', null, String(publicCount)), tr('个公开', 'public')),
+          h('span', null, methodSummary(methodCounts) || '—')),
+        h('div', { className: 'av-ep-toolbar' },
+          h('label', { className: 'av-ep-search' }, '⌕', h('input', {
+            ref: searchRef,
+            value: query,
+            onChange: (event) => setQuery(event.target.value),
+            placeholder: tr('搜索名称、路径、模块或服务（按 / 聚焦）', 'Search name, path, module or service (press /)'),
+            'aria-label': tr('搜索接口', 'Search endpoints'),
+          })),
+          h('div', { className: 'av-ep-methods' },
+            h('button', { type: 'button', className: methods.size ? '' : 'on', onClick: () => setMethods(new Set()) }, tr('全部方法', 'All methods')),
+            ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].filter((method) => methodCounts[method]).map((method) => h('button', {
+              key: method, type: 'button', className: methods.has(method) ? 'on' : '', 'aria-pressed': methods.has(method), onClick: () => toggleMethod(method),
+            }, `${method} ${methodCounts[method]}`))),
+          h('button', { type: 'button', className: `av-ep-public ${publicOnly ? 'on' : ''}`, 'aria-pressed': publicOnly, onClick: () => setPublicOnly((current) => !current) }, tr('只看公开', 'Public only')),
+          h('div', { className: 'av-ep-actions' },
+            h('button', { type: 'button', onClick: () => setOpenKeys(new Set(visibleGroups.map((group) => group.key))) }, tr('全部展开', 'Expand all')),
+            h('button', { type: 'button', onClick: () => setOpenKeys(new Set()) }, tr('全部收起', 'Collapse all')))),
+        !endpoints.length
+          ? h('div', { className: 'av-ep-empty' }, tr('当前快照没有接口 payload', 'No endpoint payload in this snapshot'))
+          : !visibleGroups.length
+            ? h('div', { className: 'av-ep-empty' }, tr('没有匹配的接口，换个关键词或清除筛选。', 'No matching endpoints. Try another keyword.'))
+            : visibleGroups.map((group) => {
+              const open = isOpen(group.key);
+              return h('section', { className: `av-ep-group ${open ? 'open' : ''}`, key: group.key },
+                h('button', { className: 'av-ep-group-head', type: 'button', 'aria-expanded': open, onClick: () => toggleGroup(group.key) },
+                  h('span', { className: 'av-ep-caret' }, open ? '▾' : '▸'),
+                  h('span', { className: 'av-ep-group-label' }, group.label),
+                  h('code', { className: 'av-ep-group-code' }, group.code),
+                  h('span', { className: 'av-ep-group-service' }, group.service),
+                  h('span', { className: 'av-ep-group-methods' }, methodSummary(group.methods)),
+                  h('span', { className: 'av-ep-group-count' }, String(group.rows.length))),
+                open ? h('div', { className: 'av-ep-rows' }, group.rows.map(renderRow)) : null);
+            }),
+        h('div', { className: 'av-ep-foot' },
+          h('span', null, `${tr('已显示', 'Showing')} ${visibleCount} / ${endpoints.length} ${tr('个接口', 'endpoints')} · ${visibleGroups.length} / ${groups.length} ${tr('个模块', 'modules')}`),
+          h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
+    }
+
     function ProjectDetailView({ project, onChanged, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
@@ -1820,8 +2089,8 @@ window.__ModuleLoader__.load({
         ['workflow', tr('工作流','Workflow')],
       ];
       useEffect(() => {
-        if (!hasBackend && tab === 'endpoints') setTab('overview');
-      }, [hasBackend, tab]);
+        if (payload && !hasBackend && tab === 'endpoints') setTab('overview');
+      }, [payload, hasBackend, tab]);
 
       const overview = h('div', { className: 'av-section' },
         h('div', { className: 'av-kv' },
@@ -1906,6 +2175,9 @@ window.__ModuleLoader__.load({
         }
       };
       const archifyForVersion = archify && (!version || archify.version === version) ? archify : null;
+      const gitRemote = git?.remote || archifyForVersion?.repository?.url || null;
+      const gitBranch = git?.branch || snapshot?.branch || null;
+      const gitCommit = git?.commit || snapshot?.commit || null;
       const archifyHostHint = /404|not_found|unavailable/i.test(String(archifyForVersion?.error || ''));
       const archifyStatus = archifyForVersion?.status || archifyState;
       const archifyStatusLabel = archifyStatus === 'ready'
@@ -2060,19 +2332,7 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'av-codegraph-empty' },
             h('p', null, version ? tr('这个快照还没有代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('构建中…','Building…') : tr('构建代码图谱','Build code graph'))));
-      const endpointsView = h('div', { className: 'av-section' },
-        h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
-        h(Table, {
-          columns: [
-            { key: 'method', label: tr('方法','Method'), width: '60px', render: (row) => h('span', { className: `av-method ${row.method}` }, row.method) },
-            { key: 'path', label: tr('路径','Path'), width: 'minmax(220px,2fr)', render: (row) => h('b', null, row.path) },
-            { key: 'service', label: tr('服务','Service'), width: '170px' },
-            { key: 'auth', label: tr('鉴权','Auth'), width: '90px', render: (row) => row.auth || '—' },
-            { key: 'impact', label: tr('影响','Impact'), width: '55px', render: (row) => h('button', { className: 'av-btn sm', type: 'button', disabled: impactBusy === `${row.method} ${row.path}`, onClick: () => openImpact(row) }, impactBusy === `${row.method} ${row.path}` ? '…' : tr('查看','Open')) },
-          ],
-          rows: endpoints,
-          empty: tr('当前快照没有接口 payload','No endpoint payload in this snapshot'),
-        }));
+      const endpointsView = h(EndpointsPanel, { endpoints, version, impactBusy, onImpact: openImpact });
 
       const conventions = payload?.conventions;
       const conventionsView = h('div', { className: 'av-section' },
@@ -2128,14 +2388,14 @@ window.__ModuleLoader__.load({
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
             (detail?.description || project.description) && h('p', { className: 'av-project-description' }, detail?.description || project.description),
             h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech))),
-            git?.isRepo ? h('div', { className: 'av-project-git' },
+            (git?.isRepo || gitRemote) ? h('div', { className: 'av-project-git' },
               h('span', { className: 'av-tag' }, 'GIT'),
-              git.remote
-                ? (/^https?:\/\//i.test(git.remote)
-                  ? h('a', { href: git.remote, target: '_blank', rel: 'noreferrer', title: git.remote }, git.remote)
-                  : h('code', { title: git.remote }, git.remote))
+              gitRemote
+                ? (/^https?:\/\//i.test(gitRemote)
+                  ? h('a', { href: gitRemote, target: '_blank', rel: 'noreferrer', title: gitRemote }, gitRemote)
+                  : h('code', { title: gitRemote }, gitRemote))
                 : h('code', null, tr('本地仓库','Local repository')),
-              h('em', null, [git.branch, git.commit].filter(Boolean).join('@'))) : null),
+              h('em', null, [gitBranch, gitCommit].filter(Boolean).join('@'))) : null),
           h('div', { className: 'av-actions av-head-actions' },
             snapshots.length > 0 && h(SnapshotSelect, { snapshots, value: version || snapshots[0]?.version, onChange: setVersion }),
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
