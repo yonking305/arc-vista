@@ -276,7 +276,9 @@ v1 重写分支。
 
 - 顶部「浏览器打开」改为调用 Host 的 `/arcvista/api/open`，由本地 `open` / `xdg-open` 打开系统默认浏览器，绕过 DSH 面板内 `window.open` 被拦截的问题；
 - 仅允许同源 http(s) URL；非项目页打开当前 DSH 页面，项目详情页打开当前快照的 `/portrait` 产物页；
-- Host 不可用或拒绝时回退到 `window.open`。
+- 项目详情页优先直接打开当前快照的 `architecture.html` 文件（不依赖 DSH 页面 origin），失败页再打开同源 `/portrait`；
+- `open` 等待命令退出码，真正失败时返回 500，让客户端回退；
+- 修复下钻轮询 effect 里未定义的 `tick()` 导致 ArcVista 主面板崩溃（DSH 日志中的 `ReferenceError: tick is not defined`）。
 
 ### 系统画像跟随主题
 

@@ -326,6 +326,15 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     assert.equal(openedResponse.status, 200);
     assert.deepEqual(opened, [`${base}/api/projects`]);
 
+    const pathResponse = await fetch(`${base}/api/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: '/arcvista/api/projects' }),
+    });
+    assert.equal(pathResponse.status, 200);
+    assert.equal(opened[1], `${new URL(base).origin}/arcvista/api/projects`);
+
+
     const crossOrigin = await fetch(`${base}/api/open`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -355,6 +364,14 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     const architecture = await waitForArchitecture(base, 'acme', '#1');
     assert.equal(architecture.available, true);
     assert.equal(architecture.status, 'ready');
+
+    const projectOpen = await fetch(`${base}/api/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectId: 'acme', version: '#1' }),
+    });
+    assert.equal(projectOpen.status, 200);
+    assert.ok(opened.some((url) => /architecture\.html$/.test(url)));
 
     const snapshots = await fetch(`${base}/api/projects/acme/snapshots`).then((response) => response.json());
     assert.equal(snapshots.items.length, 1);

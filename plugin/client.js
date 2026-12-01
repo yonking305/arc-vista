@@ -1093,14 +1093,15 @@ window.__ModuleLoader__.load({
         if (!selected || !projectId || !drill || !['queued', 'running'].includes(drill.status)) return undefined;
         let alive = true;
         const nodeId = selected;
-        const timer = window.setInterval(async () => {
+        const tick = async () => {
           try {
             const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`);
             const data = await response.json().catch(() => null);
             if (alive && data) setDrill(data);
           } catch { /* keep polling */ }
-        }, 2000);
-        tick().catch(() => {});
+        };
+        tick();
+        const timer = window.setInterval(tick, 2000);
         return () => { alive = false; window.clearInterval(timer); };
       }, [selected, projectId, drill?.status, artifact.version]);
 
@@ -1985,16 +1986,19 @@ window.__ModuleLoader__.load({
         const portrait = selected
           ? `/arcvista/api/projects/${encodeURIComponent(selected.id)}/portrait${selected.latestVersion ? `?version=${encodeURIComponent(selected.latestVersion)}` : ''}`
           : null;
-        const target = new URL(portrait || window.location.href, window.location.href).href;
+        const path = portrait || `${window.location.pathname}${window.location.search}`;
         try {
           const response = await fetch('/arcvista/api/open', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ url: target }),
+            body: JSON.stringify({
+              path,
+              ...(selected ? { projectId: selected.id, version: selected.latestVersion || undefined } : {}),
+            }),
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
         } catch {
-          window.open(target, '_blank', 'noopener,noreferrer');
+          window.open(path, '_blank', 'noopener,noreferrer');
         }
       };
       const refreshCurrent = () => {

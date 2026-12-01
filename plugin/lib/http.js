@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
@@ -21,9 +21,7 @@ function openExternalUrl(url) {
     try {
       const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
       const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-      const child = spawn(command, args, { detached: true, stdio: 'ignore' });
-      child.once('error', () => resolve(false));
-      child.once('spawn', () => { child.unref(); resolve(true); });
+      execFile(command, args, { timeout: 5_000 }, (error) => resolve(!error));
     } catch {
       resolve(false);
     }
@@ -709,9 +707,39 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
 
       if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'open' && segments.length === 2) {
         const body = await readBody(req);
+        if (body.projectId) {
+          try {
+            const project = await registry.get(String(body.projectId));
+            if (project) {
+              const snapshots = await readSnapshots(project.path);
+              const requested = body.version ? normalizeVersion(String(body.version)) : null;
+              const snapshot = requested ? snapshots.find((item) => item.version === requested) : snapshots[0];
+              if (snapshot) {
+                const artifact = await readArchifyArtifact(project, { version: snapshot.version });
+                if (artifact.available && artifact.path) {
+                  const opened = await openExternal(artifact.path);
+                  if (opened) {
+                    send(res, 200, { ok: true, path: artifact.path });
+                    return;
+                  }
+                }
+              }
+            }
+          } catch {
+            // Fall through to the same-origin page path.
+          }
+        }
         let target;
         try {
-          target = new URL(String(body.url || ''));
+          if (typeof body.path === 'string') {
+            if (!body.path.startsWith('/') || body.path.startsWith('//')) {
+              send(res, 400, { error: 'invalid_path' });
+              return;
+            }
+            target = new URL(`http://${req.headers.host}${body.path}`);
+          } else {
+            target = new URL(String(body.url || ''));
+          }
         } catch {
           send(res, 400, { error: 'invalid_url' });
           return;
