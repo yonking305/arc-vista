@@ -265,5 +265,146 @@ export function createLlmBridge(ctx) {
     return { available: true, current: selection(), providers: result };
   }
 
-  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, available: () => Boolean(resolveLlm()) };
+  async function callJson({ prompt, system, maxTokens = 1200, options = {}, temperature = 0.2 }) {
+    const llm = resolveLlm();
+    const current = await resolveSelection(options.modelSelection);
+    if (!llm || !current) {
+      return { ok: false, meta: { used: false, status: 'unavailable', provider: null, model: null } };
+    }
+    const started = Date.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(Number(options.timeoutMs) || 60_000, 3_600_000));
+    let text = '';
+    let finished = false;
+    try {
+      const stream = llm.stream({
+        provider: current.provider,
+        model: current.model,
+        reasoningEffort: current.reasoningEffort,
+        system,
+        messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+        temperature,
+        maxTokens: Math.min(Number(maxTokens) || 1200, 393_216),
+        signal: controller.signal,
+      });
+      for await (const chunk of stream) {
+        if (chunk.type === 'text-delta') text += chunk.text;
+        if (chunk.type === 'finish') {
+          finished = true;
+          if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted') {
+            throw new Error(chunk.reason.failure?.message || chunk.reason.failure?.code || 'model call failed');
+          }
+          if (chunk.reason.kind !== 'stop') throw new Error(`model finished with ${chunk.reason.kind}`);
+        }
+      }
+      if (!finished) throw new Error('model stream ended without finish');
+      const parsed = extractJson(text);
+      if (!parsed) throw new Error('model returned no JSON object');
+      return {
+        ok: true,
+        parsed,
+        meta: { used: true, provider: current.provider, model: current.model, status: 'ok', durationMs: Date.now() - started },
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        parsed: null,
+        meta: {
+          used: false,
+          provider: current.provider,
+          model: current.model,
+          status: 'fallback',
+          error: String(error?.message || error).slice(0, 300),
+          durationMs: Date.now() - started,
+        },
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function cleanFlags(value) {
+    if (!Array.isArray(value)) return null;
+    const out = [];
+    for (const item of value) {
+      const flag = String(item || '').trim();
+      if (!flag || out.length >= 8) continue;
+      if (['--force', '--verbose', '--no-stats', '--skip-agents-md'].includes(flag)) out.push(flag);
+      else if (['--max-file-size', '--worker-timeout'].includes(flag)) {
+        const next = value[value.indexOf(item) + 1];
+        const number = Number(next);
+        const min = flag === '--max-file-size' ? 64 : 5;
+        const max = flag === '--max-file-size' ? 8192 : 600;
+        if (Number.isFinite(number) && number >= min && number <= max) out.push(flag, String(Math.round(number)));
+      }
+    }
+    return out;
+  }
+
+  async function planCodeGraph({ project, snapshot, runtime, previousError = null, previousFlags = [], options = {} }) {
+    const prompt = [
+      '你是 GitNexus 索引编排器。根据项目信息与上一次失败输出，选择这次 `gitnexus analyze` 的附加参数。',
+      '只输出 JSON：{"flags":["--force"],"reason":"一句话中文原因"}。',
+      '允许的 flags：--force、--verbose、--no-stats、--skip-agents-md、--max-file-size <64-8192>、--worker-timeout <5-600>。',
+      '不要输出路径、--name、--index-only、--skip-git，也不要编造其他参数；首次索引默认使用 --force。',
+      '如果上次失败与文件过大有关，可提高 --max-file-size；如果是 worker 超时，可提高 --worker-timeout；不确定就用 --force。',
+      '',
+      `项目：${project?.name || project?.id || 'project'}`,
+      `GitNexus 版本：${runtime?.version || 'unknown'}（来源 ${runtime?.source || 'unknown'}）`,
+      `快照版本：${snapshot?.version || '—'}`,
+      `上一次参数：${previousFlags.length ? previousFlags.join(' ') : '(none)'}`,
+      `上一次错误：${previousError ? String(previousError).slice(0, 1500) : '(none)'}`,
+    ].join('\n');
+    const result = await callJson({
+      prompt,
+      system: '你是严谨的索引编排器，只输出请求的 JSON。',
+      maxTokens: 400,
+      options: { ...options, timeoutMs: options.timeoutMs || options.modelTimeoutMs },
+    });
+    const flags = result.ok ? cleanFlags(result.parsed?.flags) : null;
+    return {
+      flags: flags?.length ? flags : ['--force'],
+      reason: result.ok && typeof result.parsed?.reason === 'string' ? result.parsed.reason.slice(0, 200) : null,
+      meta: result.meta,
+    };
+  }
+
+  async function summarizeCodeGraph({ project, graph, stats, units = [], options = {} }) {
+    const edges = (graph?.edges || []).slice(0, 24).map((edge) => {
+      const from = units.find((unit) => unit.id === edge.from)?.name || edge.from;
+      const to = units.find((unit) => unit.id === edge.to)?.name || edge.to;
+      return `${from} -> ${to} (${edge.weight || 0})`;
+    });
+    const prompt = [
+      '你是代码图谱解读助手。根据 GitNexus 的跨单元调用/导入统计，输出 JSON：',
+      '{"summary":"2 句以内中文总结","hubs":[{"name":"单元名","why":"为什么是枢纽"}],"risks":["1-3 条中文依赖风险"],"reading":["1-3 条建议先读的单元"]}',
+      '只使用给出的数据，不编造文件、接口或业务；没有数据就留空数组。',
+      '',
+      `项目：${project?.name || 'project'}`,
+      `索引节点：${stats?.nodes ?? '—'}，边：${stats?.edges ?? '—'}，社区：${stats?.communities ?? '—'}`,
+      `调用：${graph?.calls ?? 0}，导入：${graph?.imports ?? 0}，跨单元关系：${(graph?.edges || []).length}`,
+      '主要跨单元关系：',
+      edges.join('\n') || '(none)',
+    ].join('\n');
+    const result = await callJson({
+      prompt,
+      system: '你是严谨的代码依赖分析器，只输出请求的 JSON。',
+      maxTokens: 900,
+      options: { ...options, timeoutMs: options.timeoutMs || options.modelTimeoutMs },
+    });
+    if (!result.ok) return { summary: null, hubs: [], risks: [], reading: [], meta: result.meta };
+    const strings = (value, limit = 4) => (Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, limit).map((item) => item.slice(0, 200)) : []);
+    const hubs = Array.isArray(result.parsed?.hubs)
+      ? result.parsed.hubs.filter((item) => item && typeof item.name === 'string').slice(0, 4).map((item) => ({ name: item.name.slice(0, 120), why: typeof item.why === 'string' ? item.why.slice(0, 200) : '' }))
+      : [];
+    return {
+      summary: typeof result.parsed?.summary === 'string' ? result.parsed.summary.slice(0, 400) : null,
+      hubs,
+      risks: strings(result.parsed?.risks),
+      reading: strings(result.parsed?.reading),
+      meta: result.meta,
+    };
+  }
+
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
 }

@@ -462,7 +462,7 @@ window.__ModuleLoader__.load({
       .av-page .av-af-artifact-path { display:flex; align-items:center; gap:7px; min-width:0; max-width:min(700px,58vw); }
       .av-page .av-af-artifact-path em { flex:0 0 auto; padding:1px 5px; border:1px solid var(--av-line-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; font-style:normal; }
       .av-page .av-af-artifact-path code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); }
-      .av-page .av-af-browser { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; height:23px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-af-browser { display:inline-flex; align-items:center; justify-content:center; gap:0; flex:0 0 auto; width:26px; height:23px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
       .av-page .av-af-browser:hover { border-color:var(--av-rust); color:var(--av-rust); }
       .av-page .av-af-browser:disabled { opacity:.55; cursor:default; }
       .av-page .av-af-open-error { color:var(--av-danger); font:8px var(--av-mono); }
@@ -785,6 +785,31 @@ window.__ModuleLoader__.load({
       .av-page .av-codegraph-meta .av-btn { margin-left:auto; }
       .av-page .av-codegraph-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; text-align:center; color:var(--av-muted); font-size:12px; }
       .av-page .av-codegraph-empty p { margin:0; max-width:620px; line-height:1.7; }
+      .av-page .av-codegraph-job { padding:13px 15px 12px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-codegraph-job-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+      .av-page .av-codegraph-job-head b { display:block; margin-top:4px; color:var(--av-ink); font:400 19px/1.2 var(--av-serif); }
+      .av-page .av-codegraph-job-head em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; white-space:nowrap; }
+      .av-page .av-codegraph-job .av-progress { height:4px; margin:9px 0 6px; }
+      @keyframes avCgStripe { from { background-position:0 0; } to { background-position:14px 0; } }
+      .av-page .av-codegraph-job.running .av-progress i { background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.22) 75%,transparent 75%,transparent); background-size:14px 14px; animation:avCgStripe .8s linear infinite; }
+      .av-page .av-codegraph-job-stage { margin:6px 0 0; color:var(--av-muted); font-size:10.5px; line-height:1.5; }
+      .av-page .av-codegraph-stages { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+      .av-page .av-codegraph-stage { padding:2px 6px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-codegraph-stage.ok { color:var(--av-sage); border-color:rgba(122,146,92,.38); }
+      .av-page .av-codegraph-stage.running { color:var(--av-rust); border-color:rgba(226,108,61,.45); }
+      .av-page .av-codegraph-stage.failed { color:var(--av-danger); border-color:rgba(226,102,74,.4); }
+      .av-page .av-codegraph-job-note { margin:7px 0 0; color:var(--av-faint); font:8px var(--av-mono); line-height:1.6; }
+      .av-page .av-codegraph-error { display:block; margin-top:8px; padding:8px 10px; border:1px solid rgba(226,102,74,.35); background:rgba(226,102,74,.05); color:var(--av-danger); font:8.5px/1.6 var(--av-mono); white-space:pre-wrap; }
+      .av-page .av-codegraph-insight { padding:14px 15px; border-top:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-codegraph-insight-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; }
+      .av-page .av-codegraph-insight-head b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-codegraph-insight-head em { color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-codegraph-insight > p { margin:0 0 10px; color:var(--av-muted); font-size:11.5px; line-height:1.7; }
+      .av-page .av-codegraph-insight-group { margin-top:9px; }
+      .av-page .av-codegraph-insight-group > span { display:block; margin-bottom:4px; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-codegraph-insight-group > div { display:grid; grid-template-columns:minmax(120px,auto) minmax(0,1fr); gap:10px; padding:4px 0; border-bottom:1px solid var(--av-line); }
+      .av-page .av-codegraph-insight-group b { color:var(--av-ink-2); font:9px var(--av-mono); font-weight:400; }
+      .av-page .av-codegraph-insight-group em { color:var(--av-muted); font:10px var(--av-sans); font-style:normal; line-height:1.55; }
       .av-page .av-project-head .av-head-actions { gap:4px; padding:4px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel-2); }
       .av-page .av-project-head .av-head-actions .av-select,
       .av-page .av-project-head .av-head-actions .av-btn { height:32px; border-color:transparent; background:transparent; }
@@ -1687,7 +1712,10 @@ window.__ModuleLoader__.load({
             body: JSON.stringify({ version: artifact.version }),
           });
           const data = await response.json().catch(() => null);
-          if (!response.ok) throw new Error(data?.message || data?.error || tr('打开架构产物失败', 'Failed to open artifact'));
+          if (!response.ok) {
+            if (response.status === 404) throw new Error(tr('浏览器打开接口尚未加载，请重启 DSH 后再试。', 'The browser-open endpoint is not loaded yet; restart DSH and try again.'));
+            throw new Error(data?.message || data?.error || tr('打开架构产物失败', 'Failed to open artifact'));
+          }
         } catch (failure) {
           setArtifactOpenError(String(failure?.message || failure));
         } finally {
@@ -1763,8 +1791,8 @@ window.__ModuleLoader__.load({
             h('span', { className: 'av-af-artifact-path', title: artifact.path },
               h('em', null, tr('产物','Artifact')),
               h('code', null, artifact.path)),
-            h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: tr('用浏览器打开架构产物','Open architecture artifact in browser') },
-              h(ChromeMark, { size: 13 }), h('span', null, artifactOpenBusy ? tr('打开中…','Opening…') : tr('浏览器打开','Open'))),
+            h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: artifactOpenBusy ? tr('打开中…','Opening…') : tr('用浏览器打开架构产物','Open architecture artifact in browser'), 'aria-label': tr('用浏览器打开架构产物','Open architecture artifact in browser') },
+              h(ChromeMark, { size: 14 })),
             artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null))), drillModal);
     }
 
@@ -2002,6 +2030,9 @@ window.__ModuleLoader__.load({
       const [syncing, setSyncing] = useState(false);
       const [syncMessage, setSyncMessage] = useState('');
       const [graphBusy, setGraphBusy] = useState(false);
+      const [graphJob, setGraphJob] = useState(null);
+      const [graphArtifact, setGraphArtifact] = useState(null);
+      const [graphClock, setGraphClock] = useState(Date.now());
       const [compareOpen, setCompareOpen] = useState(false);
       const [compareReports, setCompareReports] = useState([]);
       const [compareBusy, setCompareBusy] = useState(false);
@@ -2044,6 +2075,50 @@ window.__ModuleLoader__.load({
         lastRefresh.current = refreshToken;
         loadDetail(true);
       }, [refreshToken]);
+
+      useEffect(() => {
+        let alive = true;
+        fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/codegraph`)
+          .then((response) => response.ok ? response.json() : null)
+          .then((data) => {
+            if (!alive || !data) return;
+            if (data.job) setGraphJob(data.job);
+            if (data.artifact) setGraphArtifact(data.artifact);
+          })
+          .catch(() => {});
+        return () => { alive = false; };
+      }, [project.id, version, refreshToken]);
+
+      useEffect(() => {
+        if (!graphJob || !['queued', 'running'].includes(graphJob.status)) return undefined;
+        let alive = true;
+        const tick = async () => {
+          try {
+            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/codegraph`);
+            const data = await response.json().catch(() => null);
+            if (!alive || !data) return;
+            if (data.job) setGraphJob(data.job);
+            if (data.artifact) setGraphArtifact(data.artifact);
+            if (data.job?.status === 'ready') {
+              setSyncMessage(`代码图谱已生成${data.job.durationMs ? ` · ${afDuration(data.job.durationMs)}` : ''}`);
+              await loadDetail(true);
+              onChanged?.();
+            } else if (data.job?.status === 'failed') {
+              setSyncMessage(data.job.error || '代码图谱构建失败');
+              onChanged?.();
+            }
+          } catch { /* keep polling */ }
+        };
+        tick();
+        const timer = window.setInterval(tick, 1500);
+        return () => { alive = false; window.clearInterval(timer); };
+      }, [graphJob?.status, project.id]);
+
+      useEffect(() => {
+        if (!graphJob || !['queued', 'running'].includes(graphJob.status)) return undefined;
+        const timer = window.setInterval(() => setGraphClock(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+      }, [graphJob?.status]);
       useEffect(() => {
         if (!version) {
           setArchify(null);
@@ -2132,17 +2207,15 @@ window.__ModuleLoader__.load({
       const buildCodeGraph = async () => {
         setGraphBusy(true); setSyncMessage('');
         try {
-          const indexed = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/codegraph`, { method: 'POST' });
-          const indexResult = await indexed.json();
-          if (!indexed.ok) throw new Error(indexResult.message || indexResult.error || '代码图谱构建失败');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options?.useModel), commit: false, modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }),
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/codegraph`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }),
           });
-          const result = await analyzed.json();
-          if (!analyzed.ok) throw new Error(result.message || result.error || '代码图谱分析失败');
-          await loadDetail(true);
-          setSyncMessage('代码图谱已更新');
-          onChanged?.();
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '代码图谱构建失败');
+          if (data?.job) setGraphJob(data.job);
+          setSyncMessage(data?.started ? '已开始构建代码图谱' : '构建任务已在运行');
         } catch (failure) { setSyncMessage(String(failure.message || failure)); }
         finally { setGraphBusy(false); }
       };
@@ -2445,23 +2518,66 @@ window.__ModuleLoader__.load({
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
+      const graphRunning = Boolean(graphJob && ['queued', 'running'].includes(graphJob.status));
+      const graphFailed = Boolean(graphJob && ['failed', 'interrupted'].includes(graphJob.status));
+      const graphElapsedMs = graphJob?.startedAt
+        ? Math.max(0, (graphJob.finishedAt ? new Date(graphJob.finishedAt).getTime() : graphClock) - new Date(graphJob.startedAt).getTime())
+        : (graphJob?.elapsedMs || 0);
+      const graphArtifactForVersion = graphArtifact && (!version || graphArtifact.version === version) ? graphArtifact : null;
+      const graphInsight = graphRunning ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
+      const graphDuration = graphJob?.status === 'ready' ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
+      const graphPercent = Math.max(0, Math.min(100, Number(graphJob?.progress) || 0));
+      const graphJobVisible = Boolean(graphJob && (graphRunning || !version || !graphJob.version || graphJob.version === version));
+      const graphJobCard = graphJobVisible ? h('div', { className: `av-codegraph-job ${graphJob.status === 'interrupted' ? 'failed' : graphJob.status}` },
+        h('div', { className: 'av-codegraph-job-head' },
+          h('div', null,
+            h('span', { className: 'av-kicker' }, 'GITNEXUS · LLM'),
+            h('b', null, graphRunning ? tr('正在构建代码图谱', 'Building the code graph') : graphFailed ? tr('代码图谱构建失败', 'Code graph build failed') : tr('代码图谱构建完成', 'Code graph build finished'))),
+          h('em', null, graphRunning ? `${graphPercent}% · ${afDuration(graphElapsedMs)}` : afDuration(graphJob.durationMs || 0))),
+        graphRunning ? h('div', { className: 'av-progress' }, h('i', { style: { width: `${graphPercent}%` } })) : null,
+        h('p', { className: 'av-codegraph-job-stage' }, `${graphJob.stageLabel || ''}${graphJob.plan?.reason ? ` · ${graphJob.plan.reason}` : ''}`),
+        (graphJob.stages || []).length ? h('div', { className: 'av-codegraph-stages' }, graphJob.stages.map((stage) => h('span', {
+          key: stage.key,
+          className: `av-codegraph-stage ${stage.status}`,
+        }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`))) : null,
+        (graphJob.attempts || []).length ? h('p', { className: 'av-codegraph-job-note' }, `${tr('尝试', 'Attempts')} ${graphJob.attempts.length} · ${graphJob.attempts.map((attempt) => `${attempt.flags.join(' ')}${attempt.status === 'failed' ? ` (${tr('失败','failed')})` : ''}`).join(' | ')}`) : null,
+        graphJob.runtime?.version ? h('p', { className: 'av-codegraph-job-note' }, `GitNexus ${graphJob.runtime.version} · ${graphJob.runtime.source || ''}`) : null,
+        graphJob.error ? h('code', { className: 'av-codegraph-error' }, graphJob.error) : null,
+        graphFailed ? h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy, onClick: buildCodeGraph }, tr('重试构建', 'Retry')) : null) : null;
+      const graphInsightView = graphInsight ? h('div', { className: 'av-codegraph-insight' },
+        h('div', { className: 'av-codegraph-insight-head' },
+          h('b', null, tr('模型解读', 'Model reading')),
+          graphInsight.meta?.model ? h('em', null, graphInsight.meta.model) : null),
+        graphInsight.summary ? h('p', null, graphInsight.summary) : null,
+        (graphInsight.hubs || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('核心枢纽', 'Hubs')),
+          (graphInsight.hubs || []).map((hub) => h('div', { key: hub.name }, h('b', null, hub.name), hub.why ? h('em', null, hub.why) : null))) : null,
+        (graphInsight.risks || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('依赖风险', 'Risks')),
+          (graphInsight.risks || []).map((risk) => h('div', { key: risk }, h('em', null, risk)))) : null,
+        (graphInsight.reading || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('建议先读', 'Read first')),
+          (graphInsight.reading || []).map((item) => h('div', { key: item }, h('em', null, item)))) : null) : null;
+
       const codeGraphView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
-          h('span', null, codeGraph
-            ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
-            : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
+          h('span', null, graphRunning
+            ? `${graphPercent}% · ${graphJob.stageLabel || tr('构建中','Building')}`
+            : codeGraph
+              ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
+              : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('生成插件','Generator')), h('b', null, 'GitNexus')),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${project.path.replace(/\/$/, '')}/.gitnexus/` }, `${project.path.replace(/\/$/, '')}/.gitnexus/`)),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', { title: '~/.gitnexus/registry.json' }, '~/.gitnexus/registry.json')),
           h('p', { className: 'av-codegraph-source-note' }, tr('代码图谱由 GitNexus 索引生成，索引只写入项目 .gitnexus/，不修改源码。','The code graph is indexed by GitNexus; artifacts go to the project .gitnexus/ and source is not modified.'))),
+        graphJobCard,
         codeGraph ? h(React.Fragment, null,
           h('div', { className: 'av-codegraph-meta' },
             h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
+            !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
+            !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
             h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))),
             h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))),
             h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))),
-            h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
+            h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
           (codeGraph.edges || []).length ? h(Table, {
             columns: [
               { key: 'from', label: tr('来源单元','From'), width: 'minmax(160px,1fr)', render: (row) => h('b', null, unitNames.get(row.from) || row.from) },
@@ -2475,8 +2591,9 @@ window.__ModuleLoader__.load({
             empty: tr('没有跨单元关系','No cross-unit relationships'),
           }) : h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')))
           : h('div', { className: 'av-codegraph-empty' },
-            h('p', null, version ? tr('这个快照还没有代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
-            h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('构建中…','Building…') : tr('构建代码图谱','Build code graph'))));
+            h('p', null, graphRunning ? tr('GitNexus 正在索引，完成后会自动写入新快照。','GitNexus is indexing; a new snapshot is written when it finishes.') : version ? tr('这个快照还没有代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
+            graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, tr('构建代码图谱','Build code graph'))),
+        graphInsightView);
       const endpointsView = h(EndpointsPanel, { endpoints, version, impactBusy, onImpact: openImpact });
 
       const conventions = payload?.conventions;

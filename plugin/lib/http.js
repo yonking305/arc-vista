@@ -3,7 +3,8 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
-import { indexProject, interfaceImpact } from './codegraph.js';
+import { interfaceImpact } from './codegraph.js';
+import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject } from './manifest.js';
 import { pickNativeDirectory } from './native-picker.js';
@@ -616,10 +617,23 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
-        if (segments[3] === 'codegraph' && req.method === 'POST' && segments.length === 4) {
+        if (segments[3] === 'codegraph' && segments.length === 4 && (req.method === 'GET' || req.method === 'POST')) {
+          if (req.method === 'GET') {
+            const state = await getCodeGraphState(project);
+            send(res, 200, { ok: true, ...state });
+            return;
+          }
+          const body = await readBody(req);
+          const modelSelection = body.modelSelection?.provider && body.modelSelection?.model ? body.modelSelection : null;
           try {
-            const result = await indexProject(project.path, project.id);
-            send(res, 200, { ok: true, ...result });
+            const started = startCodeGraphJob({
+              project,
+              llm,
+              modelSelection,
+              maxTokens: tokenLimit(body.maxTokens),
+              modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+            });
+            send(res, 200, { ok: true, ...started });
           } catch (error) {
             send(res, 502, { ok: false, error: 'codegraph_index_failed', message: String(error?.message || error) });
           }

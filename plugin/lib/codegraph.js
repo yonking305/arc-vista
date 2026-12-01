@@ -1,11 +1,7 @@
-import { execFile } from 'node:child_process';
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { promisify } from 'node:util';
-
-const run = promisify(execFile);
-const BIN = process.env.GITNEXUS_BIN || 'gitnexus';
+import { gitnexusVersion, resolveGitNexus, runGitNexus } from './gitnexus.js';
 
 function parseTable(stdout) {
   const payload = JSON.parse(stdout);
@@ -31,9 +27,10 @@ async function findRepo(root) {
 }
 
 async function query(root, repo, cypher) {
-  const { stdout } = await run(BIN, ['cypher', '-r', repo, cypher], {
+  const runtime = await resolveGitNexus(root);
+  const { stdout } = await runGitNexus(runtime, ['cypher', '-r', repo, cypher], {
     cwd: root,
-    timeout: 30_000,
+    timeoutMs: 30_000,
     maxBuffer: 8 * 1024 * 1024,
   });
   return parseTable(stdout);
@@ -82,21 +79,30 @@ export async function loadCodeGraph(root, units) {
   }
 }
 
-export async function indexProject(root, name) {
+export async function indexProject(root, name, options = {}) {
   const alias = `arcvista-${String(name || 'project').replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  const { stdout, stderr } = await run(BIN, ['analyze', root, '--index-only', '--skip-git', '--name', alias], {
+  const runtime = options.runtime || await resolveGitNexus(root);
+  const version = await gitnexusVersion(runtime);
+  const flags = Array.isArray(options.flags) ? options.flags.filter((flag) => typeof flag === 'string') : [];
+  const started = Date.now();
+  const { stdout, stderr } = await runGitNexus(runtime, ['analyze', root, '--index-only', '--skip-git', '--name', alias, ...flags], {
     cwd: root,
-    timeout: 180_000,
-    maxBuffer: 8 * 1024 * 1024,
+    timeoutMs: options.timeoutMs || 20 * 60_000,
+    maxBuffer: 16 * 1024 * 1024,
   });
   const meta = JSON.parse(await readFile(path.join(root, '.gitnexus', 'meta.json'), 'utf8'));
   return {
     ok: true,
     alias,
+    version,
+    runtime: { source: runtime.source, version },
+    durationMs: Date.now() - started,
     meta,
-    output: `${stdout || ''}${stderr || ''}`.trim().split('\n').slice(-6).join('\n'),
+    output: `${stdout || ''}${stderr || ''}`.trim().split('\n').slice(-12).join('\n'),
   };
 }
+
+export { gitnexusVersion, resolveGitNexus, runGitNexus };
 
 function normalizePath(value) {
   return String(value || '')
