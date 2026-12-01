@@ -760,6 +760,12 @@ window.__ModuleLoader__.load({
       .av-page .av-project-git code, .av-page .av-project-git a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); text-decoration:none; }
       .av-page .av-project-git a:hover { color:var(--av-rust); }
       .av-page .av-project-git em { color:var(--av-faint); font-style:normal; white-space:nowrap; }
+      .av-page .av-codegraph-source { display:grid; grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr); align-items:start; gap:14px 24px; padding:13px 15px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-codegraph-source-cell { display:flex; flex-direction:column; gap:4px; min-width:0; }
+      .av-page .av-codegraph-source-cell > span { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-codegraph-source b { color:var(--av-rust); font:400 11px var(--av-mono); }
+      .av-page .av-codegraph-source code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-codegraph-source-note { grid-column:1 / -1; margin:0; padding-top:8px; border-top:1px solid var(--av-line); color:var(--av-faint); font-size:10px; line-height:1.55; }
       .av-page .av-codegraph-meta { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-codegraph-meta span { display:flex; align-items:center; gap:5px; }
       .av-page .av-codegraph-meta b { color:var(--av-ink-2); font-weight:400; }
@@ -2395,6 +2401,11 @@ window.__ModuleLoader__.load({
           h('span', null, codeGraph
             ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
             : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
+        h('div', { className: 'av-codegraph-source' },
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('生成插件','Generator')), h('b', null, 'GitNexus')),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${project.path.replace(/\/$/, '')}/.gitnexus/` }, `${project.path.replace(/\/$/, '')}/.gitnexus/`)),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', { title: '~/.gitnexus/registry.json' }, '~/.gitnexus/registry.json')),
+          h('p', { className: 'av-codegraph-source-note' }, tr('代码图谱由 GitNexus 索引生成，索引只写入项目 .gitnexus/，不修改源码。','The code graph is indexed by GitNexus; artifacts go to the project .gitnexus/ and source is not modified.'))),
         codeGraph ? h(React.Fragment, null,
           h('div', { className: 'av-codegraph-meta' },
             h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
