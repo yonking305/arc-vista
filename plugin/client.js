@@ -234,6 +234,7 @@ window.__ModuleLoader__.load({
         .av-page .av-ep-group-service { display:none; }
       }
       @media (max-width:760px) {
+        .av-page .av-ep-group-head { grid-template-columns:13px minmax(100px,1fr) minmax(70px,1fr) 44px; }
         .av-page .av-ep-row { grid-template-columns:48px minmax(0,1fr) 26px 54px; }
         .av-page .av-ep-auth { display:none; }
         .av-page .av-ep-group-methods { display:none; }
@@ -1857,7 +1858,7 @@ window.__ModuleLoader__.load({
             'aria-label': tr('搜索接口', 'Search endpoints'),
           })),
           h('div', { className: 'av-ep-methods' },
-            h('button', { type: 'button', className: methods.size ? '' : 'on', onClick: () => setMethods(new Set()) }, tr('全部方法', 'All methods')),
+            h('button', { type: 'button', onClick: () => setMethods(new Set()) }, tr('全部方法', 'All methods')),
             ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].filter((method) => methodCounts[method]).map((method) => h('button', {
               key: method, type: 'button', className: methods.has(method) ? 'on' : '', 'aria-pressed': methods.has(method), onClick: () => toggleMethod(method),
             }, `${method} ${methodCounts[method]}`))),

@@ -12,8 +12,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
 import { listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
+import { enrichEndpoints } from './endpoints.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 import { gitInfo } from './git.js';
+import { generateCompareReport, listCompareReports, readCompareReport, saveCompareReport } from './compare-report.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -536,6 +538,64 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        if (segments[3] === 'compare-reports' && req.method === 'GET' && segments.length === 4) {
+          send(res, 200, { items: await listCompareReports(project.path) });
+          return;
+        }
+
+        if (segments[3] === 'compare-report' && segments.length === 4 && (req.method === 'GET' || req.method === 'POST')) {
+          const body = req.method === 'POST' ? await readBody(req) : {};
+          const fromVersion = req.method === 'POST' ? body.from : url.searchParams.get('from');
+          const toVersion = req.method === 'POST' ? body.to : url.searchParams.get('to');
+          if (!fromVersion || !toVersion) {
+            send(res, 400, { error: 'from_and_to_required', message: '需要 from 和 to 版本。' });
+            return;
+          }
+          if (fromVersion === toVersion) {
+            send(res, 400, { error: 'same_version', message: '请选择两个不同的快照。' });
+            return;
+          }
+          const from = await readSnapshot(project.path, fromVersion);
+          const to = await readSnapshot(project.path, toVersion);
+          if (!from || !to) {
+            send(res, 404, { error: 'snapshot_not_found' });
+            return;
+          }
+          const cached = await readCompareReport(project.path, from.version, to.version);
+          if (req.method === 'GET') {
+            if (!cached) {
+              send(res, 404, { error: 'compare_report_not_found' });
+              return;
+            }
+            send(res, 200, { ...cached, cached: true });
+            return;
+          }
+          if (cached && body.force !== true) {
+            send(res, 200, { ...cached, cached: true });
+            return;
+          }
+          try {
+            const diff = diffSnapshots(from, to);
+            const generated = await generateCompareReport({
+              llm,
+              project,
+              from,
+              to,
+              diff,
+              options: {
+                modelSelection: body.modelSelection,
+                maxTokens: tokenLimit(body.maxTokens),
+                timeoutMs: timeoutLimit(body.modelTimeoutMs),
+              },
+            });
+            await saveCompareReport(project.path, generated);
+            send(res, 200, { ...generated, cached: false });
+          } catch (error) {
+            send(res, 502, { error: 'compare_report_failed', message: String(error?.message || error) });
+          }
+          return;
+        }
+
         if (segments[3] === 'codegraph' && req.method === 'POST' && segments.length === 4) {
           try {
             const result = await indexProject(project.path, project.id);
@@ -610,6 +670,14 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           if (!snapshot) {
             send(res, 404, { error: 'snapshot_not_found' });
             return;
+          }
+          if (snapshot.payload?.endpoints?.length) {
+            try {
+              const endpoints = await enrichEndpoints(project.path, snapshot.payload.endpoints);
+              snapshot.payload = { ...snapshot.payload, endpoints };
+            } catch {
+              // Keep the raw snapshot when the optional source scan fails.
+            }
           }
           send(res, 200, snapshot);
           return;

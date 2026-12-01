@@ -87,6 +87,11 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.equal(scan.units.filter((unit) => unit.type === 'mini').length, 2);
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders/{id}'));
     assert.ok(scan.endpoints.some((endpoint) => endpoint.path === '/api/orders'));
+    const orderEndpoint = scan.endpoints.find((endpoint) => endpoint.path === '/api/orders/{id}');
+    assert.equal(orderEndpoint.module, 'OrderController');
+    assert.equal(orderEndpoint.moduleLabel, '订单');
+    assert.ok(orderEndpoint.name);
+    assert.ok(orderEndpoint.file.endsWith('OrderController.java'));
     assert.equal(scan.comet.detected, true);
     const ids = scan.units.map((unit) => unit.id);
     assert.equal(new Set(ids).size, ids.length);

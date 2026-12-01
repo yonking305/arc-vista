@@ -5,6 +5,7 @@ import { loadCodeGraph } from './codegraph.js';
 import { extractRequirements } from './requirements.js';
 import { scanComet } from './comet.js';
 import { walkProject } from './walk.js';
+import { fallbackName, humanize, parseControllerSource, translateName } from './endpoints.js';
 import { clamp, readTextSafe, unique } from './util.js';
 
 const SOURCE_EXT = new Set(['.java', '.kt', '.js', '.jsx', '.ts', '.tsx', '.vue', '.py', '.go', '.rs', '.cs', '.php', '.rb']);
@@ -200,6 +201,10 @@ function projectKind(units) {
   return '未知项目';
 }
 
+function authForPath(pathValue) {
+  return /admin/i.test(pathValue) ? 'ADMIN' : /internal/i.test(pathValue) ? '内部' : /auth|login/i.test(pathValue) ? '公开' : '登录';
+}
+
 async function collectEndpoints(root, walk, units) {
   const endpoints = [];
   const seen = new Set();
@@ -214,18 +219,17 @@ async function collectEndpoints(root, walk, units) {
   for (const file of controllerFiles) {
     const text = await readTextSafe(path.join(root, ...file.rel.split('/')), 160 * 1024);
     if (!text || !/@RestController|@Controller/.test(text)) continue;
-    const base = text.match(/@RequestMapping\s*\(\s*(?:value\s*=\s*)?["']([^"']*)["']/)?.[1] || '';
     const service = unitFor(file.rel)?.name || file.rel.split('/')[0];
-    const methodRegex = /@(Get|Post|Put|Delete|Patch)Mapping\s*(?:\(\s*(?:value\s*=\s*)?["']([^"']*)["'])?/g;
-    let match;
-    while ((match = methodRegex.exec(text))) {
-      const method = match[1].toUpperCase();
-      const suffix = match[2] || '';
-      const pathValue = `${base}/${suffix}`.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
+    const parsed = parseControllerSource(text, file.rel);
+    if (!parsed) continue;
+    for (const route of parsed.routes) {
       push({
-        method, path: pathValue, service,
-        auth: /admin/i.test(pathValue) ? 'ADMIN' : /internal/i.test(pathValue) ? '内部' : /auth|login/i.test(pathValue) ? '公开' : '登录',
+        method: route.method, path: route.path, service,
+        auth: route.publicAccess ? '公开' : authForPath(route.path),
         state: '稳定', p95: null, contract: null,
+        module: parsed.module, moduleLabel: parsed.moduleLabel,
+        name: route.name, nameSource: route.nameSource,
+        file: file.rel, line: route.line,
       });
     }
   }
@@ -237,6 +241,8 @@ async function collectEndpoints(root, walk, units) {
   for (const file of jsFiles) {
     const text = await readTextSafe(path.join(root, ...file.rel.split('/')), 160 * 1024);
     if (!text) continue;
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    const moduleLabel = translateName(baseName.replace(/[._-]?(routes?|router|controller)$/i, '')) || humanize(baseName);
     const regex = /(?:app|router|server)\.(get|post|put|delete|patch)\(\s*['"`]([^'"`]+)['"`]/g;
     let match;
     while ((match = regex.exec(text))) {
@@ -246,6 +252,9 @@ async function collectEndpoints(root, walk, units) {
         method, path: pathValue, service: unitFor(file.rel)?.name || 'http',
         auth: /admin/i.test(pathValue) ? 'ADMIN' : /internal/i.test(pathValue) ? '内部' : '公开',
         state: '稳定', p95: null, contract: null,
+        module: baseName, moduleLabel,
+        name: fallbackName('', pathValue), nameSource: 'path',
+        file: file.rel, line: text.slice(0, match.index).split('\n').length,
       });
       if (endpoints.length >= 300) break;
     }
