@@ -18,7 +18,7 @@
   var theme = String(params.get('theme') || '');
   try {
     window.localStorage.setItem('arcvista.lastView', JSON.stringify(project ? { page: 'detail', projectId: project } : { page: 'overview' }));
-    if (['overview', 'modules', 'endpoints', 'conventions', 'wiki', 'workflow'].indexOf(tab) >= 0) {
+    if (['overview', 'modules', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'].indexOf(tab) >= 0) {
       window.localStorage.setItem('arcvista.projectTab', tab);
     }
     if (['day', 'night', 'ink', 'system'].indexOf(theme) >= 0) {

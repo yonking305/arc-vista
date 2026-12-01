@@ -713,6 +713,19 @@ window.__ModuleLoader__.load({
       .av-page .av-project-git code, .av-page .av-project-git a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); text-decoration:none; }
       .av-page .av-project-git a:hover { color:var(--av-rust); }
       .av-page .av-project-git em { color:var(--av-faint); font-style:normal; white-space:nowrap; }
+      .av-page .av-codegraph-meta { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-codegraph-meta span { display:flex; align-items:center; gap:5px; }
+      .av-page .av-codegraph-meta b { color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-codegraph-meta .av-btn { margin-left:auto; }
+      .av-page .av-codegraph-empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:44px 24px; text-align:center; color:var(--av-muted); font-size:12px; }
+      .av-page .av-codegraph-empty p { margin:0; max-width:620px; line-height:1.7; }
+      .av-page .av-project-head .av-head-actions { gap:4px; padding:4px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel-2); }
+      .av-page .av-project-head .av-head-actions .av-select,
+      .av-page .av-project-head .av-head-actions .av-btn { height:32px; border-color:transparent; background:transparent; }
+      .av-page .av-project-head .av-head-actions .av-select { color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-project-head .av-head-actions .av-btn:hover { background:var(--av-panel); border-color:var(--av-line-2); }
+      .av-page .av-project-head .av-head-actions .av-btn.primary { background:var(--av-rust); border-color:var(--av-rust); color:var(--av-on-rust); }
+      .av-page .av-project-head .av-head-actions .av-btn.primary:hover { background:color-mix(in srgb,var(--av-rust) 88%,var(--av-ink)); }
 
       .av-page .av-chip { font-size:10px; }
       .av-page .av-back { font-size:12px; }
@@ -1482,7 +1495,7 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null, h('div', { className: 'av-af' },
         h('div', { className: 'av-af-head' },
           h('div', { className: 'av-af-title' },
-            h('div', { className: 'av-kicker' }, `ARCHIFY · SYSTEM ATLAS${artifact.version ? ` · ${artifact.version}` : ''}`),
+            h('div', { className: 'av-kicker' }, 'ARCHIFY · SYSTEM ATLAS'),
             h('h2', null, artifact.title),
             h('p', null, `${nodes.length} ${tr('个组件','components')} · ${connections.length} ${tr('条关系','relationships')}${artifact.quality ? ` · ${artifact.quality}` : ''}`),
             artifact.path ? h('div', { className: 'av-af-path', title: artifact.path }, h('span', null, tr('产物','Artifact')), h('code', null, artifact.path)) : null,
@@ -1736,10 +1749,13 @@ window.__ModuleLoader__.load({
       const comet = payload?.comet;
       const map = payload?.map;
       const git = detail?.git?.isRepo ? detail.git : payload?.git;
+      const codeGraph = payload?.codeGraph || null;
+      const unitNames = new Map((payload?.units || []).map((unit) => [unit.id, unit.name]));
       const hasBackend = Boolean(map?.services?.length || map?.gateway || modules.some((module) => /后端|backend/i.test(`${module.unit || ''} ${module.type || ''}`)));
       const tabs = [
         ['overview', tr('概览','Overview')],
         ['modules', tr('系统画像','Portrait')],
+        ['codegraph', tr('代码图谱','Code graph')],
         ...(hasBackend ? [['endpoints', tr('接口清单','Endpoints')]] : []),
         ['conventions', tr('规范','Conventions')],
         ['wiki', tr('业务 Wiki','Business Wiki')],
@@ -1774,7 +1790,6 @@ window.__ModuleLoader__.load({
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
-      const portraitVersion = version || snapshot?.version || '';
       const openArchifyDialog = () => {
         if (!version) return;
         const providers = modelCatalog?.providers || [];
@@ -1881,9 +1896,9 @@ window.__ModuleLoader__.load({
       }, [project.id, version, archifyRunning]);
       const portraitHead = h('div', { className: 'av-portrait-head' },
         h('div', null,
-          h('div', { className: 'av-kicker' }, `ARCHIFY · SYSTEM ARCHITECTURE${portraitVersion ? ` · ${portraitVersion}` : ''}`),
+          h('div', { className: 'av-kicker' }, 'ARCHIFY · SYSTEM ARCHITECTURE'),
           h('h2', null, tr('系统总体架构', 'System architecture'))),
-        h('span', { className: 'av-sr-val' }, portraitVersion ? `${portraitVersion} · ${archifyStatusLabel}` : '—'));
+        h('span', { className: 'av-sr-val' }, version ? archifyStatusLabel : '—'));
       const archifyStageChips = archifyStages.slice(-7).map((stage, index) => h('span', {
         key: `${stage.key || index}-${stage.startedAt || index}`,
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
@@ -1896,7 +1911,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'av-af-state loading' },
             h('span', { className: 'av-analysis-dot' }),
             h('b', null, tr('读取架构任务状态', 'Reading architecture job')),
-            h('p', null, tr(`${portraitVersion} · 任务状态会自动刷新`, `${portraitVersion} · status refreshes automatically`)))
+            h('p', null, tr('任务状态会自动刷新', 'Status refreshes automatically')))
           : archifyRunning
             ? h('div', { className: 'av-af-state running' },
               h('div', { className: 'av-af-progress-head' }, h('b', null, archifyStatus === 'queued' ? tr('排队等待生成', 'Queued') : tr('正在生成系统架构图', 'Generating architecture')), h('em', null, `${archifyProgress}%`)),
@@ -1917,7 +1932,7 @@ window.__ModuleLoader__.load({
                 h('p', null, tr('自动分析会用 Archify + DSH 模型为对应版本生成一次。也可以现在手动生成。', 'Automatic analysis generates one with Archify + the DSH model for this version. You can also generate it now.')),
                 archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
                 archifyHostHint ? h('p', { className: 'av-af-state-note' }, tr('插件宿主尚未加载架构接口，请先重启 DSH 再生成。', 'The plugin host has not loaded the architecture API yet. Restart DSH first.')) : null,
-                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr(`为 ${portraitVersion} 生成`, `Generate for ${portraitVersion}`)));
+                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('生成系统架构图', 'Generate architecture')));
       const archifyModelOptions = [];
       for (const provider of modelCatalog?.providers || []) {
         for (const model of provider.models || []) {
@@ -1933,7 +1948,7 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'av-kicker' }, 'ARCHIFY · MANUAL'),
             h('h2', null, tr('单独生成系统架构图', 'Generate architecture')),
-            h('p', null, tr(`为 ${portraitVersion} 选择模型、上下文范围和自定义提示词。`, `Choose the model, context scope and custom prompt for ${portraitVersion}.`))),
+            h('p', null, tr('选择模型、上下文范围和自定义提示词。', 'Choose the model, context scope and custom prompt.'))),
           h('button', { className: 'av-af-close', type: 'button', onClick: () => setArchifyDialogOpen(false), title: tr('关闭', 'Close') }, '×')),
         h('div', { className: 'av-arch-dialog-body' },
           h('label', { className: 'av-arch-field' },
@@ -1960,6 +1975,33 @@ window.__ModuleLoader__.load({
       const portraitView = archifyForVersion?.available
         ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitHead, portraitStateView);
+      const codeGraphView = h('div', { className: 'av-section' },
+        h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
+          h('span', null, codeGraph
+            ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
+            : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
+        codeGraph ? h(React.Fragment, null,
+          h('div', { className: 'av-codegraph-meta' },
+            h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
+            h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))),
+            h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))),
+            h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))),
+            h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
+          (codeGraph.edges || []).length ? h(Table, {
+            columns: [
+              { key: 'from', label: tr('来源单元','From'), width: 'minmax(160px,1fr)', render: (row) => h('b', null, unitNames.get(row.from) || row.from) },
+              { key: 'to', label: tr('目标单元','To'), width: 'minmax(160px,1fr)', render: (row) => h('span', null, unitNames.get(row.to) || row.to) },
+              { key: 'kind', label: tr('类型','Kind'), width: '80px', render: (row) => h('span', null, row.kind === 'imports' ? tr('导入','Imports') : tr('调用','Calls')) },
+              { key: 'calls', label: tr('调用数','Calls'), width: '75px', render: (row) => String(row.calls || 0) },
+              { key: 'imports', label: tr('导入数','Imports'), width: '75px', render: (row) => String(row.imports || 0) },
+              { key: 'weight', label: tr('权重','Weight'), width: '70px', render: (row) => String(row.weight || 0) },
+            ],
+            rows: (codeGraph.edges || []).slice(0, 120).map((edge, index) => ({ ...edge, id: `${edge.from}-${edge.to}-${index}` })),
+            empty: tr('没有跨单元关系','No cross-unit relationships'),
+          }) : h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')))
+          : h('div', { className: 'av-codegraph-empty' },
+            h('p', null, version ? tr('这个快照还没有代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('构建中…','Building…') : tr('构建代码图谱','Build code graph'))));
       const endpointsView = h('div', { className: 'av-section' },
         h('div', { className: 'av-section-head' }, tr('接口清单','Endpoints'), h('span', null, `${endpoints.length} 个端点`)),
         h(Table, {
@@ -2023,7 +2065,7 @@ window.__ModuleLoader__.load({
       return h('div', null,
         h('div', { className: 'av-project-head' },
           h('div', null,
-            h('div', { className: 'av-kicker' }, `${project.kind || 'PROJECT'} / ${version || 'NO SNAPSHOT'}`),
+            h('div', { className: 'av-kicker' }, project.kind || 'PROJECT'),
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
             (detail?.description || project.description) && h('p', { className: 'av-project-description' }, detail?.description || project.description),
@@ -2036,9 +2078,8 @@ window.__ModuleLoader__.load({
                   : h('code', { title: git.remote }, git.remote))
                 : h('code', null, tr('本地仓库','Local repository')),
               h('em', null, [git.branch, git.commit].filter(Boolean).join('@'))) : null),
-          h('div', { className: 'av-actions' },
+          h('div', { className: 'av-actions av-head-actions' },
             snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
-            h('button', { className: 'av-btn', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, graphBusy ? tr('建图中…','Building…') : tr('代码图谱','Code graph')),
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
             syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')))),
@@ -2073,7 +2114,7 @@ window.__ModuleLoader__.load({
               h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
               h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView, archifyDialog);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView, archifyDialog);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';

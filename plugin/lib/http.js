@@ -731,7 +731,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         const projectId = typeof body.projectId === 'string' && body.projectId.trim()
           ? body.projectId.trim().slice(0, 200)
           : undefined;
-        const tab = ['overview', 'modules', 'endpoints', 'conventions', 'wiki', 'workflow'].includes(body.tab) ? body.tab : undefined;
+        const tab = ['overview', 'modules', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'].includes(body.tab) ? body.tab : undefined;
         const theme = ['day', 'night', 'ink', 'system'].includes(body.theme) ? body.theme : undefined;
         let url;
         try {
