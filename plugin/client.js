@@ -2022,7 +2022,7 @@ window.__ModuleLoader__.load({
           h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
     }
 
-    function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
+    function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -2190,7 +2190,7 @@ window.__ModuleLoader__.load({
       };
 
       const syncPlatform = async () => {
-        if (!syncEnabled || !version) return;
+        if (!syncEnabled || !version || platformHealth.status !== 'online') return;
         setSyncing(true); setSyncMessage('');
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/sync`, {
@@ -2285,6 +2285,7 @@ window.__ModuleLoader__.load({
       const snapshots = detail?.snapshots || [];
       const techStack = payload?.frameworks?.length ? payload.frameworks : (project.stack || []);
       const projectDescription = cleanProjectDescription(detail?.description || project.description);
+      const platformOnline = platformHealth.status === 'online';
       const requirements = payload?.requirements || [];
       const modules = payload?.modules || [];
       const endpoints = payload?.endpoints || [];
@@ -2721,7 +2722,7 @@ window.__ModuleLoader__.load({
             snapshots.length > 0 && h(SnapshotSelect, { snapshots, value: version || snapshots[0]?.version, onChange: setVersion }),
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
-            syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')))),
+            syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version || !platformOnline, onClick: syncPlatform, title: platformOnline ? tr('同步当前快照到平台','Sync the current snapshot') : tr('平台离线，无法同步','Platform offline; sync unavailable') }, syncing ? tr('同步中…','Syncing…') : platformOnline ? tr('同步到平台','Sync to platform') : tr('平台离线','Platform offline')))),
         reportView ? reportPage : h(React.Fragment, null,
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
         detail?.analysisStatus === 'running' && h('div', { className: 'av-analysis-banner' },
@@ -3190,7 +3191,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, platformHealth, refreshToken })), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
