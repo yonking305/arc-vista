@@ -16,6 +16,7 @@ import { enrichEndpoints } from './endpoints.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 import { gitInfo } from './git.js';
 import { generateCompareReport, listCompareReports, readCompareReport, saveCompareReport } from './compare-report.js';
+import { describeReadme } from './readme-description.js';
 
 const JSON_LIMIT = 1_000_000;
 
@@ -757,6 +758,31 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           }
           return;
         }
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'directory' && segments[2] === 'describe') {
+        const body = await readBody(req);
+        const target = typeof body.path === 'string' ? body.path.trim() : '';
+        if (!target) {
+          send(res, 400, { error: 'path_required', message: '缺少项目目录。' });
+          return;
+        }
+        try {
+          const result = await describeReadme({ llm, root: target, name: body.name });
+          if (!result.available) {
+            send(res, 404, {
+              error: result.reason || 'readme_unavailable',
+              message: result.reason === 'readme_missing' ? '项目没有 README.md，已保留清单/README 摘要。' : 'README 内容不足，已保留清单摘要。',
+            });
+            return;
+          }
+          send(res, 200, { ok: true, ...result });
+        } catch (error) {
+          const message = String(error?.message || error);
+          const unavailable = /LLM|模型|model/i.test(message);
+          send(res, unavailable ? 503 : 502, { error: 'readme_describe_failed', message });
+        }
+        return;
       }
 
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory' && segments[2] === 'native') {

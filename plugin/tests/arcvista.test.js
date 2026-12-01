@@ -43,6 +43,17 @@ function fakeArchitectureLlm() {
   };
 }
 
+function fakeDescriptionLlm() {
+  return {
+    selection: () => ({ provider: 'test', model: 'fake-description' }),
+    async resolveSelection() { return { provider: 'test', model: 'fake-description' }; },
+    async *stream() {
+      yield { type: 'text-delta', text: JSON.stringify({ description: '一个用于测试 README 模型摘要的项目。' }) };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+  };
+}
+
 async function fixtureProject() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-project-'));
   const write = async (rel, content) => {
@@ -84,6 +95,32 @@ test('description cleaning removes README badges and dangling HTML', () => {
   const raw = '<div> <a href="https://gitee.com/jianmu-dev/jianmu"> <img src="https://gitee.com/badge.svg" alt="gitee star"/> </a> </div>\n\n> 一个用于编排 DevOps 流程的开源工具。';
   assert.equal(cleanDescriptionText(raw), '一个用于编排 DevOps 流程的开源工具。');
   assert.equal(cleanDescriptionText("<img src='https://img.shields.io/badge/x.svg'"), '');
+});
+
+test('README description endpoint summarizes through the DSH model', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-readme-'));
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-readme-data-'));
+  await writeFile(path.join(root, 'README.md'), '# Demo\n\nThis project helps teams observe services and dependencies safely.\n');
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: fakeDescriptionLlm(), dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const response = await fetch(`${base}/api/directory/describe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'demo' }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.description, '一个用于测试 README 模型摘要的项目。');
+    assert.equal(data.source, 'readme-llm');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
 });
 
 test('scanner identifies units, endpoints and comet without source upload', async () => {

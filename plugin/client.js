@@ -617,6 +617,9 @@ window.__ModuleLoader__.load({
       .av-page .av-import-meta label > span { color:var(--av-muted); font:10px var(--av-mono); }
       .av-page .av-import-meta input, .av-page .av-import-meta textarea { width:100%; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); padding:8px 9px; font:12px var(--av-sans); outline:none; resize:vertical; }
       .av-page .av-import-meta input:focus, .av-page .av-import-meta textarea:focus { border-color:var(--av-line-3); }
+      .av-page .av-desc-busy { margin-left:8px; color:var(--av-rust); font:8px var(--av-mono); font-style:normal; letter-spacing:.04em; }
+      .av-page .av-desc-note { margin:-4px 0 8px 122px; color:var(--av-faint); font:8px var(--av-mono); }
+      @media (max-width:760px) { .av-page .av-desc-note { margin-left:0; } }
 
       .av-page .av-import-recents-head { padding-bottom:8px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-import-recent { display:flex; align-items:center; gap:11px; width:100%; padding:9px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; color:var(--av-ink-2); cursor:pointer; }
@@ -807,6 +810,7 @@ window.__ModuleLoader__.load({
       .av-page .av-codegraph-source-cell > span { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
       .av-page .av-codegraph-source b { color:var(--av-rust); font:400 11px var(--av-mono); }
       .av-page .av-codegraph-source code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-codegraph-missing { color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-codegraph-source-note { grid-column:1 / -1; margin:0; padding-top:8px; border-top:1px solid var(--av-line); color:var(--av-faint); font-size:10px; line-height:1.55; }
       .av-page .av-codegraph-meta { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-codegraph-meta span { display:flex; align-items:center; gap:5px; }
@@ -2156,6 +2160,7 @@ window.__ModuleLoader__.load({
       const [graphBusy, setGraphBusy] = useState(false);
       const [graphJob, setGraphJob] = useState(null);
       const [graphArtifact, setGraphArtifact] = useState(null);
+      const [graphFile, setGraphFile] = useState(null);
       const [graphClock, setGraphClock] = useState(Date.now());
       const [compareOpen, setCompareOpen] = useState(false);
       const [compareReports, setCompareReports] = useState([]);
@@ -2206,6 +2211,7 @@ window.__ModuleLoader__.load({
             if (!alive || !data) return;
             if (data.job) setGraphJob(data.job);
             if (data.artifact) setGraphArtifact(data.artifact);
+            if (data.graphFile) setGraphFile(data.graphFile);
           })
           .catch(() => {});
         return () => { alive = false; };
@@ -2221,6 +2227,7 @@ window.__ModuleLoader__.load({
             if (!alive || !data) return;
             if (data.job) setGraphJob(data.job);
             if (data.artifact) setGraphArtifact(data.artifact);
+            if (data.graphFile) setGraphFile(data.graphFile);
             if (data.job?.status === 'ready') {
               setSyncMessage(`代码图谱已生成${data.job.durationMs ? ` · ${afDuration(data.job.durationMs)}` : ''}`);
               await loadDetail(true);
@@ -2618,8 +2625,12 @@ window.__ModuleLoader__.load({
       const graphElapsedMs = graphJob?.startedAt
         ? Math.max(0, (graphJob.finishedAt ? new Date(graphJob.finishedAt).getTime() : graphClock) - new Date(graphJob.startedAt).getTime())
         : (graphJob?.elapsedMs || 0);
+      const graphFileExists = Boolean(graphFile?.exists);
+      const graphFilePath = graphFileExists ? graphFile.path : null;
+      const graphArtifactReady = Boolean(codeGraph && graphFileExists);
+      const graphArtifactMissing = Boolean(codeGraph) && graphFile != null && !graphFileExists;
       const graphArtifactForVersion = graphArtifact && (!version || graphArtifact.version === version) ? graphArtifact : null;
-      const graphInsight = graphRunning ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
+      const graphInsight = graphRunning || !graphFileExists ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
       const graphDuration = graphJob?.status === 'ready' ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
       const graphPercent = Math.max(0, Math.min(100, Number(graphJob?.progress) || 0));
       const graphJobVisible = Boolean(graphJob && (graphRunning || !version || !graphJob.version || graphJob.version === version));
@@ -2655,16 +2666,20 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
           h('span', null, graphRunning
             ? `${graphPercent}% · ${graphJob.stageLabel || tr('构建中','Building')}`
-            : codeGraph
+            : graphArtifactReady
               ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
+              : graphArtifactMissing ? tr('索引产物缺失','Index artifact missing')
+              : graphFileExists ? tr('产物已生成，快照未写入','Artifact ready, snapshot not written')
               : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, 'Graphify')),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${project.path.replace(/\/$/, '')}/.arcvista/codegraph/graphify.json` }, `${project.path.replace(/\/$/, '')}/.arcvista/codegraph/graphify.json`)),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), graphFilePath
+            ? h('code', { title: graphFilePath }, graphFilePath)
+            : h('span', { className: 'av-codegraph-missing' }, tr('尚未生成','Not generated'))),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', null, '—')),
           h('p', { className: 'av-codegraph-source-note' }, tr('Graphify 在项目内抽取 AST，图数据写入 .arcvista/codegraph/，不修改源码。', 'Graphify extracts the AST inside the project; graph data goes to .arcvista/codegraph/ without touching source.'))),
         graphJobCard,
-        codeGraph ? h(React.Fragment, null,
+        graphArtifactReady ? h(React.Fragment, null,
           h('div', { className: 'av-codegraph-meta' },
             h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
             !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
@@ -2688,8 +2703,14 @@ window.__ModuleLoader__.load({
             empty: tr('没有跨单元关系','No cross-unit relationships'),
           }) : h('div', { className: 'av-empty' }, tr('索引存在，但没有跨单元调用或导入关系。','Index exists, but there are no cross-unit calls or imports.')))
           : h('div', { className: 'av-codegraph-empty' },
-            h('p', null, graphRunning ? tr('Graphify 正在索引，完成后会自动写入新快照。','Graphify is indexing; a new snapshot is written when it finishes.') : version ? tr('这个快照还没有 Graphify 代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no Graphify code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
-            graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, tr('构建代码图谱','Build code graph'))),
+            h('p', null, graphRunning
+              ? tr('Graphify 正在索引，完成后会自动写入新快照。','Graphify is indexing; a new snapshot is written when it finishes.')
+              : graphArtifactMissing
+                ? tr('这个快照记录了代码图谱，但项目内没有找到 Graphify 产物；请重新构建。','This snapshot records a code graph, but the Graphify artifact is missing. Rebuild it.')
+                : graphFileExists
+                  ? tr('Graphify 产物已存在，但当前快照没有写入代码图谱。重新构建会重新扫描并写入快照。','The Graphify artifact exists, but this snapshot has not written it. Rebuilding re-analyzes and writes the snapshot.')
+                  : version ? tr('这个快照还没有 Graphify 代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no Graphify code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
+            graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, (graphArtifactMissing || graphFileExists) ? tr('重新构建','Rebuild') : tr('构建代码图谱','Build code graph'))),
         graphInsightView);
       const endpointsView = h(EndpointsPanel, { endpoints, version });
 
@@ -2875,6 +2896,10 @@ window.__ModuleLoader__.load({
       const [addError, setAddError] = useState('');
       const [draftName, setDraftName] = useState('');
       const [draftDescription, setDraftDescription] = useState('');
+      const [descriptionBusy, setDescriptionBusy] = useState(false);
+      const [descriptionNote, setDescriptionNote] = useState('');
+      const descriptionRequest = useRef(0);
+      const descriptionTouched = useRef(false);
       const [nativeBusy, setNativeBusy] = useState(false);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
@@ -3015,7 +3040,7 @@ window.__ModuleLoader__.load({
             const picked = await fetch('/arcvista/api/directory?pick=1');
             const selected = await picked.json();
             if (!picked.ok) throw new Error(selected.message || selected.error || '目录选择失败');
-            if (selected.path) { setPath(selected.path); setAddDetection(null); setFolderOpen(false); }
+            if (selected.path) { setFolderOpen(false); const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(selected.path)}`).then((response) => response.ok ? response.json() : null).catch(() => null); applySelection(selected.path, detected?.detection || null); }
             return;
           }
           if (!response.ok) throw new Error(data.message || data.error || '读取目录失败');
@@ -3025,12 +3050,39 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
-      const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); setDraftName(''); setDraftDescription(''); setAddError(''); };
+      const openAddProject = () => { descriptionRequest.current += 1; setAddOpen(true); setPath(''); setAddDetection(null); setDraftName(''); setDraftDescription(''); setDescriptionBusy(false); setDescriptionNote(''); descriptionTouched.current = false; setAddError(''); };
       const applySelection = (selectedPath, detection) => {
+        const requestId = ++descriptionRequest.current;
+        descriptionTouched.current = false;
         setPath(selectedPath);
         setAddDetection(detection || null);
         setDraftName(detection?.name || selectedPath.split('/').filter(Boolean).pop() || '');
         setDraftDescription(detection?.description || '');
+        setDescriptionNote('');
+        setDescriptionBusy(true);
+        fetch('/arcvista/api/directory/describe', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: selectedPath, name: detection?.name }),
+        })
+          .then(async (response) => {
+            const data = await response.json().catch(() => null);
+            if (requestId !== descriptionRequest.current) return;
+            if (!response.ok) {
+              setDescriptionNote(data?.message || tr('README 模型解析不可用，保留清单/README 摘要。','README model parsing unavailable; keeping the manifest/README summary.'));
+              return;
+            }
+            if (data?.description && !descriptionTouched.current) {
+              setDraftDescription(data.description);
+              setDescriptionNote(`README · ${data.model?.model || 'DSH 模型'}`);
+            }
+          })
+          .catch(() => {
+            if (requestId === descriptionRequest.current) setDescriptionNote(tr('README 模型解析不可用，保留清单/README 摘要。','README model parsing unavailable; keeping the manifest/README summary.'));
+          })
+          .finally(() => {
+            if (requestId === descriptionRequest.current) setDescriptionBusy(false);
+          });
       };
       const pickSystemFolder = async () => {
         setNativeBusy(true); setAddError('');
@@ -3164,10 +3216,11 @@ window.__ModuleLoader__.load({
             addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
             h('div', { className: 'av-import-meta' },
               h('label', null, h('span', null, tr('项目名称', 'Project name')), h('input', { type: 'text', value: draftName, onChange: (event) => setDraftName(event.target.value), placeholder: tr('从清单解析，可修改', 'Parsed from manifest; editable') })),
-              h('label', null, h('span', null, tr('项目描述', 'Project description')), h('textarea', { rows: 3, value: draftDescription, onChange: (event) => setDraftDescription(event.target.value), placeholder: tr('从 package.json / pom.xml / README 解析，可修改', 'Parsed from package.json / pom.xml / README; editable') }))),
+              h('label', null, h('span', null, tr('项目描述', 'Project description'), descriptionBusy ? h('em', { className: 'av-desc-busy' }, tr('模型解析中…','Parsing…')) : null), h('textarea', { rows: 3, value: draftDescription, onChange: (event) => { descriptionTouched.current = true; setDraftDescription(event.target.value); }, placeholder: tr('默认从 README.md 经 DSH 模型解析，可修改', 'Generated from README.md by the DSH model; editable') }))),
+            descriptionNote && h('div', { className: 'av-desc-note' }, descriptionNote),
             h('div', { className: 'av-import-foot' }, h('span', null, tr('只读扫描 · 不上传代码','Read-only scan · no code upload')), h('div', null,
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
-              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || !draftName.trim() || Boolean(busy), onClick: startScan }, busy ? tr('扫描中…','Scanning…') : tr('开始扫描 →','Start scan →')))))));
+              h('button', { className: 'av-btn primary', type: 'button', disabled: !path || !draftName.trim() || Boolean(busy) || descriptionBusy, onClick: startScan }, busy ? tr('扫描中…','Scanning…') : descriptionBusy ? tr('解析描述中…','Parsing description…') : tr('开始扫描 →','Start scan →')))))));
 
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
