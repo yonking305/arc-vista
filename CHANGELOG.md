@@ -277,3 +277,7 @@ v1 重写分支。
 - 顶部「浏览器打开」改为调用 Host 的 `/arcvista/api/open`，由本地 `open` / `xdg-open` 打开系统默认浏览器，绕过 DSH 面板内 `window.open` 被拦截的问题；
 - 仅允许同源 http(s) URL；非项目页打开当前 DSH 页面，项目详情页打开当前快照的 `/portrait` 产物页；
 - Host 不可用或拒绝时回退到 `window.open`。
+
+### 系统画像跟随主题
+
+- 架构画布、SVG 节点、文字、连线和网格点改为使用 `--av-af-*` 主题变量；day / night / ink 三套皮肤下 canvas 与原生 SVG 一起切换，不再出现深色页面里固定暖纸画布。
