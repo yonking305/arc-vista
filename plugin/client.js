@@ -292,6 +292,12 @@ window.__ModuleLoader__.load({
       .av-page .av-af-svg-host svg { display:block; width:100%; height:100%; transform-origin:0 0; will-change:transform; }
       .av-page .av-af-svg-host svg text { font-family:var(--av-mono); }
       .av-page .av-af-svg-host .c-grid { stroke:transparent; fill:none; }
+      .av-page .av-af-svg-host .c-bg-rect { fill:var(--av-af-paper); }
+      .av-page .av-af-svg-host .c-region { fill:color-mix(in srgb, var(--av-af-cloud-stroke) 9%, transparent); stroke:var(--av-af-cloud-stroke); stroke-dasharray:9 4; }
+      .av-page .av-af-svg-host .c-lane,
+      .av-page .av-af-svg-host .c-lane-wash { fill:var(--av-af-lane-fill); stroke:none; }
+      .av-page .av-af-svg-host .c-lane-rule { stroke:var(--av-af-lane-stroke); fill:none; opacity:.7; }
+      .av-page .av-af-svg-host .c-security-group { fill:transparent; stroke:var(--av-af-security-stroke); stroke-dasharray:4 4; }
       .av-page .av-af-svg-host .c-mask { fill:var(--av-af-mask); stroke:none; }
       .av-page .av-af-svg-host .c-frontend { fill:var(--av-af-frontend-fill); stroke:var(--av-af-frontend-stroke); }
       .av-page .av-af-svg-host .c-backend { fill:var(--av-af-backend-fill); stroke:var(--av-af-backend-stroke); }
