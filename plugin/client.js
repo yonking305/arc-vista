@@ -723,6 +723,20 @@ window.__ModuleLoader__.load({
       .av-page .av-project-head .av-head-actions .av-select,
       .av-page .av-project-head .av-head-actions .av-btn { height:32px; border-color:transparent; background:transparent; }
       .av-page .av-project-head .av-head-actions .av-select { color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-version-select { position:relative; }
+      .av-page .av-version-trigger { display:flex; align-items:center; gap:8px; height:32px; padding:0 9px; border:1px solid transparent; border-radius:1px; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); cursor:pointer; white-space:nowrap; }
+      .av-page .av-version-trigger:hover { border-color:var(--av-line-2); background:var(--av-panel); }
+      .av-page .av-version-trigger i { color:var(--av-faint); font-style:normal; font-size:11px; line-height:1; transition:transform .12s ease; }
+      .av-page .av-version-trigger i.open { transform:rotate(180deg); }
+      .av-page .av-version-menu { position:absolute; right:0; top:calc(100% + 7px); z-index:60; min-width:224px; padding:4px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); box-shadow:0 18px 44px rgba(0,0,0,.26); animation:av-pop .12s ease-out; }
+      .av-page .av-version-option { display:grid; grid-template-columns:14px 46px minmax(78px,1fr) auto; align-items:center; gap:7px; width:100%; padding:8px; border:0; border-radius:1px; background:transparent; color:var(--av-muted); font:9px var(--av-mono); text-align:left; cursor:pointer; }
+      .av-page .av-version-option:hover, .av-page .av-version-option:focus-visible { outline:none; background:var(--av-panel-2); color:var(--av-ink); }
+      .av-page .av-version-option.on { background:color-mix(in srgb,var(--av-rust) 9%,var(--av-panel)); color:var(--av-ink); }
+      .av-page .av-version-check { color:var(--av-rust); font-size:10px; text-align:center; }
+      .av-page .av-version-option b { color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-version-option em { color:var(--av-muted); font-style:normal; }
+      .av-page .av-version-option small { color:var(--av-faint); font-size:8px; }
+      @keyframes av-pop { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
       .av-page .av-project-head .av-head-actions .av-btn:hover { background:var(--av-panel); border-color:var(--av-line-2); }
       .av-page .av-project-head .av-head-actions .av-btn.primary { background:var(--av-rust); border-color:var(--av-rust); color:var(--av-on-rust); }
       .av-page .av-project-head .av-head-actions .av-btn.primary:hover { background:color-mix(in srgb,var(--av-rust) 88%,var(--av-ink)); }
@@ -897,6 +911,50 @@ window.__ModuleLoader__.load({
       if (hours < 24) return tr(`${hours} 小时前`, `${hours}h ago`);
       const days = Math.floor(hours / 24);
       return tr(`${days} 天前`, `${days}d ago`);
+    }
+
+    function SnapshotSelect({ snapshots, value, onChange }) {
+      const [open, setOpen] = useState(false);
+      const boxRef = useRef(null);
+      const menuRef = useRef(null);
+      useEffect(() => {
+        if (!open) return undefined;
+        const close = (event) => { if (!boxRef.current?.contains(event.target)) setOpen(false); };
+        const onKey = (event) => { if (event.key === 'Escape') setOpen(false); };
+        document.addEventListener('mousedown', close);
+        document.addEventListener('keydown', onKey);
+        window.setTimeout(() => menuRef.current?.querySelector('.on')?.focus(), 0);
+        return () => {
+          document.removeEventListener('mousedown', close);
+          document.removeEventListener('keydown', onKey);
+        };
+      }, [open]);
+      const current = snapshots.find((item) => item.version === value) || snapshots[0];
+      const date = (item) => item?.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : '—';
+      const time = (item) => item?.createdAt ? new Date(item.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+      return h('div', { className: 'av-version-select', ref: boxRef },
+        h('button', {
+          className: 'av-version-trigger',
+          type: 'button',
+          disabled: !snapshots.length,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open,
+          onClick: () => setOpen((state) => !state),
+          onKeyDown: (event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); } },
+        }, h('span', null, current ? `${current.version} · ${date(current)}` : '—'), h('i', { className: open ? 'open' : '' }, '⌄')),
+        open && h('div', { className: 'av-version-menu', role: 'listbox', ref: menuRef },
+          snapshots.map((item) => h('button', {
+            key: item.version,
+            type: 'button',
+            role: 'option',
+            'aria-selected': item.version === value,
+            className: `av-version-option ${item.version === value ? 'on' : ''}`,
+            onClick: () => { onChange(item.version); setOpen(false); },
+          },
+            h('span', { className: 'av-version-check' }, item.version === value ? '✓' : ''),
+            h('b', null, item.version),
+            h('em', null, date(item)),
+            h('small', null, time(item))))));
     }
 
     function TopBar({ projectName, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, onOpenBrowser, syncAt, theme, syncEnabled, health }) {
@@ -2079,7 +2137,7 @@ window.__ModuleLoader__.load({
                 : h('code', null, tr('本地仓库','Local repository')),
               h('em', null, [git.branch, git.commit].filter(Boolean).join('@'))) : null),
           h('div', { className: 'av-actions av-head-actions' },
-            snapshots.length > 0 && h('select', { className: 'av-select', value: version || '', onChange: (event) => setVersion(event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, `${item.version} · ${item.createdAt ? new Date(item.createdAt).toLocaleDateString('zh-CN') : ''}`))),
+            snapshots.length > 0 && h(SnapshotSelect, { snapshots, value: version || snapshots[0]?.version, onChange: setVersion }),
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
             syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')))),
