@@ -1721,7 +1721,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-af-hint' }, tr('拖拽平移 · 点击节点查看来源','Drag to pan · click a node for sources'))),
           h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
-          h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}${drillSummary.ready ? ` · ${drillSummary.ready} ${tr('个已下钻','drilled')}` : ''}${drillSummary.running ? ` · ${drillSummary.running} ${tr('个分析中','analyzing')}` : ''}${drillSummary.failed ? ` · ${drillSummary.failed} ${tr('个下钻中断','drilldown interrupted')}` : ''}`),
+          h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}${artifact.generatedAt ? ` · ${tr('产物','Artifact')} ${afMoment(artifact.generatedAt)}` : ''}${artifact.durationMs ? ` · ${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}` : ''}${drillSummary.ready ? ` · ${drillSummary.ready} ${tr('个已下钻','drilled')}` : ''}${drillSummary.running ? ` · ${drillSummary.running} ${tr('个分析中','analyzing')}` : ''}${drillSummary.failed ? ` · ${drillSummary.failed} ${tr('个下钻中断','drilldown interrupted')}` : ''}`),
           h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
     }
 
