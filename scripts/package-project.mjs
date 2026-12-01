@@ -57,6 +57,7 @@ const IGNORE_PATTERNS = [
   'yarn-error.log*',
   '.env', '.env.*', '!.env.example',
   '.arcvista/*', '*/.arcvista/*',
+  '.build/*', '*/.build/*',
   '.archify/*', '*/.archify/*',
   '.gitnexus/*',
   'logs/*', '*/logs/*',
@@ -84,7 +85,7 @@ function parseOutput(argv) {
   const arg = argv.find((value) => value.startsWith('--output='));
   if (arg) return path.resolve(ROOT, arg.slice('--output='.length));
   if (process.env.ARCVISTA_PACKAGE_OUTPUT) return path.resolve(ROOT, process.env.ARCVISTA_PACKAGE_OUTPUT);
-  return path.join(ROOT, `arcvista-${timestamp()}.txt`);
+  return path.join(ROOT, '.build', `arcvista-${timestamp()}.txt`);
 }
 
 async function main() {
