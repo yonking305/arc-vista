@@ -155,6 +155,23 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   }
 });
 
+test('sanitizeCandidate drops sources and repository metadata for an unsupported provider', async () => {
+  const root = await fixtureProject();
+  try {
+    await writeFile(path.join(root, 'source.txt'), '1\n2\n3\n');
+    const candidate = {
+      diagram_type: 'architecture',
+      components: [{ id: 'a', type: 'backend', label: 'A', sources: [{ path: 'source.txt', line: 1 }] }],
+      connections: [],
+    };
+    const clean = sanitizeCandidate(candidate, { path: root }, { url: 'https://example.com/repo.git', provider: 'git', revision: 'a'.repeat(40) });
+    assert.equal(clean.components[0].sources, undefined);
+    assert.equal(clean.meta.repository, undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('architecture context ignores existing diagram candidates', async () => {
   const root = await fixtureProject();
   try {
@@ -222,7 +239,7 @@ test('sanitizeCandidate clamps or drops source lines past EOF', async () => {
       ],
       connections: [],
     };
-    const clean = sanitizeCandidate(candidate, { path: root }, { url: 'https://example.com/repo.git', provider: 'git', revision: 'a'.repeat(40) });
+    const clean = sanitizeCandidate(candidate, { path: root }, { url: 'https://gitee.com/example/repo.git', provider: 'gitee', revision: 'a'.repeat(40) });
     assert.equal(clean.components[0].sources[0].end_line, 5);
     assert.equal(clean.components[1].sources[0].line, undefined);
     assert.equal(clean.components[1].sources[0].end_line, undefined);

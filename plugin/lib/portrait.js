@@ -175,9 +175,11 @@ export async function repositoryMeta(project, snapshot) {
   let url = remote.ok ? remote.stdout.trim() : '';
   if (url.startsWith('git@')) url = url.replace(/^git@([^:]+):/, 'https://$1/');
   if (!/^https?:\/\//i.test(url)) return null;
+  const provider = /github/i.test(url) ? 'github' : /gitee/i.test(url) ? 'gitee' : /gitlab/i.test(url) ? 'gitlab' : null;
+  if (!provider) return null;
   const full = await execSafe('git', ['-C', project.path, 'rev-parse', 'HEAD'], { timeout: 5_000 });
   const revision = (full.ok ? full.stdout : null) || snapshot?.payload?.git?.commit || null;
-  const provider = /gitee/i.test(url) ? 'gitee' : /github/i.test(url) ? 'github' : 'git';
+  if (!/^[a-fA-F0-9]{40}$/.test(revision || '')) return null;
   return { url, provider, revision };
 }
 
@@ -225,6 +227,11 @@ function cleanSources(list, project, repository) {
 
 export function sanitizeCandidate(candidate, project, repository) {
   if (!candidate || !Array.isArray(candidate.components)) return null;
+  const validRepository = repository
+    && ['github', 'gitee', 'gitlab'].includes(repository.provider)
+    && /^[a-fA-F0-9]{40}$/.test(repository.revision || '')
+    ? repository
+    : null;
   const seen = new Set();
   const idMap = new Map();
   candidate.components = candidate.components.filter((component) => {
@@ -236,7 +243,7 @@ export function sanitizeCandidate(candidate, project, repository) {
     while ([...idMap.values()].includes(id)) id = `${id}-${suffix++}`;
     idMap.set(original, id);
     component.id = id;
-    if (component.sources) component.sources = cleanSources(component.sources, project, repository);
+    if (component.sources) component.sources = cleanSources(component.sources, project, validRepository);
     if (!component.sources?.length) delete component.sources;
     return true;
   });
@@ -249,8 +256,8 @@ export function sanitizeCandidate(candidate, project, repository) {
     })).filter((connection) => ids.has(connection.from) && ids.has(connection.to) && connection.from !== connection.to);
   }
   if (!candidate.meta || typeof candidate.meta !== 'object') candidate.meta = {};
-  if (candidate.components.some((component) => component.sources?.length) && repository) {
-    candidate.meta.repository = repository;
+  if (candidate.components.some((component) => component.sources?.length) && validRepository) {
+    candidate.meta.repository = validRepository;
   } else if (candidate.meta.repository) {
     delete candidate.meta.repository;
   }
