@@ -29,8 +29,7 @@
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./client": "./client.js",
-    "./codegraph": "./subplugins/codegraph/lib/index.js"
+    "./client": "./client.js"
   },
   "files": [
     "index.js",
@@ -47,7 +46,7 @@
     "web/**"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check lib/http.js && node --check lib/diff.js && node --check lib/manifest.js && node --check lib/native-picker.js && node --check lib/platform-health.js && node --check lib/portrait.js && node --check lib/comet.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/wiki.js && node --check lib/codegraph.js && node --check lib/dsh.js && node --check lib/requirements.js && node --check lib/util.js && node --check lib/walk.js && node --check lib/archify.js && node --check lib/archify-context.js && node --check lib/archify-jobs.js && node --check lib/archify-model.js && node --check lib/archify-prompt.js && node --check lib/job-state.js && node --check lib/web.js && node --check lib/compare-report.js && node --check lib/endpoints.js && node --check lib/gitnexus.js && node --check lib/codegraph-jobs.js && node --check lib/graphify.js && node --check lib/codegraph-engine.js && node --check lib/graph-engines.js",
+    "check": "node --check index.js && node --check client.js && node --check lib/http.js && node --check lib/diff.js && node --check lib/manifest.js && node --check lib/native-picker.js && node --check lib/platform-health.js && node --check lib/portrait.js && node --check lib/comet.js && node --check lib/registry.js && node --check lib/scanner.js && node --check lib/analyzer.js && node --check lib/artifacts.js && node --check lib/git.js && node --check lib/llm.js && node --check lib/wiki.js && node --check lib/codegraph.js && node --check lib/dsh.js && node --check lib/requirements.js && node --check lib/util.js && node --check lib/walk.js && node --check lib/archify.js && node --check lib/archify-context.js && node --check lib/archify-jobs.js && node --check lib/archify-model.js && node --check lib/archify-prompt.js && node --check lib/job-state.js && node --check lib/web.js && node --check lib/compare-report.js && node --check lib/endpoints.js && node --check lib/gitnexus.js && node --check lib/codegraph-jobs.js && node --check lib/graphify.js",
     "test": "node --test tests/*.test.js",
     "prepack": "npm run check"
   },

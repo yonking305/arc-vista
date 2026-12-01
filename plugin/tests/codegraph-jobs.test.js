@@ -31,7 +31,7 @@ test('fails fast when the project has no snapshot', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-cg-empty-'));
   try {
     const project = { id: `cg-empty-${Date.now()}`, name: 'empty', path: root };
-    startCodeGraphJob({ project, engine: 'gitnexus', deps: { resolveGitNexus: async () => ({ source: 'fake', file: '/fake', node: null }) } });
+    startCodeGraphJob({ project, deps: { resolveGraphify: async () => ({ source: 'fake', version: '9.9.9' }) } });
     const state = await waitForJob(project);
     assert.equal(state.job.status, 'failed');
     assert.match(state.job.error, /快照/);
@@ -42,23 +42,23 @@ test('fails fast when the project has no snapshot', async () => {
   }
 });
 
-test('records stages, elapsed time and the model insight', async () => {
+test('records Graphify stages, elapsed time and the model insight', async () => {
   const root = await fixture();
   try {
     const project = { id: `cg-ok-${Date.now()}`, name: 'acme', path: root };
-    const calls = [];
     const deps = {
-      resolveGitNexus: async () => ({ source: 'fake', file: '/fake/gitnexus', node: '/fake/node' }),
-      gitnexusVersion: async () => '9.9.9',
-      indexProject: async (projectPath, name, options) => {
-        calls.push(options.flags);
-        return { alias: `arcvista-${name}`, version: '9.9.9', durationMs: 7, output: 'indexed', meta: { stats: { nodes: 3 } } };
-      },
+      resolveGraphify: async () => ({ source: 'bundled', version: '1.9.7' }),
+      buildGraphify: async () => ({
+        graph: { engine: 'graphify', calls: 2, imports: 1, edges: [{ from: 'a', to: 'b' }], stats: { nodes: 3, edges: 4 } },
+        output: 'indexed',
+        durationMs: 7,
+        runtime: { source: 'bundled', version: '1.9.7' },
+      }),
       analyzeProject: async () => ({
         snapshot: {
           version: '#2',
           payload: {
-            codeGraph: { calls: 2, imports: 1, edges: [{ from: 'a', to: 'b' }], stats: { nodes: 3 } },
+            codeGraph: { engine: 'graphify', calls: 2, imports: 1, edges: [{ from: 'a', to: 'b' }], stats: { nodes: 3, edges: 4 } },
             map: { edges: [] },
             units: [],
           },
@@ -66,20 +66,19 @@ test('records stages, elapsed time and the model insight', async () => {
       }),
     };
     const llm = {
-      planCodeGraph: async () => ({ flags: ['--force'], reason: '首次索引', meta: { model: 'fake-model', status: 'ok' } }),
       summarizeCodeGraph: async () => ({ summary: '解读', hubs: [], risks: [], reading: [], meta: { model: 'fake-model' } }),
     };
-    startCodeGraphJob({ project, llm, engine: 'gitnexus', deps });
+    startCodeGraphJob({ project, llm, deps });
     const state = await waitForJob(project);
     assert.equal(state.job.status, 'ready');
+    assert.equal(state.job.engine, 'graphify');
     assert.equal(state.job.version, '#2');
     assert.equal(state.job.insight.summary, '解读');
-    assert.deepEqual(state.job.stages.map((stage) => stage.key), ['prepare', 'engine', 'plan', 'index', 'snapshot', 'insight']);
+    assert.deepEqual(state.job.stages.map((stage) => stage.key), ['prepare', 'engine', 'index', 'snapshot', 'insight']);
     assert.ok(state.job.stages.every((stage) => stage.status === 'ok' && stage.durationMs >= 0));
     assert.ok(state.job.durationMs >= 0);
-    assert.deepEqual(calls, [['--force']]);
     assert.ok(state.artifact);
-    assert.equal(state.artifact.version, '#2');
+    assert.equal(state.artifact.engine, 'graphify');
     const persisted = JSON.parse(await readFile(path.join(root, '.arcvista', 'codegraph', 'insight.json'), 'utf8'));
     assert.equal(persisted.durationMs, state.job.durationMs);
     assert.equal(persisted.insight.summary, '解读');
@@ -88,43 +87,20 @@ test('records stages, elapsed time and the model insight', async () => {
   }
 });
 
-test('retries a failed index and asks the model for new flags', async () => {
+test('fails when Graphify cannot build the index', async () => {
   const root = await fixture();
   try {
-    const project = { id: `cg-retry-${Date.now()}`, name: 'acme', path: root };
-    const attempts = [];
+    const project = { id: `cg-fail-${Date.now()}`, name: 'acme', path: root };
     const deps = {
-      resolveGitNexus: async () => ({ source: 'fake', file: '/fake/gitnexus', node: '/fake/node' }),
-      gitnexusVersion: async () => '9.9.9',
-      indexProject: async (projectPath, name, options) => {
-        attempts.push(options.flags);
-        if (attempts.length === 1) {
-          const error = new Error('worker timed out');
-          error.stderr = 'worker timed out';
-          throw error;
-        }
-        return { alias: 'a', version: '9.9.9', durationMs: 3, output: 'ok', meta: { stats: {} } };
-      },
-      analyzeProject: async () => ({
-        snapshot: { version: '#2', payload: { codeGraph: { calls: 1, imports: 0, edges: [], stats: {} }, map: { edges: [] }, units: [] } },
-      }),
+      resolveGraphify: async () => ({ source: 'bundled', version: '1.9.7' }),
+      buildGraphify: async () => { throw new Error('graphify failed'); },
+      analyzeProject: async () => ({ snapshot: { version: '#2', payload: { codeGraph: {} } } }),
     };
-    const plans = [];
-    const llm = {
-      planCodeGraph: async (context) => {
-        plans.push(context.previousFlags || null);
-        return { flags: context.previousError ? ['--force', '--worker-timeout', '60'] : ['--force'], reason: context.previousError ? '提高超时' : '首次', meta: { model: 'm' } };
-      },
-      summarizeCodeGraph: async () => ({ summary: 's', hubs: [], risks: [], reading: [], meta: { model: 'm' } }),
-    };
-    startCodeGraphJob({ project, llm, engine: 'gitnexus', deps });
+    startCodeGraphJob({ project, deps });
     const state = await waitForJob(project);
-    assert.equal(state.job.status, 'ready');
-    assert.deepEqual(attempts[0], ['--force']);
-    assert.deepEqual(attempts[1], ['--force', '--worker-timeout', '60']);
-    assert.equal(state.job.attempts.length, 2);
-    assert.equal(state.job.attempts[0].status, 'failed');
-    assert.equal(state.job.attempts[1].status, 'ok');
+    assert.equal(state.job.status, 'failed');
+    assert.match(state.job.error, /graphify failed/);
+    assert.equal(state.job.stages.at(-1).status, 'failed');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -8,5 +8,3 @@
       name: 'dsh-superpowers'
     - id: dsh-openspec-opsx
       name: 'dsh-openspec-opsx'
-    - id: codegraph
-      name: 'dsh-arcvista/codegraph'

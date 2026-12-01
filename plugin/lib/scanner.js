@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gitInfo } from './git.js';
-import { loadGraph, normalizeGraphEngine } from './graph-engines.js';
+import { loadGraphify } from './graphify.js';
 import { extractRequirements } from './requirements.js';
 import { scanComet } from './comet.js';
 import { walkProject } from './walk.js';
@@ -437,8 +437,7 @@ export async function scanProject(root, options = {}) {
   const ddd = makeDdd(units, walk);
   const map = await buildMap(units, walk, root);
   const requirements = await extractRequirements(root);
-  const graphEngine = normalizeGraphEngine(options.graphEngine);
-  const codeGraph = await loadGraph(graphEngine, root, units);
+  const codeGraph = await loadGraphify(root, units);
   if (codeGraph?.edges?.length) {
     map.structuralEdges = map.edges;
     map.edges = [...codeGraph.edges, ...map.structuralEdges];
@@ -446,7 +445,7 @@ export async function scanProject(root, options = {}) {
   }
   if (codeGraph) {
     map.codeGraph = {
-      engine: graphEngine,
+      engine: 'graphify',
       name: codeGraph.name,
       indexedAt: codeGraph.indexedAt,
       stats: codeGraph.stats,

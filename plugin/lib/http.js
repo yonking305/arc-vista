@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
-import { gitnexusVersion, interfaceImpact, resolveGitNexus } from './codegraph.js';
+import { interfaceImpact } from './codegraph.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject, normalizeDescription } from './manifest.js';
@@ -207,13 +207,12 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
           { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
           { id: 'graphify', name: 'Graphify', package: null, version: '1.9.7', description: '内置代码图谱引擎：AST 抽取、导入/调用关系与社区聚类；默认引擎。', children: [] },
-          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：为 Agent 提供 codegraph_explore 查询（MIT）。', children: [] },
         ];
         const bundleNames = new Set();
         try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
         const items = definitions.map((definition) => {
           const packageFile = definition.package ? resolvePackage(definition.package) : null;
-          const bundledLocal = definition.id === 'archify' || definition.id === 'graphify' || definition.id === 'codegraph';
+          const bundledLocal = definition.id === 'archify' || definition.id === 'graphify';
           const installed = bundledLocal || Boolean(packageFile);
           let version = definition.version;
           if (packageFile) {
@@ -225,47 +224,12 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             installed,
             bundled: installed,
             enabled: bundleNames.has(definition.package) ? true : installed,
-            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'graphify' ? 'bundled runtime' : definition.id === 'codegraph' ? 'open-source package' : packageFile ? 'bundled package' : 'missing',
+            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'graphify' ? 'bundled runtime' : packageFile ? 'bundled package' : 'missing',
             runtime: definition.id === 'graphify',
             bundled: installed,
-            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'graphify' ? path.join(root, 'subplugins', 'graphify', 'runtime') : definition.id === 'codegraph' ? path.join(root, 'subplugins', 'codegraph') : packageFile ? path.dirname(packageFile) : null,
+            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'graphify' ? path.join(root, 'subplugins', 'graphify', 'runtime') : packageFile ? path.dirname(packageFile) : null,
           };
         });
-        let gitnexus = {
-          id: 'gitnexus',
-          name: 'GitNexus',
-          package: null,
-          version: '—',
-          description: '代码图谱索引引擎：随 ArcVista 内置，包含索引依赖，无需单独安装。',
-          children: [],
-          runtime: true,
-          external: false,
-          installed: false,
-          bundled: false,
-          enabled: false,
-          source: 'bundled runtime',
-          directory: null,
-          license: 'PolyForm Noncommercial 1.0.0',
-        };
-        try {
-          const runtime = await resolveGitNexus(null);
-          const detected = runtime.version || await gitnexusVersion(runtime);
-          const bundled = runtime.source === 'bundled';
-          gitnexus = {
-            ...gitnexus,
-            version: runtime.version || (detected ? String(detected).replace(/^gitnexus\s*/i, '') : '—'),
-            installed: true,
-            enabled: true,
-            bundled,
-            external: !bundled,
-            directory: bundled ? path.join(root, 'subplugins', 'gitnexus', 'runtime') : (runtime.bin || runtime.file),
-            source: bundled ? 'bundled runtime' : 'external CLI',
-            description: bundled
-              ? '代码图谱索引引擎：随 ArcVista 内置，包含索引依赖，无需单独安装。'
-              : '外部代码图谱索引引擎：ArcVista 通过 CLI 调用它生成跨单元调用/导入；需要单独安装。',
-          };
-        } catch { /* keep the not-found card */ }
-        items.push(gitnexus);
         send(res, 200, { items });
         return;
       }
@@ -426,7 +390,6 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   modelSelection: body.modelSelection || null,
                   modelMaxTokens: tokenLimit(body.maxTokens),
                   modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
-                  graphEngine: body.graphEngine || null,
                   onProgress: async ({ stage, progress }) => {
                     await registry.update(project.id, { analysisStage: stage, analysisProgress: progress });
                   },
@@ -453,7 +416,6 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             modelSelection: body.modelSelection || null,
             modelMaxTokens: tokenLimit(body.maxTokens),
             modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
-            graphEngine: body.graphEngine || null,
           });
           send(res, 200, {
             project: result.project,
@@ -692,7 +654,6 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             const started = startCodeGraphJob({
               project,
               llm,
-              engine: body.engine || 'graphify',
               modelSelection,
               maxTokens: tokenLimit(body.maxTokens),
               modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),

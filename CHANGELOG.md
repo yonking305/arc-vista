@@ -43,14 +43,9 @@ v1 重写分支。
 
 ### 代码图谱
 
-- 新增内置 **Graphify** 引擎（AST 抽取、导入/调用与社区聚类），默认用于代码图谱；设置页可切换 Graphify / CodeGraph / GitNexus，构建与重新分析都按所选引擎执行；
-
-- 修复宿主 PATH 找不到 `gitnexus` 的问题：优先使用随包运行时，其次自动定位 nvm、npm-global、项目依赖中的 CLI，并用 Node 或 Electron 的 Node 模式执行；
-- 构建改为后台任务：定位运行时 → 模型规划索引参数 → GitNexus 索引 → 写快照 → 模型解读，逐阶段展示进度与耗时；
-- 索引失败时由模型读取错误并调整参数重试（`--force`、`--max-file-size`、`--worker-timeout`），最多 3 次；
-- 构建结果写入 `.arcvista/codegraph/`，刷新后仍能看到构建耗时、阶段记录与模型解读。
-- GitNexus 运行时随插件内置（`plugin/subplugins/gitnexus/runtime`，含 CLI 与索引依赖），离线安装 ArcVista 即拥有完整代码图谱能力；生态圈显示「已内置」，没有内置或系统安装时给出提示。
-- 离线 zip 打包展开符号链接，Comet / Superpowers / OpenSpec / schemastery 与内置 GitNexus 一起进入安装包；npm 包继续通过 `bundledDependencies` 携带同样内容。
+- 代码图谱内置 **Graphify**（AST 抽取、导入/调用与社区聚类），构建结果写入 `.arcvista/codegraph/`；
+- 构建任务后台执行，逐阶段展示进度与耗时，并由模型生成图谱解读；
+- 移除 GitNexus 与 CodeGraph 引擎、设置项、运行时与生态圈卡片；接口影响面仍按系统已安装的 GitNexus 尝试查询，未安装时返回不可用。
 
 ### 接口清单
 
@@ -86,8 +81,6 @@ v1 重写分支。
 - 安装使用 allowlist，避免平台任意执行 profile 变更。
 
 ### 代码图谱
-
-- 新增内置 **Graphify** 引擎（AST 抽取、导入/调用与社区聚类），默认用于代码图谱；设置页可切换 Graphify / CodeGraph / GitNexus，构建与重新分析都按所选引擎执行；
 
 - 可选接入 GitNexus：读取 `.gitnexus/` 的 CALLS / IMPORTS 跨单元边；
 - 架构图显示真实调用链与公共库层，过滤跨语言误报；

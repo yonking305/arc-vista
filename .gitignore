@@ -1,14 +1,5 @@
 node_modules/
-!plugin/subplugins/gitnexus/runtime/
-!plugin/subplugins/gitnexus/runtime/node_modules/
-!plugin/subplugins/gitnexus/runtime/node_modules/**
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/**
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/**
 dist/
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/
-!plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/**
 coverage/
 .env
 .env.*
@@ -31,9 +22,6 @@ temp/
 .npmrc
 *.pem
 *.key
-
-# Bundled GitNexus runtime (keep dependency files such as dist/)
-!plugin/subplugins/gitnexus/runtime/node_modules/**
 
 # Bundled Graphify runtime
 !plugin/subplugins/graphify/runtime/node_modules/

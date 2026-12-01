@@ -20,7 +20,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 
 - Comet（含 Superpowers、OpenSpec 技能）
 - Archify（随包 skill）
-- CodeGraph（开源 dsh-codegraph 0.1.3，vendored；代码图谱与接口影响面）
+- Graphify（内置代码图谱引擎，默认）
 
 依赖在 `bundledDependencies` 中，离线安装包会携带对应 node_modules；`cordis.patch.yml` 同时插入子插件行。插件面板每张卡片底部显示子插件实际目录并可一键复制。
 
@@ -53,7 +53,7 @@ POST /arcvista/api/projects/:id/archify?version=%234          # 后台生成/重
 GET  /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
 POST /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
 POST /arcvista/api/projects/:id/sync     { platformUrl?, token?, version? }
-POST /arcvista/api/projects/:id/codegraph  # GitNexus 按需索引
+POST /arcvista/api/projects/:id/codegraph  # Graphify 按需索引
 GET  /arcvista/api/dsh/bundles
 GET  /arcvista/api/dsh/bundles/:name/versions
 POST /arcvista/api/dsh/bundles/:name/enabled  { enabled }
@@ -65,17 +65,9 @@ GET  /arcvista/api/capabilities
 
 分析默认使用 DSH 当前默认模型；模型不可用时自动退回确定性扫描。`commit` 默认关闭。
 
-## 代码图谱（Graphify / CodeGraph / GitNexus）
+## 代码图谱（Graphify）
 
-Graphify 与 GitNexus 的运行时都随插件内置，CodeGraph 复用已安装的 codegraph CLI。设置页可选择引擎，默认 Graphify。项目详情点「构建代码图谱」即可索引，也可手动执行 GitNexus：
-
-```bash
-node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js analyze . --index-only --skip-git --name my-project
-```
-
-ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`；CodeGraph 写入 `.codegraph/`；GitNexus 写入 `.gitnexus/`。内置运行时支持 macOS x64 / arm64；如需使用系统已安装的 GitNexus，可设置 `GITNEXUS_BIN`。
-
-内置 GitNexus 使用 PolyForm Noncommercial 1.0.0 许可，许可证与来源说明见 `subplugins/gitnexus/LICENSE` 和 `NOTICE`；商业使用需自行确认其许可条款。
+Graphify 运行时随插件内置，无需额外安装，也没有引擎选项。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。
 
 ## DSH 运行时桥
 

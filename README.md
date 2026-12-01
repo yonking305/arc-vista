@@ -144,7 +144,7 @@ VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」
 
 #### 10. 随包子插件
 
-顶部「插件」进入生态圈页，查看 Comet、Superpowers、OpenSpec、Archify、CodeGraph 的安装状态、版本和实际目录；安装 dsh-arcvista 时依赖随包落地。
+顶部「插件」进入生态圈页，查看 Comet、Superpowers、OpenSpec、Archify、Graphify 的安装状态、版本和实际目录；安装 dsh-arcvista 时依赖随包落地。
 
 ![随包子插件](docs/screenshots/plugin-plugins.png)
 
@@ -209,7 +209,7 @@ arc-vista/
 
 ## 当前范围
 
-- **DSH 插件端**：原生 / HTML 目录选择、根清单识别、只读扫描、可选模型增强、`.arcvista/` 快照、业务 Wiki、Comet / OpenSpec 工作流识别、SDD 需求提取、GitNexus 代码图谱与接口影响面、Archify 系统架构（异步生成、按快照版本绑定、节点下钻、手动重生成）、平台同步、三套主题与中英文界面、DSH 运行时桥与随包子插件。
+- **DSH 插件端**：原生 / HTML 目录选择、根清单识别、只读扫描、可选模型增强、`.arcvista/` 快照、业务 Wiki、Comet / OpenSpec 工作流识别、SDD 需求提取、Graphify 代码图谱与接口影响面、Archify 系统架构（异步生成、按快照版本绑定、节点下钻、手动重生成）、平台同步、三套主题与中英文界面、DSH 运行时桥与随包子插件。
 - **平台后端**：管理员登录、项目 / 快照 / 需求 / 插件状态 API、版本 diff、同步 ingest、MySQL 存储与交付状态计算。
 - **平台前端**：Ant Design 管理端，包含总览、项目接入、SDD 工作流、插件管理、设置（含 DSH 运行时）。
 - **与原型基线仍有差距**：插件市场 / 全局安装抽屉、同步中心、系统库，以及原型中的活动流与交付阶段图表；当前由项目矩阵、最近活动、SDD 看板与插件生态页承担对应信息。
@@ -237,7 +237,7 @@ arc-vista/
 - 插件从 `docs/comet/specs` 提取 SDD 需求，同步负责人、开始 / 最后活动时间、阶段和验收进度；平台计算已开发 / 剩余天数与交付状态；
 - 平台设置页是可操作的插件控制台：按项目安装 / 启用 / 停用 / 升级，状态写入 MySQL，并与项目详情的插件面板联动；
 - 设置页的 **DSH 运行时** 区通过插件桥读取真实 profile bundle，支持检查更新、升级、启用 / 停用；安装新 bundle 受 `ARCVISTA_DSH_ALLOWLIST` 限制；
-- 代码图谱可选接入 GitNexus：有 `.gitnexus/` 索引时，扫描把跨单元 CALLS / IMPORTS 写入结构图并作为架构上下文；项目详情可一键「构建 / 刷新代码图谱」；
+- 代码图谱内置 Graphify：扫描把跨单元调用/导入写入结构图并作为架构上下文；项目详情可一键「构建 / 刷新代码图谱」；
 - 接口行的「查看」可打开接口级影响面：GitNexus 路由匹配、处理单元、调用方、下游调用与方法级调用链；
 - 插件端生成业务 Wiki 并写入 `.arcvista/wiki/`，随快照同步；开启模型分析时，概览 / 接口 / 领域 / 风险 / 工作流会由 DSH 模型改写为更自然的中文，失败自动回退确定性内容；
 - 快照完成后在后台用 Archify skill + DSH 模型生成系统架构图并写入 `.arcvista/archify/vNNN/`，记录阶段、耗时、模型与错误；模型失败直接报错不降级，节点下钻生成子架构与职责 / 入口 / 依赖 / 数据 / 风险 / 证据详情；
@@ -322,15 +322,9 @@ npm publish
 
 ### 代码图谱与影响面
 
-代码图谱支持 Graphify / CodeGraph / GitNexus 三种引擎，设置页切换，默认 Graphify。Graphify 与 GitNexus 运行时随插件内置（macOS x64 / arm64），安装 ArcVista 后无需额外安装。手动建 GitNexus 索引：
-
-```bash
-node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js analyze . --index-only --skip-git --name my-project
-```
+代码图谱内置 Graphify（macOS x64 / arm64），安装 ArcVista 后无需额外安装，也没有引擎选项。
 
 ArcVista 分析时按所选引擎读取图数据，把跨单元调用/导入写入架构与影响面；没有索引时保持结构推断。项目详情提供「代码图谱」按钮，按需执行索引 → 重新分析 → 刷新快照。
-
-内置 GitNexus 使用 PolyForm Noncommercial 1.0.0 许可，许可证与来源说明见 `plugin/subplugins/gitnexus/LICENSE` 和 `NOTICE`；商业使用需自行确认其许可条款。
 
 ### 业务 Wiki 与 SDD 需求
 
@@ -348,7 +342,7 @@ ArcVista 分析时按所选引擎读取图数据，把跨单元调用/导入写�
 ARCVISTA_DSH_ALLOWLIST=comet-dsh-plugin,dsh-superpowers
 ```
 
-随包子插件：Comet（含 Superpowers、OpenSpec）、Archify、CodeGraph（开源 `dsh-codegraph` 0.1.3，vendored）；离线安装包通过 `bundledDependencies` 携带依赖。
+随包子插件：Comet（含 Superpowers、OpenSpec）、Archify、Graphify；离线安装包通过 `bundledDependencies` 携带依赖。
 
 ## 架构与数据
 
