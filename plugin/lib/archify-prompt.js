@@ -78,6 +78,7 @@ export async function buildArchitecturePrompt({ project, context, customPrompt =
     '# 任务',
     `为项目「${project.name}」生成系统总体架构 candidate。`,
     '优先表达真实入口、网关路由、服务边界、鉴权、数据与消息；不要退化成只有 8 个组件的结构草图。',
+    '如果事实包含项目已有 Archify 参考图，默认沿用它的组件覆盖、关系主干和 pos/size 布局；基础设施分组与公共库节点按参考图原样保留，不要额外拆分或新增；参考关系带 fromSide/toSide/route/via 时原样保留，没有 routing 的关系让 Archify 自动路由，不要自行发明新的 routing。',
     '',
     '# 事实包',
     context.text,

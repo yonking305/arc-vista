@@ -157,6 +157,39 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   }
 });
 
+test('architecture context discovers docs/architecture reference candidates', async () => {
+  const root = await fixtureProject();
+  try {
+    await writeFile(path.join(root, 'docs', 'architecture', 'modules', 'candidate.json'), JSON.stringify({
+      diagram_type: 'architecture',
+      components: [{ id: 'web', type: 'frontend', label: 'Docs Web', pos: [40, 60], size: [140, 56] }],
+      connections: [],
+    }), { flag: 'w' }).catch(async () => {
+      await mkdir(path.join(root, 'docs', 'architecture', 'modules'), { recursive: true });
+      await writeFile(path.join(root, 'docs', 'architecture', 'modules', 'candidate.json'), JSON.stringify({
+        diagram_type: 'architecture',
+        components: [
+          { id: 'web', type: 'frontend', label: 'Docs Web', pos: [40, 60], size: [140, 56] },
+          { id: 'api', type: 'backend', label: 'Docs API', pos: [40, 180], size: [140, 56] },
+        ],
+        connections: [{ id: 'docs-edge', from: 'web', to: 'api', fromSide: 'bottom', toSide: 'top' }],
+      }));
+    });
+    await rm(path.join(root, '.archify'), { recursive: true, force: true });
+    const scan = await scanProject(root);
+    const context = await buildArchitectureContext({
+      project: { name: 'acme', path: root, kind: '多项目组合', stack: [] },
+      snapshot: { version: '#1', payload: scan },
+    });
+    assert.equal(context.stats.reference, 2);
+    assert.match(context.text, /Docs Web/);
+    assert.match(context.text, /pos=40,60/);
+    assert.match(context.text, /fromSide=bottom/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('analysis forwards the global model maxTokens and timeout to summary and Wiki calls', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-model-options-'));

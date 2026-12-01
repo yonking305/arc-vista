@@ -250,7 +250,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
       const extra = [
         `上一次 Archify 渲染失败：${render.error}`,
-        '请只输出修正后的完整 JSON（candidate）。保留事实与来源，优先减少重叠、修正字段或 layout；不要删掉关键服务。',
+        '请只输出修正后的完整 JSON（candidate）。保留事实与来源；优先沿用参考图的组件/关系/pos/size，保留参考关系已有的 fromSide/toSide/route/via，没有 routing 的关系让 Archify 自动路由；基础设施分组按参考图原样保留，不要额外拆分；减少非主干连接，不要删掉关键服务。',
         '上一版 candidate：',
         JSON.stringify(candidate).slice(0, 14_000),
       ].join('\n');
