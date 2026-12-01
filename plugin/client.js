@@ -9,6 +9,30 @@ window.__ModuleLoader__.load({
     const homeListeners = new Set();
     const requestHome = () => { pendingHome = true; for (const listener of homeListeners) listener(); };
     const readLastView = () => { try { return JSON.parse(window.localStorage.getItem('arcvista.lastView') || 'null') || { page: 'overview' }; } catch { return { page: 'overview' }; } };
+    const cleanProjectDescription = (value) => {
+      const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+      return String(value || '')
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/<[^>]*$/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/^>\s?/gm, '')
+        .replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, code) => {
+          if (code[0] === '#') {
+            const hex = code[1] === 'x' || code[1] === 'X';
+            const point = Number.parseInt(hex ? code.slice(2) : code.slice(1), hex ? 16 : 10);
+            return Number.isFinite(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
+          }
+          return entities[code] ?? match;
+        })
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 320);
+    };
     const tr = (zh, en) => activeLang === 'en' ? en : zh;
 
     const css = `
@@ -2260,6 +2284,7 @@ window.__ModuleLoader__.load({
       const payload = snapshot?.payload || null;
       const snapshots = detail?.snapshots || [];
       const techStack = payload?.frameworks?.length ? payload.frameworks : (project.stack || []);
+      const projectDescription = cleanProjectDescription(detail?.description || project.description);
       const requirements = payload?.requirements || [];
       const modules = payload?.modules || [];
       const endpoints = payload?.endpoints || [];
@@ -2682,7 +2707,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-kicker' }, project.kind || 'PROJECT'),
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
-            (detail?.description || project.description) && h('p', { className: 'av-project-description' }, detail?.description || project.description),
+            projectDescription && h('p', { className: 'av-project-description' }, projectDescription),
             h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech))),
             (git?.isRepo || gitRemote) ? h('div', { className: 'av-project-git' },
               h('span', { className: 'av-tag' }, 'GIT'),

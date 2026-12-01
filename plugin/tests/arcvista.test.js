@@ -7,6 +7,8 @@ import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createLlmBridge } from '../lib/llm.js';
 import { createArcVistaHandler } from '../lib/http.js';
+import { cleanDescriptionText } from '../lib/manifest.js';
+
 import { createDshBridge } from '../lib/dsh.js';
 import { diffSnapshots } from '../lib/diff.js';
 import { scanProject } from '../lib/scanner.js';
@@ -76,6 +78,12 @@ async function fixtureProject() {
   await write('docker-compose.yml', 'services:\n  mysql:\n    image: mysql:8\n  redis:\n    image: redis:7\n  kafka:\n    image: kafka\n');
   return root;
 }
+
+test('description cleaning removes README badges and dangling HTML', () => {
+  const raw = '<div> <a href="https://gitee.com/jianmu-dev/jianmu"> <img src="https://gitee.com/badge.svg" alt="gitee star"/> </a> </div>\n\n> 一个用于编排 DevOps 流程的开源工具。';
+  assert.equal(cleanDescriptionText(raw), '一个用于编排 DevOps 流程的开源工具。');
+  assert.equal(cleanDescriptionText("<img src='https://img.shields.io/badge/x.svg'"), '');
+});
 
 test('scanner identifies units, endpoints and comet without source upload', async () => {
   const root = await fixtureProject();

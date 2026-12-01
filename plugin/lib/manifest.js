@@ -27,14 +27,45 @@ function xmlValue(text, tag) {
   return text?.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1]?.trim() || null;
 }
 
-function normalizeDescription(value) {
-  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, 320) || null;
+function decodeDescriptionEntities(value) {
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return String(value || '').replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, code) => {
+    if (code[0] === '#') {
+      const hex = code[1] === 'x' || code[1] === 'X';
+      const point = Number.parseInt(hex ? code.slice(2) : code.slice(1), hex ? 16 : 10);
+      return Number.isFinite(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
+    }
+    return entities[code] ?? match;
+  });
+}
+
+export function cleanDescriptionText(value) {
+  return decodeDescriptionEntities(String(value || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/<[^>]*$/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^>\s?/gm, ''))
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function normalizeDescription(value) {
+  return cleanDescriptionText(value).slice(0, 320) || null;
 }
 
 async function readmeSummary(root) {
   const text = await read(path.join(root, 'README.md')) || await read(path.join(root, 'readme.md')) || await read(path.join(root, 'README.MD'));
   if (!text) return null;
-  const paragraphs = text.split(/\n\s*\n/).map((item) => item.replace(/^#+\s+.*$/gm, '').replace(/```[\s\S]*?```/g, '').trim()).filter((item) => item.length > 20);
+  const paragraphs = text.split(/\n\s*\n/)
+    .map((item) => item.replace(/^#+\s+.*$/gm, '').replace(/```[\s\S]*?```/g, ''))
+    .map(cleanDescriptionText)
+    .filter((item) => item.length > 20);
   return normalizeDescription(paragraphs[0]);
 }
 

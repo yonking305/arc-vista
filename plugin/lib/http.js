@@ -6,7 +6,7 @@ import { analyzeProject } from './analyzer.js';
 import { gitnexusVersion, interfaceImpact, resolveGitNexus } from './codegraph.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
 import { diffSnapshots } from './diff.js';
-import { detectProject } from './manifest.js';
+import { detectProject, normalizeDescription } from './manifest.js';
 import { pickNativeDirectory } from './native-picker.js';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -365,6 +365,17 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         if (req.method === 'GET' && segments.length === 3) {
           const snapshots = await readSnapshots(project.path);
           const git = await gitInfo(project.path).catch(() => null);
+          if (typeof project.description === 'string' && /<[a-zA-Z!/]|!\[/.test(project.description)) {
+            let repaired = normalizeDescription(project.description);
+            if (!repaired) {
+              const detection = await detectProject(project.path).catch(() => null);
+              repaired = detection?.description || '';
+            }
+            if (repaired !== project.description) {
+              await registry.update(project.id, { description: repaired }).catch(() => null);
+              project.description = repaired;
+            }
+          }
           send(res, 200, {
             ...project,
             git: git?.isRepo ? git : null,
