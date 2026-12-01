@@ -6,7 +6,7 @@
  */
 import os from 'node:os';
 import path from 'node:path';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ProjectRegistry } from './lib/registry.js';
 import { createLlmBridge } from './lib/llm.js';
@@ -67,9 +67,20 @@ export function apply(ctx, config = {}) {
   const dsh = createDshBridge(ctx);
   let web = null;
   let handler = null;
-  const webReady = startArcVistaWeb({ root: pluginRoot, getHandler: () => handler })
+  const webPortFile = path.join(dataDir, 'web-port.json');
+  let preferredWebPort = 0;
+  try {
+    preferredWebPort = Number(JSON.parse(readFileSync(webPortFile, 'utf8')).port) || 0;
+  } catch {
+    preferredWebPort = 0;
+  }
+  const webReady = startArcVistaWeb({ root: pluginRoot, getHandler: () => handler, port: preferredWebPort })
     .then((instance) => {
       web = instance;
+      try {
+        mkdirSync(dataDir, { recursive: true });
+        if (instance.port !== preferredWebPort) writeFileSync(webPortFile, `${JSON.stringify({ port: instance.port })}\n`, 'utf8');
+      } catch { /* best effort */ }
       ctx.logger?.info?.('ArcVista web available at %s', instance.url);
     })
     .catch((error) => {

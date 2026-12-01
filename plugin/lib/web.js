@@ -98,13 +98,19 @@ export async function startArcVistaWeb({ root, getHandler, host = '127.0.0.1', p
     else res.end(body);
   });
 
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, host, () => {
-      server.off('error', reject);
-      resolve();
-    });
+  const listen = (targetPort) => new Promise((resolve, reject) => {
+    const onError = (error) => { server.off('listening', onListening); reject(error); };
+    const onListening = () => { server.off('error', onError); resolve(); };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(targetPort, host);
   });
+  try {
+    await listen(port);
+  } catch (error) {
+    if (port !== 0 && error?.code === 'EADDRINUSE') await listen(0);
+    else throw error;
+  }
   const address = server.address();
   portActual = typeof address === 'object' && address ? address.port : 0;
   const url = `http://${host}:${portActual}/`;

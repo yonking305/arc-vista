@@ -26,7 +26,7 @@ Web 版是 ArcVista 的另一个前端入口，不是独立后端。Host 能力�
 
 ## 3. 安全模型
 
-- Web Server 只绑定 `127.0.0.1`，端口为 `0`（系统分配）。
+- Web Server 只绑定 `127.0.0.1`；首选端口持久化在 `web-port.json`，端口冲突时回退到系统分配端口。稳定端口用于保留 Web 版 localStorage。
 - 每次插件启动生成 32 字节随机 token（hex）。
 - 访问 URL：`http://127.0.0.1:<port>/?token=<token>`。
 - HTML 和静态资源无需 token；`/arcvista/api/*` 与 `/arcvista/health` 必须携带 `x-arcvista-token`，缺失或不匹配返回 401。

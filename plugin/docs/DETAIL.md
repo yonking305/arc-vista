@@ -44,7 +44,7 @@ GET  /arcvista/api/dsh/bundles
 
 ## 系统画像
 
-快照写入后，系统架构作为独立后台任务运行：读取随包 Archify skill/schema 与扫描事实、关键配置、模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`；模型调用或渲染失败直接写 `failed`，保留错误原因，不回退扫描图。任务持续写入 `status.json`（queued/running/ready/failed/interrupted、阶段、进度、耗时、模型、阶段明细、错误），并同步到快照 `payload.architecture`。前端按快照版本轮询状态，完成后原生渲染；节点下钻自动启动同样的子任务，产出子架构和职责/入口/依赖/数据/风险/证据详情。手动生成可弹窗选择模型、上下文范围和自定义提示词；模型输出上限（最高 384k）与调用超时（最高 60 分钟）可在设置中动态调整，作用于所有分析模型调用。
+快照写入后，系统架构作为独立后台任务运行：读取随包 Archify skill/schema 与扫描事实、关键配置、模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`；模型调用或渲染失败直接写 `failed`，保留错误原因，不回退扫描图。任务持续写入 `status.json`（queued/running/ready/failed/interrupted、阶段、进度、耗时、模型、阶段明细、错误），并同步到快照 `payload.architecture`。前端按快照版本轮询状态，完成后原生渲染；节点下钻自动启动同样的子任务，产出子架构和职责/入口/依赖/数据/风险/证据详情。Host 还会启动一个仅绑定 `127.0.0.1` 的完整 Web 入口，使用启动时随机 token，复用同一套 `client.js` 和 API；从 DSH 顶部的「浏览器打开」进入，支持项目/页签/主题深链。手动生成可弹窗选择模型、上下文范围和自定义提示词；模型输出上限（最高 384k）与调用超时（最高 60 分钟）可在设置中动态调整，作用于所有分析模型调用。
 
 ## 边界
 

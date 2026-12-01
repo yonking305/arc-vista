@@ -1896,7 +1896,7 @@ window.__ModuleLoader__.load({
 
     function ArcVistaMain() {
       const [projects, setProjects] = useState([]);
-      const [loading, setLoading] = useState(false);
+      const [loading, setLoading] = useState(true);
       const [error, setError] = useState('');
       const [path, setPath] = useState('');
       const [busy, setBusy] = useState('');

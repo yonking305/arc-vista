@@ -272,13 +272,15 @@ v1 重写分支。
 - 插件测试扩展到 29 个（失败直报、布局注入、无参考图上下文、扫描识别、全局模型参数、源码行号裁齐、仓库 provider 校验）。
 - 仓库 provider 只接受 Archify schema 允许的 github/gitee/gitlab 且 revision 必须是 40 位 SHA；不支持的 remote 会丢弃 sources/repository 元数据，避免 `/meta/repository/provider` 校验失败。
 
-### 浏览器打开
+### 完整浏览器版 ArcVista
 
-- 顶部「浏览器打开」改为调用 Host 的 `/arcvista/api/open`，由本地 `open` / `xdg-open` 打开系统默认浏览器，绕过 DSH 面板内 `window.open` 被拦截的问题；
-- 仅允许同源 http(s) URL；非项目页打开当前 DSH 页面，项目详情页打开当前快照的 `/portrait` 产物页；
-- 项目详情页优先直接打开当前快照的 `architecture.html` 文件（不依赖 DSH 页面 origin），失败页再打开同源 `/portrait`；
-- `open` 等待命令退出码，真正失败时返回 500，让客户端回退；
-- 修复下钻轮询 effect 里未定义的 `tick()` 导致 ArcVista 主面板崩溃（DSH 日志中的 `ReferenceError: tick is not defined`）。
+- Host 启动仅绑定 `127.0.0.1` 的 Web Server，提供完整 ArcVista；端口持久化，token 每次启动随机生成；
+- Web 版复用现有 `client.js`：React 18 UMD + 最小 `__ModuleLoader__`/slot shim，不复制 UI；
+- `/arcvista/api/*` 与 health 必须带 `x-arcvista-token`；token 存在 sessionStorage，并从地址栏移除；
+- 从项目详情点击「浏览器打开」会深链到当前项目、页签和主题；Web 版内隐藏该按钮避免递归；
+- Host 关闭后 Web URL 失效；Web 版依赖 DSH 的扫描/模型/插件管理能力；
+- 修复初始项目列表加载完成前把 lastView 标记为已恢复、导致深链无法落到项目详情的问题。
+
 
 ### 系统画像跟随主题
 

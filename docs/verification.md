@@ -272,5 +272,5 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 架构任务读取随包 Archify skill/schema、扫描事实、关键配置与模块文件路径，调用 DSH 模型输出 candidate；有源码证据时走 `archify finalize`，无证据走 `deliver`；模型调用、输出校验或渲染失败直接记录 `failed`，错误保留原因，不读取、不引用任何已有图，也不降级到参考图或扫描图；
 - 下钻任务沿用同一管线，产出子架构 + 职责/入口/依赖/数据/风险/证据详情，独立状态与耗时；
 - 浏览器验证：手动生成弹窗（模型/上下文/自定义提示词）、运行中阶段与实时耗时、完成后 15 组件富架构图、节点下钻子图与详情弹窗均正常；切换节点/版本不会串状态；扫描器补充小程序/Python 后，codespace 识别到 16 个模块，模型上下文关系显示真实模块名；模型失败时状态直接为 failed 并展示原因；设置中的输出上限（最高 384k）与超时（最高 60 分钟）会传入摘要、Wiki、架构与下钻等所有分析模型调用。
-- 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)；
-- 插件测试 29/29 通过（含 Host 同源 open 接口）；架构画布在 day/night 主题下分别验证为浅色暖纸与深色节点。（fake model stream 验证生成、失败直报、下钻、宿主中断、HTTP 绑定）；真实 DSH 模型输出需在应用 Host 中运行验证。
+- 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)、[plugin-web.png](screenshots/plugin-web.png)；
+- 插件测试 31/31 通过（Web Server token/静态资源/API 代理、fake model stream 生成、失败直报、下钻、宿主中断、HTTP 绑定）；架构画布在 day/night 主题下分别验证为浅色暖纸与深色节点；浏览器版已验证项目列表、系统画像、深链、刷新保留 token、无 token/无效 token 错误页。真实 DSH 模型输出需在应用 Host 中运行验证。

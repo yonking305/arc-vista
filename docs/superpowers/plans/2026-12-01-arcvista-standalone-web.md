@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Web Server 只绑定 `127.0.0.1`，端口 `0`，token 每次启动随机生成 32 字节 hex。
+- Web Server 只绑定 `127.0.0.1`；首选端口持久化，冲突时回退 `0`；token 每次启动随机生成 32 字节 hex。
 - `/arcvista/api/*` 与 `/arcvista/health` 必须带 `x-arcvista-token`；HTML 和静态资源不校验 token。
 - 无 token/错误 token 返回 401；未知静态路径/路径穿越返回 404。
 - Web 版依赖 DSH Host；DSH 关闭后 URL 失效。
