@@ -37,10 +37,10 @@ const OUTPUT_CONTRACT = `只输出一个 JSON 对象，不要 Markdown 围栏，
 {"candidate": { ...一个完整的 Archify architecture candidate... }}
 - candidate.schema_version = 1，candidate.diagram_type = "architecture"
 - candidate.meta 至少包含 title、subtitle、quality_profile: "showcase"、output: "architecture.html"
-- components：覆盖事实包中的全部独立前端、网关、后端服务、公共库和数据/基础设施组件；建议 10-18 个，不要为了少画而丢掉服务。
+- components：12-18 个；覆盖全部独立前端/小程序、网关和主要后端服务；基础设施合并为一个平台节点，公共库用关系或卡片表达而不单列节点。
 - 每个 component 必须包含 id、type、label；尽量补充 sublabel、tag、pos、size、sources；type 使用 frontend/backend/cloud/database/security/messagebus/external。
 - sources 只能引用事实包“可用证据路径”里的文件；可以给 path、line、end_line、label；不确定行号时省略 line/end_line。
-- connections：把事实包里的网关路由、Feign/HTTP/calls/imports 转成有向关系；label 用配置里的原文（如 Path=/adm/**、登录 Feign、HTTP）。
+- connections：18-28 条主干，把网关路由、服务调用、Feign/HTTP/calls/imports 转成有向关系；label 用配置里的原文（如 Path=/adm/**、登录 Feign、HTTP）；不要输出 fromSide/toSide/route/via。
 - cards：4-6 张项目特定的要点卡，例如入口与路由、服务边界与鉴权、数据与消息、仓库与构建、风险；不要写空泛的“规模”套话。
 - 不要编造事实包没有的组件、技术、路由或文件。`;
 
@@ -78,7 +78,10 @@ export async function buildArchitecturePrompt({ project, context, customPrompt =
     '# 任务',
     `为项目「${project.name}」生成系统总体架构 candidate。`,
     '优先表达真实入口、网关路由、服务边界、鉴权、数据与消息；不要退化成只有 8 个组件的结构草图。',
-    '如果事实包含项目已有 Archify 参考图，默认沿用它的组件覆盖、关系主干和 pos/size 布局；基础设施分组与公共库节点按参考图原样保留，不要额外拆分或新增；参考关系带 fromSide/toSide/route/via 时原样保留，没有 routing 的关系让 Archify 自动路由，不要自行发明新的 routing。',
+    '只根据事实包和随包 Archify skill/schema 生成；不要读取、引用或对齐项目里任何已有架构图、候选 candidate 或旧产物。',
+    '组件控制在 12-18 个：覆盖全部独立前端/小程序、网关和主要后端服务；MySQL/Redis/Kafka/Nacos/OSS 等基础设施合并为一个平台节点；Feign/Common 等公共库用关系或卡片表达，不单列节点。',
+    '关系只保留 18-28 条主干（入口、网关路由、服务调用、数据依赖）；不要为每个基础设施画边。组件按客户端/网关/服务/平台分层摆放，pos/size 留足间距。',
+    '不要输出 fromSide、toSide、route 或 via；全部交给 Archify 自动路由，避免自己画出交叉。',
     '',
     '# 事实包',
     context.text,

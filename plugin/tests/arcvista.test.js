@@ -58,7 +58,6 @@ async function fixtureProject() {
   await write('apps/wechat/pages/index/index.js', 'Page({});');
   await write('new-bie/requirements.txt', 'fastapi\n');
   await write('new-bie/main.py', 'print("ok")\n');
-  await write('.archify/architecture-ref/candidate.json', JSON.stringify({ components: [{ id: 'web', type: 'frontend', label: 'Reference Web', sublabel: 'React' }], connections: [], cards: [] }));
   await write('server/src/main/java/com/acme/order/OrderController.java', [
     'package com.acme.order;',
     'import org.springframework.web.bind.annotation.*;',
@@ -104,9 +103,8 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
       project: { name: 'acme', path: root, kind: '多项目组合', stack: [] },
       snapshot: { version: '#1', coverage: scan.coverage, health: scan.health, payload: scan },
     });
-    assert.equal(context.stats.reference, 1);
-    assert.match(context.text, /已有 Archify 参考图/);
-    assert.match(context.text, /Reference Web/);
+    assert.equal(context.stats.reference, undefined);
+    assert.doesNotMatch(context.text, /已有 Archify|Reference Web/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -157,34 +155,25 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
   }
 });
 
-test('architecture context discovers docs/architecture reference candidates', async () => {
+test('architecture context ignores existing diagram candidates', async () => {
   const root = await fixtureProject();
   try {
+    await mkdir(path.join(root, 'docs', 'architecture', 'modules'), { recursive: true });
     await writeFile(path.join(root, 'docs', 'architecture', 'modules', 'candidate.json'), JSON.stringify({
       diagram_type: 'architecture',
-      components: [{ id: 'web', type: 'frontend', label: 'Docs Web', pos: [40, 60], size: [140, 56] }],
-      connections: [],
-    }), { flag: 'w' }).catch(async () => {
-      await mkdir(path.join(root, 'docs', 'architecture', 'modules'), { recursive: true });
-      await writeFile(path.join(root, 'docs', 'architecture', 'modules', 'candidate.json'), JSON.stringify({
-        diagram_type: 'architecture',
-        components: [
-          { id: 'web', type: 'frontend', label: 'Docs Web', pos: [40, 60], size: [140, 56] },
-          { id: 'api', type: 'backend', label: 'Docs API', pos: [40, 180], size: [140, 56] },
-        ],
-        connections: [{ id: 'docs-edge', from: 'web', to: 'api', fromSide: 'bottom', toSide: 'top' }],
-      }));
-    });
-    await rm(path.join(root, '.archify'), { recursive: true, force: true });
+      components: [
+        { id: 'web', type: 'frontend', label: 'Docs Web', pos: [40, 60], size: [140, 56] },
+        { id: 'api', type: 'backend', label: 'Docs API', pos: [40, 180], size: [140, 56] },
+      ],
+      connections: [{ id: 'docs-edge', from: 'web', to: 'api', fromSide: 'bottom', toSide: 'top' }],
+    }));
     const scan = await scanProject(root);
     const context = await buildArchitectureContext({
       project: { name: 'acme', path: root, kind: '多项目组合', stack: [] },
       snapshot: { version: '#1', payload: scan },
     });
-    assert.equal(context.stats.reference, 2);
-    assert.match(context.text, /Docs Web/);
-    assert.match(context.text, /pos=40,60/);
-    assert.match(context.text, /fromSide=bottom/);
+    assert.equal(context.stats.reference, undefined);
+    assert.doesNotMatch(context.text, /Docs Web|已有 Archify/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

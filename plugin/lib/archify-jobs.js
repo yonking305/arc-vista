@@ -13,6 +13,7 @@ import { buildArchitectureContext, buildDrilldownContext } from './archify-conte
 import { buildArchitecturePrompt, buildDrilldownPrompt } from './archify-prompt.js';
 import { draftArchitecture } from './archify-model.js';
 import {
+  applyLayeredLayout,
   ensureCandidateLayout,
   renderCandidateArtifact,
   renderCandidateAt,
@@ -243,6 +244,20 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
     await endStage(ctx, render.ok, render.error);
 
+    if (!render.ok) {
+      await beginStage(ctx, 'autoroute', 'Archify 自动重排布局', 82);
+      for (const connection of candidate.connections || []) {
+        delete connection.fromSide;
+        delete connection.toSide;
+        delete connection.route;
+        delete connection.via;
+        delete connection.waypoints;
+      }
+      applyLayeredLayout(candidate.components);
+      render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
+      await endStage(ctx, render.ok, render.error);
+    }
+
     const renderFailure = render.error;
     let repairs = 0;
     while (!render.ok && repairs < 2) {
@@ -250,7 +265,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
       const extra = [
         `上一次 Archify 渲染失败：${render.error}`,
-        '请只输出修正后的完整 JSON（candidate）。保留事实与来源；优先沿用参考图的组件/关系/pos/size，保留参考关系已有的 fromSide/toSide/route/via，没有 routing 的关系让 Archify 自动路由；基础设施分组按参考图原样保留，不要额外拆分；减少非主干连接，不要删掉关键服务。',
+        '请只输出修正后的完整 JSON（candidate）。保留事实与来源；不要引用任何已有图。删除所有 fromSide/toSide/route/via，让 Archify 自动路由；组件保持 12-18、关系 18-28，基础设施合并为平台节点，按客户端/网关/服务/平台分层摆放 pos/size，减少非主干连接，不要删掉关键服务。',
         '上一版 candidate：',
         JSON.stringify(candidate).slice(0, 14_000),
       ].join('\n');
