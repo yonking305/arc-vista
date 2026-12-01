@@ -596,6 +596,26 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        if (segments[3] === 'artifacts' && segments[4] === 'open' && req.method === 'POST' && segments.length === 5) {
+          const body = await readBody(req);
+          if (!body.version) {
+            send(res, 400, { error: 'version_required', message: '需要快照版本。' });
+            return;
+          }
+          const artifact = await readArchifyArtifact(project, { version: body.version });
+          if (!artifact?.available || !artifact.path) {
+            send(res, 404, { error: 'artifact_not_found', message: '当前版本还没有可打开的架构产物。' });
+            return;
+          }
+          const opened = await openExternal(artifact.path);
+          if (!opened) {
+            send(res, 500, { error: 'open_failed', message: '系统浏览器打开失败。' });
+            return;
+          }
+          send(res, 200, { ok: true, path: artifact.path });
+          return;
+        }
+
         if (segments[3] === 'codegraph' && req.method === 'POST' && segments.length === 4) {
           try {
             const result = await indexProject(project.path, project.id);

@@ -305,7 +305,7 @@ window.__ModuleLoader__.load({
       @media (max-width:900px) { .av-page .av-comet-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-pipeline { grid-template-columns:repeat(2,1fr); } .av-page .av-comet-change summary { grid-template-columns:50px minmax(0,1fr) 80px; } .av-page .av-comet-bar { display:none; } .av-page .av-comet-body { padding-left:14px; } }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
-      .av-page .av-af-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:14px 16px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-head { display:none; }
       .av-page .av-af-title > .av-kicker,
       .av-page .av-af-title > h2,
       .av-page .av-af-title > p,
@@ -457,7 +457,15 @@ window.__ModuleLoader__.load({
       .av-page .av-drill-badge .bdg-track { fill:none; stroke:var(--av-line-2); stroke-width:1.4; }
       .av-page .av-drill-badge .bdg-arc { fill:none; stroke:var(--av-rust); stroke-width:1.6; stroke-linecap:round; }
       .av-page .av-drill-badge .bdg-spin { transform-box:fill-box; transform-origin:center; animation:avDrillSpin 1.5s linear infinite; }
-      .av-page .av-af-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 14px; border-top:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-af-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; row-gap:6px; padding:8px 14px; border-top:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-af-foot-right { display:flex; align-items:center; gap:9px; min-width:0; margin-left:auto; }
+      .av-page .av-af-artifact-path { display:flex; align-items:center; gap:7px; min-width:0; max-width:min(700px,58vw); }
+      .av-page .av-af-artifact-path em { flex:0 0 auto; padding:1px 5px; border:1px solid var(--av-line-2); color:var(--av-faint); font:7px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; font-style:normal; }
+      .av-page .av-af-artifact-path code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8.5px var(--av-mono); }
+      .av-page .av-af-browser { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; height:23px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-af-browser:hover { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-af-browser:disabled { opacity:.55; cursor:default; }
+      .av-page .av-af-open-error { color:var(--av-danger); font:8px var(--av-mono); }
       .av-page .av-af-drill { display:flex; flex-direction:column; gap:6px; padding:2px 0 4px; }
       .av-page .av-af-drill-summary { margin:0; color:var(--av-ink-2); font-size:10px; line-height:1.6; }
       .av-page .av-af-drill .av-progress { height:3px; margin:3px 0; }
@@ -991,6 +999,15 @@ window.__ModuleLoader__.load({
           h('circle', { cx: 12, cy: 12, r: 8.5 }), h('circle', { cx: 12, cy: 12, r: 3 }), h('path', { d: 'M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5' })));
     }
 
+    function ChromeMark({ size = 13 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': true },
+        h('circle', { cx: 12, cy: 12, r: 10, fill: '#ffffff' }),
+        h('path', { d: 'M12 2a10 10 0 0 1 8.66 5H12a5 5 0 0 0-4.33 2.5L4.1 5.6A10 10 0 0 1 12 2Z', fill: '#ea4335' }),
+        h('path', { d: 'M20.66 7a10 10 0 0 1-7.53 14.7l4.33-7.5A5 5 0 0 0 17.32 7h3.34Z', fill: '#fbbc05' }),
+        h('path', { d: 'M13.13 21.7A10 10 0 0 1 4.1 18.4l4.33-7.5A5 5 0 0 0 12 17a5 5 0 0 0 4.33-2.5l-4.33 7.5Z', fill: '#34a853' }),
+        h('circle', { cx: 12, cy: 12, r: 4, fill: '#4285f4', stroke: '#ffffff', strokeWidth: 1 }));
+    }
+
     function statusTag(project) {
       if (project.analysisStatus === 'running') return h('span', { className: 'av-tag warn' }, tr('分析中','Analyzing'));
       if (project.analysisStatus === 'error') return h('span', { className: 'av-tag risk' }, tr('分析失败','Analysis failed'));
@@ -1216,6 +1233,8 @@ window.__ModuleLoader__.load({
       const suppressClick = useRef(false);
       const [drill, setDrill] = useState(null);
       const [drillOpen, setDrillOpen] = useState(false);
+      const [artifactOpenBusy, setArtifactOpenBusy] = useState(false);
+      const [artifactOpenError, setArtifactOpenError] = useState('');
       const [drillClock, setDrillClock] = useState(Date.now());
       const [drillStates, setDrillStates] = useState({});
 
@@ -1658,6 +1677,24 @@ window.__ModuleLoader__.load({
               })) : null,
             h('div', { className: 'av-drill-foot' }, `${drill.stageLabel || '完成'} · ${afDuration(drill.durationMs || 0)}`))))) : null;
 
+      const openArtifactInBrowser = async () => {
+        if (!artifact.path || !projectId) return;
+        setArtifactOpenBusy(true); setArtifactOpenError('');
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/artifacts/open`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ version: artifact.version }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || tr('打开架构产物失败', 'Failed to open artifact'));
+        } catch (failure) {
+          setArtifactOpenError(String(failure?.message || failure));
+        } finally {
+          setArtifactOpenBusy(false);
+        }
+      };
+
       return h(React.Fragment, null, h('div', { className: 'av-af' },
         h('div', { className: 'av-af-head' },
           h('div', { className: 'av-af-title' },
@@ -1722,7 +1759,13 @@ window.__ModuleLoader__.load({
           h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
           h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}${artifact.generatedAt ? ` · ${tr('产物','Artifact')} ${afMoment(artifact.generatedAt)}` : ''}${artifact.durationMs ? ` · ${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}` : ''}${drillSummary.ready ? ` · ${drillSummary.ready} ${tr('个已下钻','drilled')}` : ''}${drillSummary.running ? ` · ${drillSummary.running} ${tr('个分析中','analyzing')}` : ''}${drillSummary.failed ? ` · ${drillSummary.failed} ${tr('个下钻中断','drilldown interrupted')}` : ''}`),
-          h('span', null, tr('Archify 产物 · ArcVista 原生渲染','Archify artifact · rendered by ArcVista')))), drillModal);
+          h('div', { className: 'av-af-foot-right' },
+            h('span', { className: 'av-af-artifact-path', title: artifact.path },
+              h('em', null, tr('产物','Artifact')),
+              h('code', null, artifact.path)),
+            h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: tr('用浏览器打开架构产物','Open architecture artifact in browser') },
+              h(ChromeMark, { size: 13 }), h('span', null, artifactOpenBusy ? tr('打开中…','Opening…') : tr('浏览器打开','Open'))),
+            artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null))), drillModal);
     }
 
     const EP_TOKEN_ZH = {
