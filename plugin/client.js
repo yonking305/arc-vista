@@ -514,6 +514,10 @@ window.__ModuleLoader__.load({
       .av-page .av-import-tabs button:disabled { opacity:.45; cursor:default; }
       .av-page .av-import-drop { width:100%; min-height:205px; padding:24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--av-rust); border-radius:2px; background:var(--av-rust-soft); color:var(--av-ink-2); cursor:pointer; text-align:center; }
       .av-page .av-import-drop:hover { background:color-mix(in srgb,var(--av-rust-soft) 70%,var(--av-panel)); }
+      .av-page .av-import-drop.is-selected { border-color:var(--av-sage); background:color-mix(in srgb,var(--av-sage) 14%,var(--av-panel)); }
+      .av-page .av-import-drop.is-selected:hover { background:color-mix(in srgb,var(--av-sage) 20%,var(--av-panel)); }
+      .av-page .av-import-drop.is-selected .av-import-folder-icon { border-color:var(--av-sage); color:var(--av-sage); }
+      .av-page .av-import-drop.is-selected em { color:var(--av-sage); border-color:color-mix(in srgb,var(--av-sage) 42%,var(--av-line-2)); }
       .av-page .av-import-folder-icon { display:grid; place-items:center; width:54px; height:54px; margin-bottom:9px; border:1px solid var(--av-rust); border-radius:50%; color:var(--av-rust); background:var(--av-panel); }
       .av-page .av-import-folder-icon.small { width:26px; height:26px; margin:0; border:0; background:transparent; color:var(--av-rust); }
       .av-page .av-import-drop b { font:400 19px var(--av-serif); }
@@ -2090,7 +2094,6 @@ window.__ModuleLoader__.load({
       const [draftName, setDraftName] = useState('');
       const [draftDescription, setDraftDescription] = useState('');
       const [nativeBusy, setNativeBusy] = useState(false);
-      const fileInputRef = useRef(null);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
@@ -2241,33 +2244,11 @@ window.__ModuleLoader__.load({
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
       const openAddProject = () => { setAddOpen(true); setPath(''); setAddDetection(null); setDraftName(''); setDraftDescription(''); setAddError(''); };
-      useEffect(() => {
-        const input = fileInputRef.current;
-        if (input) { input.setAttribute('webkitdirectory', ''); input.setAttribute('directory', ''); }
-      }, [addOpen]);
-      const inferRootFromFiles = (files) => {
-        const candidates = files.filter((file) => typeof file.path === 'string' && file.path);
-        if (!candidates.length) return '';
-        const manifestPattern = /(^|\/)(package\.json|pom\.xml|build\.gradle(?:\.kts)?|go\.mod|Cargo\.toml|pyproject\.toml|requirements\.txt|composer\.json|pubspec\.yaml|[^/]+\.csproj)$/i;
-        const depth = (file) => (file.webkitRelativePath || '').split('/').length;
-        const chosen = candidates.filter((file) => manifestPattern.test(file.webkitRelativePath || file.name)).sort((a, b) => depth(a) - depth(b))[0] || candidates[0];
-        const abs = chosen.path;
-        const rel = chosen.webkitRelativePath || chosen.name;
-        if (!abs || !rel) return abs ? abs.slice(0, abs.lastIndexOf('/')) : '';
-        const prefix = abs.slice(0, Math.max(0, abs.length - rel.length));
-        const rootName = rel.split('/')[0];
-        return prefix.endsWith('/') ? `${prefix}${rootName}` : `${prefix}/${rootName}`;
-      };
       const applySelection = (selectedPath, detection) => {
         setPath(selectedPath);
         setAddDetection(detection || null);
         setDraftName(detection?.name || selectedPath.split('/').filter(Boolean).pop() || '');
         setDraftDescription(detection?.description || '');
-      };
-      const pickDirectory = () => {
-        if (!fileInputRef.current) return;
-        fileInputRef.current.value = '';
-        fileInputRef.current.click();
       };
       const pickSystemFolder = async () => {
         setNativeBusy(true); setAddError('');
@@ -2282,20 +2263,6 @@ window.__ModuleLoader__.load({
           applySelection(data.path, detected?.detection || null);
         } catch (failure) { setAddError(String(failure.message || failure)); }
         finally { setNativeBusy(false); }
-      };
-
-      const onDirectoryFiles = async (event) => {
-        const files = Array.from(event.target.files || []);
-        if (!files.length) return;
-        const root = inferRootFromFiles(files);
-        event.target.value = '';
-        if (!root) {
-          setAddError('当前运行环境没有暴露目录绝对路径，无法导入。请使用 DSH 目录选择器。');
-          return;
-        }
-        setAddError('');
-        const detected = await fetch(`/arcvista/api/directory?path=${encodeURIComponent(root)}`).then((response) => response.ok ? response.json() : null).catch(() => null);
-        applySelection(root, detected?.detection || null);
       };
 
       const selectFolder = () => {
@@ -2407,13 +2374,12 @@ window.__ModuleLoader__.load({
               h('button', { className: 'on', type: 'button' }, tr('本地目录','Local directory')),
               h('button', { type: 'button', disabled: true, title: tr('Git 导入将在后续开放','Git import coming soon') }, tr('Git 地址','Git URL')),
               h('button', { type: 'button', disabled: true, title: tr('批量导入将在后续开放','Batch import coming soon') }, tr('批量导入','Batch import'))),
-            h('button', { className: 'av-import-drop', type: 'button', onClick: pickSystemFolder },
+            h('button', { className: `av-import-drop ${path ? 'is-selected' : ''}`, type: 'button', onClick: pickSystemFolder },
               h('span', { className: 'av-import-folder-icon' }, h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'M3 6.5h6l2 2h10v9.5H3z' }), h('path', { d: 'M3 8.5h18' }))),
               h('b', null, nativeBusy ? tr('正在打开系统文件夹…','Opening system folder…') : path ? tr('已选择项目目录','Project directory selected') : tr('选择一个项目目录','Choose a project directory')),
               h('small', null, path || tr('支持 Monorepo 与多仓库目录；自动忽略 node_modules、dist、构建产物。','Supports monorepos and multi-repo directories; ignores node_modules, dist and build output.')),
               addDetection?.manifests?.length ? h('em', null, `${tr('已识别','Detected')} ${addDetection.manifests.join(' · ')} · ${addDetection.name || tr('未命名','Untitled')} · ${addDetection.kind}`) : null),
             addError && h('div', { className: 'av-error', style: { marginTop: 10 } }, addError, h('button', { className: 'av-btn sm', type: 'button', style: { marginLeft: 10 }, onClick: chooseFolder }, '改用目录选择器')),
-            h('div', { className: 'av-import-pickers' }, h('span', null, tr('系统原生文件夹选择','Native system folder picker')), h('button', { className: 'av-btn sm', type: 'button', onClick: pickDirectory }, tr('HTML 文件选择','HTML file picker'))),
             h('div', { className: 'av-import-meta' },
               h('label', null, h('span', null, tr('项目名称', 'Project name')), h('input', { type: 'text', value: draftName, onChange: (event) => setDraftName(event.target.value), placeholder: tr('从清单解析，可修改', 'Parsed from manifest; editable') })),
               h('label', null, h('span', null, tr('项目描述', 'Project description')), h('textarea', { rows: 3, value: draftDescription, onChange: (event) => setDraftDescription(event.target.value), placeholder: tr('从 package.json / pom.xml / README 解析，可修改', 'Parsed from package.json / pom.xml / README; editable') }))),
@@ -2421,7 +2387,6 @@ window.__ModuleLoader__.load({
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
               h('button', { className: 'av-btn primary', type: 'button', disabled: !path || !draftName.trim() || Boolean(busy), onClick: startScan }, busy ? tr('扫描中…','Scanning…') : tr('开始扫描 →','Start scan →')))))));
 
-      const directoryInput = h('input', { ref: fileInputRef, type: 'file', multiple: true, webkitdirectory: '', directory: '', style: { display: 'none' }, onChange: onDirectoryFiles });
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
         h('div', { className: 'av-sr-main' }, h('b', null, title), h('span', null, description)), control);
@@ -2524,11 +2489,11 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.')))),
         h('div', { className: 'av-settings-grid' },
           h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, interfacePanel, privacyPanel),
-          h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel)), addDialog, folderModal, directoryInput));
+          h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel)), addDialog, folderModal));
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal, directoryInput);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -2578,7 +2543,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, tr('源码不离开本机','Source never leaves the machine')), h('p', null, tr('插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。','The plugin only scans the directory and writes .arcvista/ snapshots; the platform receives metadata only.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, tr('每次分析都是一份快照','Every analysis is a snapshot')), h('p', null, tr('版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。','Snapshots can be switched and compared; a new analysis never overwrites an old one.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, tr('元数据同步到管理端','Metadata syncs to the admin platform')), h('p', null, tr('管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。','Admins see every system health, risks, SDD requirements and delivery progress on the platform.')))),
-        h('div', { className: 'av-foot' }, `ArcVista v${pluginVersion}`), addDialog, folderModal, directoryInput));
+        h('div', { className: 'av-foot' }, `ArcVista v${pluginVersion}`), addDialog, folderModal));
     }
 
     return {
