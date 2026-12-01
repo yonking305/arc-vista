@@ -48,6 +48,7 @@ v1 重写分支。
 - 索引失败时由模型读取错误并调整参数重试（`--force`、`--max-file-size`、`--worker-timeout`），最多 3 次；
 - 构建结果写入 `.arcvista/codegraph/`，刷新后仍能看到构建耗时、阶段记录与模型解读。
 - GitNexus 运行时随插件内置（`plugin/subplugins/gitnexus/runtime`，含 CLI 与索引依赖），离线安装 ArcVista 即拥有完整代码图谱能力；生态圈显示「已内置」，没有内置或系统安装时给出提示。
+- 离线 zip 打包展开符号链接，Comet / Superpowers / OpenSpec / schemastery 与内置 GitNexus 一起进入安装包；npm 包继续通过 `bundledDependencies` 携带同样内容。
 
 ### 接口清单
 

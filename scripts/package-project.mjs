@@ -28,7 +28,7 @@ const IGNORE_PATTERNS = [
   '.svn/*', '*/.svn/*',
   '.hg/*', '*/.hg/*',
   'node_modules/*',
-  'plugin/node_modules/*',
+  'plugin/node_modules/.bin/*',
   'platform/web/node_modules/*',
   'platform/server/node_modules/*',
   '.pnpm-store/*', '*/.pnpm-store/*',
@@ -99,7 +99,7 @@ async function main() {
     const outputRelative = path.relative(ROOT, output);
     const excludes = [...IGNORE_PATTERNS];
     if (outputRelative && !outputRelative.startsWith('..') && !path.isAbsolute(outputRelative)) excludes.push(outputRelative);
-    const args = ['-r', '-q', '-y', zipPath, '.', '-x', ...excludes];
+    const args = ['-r', '-q', zipPath, '.', '-x', ...excludes];
     try {
       await execFileAsync('zip', args, { cwd: ROOT, maxBuffer: 1024 * 1024 * 32 });
     } catch (error) {
