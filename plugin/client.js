@@ -998,6 +998,23 @@ window.__ModuleLoader__.load({
         key: `${stage.key || index}-${index}`,
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
       }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
+      const startDrill = async () => {
+        if (!selected || !artifact.version || !projectId) return;
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ version: artifact.version, nodeId: selected, maxTokens, modelTimeoutMs }),
+          });
+          const data = await response.json().catch(() => null);
+          const next = data?.error && !data.status ? { ...data, status: 'failed' } : (data || { status: 'failed', error: tr('生成失败', 'Generation failed') });
+          if (data?.started && (!next.status || next.status === 'missing')) next.status = 'queued';
+          setDrill(next);
+        } catch (error) {
+          setDrill({ status: 'failed', error: String(error.message || error) });
+        }
+      };
+
       const drillSection = !drill
         ? h('p', { className: 'av-af-none' }, tr('正在读取深度分析状态…', 'Reading deep analysis status…'))
         : drill.status === 'missing'
@@ -1098,23 +1115,6 @@ window.__ModuleLoader__.load({
         const timer = window.setInterval(() => setDrillClock(Date.now()), 1000);
         return () => window.clearInterval(timer);
       }, [drill?.status]);
-
-      const startDrill = async () => {
-        if (!selected || !artifact.version || !projectId) return;
-        try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ version: artifact.version, nodeId: selected, maxTokens, modelTimeoutMs }),
-          });
-          const data = await response.json().catch(() => null);
-          const next = data?.error && !data.status ? { ...data, status: 'failed' } : (data || { status: 'failed', error: tr('生成失败', 'Generation failed') });
-          if (data?.started && (!next.status || next.status === 'missing')) next.status = 'queued';
-          setDrill(next);
-        } catch (error) {
-          setDrill({ status: 'failed', error: String(error.message || error) });
-        }
-      };
 
       const applyZoom = (value) => {
         const next = afClamp(value, 0.55, 2.4);
