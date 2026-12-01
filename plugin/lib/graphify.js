@@ -5,10 +5,13 @@
  * .arcvista/codegraph/graphify.json and removes the CLI output when it created
  * it, so the project keeps no tool-specific artifacts.
  */
+import { execFile } from 'node:child_process';
 import { access, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runGitNexus } from './gitnexus.js';
+import { promisify } from 'node:util';
+
+const exec = promisify(execFile);
 
 function pluginRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,6 +23,23 @@ function packageRoot() {
 
 async function exists(file) {
   try { await access(file); return true; } catch { return false; }
+}
+
+async function runCli(runtime, args, { cwd, timeoutMs = 20 * 60_000, maxBuffer = 16 * 1024 * 1024 } = {}) {
+  const command = runtime.node || runtime.file;
+  const argv = runtime.node ? [runtime.file, ...args] : [...args];
+  const dirs = [runtime.node ? path.dirname(runtime.node) : null, '/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin', process.env.PATH].filter(Boolean);
+  const env = { ...process.env, ...(runtime.env || {}) };
+  env.PATH = [...new Set(dirs.flatMap((entry) => String(entry).split(path.delimiter)).filter(Boolean))].join(path.delimiter);
+  try {
+    const result = await exec(command, argv, { cwd, timeout: timeoutMs, maxBuffer, env });
+    return { stdout: result.stdout || '', stderr: result.stderr || '' };
+  } catch (error) {
+    const failure = new Error(String(error?.message || error));
+    failure.stdout = String(error?.stdout || '');
+    failure.stderr = String(error?.stderr || '');
+    throw failure;
+  }
 }
 
 export async function resolveGraphify() {
@@ -84,7 +104,7 @@ export async function buildGraphify(root, { units = [], version = null } = {}) {
   const existed = await exists(outputDir);
   const started = Date.now();
   try {
-    const result = await runGitNexus(runtime, [root, '--no-viz', '--no-install', '--no-hooks'], {
+    const result = await runCli(runtime, [root, '--no-viz', '--no-install', '--no-hooks'], {
       cwd: root,
       timeoutMs: 20 * 60_000,
       maxBuffer: 16 * 1024 * 1024,

@@ -242,7 +242,7 @@ window.__ModuleLoader__.load({
       .av-page .av-ep-group-service, .av-page .av-ep-group-methods { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
       .av-page .av-ep-group-count { justify-self:end; color:var(--av-ink-2); font:10px var(--av-mono); }
       .av-page .av-ep-rows { border-top:1px dashed var(--av-line); }
-      .av-page .av-ep-row { display:grid; grid-template-columns:52px minmax(0,1fr) 62px 26px 58px; gap:12px; align-items:center; padding:8px 15px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-ep-row { display:grid; grid-template-columns:52px minmax(0,1fr) 62px 26px; gap:12px; align-items:center; padding:8px 15px; border-bottom:1px solid var(--av-line); }
       .av-page .av-ep-row:last-child { border-bottom:0; }
       .av-page .av-ep-row:hover { background:var(--av-panel-2); }
       .av-page .av-ep-main { display:flex; flex-direction:column; gap:2px; min-width:0; }
@@ -260,7 +260,7 @@ window.__ModuleLoader__.load({
       }
       @media (max-width:760px) {
         .av-page .av-ep-group-head { grid-template-columns:13px minmax(0,1fr) auto 44px; }
-        .av-page .av-ep-row { grid-template-columns:48px minmax(0,1fr) 26px 54px; }
+        .av-page .av-ep-row { grid-template-columns:48px minmax(0,1fr) 26px; }
         .av-page .av-ep-auth { display:none; }
         .av-page .av-ep-group-methods { display:none; }
       }
@@ -1999,7 +1999,7 @@ window.__ModuleLoader__.load({
     };
     const epDisplayName = (endpoint) => endpoint.name || epNameFromPath(endpoint.path) || epTranslate(endpoint.path) || endpoint.path;
 
-    function EndpointsPanel({ endpoints, version, impactBusy, onImpact }) {
+    function EndpointsPanel({ endpoints, version }) {
       const [query, setQuery] = useState('');
       const [methods, setMethods] = useState(() => new Set());
       const [publicOnly, setPublicOnly] = useState(false);
@@ -2089,15 +2089,13 @@ window.__ModuleLoader__.load({
 
       const renderRow = (row) => {
         const key = `${row.method} ${row.path}`;
-        const busy = impactBusy === key;
         return h('div', { className: 'av-ep-row', key, title: row.file ? `${row.file}${row.line ? `:${row.line}` : ''}` : undefined },
           h('span', { className: `av-method ${row.method}` }, row.method),
           h('div', { className: 'av-ep-main' },
             h('b', null, epDisplayName(row)),
             h('code', null, row.path)),
           h('span', { className: `av-ep-auth ${row.auth === '公开' ? 'pub' : ''}` }, row.auth || '—'),
-          h('button', { className: 'av-ep-copy', type: 'button', title: tr('复制路径', 'Copy path'), onClick: () => copyPath(row) }, copied === key ? '✓' : '⧉'),
-          h('button', { className: 'av-btn sm', type: 'button', disabled: busy, onClick: () => onImpact(row) }, busy ? '…' : tr('查看', 'Open')));
+          h('button', { className: 'av-ep-copy', type: 'button', title: tr('复制路径', 'Copy path'), onClick: () => copyPath(row) }, copied === key ? '✓' : '⧉'));
       };
 
       return h('div', { className: 'av-section av-ep' },
@@ -2166,8 +2164,6 @@ window.__ModuleLoader__.load({
       const [compareFrom, setCompareFrom] = useState('');
       const [compareTo, setCompareTo] = useState('');
       const [reportView, setReportView] = useState(null);
-      const [impact, setImpact] = useState(null);
-      const [impactBusy, setImpactBusy] = useState('');
       const [archify, setArchify] = useState(null);
       const [archifyState, setArchifyState] = useState('idle');
       const [archifyBusy, setArchifyBusy] = useState(false);
@@ -2392,17 +2388,6 @@ window.__ModuleLoader__.load({
       const viewCompareReport = (item) => {
         setReportView(item);
         setCompareOpen(false);
-      };
-
-      const openImpact = async (endpoint) => {
-        setImpactBusy(`${endpoint.method} ${endpoint.path}`); setImpact(null);
-        try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/impact?path=${encodeURIComponent(endpoint.path)}&method=${encodeURIComponent(endpoint.method)}`);
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.message || data.error || '影响面查询失败');
-          setImpact(data);
-        } catch (failure) { setImpact({ available: false, message: String(failure.message || failure) }); }
-        finally { setImpactBusy(''); }
       };
 
       const payload = snapshot?.payload || null;
@@ -2706,7 +2691,7 @@ window.__ModuleLoader__.load({
             h('p', null, graphRunning ? tr('Graphify 正在索引，完成后会自动写入新快照。','Graphify is indexing; a new snapshot is written when it finishes.') : version ? tr('这个快照还没有 Graphify 代码图谱。构建后会重新分析一次，并把跨单元调用/导入写入快照。','This snapshot has no Graphify code graph yet. Building it re-analyzes once and writes cross-unit calls/imports.') : tr('先完成一次分析，再构建代码图谱。','Run an analysis first, then build the code graph.')),
             graphRunning ? null : h('button', { className: 'av-btn primary', type: 'button', disabled: graphBusy || !version, onClick: buildCodeGraph }, tr('构建代码图谱','Build code graph'))),
         graphInsightView);
-      const endpointsView = h(EndpointsPanel, { endpoints, version, impactBusy, onImpact: openImpact });
+      const endpointsView = h(EndpointsPanel, { endpoints, version });
 
       const conventions = payload?.conventions;
       const conventionsView = h('div', { className: 'av-section' },
@@ -2844,13 +2829,6 @@ window.__ModuleLoader__.load({
           h('em', null, `${archifyProgress}% · ${afDuration(archifyElapsed)}${archifyForVersion?.stageLabel ? ` · ${archifyForVersion.stageLabel}` : ''}`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('modules') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
-        impact && h('div', { className: 'av-impact' },
-          h('div', { className: 'av-impact-head' }, h('b', null, impact.available ? `接口影响 · ${impact.route}` : '接口影响'), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setImpact(null) }, '关闭')),
-          impact.available ? h('div', { className: 'av-impact-body' },
-            h('div', null, h('span', null, '处理单元'), h('strong', null, (impact.handlers || []).map((item) => item.unit?.name).filter(Boolean).join('、') || '—')),
-            h('div', null, h('span', null, '调用方'), h('strong', null, (impact.consumers || []).map((item) => item.unit?.name).filter(Boolean).join('、') || '—')),
-            h('div', null, h('span', null, '下游调用'), h('strong', null, (impact.downstream || []).map((item) => `${item.unit} (${item.calls})`).join('、') || '—')),
-            h('div', null, h('span', null, '方法调用'), h('strong', null, `${impact.methods?.length || 0} 条`))) : h('div', { className: 'av-impact-body' }, impact.message || '该接口没有可用的代码图谱影响面')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
         loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView), compareDialog, archifyDialog);
     }
