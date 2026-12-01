@@ -2542,7 +2542,7 @@ window.__ModuleLoader__.load({
               ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
               : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('生成插件','Generator')), h('b', null, 'GitNexus')),
+          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, tr('GitNexus · 外部 CLI','GitNexus · external CLI'))),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引产物','Index artifact')), h('code', { title: `${project.path.replace(/\/$/, '')}/.gitnexus/` }, `${project.path.replace(/\/$/, '')}/.gitnexus/`)),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('全局注册表','Global registry')), h('code', { title: '~/.gitnexus/registry.json' }, '~/.gitnexus/registry.json')),
           h('p', { className: 'av-codegraph-source-note' }, tr('代码图谱由 GitNexus 索引生成，索引只写入项目 .gitnexus/，不修改源码。','The code graph is indexed by GitNexus; artifacts go to the project .gitnexus/ and source is not modified.'))),
@@ -3140,16 +3140,18 @@ window.__ModuleLoader__.load({
         }
       };
       const pluginCards = subplugins.length ? subplugins.map((plugin) => h('section', { className: 'av-plugin-card', key: plugin.id },
-        h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : 'risk'}` }, plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed'))),
+        h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : plugin.external ? 'warn' : 'risk'}` }, plugin.external ? (plugin.installed ? tr('已检测','Detected') : tr('未检测','Not found')) : (plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed')))),
         h('p', null, plugin.description),
-        h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
-        h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source),
+        plugin.external && !plugin.installed
+          ? h('div', { className: 'av-plugin-path' }, h('code', null, tr('未找到 GitNexus CLI；安装后会自动出现在这里', 'GitNexus CLI not found; install it to enable the code graph')))
+          : h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
+        h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source), plugin.external ? h('span', { title: plugin.license || '' }, tr('外部运行时','External runtime')) : null,
           plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('button', { className: 'av-back', type: 'button', onClick: () => setPluginsOpen(false) }, `← ${tr('返回项目列表','Back to projects')}`),
-        h('div', { className: 'av-kicker' }, 'ECOSYSTEM · BUNDLED'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格、图表与代码图谱，随 dsh-arcvista 一起离线安装。', 'Workflows, specs, diagrams and code graph ship offline with dsh-arcvista.')))),
+        h('div', { className: 'av-kicker' }, 'ECOSYSTEM · RUNTIMES'),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格与图表随 dsh-arcvista 离线安装；GitNexus 是外部代码图谱索引引擎，安装后自动检测。', 'Workflows, specs and diagrams ship offline with dsh-arcvista; GitNexus is an external code-graph engine detected at runtime.')))),
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },

@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
-import { interfaceImpact } from './codegraph.js';
+import { gitnexusVersion, interfaceImpact, resolveGitNexus } from './codegraph.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject } from './manifest.js';
@@ -206,7 +206,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           { id: 'superpowers', name: 'Superpowers', package: 'dsh-superpowers', version: '0.1.0', description: '软件工程方法论技能与会话启动引导。', children: [] },
           { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
           { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
-          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：代码图谱索引与 codegraph_explore 上下文（MIT）。', children: [] },
+          { id: 'codegraph', name: 'CodeGraph', package: null, version: '0.1.3', description: '开源 dsh-codegraph：为 Agent 提供 codegraph_explore 查询（MIT）；索引由 GitNexus 完成。', children: [] },
         ];
         const bundleNames = new Set();
         try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
@@ -227,6 +227,34 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'codegraph' ? path.join(root, 'subplugins', 'codegraph') : packageFile ? path.dirname(packageFile) : null,
           };
         });
+        let gitnexus = {
+          id: 'gitnexus',
+          name: 'GitNexus',
+          package: null,
+          version: '—',
+          description: '外部代码图谱索引引擎：ArcVista 通过 CLI 调用它生成跨单元调用/导入，不随插件打包；需要单独安装。',
+          children: [],
+          external: true,
+          installed: false,
+          bundled: false,
+          enabled: false,
+          source: 'external CLI',
+          directory: null,
+          license: 'PolyForm Noncommercial 1.0.0',
+        };
+        try {
+          const runtime = await resolveGitNexus(null);
+          const detected = await gitnexusVersion(runtime);
+          gitnexus = {
+            ...gitnexus,
+            version: detected ? String(detected).replace(/^gitnexus\s*/i, '') : '—',
+            installed: true,
+            enabled: true,
+            directory: runtime.bin || runtime.file,
+            source: 'external CLI',
+          };
+        } catch { /* keep the not-found card */ }
+        items.push(gitnexus);
         send(res, 200, { items });
         return;
       }
