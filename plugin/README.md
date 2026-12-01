@@ -75,6 +75,8 @@ node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js 
 
 ArcVista 分析时会读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构图；没有索引时保持结构推断。内置运行时支持 macOS x64 / arm64；如需使用系统已安装的 GitNexus，可设置 `GITNEXUS_BIN`。
 
+内置 GitNexus 使用 PolyForm Noncommercial 1.0.0 许可，许可证与来源说明见 `subplugins/gitnexus/LICENSE` 和 `NOTICE`；商业使用需自行确认其许可条款。
+
 ## DSH 运行时桥
 
 插件通过 `ctx.get("pluginManager")` 暴露真实 bundle 操作。安装新包默认拒绝，需配置：

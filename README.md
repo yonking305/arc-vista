@@ -330,6 +330,8 @@ node plugin/subplugins/gitnexus/runtime/node_modules/gitnexus/dist/cli/index.js 
 
 ArcVista 分析时读取 `.gitnexus/`，把跨单元 CALLS / IMPORTS 写入架构与影响面；没有索引时保持结构推断。项目详情提供「代码图谱」按钮，按需执行索引 → 重新分析 → 刷新快照。
 
+内置 GitNexus 使用 PolyForm Noncommercial 1.0.0 许可，许可证与来源说明见 `plugin/subplugins/gitnexus/LICENSE` 和 `NOTICE`；商业使用需自行确认其许可条款。
+
 ### 业务 Wiki 与 SDD 需求
 
 确定性的 Wiki 生成器会产出系统概览、接口地图、领域边界、架构风险、交付工作流、前端单元与服务说明，写入 `.arcvista/wiki/` 并随快照同步。开启模型增强后，核心条目由 DSH 模型改写；模型不可用或输出不合法时回退确定性内容。
