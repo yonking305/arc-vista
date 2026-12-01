@@ -309,13 +309,29 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-api-'));
   const registry = new ProjectRegistry(dataDir);
-  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null });
+  const opened = [];
+  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null, openExternal: async (url) => { opened.push(url); return true; } });
   const server = createServer((req, res) => { handler(req, res); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/arcvista`;
   try {
     const health = await fetch(`${base}/health`).then((response) => response.json());
     assert.equal(health.ok, true);
+
+    const openedResponse = await fetch(`${base}/api/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: `${base}/api/projects` }),
+    });
+    assert.equal(openedResponse.status, 200);
+    assert.deepEqual(opened, [`${base}/api/projects`]);
+
+    const crossOrigin = await fetch(`${base}/api/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'http://example.com/elsewhere' }),
+    });
+    assert.equal(crossOrigin.status, 400);
 
     const created = await fetch(`${base}/api/projects`, {
       method: 'POST',

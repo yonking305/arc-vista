@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
@@ -14,6 +15,20 @@ import { readArchifyArtifact, readDrilldownArtifact } from './archify.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 
 const JSON_LIMIT = 1_000_000;
+
+function openExternalUrl(url) {
+  return new Promise((resolve) => {
+    try {
+      const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+      const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+      const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+      child.once('error', () => resolve(false));
+      child.once('spawn', () => { child.unref(); resolve(true); });
+    } catch {
+      resolve(false);
+    }
+  });
+}
 
 function tokenLimit(value) {
   const number = Number(value);
@@ -115,7 +130,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token }) {
   }
 }
 
-export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null }) {
+export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, openExternal = openExternalUrl }) {
   return async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -689,6 +704,28 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
         send(res, 409, { error: 'native_picker', message: '使用 DSH 界面选择目录' });
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'open' && segments.length === 2) {
+        const body = await readBody(req);
+        let target;
+        try {
+          target = new URL(String(body.url || ''));
+        } catch {
+          send(res, 400, { error: 'invalid_url' });
+          return;
+        }
+        if (!['http:', 'https:'].includes(target.protocol) || target.host !== req.headers.host) {
+          send(res, 400, { error: 'same_origin_required' });
+          return;
+        }
+        const opened = await openExternal(target.href);
+        if (!opened) {
+          send(res, 500, { error: 'open_failed' });
+          return;
+        }
+        send(res, 200, { ok: true, url: target.href });
         return;
       }
 

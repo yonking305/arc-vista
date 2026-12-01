@@ -1941,11 +1941,21 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         fetch('/arcvista/health').then((response) => response.ok ? response.json() : null).then((data) => { if (data?.version) setPluginVersion(data.version); }).catch(() => {});
       }, []);
-      const openInBrowser = () => {
+      const openInBrowser = async () => {
         const portrait = selected
           ? `/arcvista/api/projects/${encodeURIComponent(selected.id)}/portrait${selected.latestVersion ? `?version=${encodeURIComponent(selected.latestVersion)}` : ''}`
           : null;
-        window.open(portrait || window.location.href, '_blank', 'noopener,noreferrer');
+        const target = new URL(portrait || window.location.href, window.location.href).href;
+        try {
+          const response = await fetch('/arcvista/api/open', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ url: target }),
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        } catch {
+          window.open(target, '_blank', 'noopener,noreferrer');
+        }
       };
       const refreshCurrent = () => {
         setRefreshToken((token) => token + 1);

@@ -271,3 +271,9 @@ v1 重写分支。
 - 模型失败时不再显示扫描图或项目参考图；失败状态直接展示模型/渲染错误与重试入口。
 - 插件测试扩展到 29 个（失败直报、布局注入、无参考图上下文、扫描识别、全局模型参数、源码行号裁齐、仓库 provider 校验）。
 - 仓库 provider 只接受 Archify schema 允许的 github/gitee/gitlab 且 revision 必须是 40 位 SHA；不支持的 remote 会丢弃 sources/repository 元数据，避免 `/meta/repository/provider` 校验失败。
+
+### 浏览器打开
+
+- 顶部「浏览器打开」改为调用 Host 的 `/arcvista/api/open`，由本地 `open` / `xdg-open` 打开系统默认浏览器，绕过 DSH 面板内 `window.open` 被拦截的问题；
+- 仅允许同源 http(s) URL；非项目页打开当前 DSH 页面，项目详情页打开当前快照的 `/portrait` 产物页；
+- Host 不可用或拒绝时回退到 `window.open`。
