@@ -784,6 +784,54 @@ window.__ModuleLoader__.load({
       .av-page .av-version-option em { color:var(--av-muted); font-style:normal; }
       .av-page .av-version-option small { color:var(--av-faint); font-size:8px; }
       @keyframes av-pop { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+      .av-page .av-compare-dialog { position:relative; width:min(720px,calc(100vw - 48px)); padding:24px 26px 20px; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 40px 120px rgba(0,0,0,.45); }
+      .av-page .av-compare-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
+      .av-page .av-compare-dialog-head h2 { margin:7px 0 6px; color:var(--av-ink); font:400 28px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-compare-dialog-head p { margin:0; max-width:540px; color:var(--av-muted); font-size:12px; line-height:1.65; }
+      .av-page .av-compare-picks { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:12px; margin-top:20px; padding:12px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel-2); }
+      .av-page .av-compare-picks label { display:flex; flex-direction:column; gap:7px; min-width:0; }
+      .av-page .av-compare-picks label > span { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-compare-picks .av-version-select { width:100%; }
+      .av-page .av-compare-picks .av-version-trigger { width:100%; height:34px; justify-content:space-between; border-color:var(--av-line-2); background:var(--av-panel); }
+      .av-page .av-compare-picks .av-version-menu { left:0; right:auto; width:100%; }
+      .av-page .av-compare-picks > i { color:var(--av-rust); font:15px var(--av-serif); font-style:normal; padding-bottom:8px; }
+      .av-page .av-compare-history { margin-top:18px; }
+      .av-page .av-compare-history-head { display:flex; align-items:center; justify-content:space-between; padding-bottom:7px; border-bottom:1px solid var(--av-line); color:var(--av-muted); font-size:11px; }
+      .av-page .av-compare-history-head span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-compare-history-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; padding:9px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; color:var(--av-ink-2); text-align:left; cursor:pointer; }
+      .av-page .av-compare-history-item:hover { background:color-mix(in srgb,var(--av-rust-soft) 34%,transparent); }
+      .av-page .av-compare-history-item span { font:10px var(--av-mono); white-space:nowrap; }
+      .av-page .av-compare-history-item em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-compare-history-item i { color:var(--av-rust); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-compare-history > p { margin:12px 0 0; color:var(--av-faint); font-size:11px; }
+      .av-page .av-compare-dialog-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:20px; padding-top:14px; border-top:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-compare-dialog-foot > div { display:flex; gap:8px; }
+      .av-page .av-compare-report { margin-top:14px; padding:22px 24px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-report-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding-bottom:16px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-report-head h2 { margin:8px 0 6px; color:var(--av-ink); font:400 34px/1.15 var(--av-serif); letter-spacing:-.03em; }
+      .av-page .av-report-head p { margin:0; color:var(--av-faint); font:8.5px var(--av-mono); }
+      .av-page .av-report-actions { display:flex; gap:7px; flex:0 0 auto; }
+      .av-page .av-report-summary { display:flex; align-items:flex-start; gap:14px; padding:18px 0; border-bottom:1px solid var(--av-line); }
+      .av-page .av-report-verdict { flex:0 0 auto; padding:4px 9px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-report-verdict.good { border-color:rgba(122,146,92,.5); color:var(--av-sage); }
+      .av-page .av-report-verdict.bad { border-color:rgba(226,102,74,.5); color:var(--av-danger); }
+      .av-page .av-report-verdict.warn { border-color:rgba(201,154,67,.5); color:var(--av-amber); }
+      .av-page .av-report-summary p { margin:0; color:var(--av-ink-2); font-size:13px; line-height:1.8; }
+      .av-page .av-report-section { padding:16px 0 0; }
+      .av-page .av-report-section h3 { margin:0 0 9px; color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.12em; text-transform:uppercase; }
+      .av-page .av-report-section ul { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+      .av-page .av-report-section li { position:relative; padding-left:13px; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-report-section li::before { content:"—"; position:absolute; left:0; color:var(--av-rust); }
+      .av-page .av-report-section p { margin:0; color:var(--av-muted); font-size:12px; line-height:1.8; }
+      .av-page .av-report-changes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .av-page .av-report-change { padding:11px 12px; border:1px solid var(--av-line); border-left:2px solid var(--av-line-3); background:var(--av-panel-2); }
+      .av-page .av-report-change.positive { border-left-color:var(--av-sage); }
+      .av-page .av-report-change.negative { border-left-color:var(--av-danger); }
+      .av-page .av-report-change > span { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-report-change b { display:block; margin-top:4px; color:var(--av-ink-2); font:400 13px var(--av-sans); }
+      .av-page .av-report-change p { margin:4px 0 0; color:var(--av-muted); font-size:11px; line-height:1.6; }
+      .av-page .av-report-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+      @media (max-width:760px) { .av-page .av-compare-picks, .av-page .av-report-changes, .av-page .av-report-columns { grid-template-columns:1fr; } .av-page .av-compare-picks > i { display:none; } .av-page .av-report-head { flex-direction:column; } }
       .av-page .av-project-head .av-head-actions .av-btn:hover { background:var(--av-panel); border-color:var(--av-line-2); }
       .av-page .av-project-head .av-head-actions .av-btn.primary { background:var(--av-rust); border-color:var(--av-rust); color:var(--av-on-rust); }
       .av-page .av-project-head .av-head-actions .av-btn.primary:hover { background:color-mix(in srgb,var(--av-rust) 88%,var(--av-ink)); }
@@ -878,6 +926,7 @@ window.__ModuleLoader__.load({
       .av-page .av-breadcrumb strong { color:var(--av-ink-2); font-weight:400; text-transform:uppercase; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; }
       .av-page .av-breadcrumb button { padding:0; border:0; background:transparent; color:var(--av-faint); font:inherit; cursor:pointer; }
       .av-page .av-breadcrumb button:hover { color:var(--av-ink); }
+      .av-page .av-breadcrumb-subpage { color:var(--av-muted) !important; letter-spacing:.02em !important; text-transform:none !important; }
       .av-page .av-top-actions { display:flex; align-items:center; gap:9px; margin-left:auto; flex:0 0 auto; }
       .av-page .av-search { display:flex; align-items:center; gap:7px; width:250px; height:34px; padding:0 9px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-faint); }
       .av-page .av-search > span { font:15px var(--av-serif); line-height:1; color:var(--av-muted); }
@@ -1004,7 +1053,7 @@ window.__ModuleLoader__.load({
             h('small', null, time(item))))));
     }
 
-    function TopBar({ projectName, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, onOpenBrowser, syncAt, theme, syncEnabled, health }) {
+    function TopBar({ projectName, subpage, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, onOpenBrowser, syncAt, theme, syncEnabled, health }) {
       const inputRef = useRef(null);
       useEffect(() => {
         const onKey = (event) => {
@@ -1020,7 +1069,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-brand' },
           h('span', { className: 'av-brand-mark' }, h(ArcVistaIcon, { size: 24 })),
           h('div', null, h('b', null, 'ArcVista.'), h('small', null, '观界 · 系统观测台'))),
-        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL')),
+        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL'), subpage ? h(React.Fragment, null, h('i', null, '/'), h('strong', { className: 'av-breadcrumb-subpage' }, subpage)) : null),
         h('div', { className: 'av-top-actions' },
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
@@ -1140,6 +1189,7 @@ window.__ModuleLoader__.load({
       const connections = artifact.connections || [];
       const cards = artifact.cards || [];
       const [selected, setSelected] = useState(null);
+      const [subpage, setSubpage] = useState(null);
       const [hovered, setHovered] = useState(null);
       const [offKinds, setOffKinds] = useState(() => new Set());
       const [zoom, setZoom] = useState(1);
@@ -1887,7 +1937,7 @@ window.__ModuleLoader__.load({
           h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
     }
 
-    function ProjectDetailView({ project, onChanged, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
+    function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, refreshToken }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -1898,9 +1948,12 @@ window.__ModuleLoader__.load({
       const [syncMessage, setSyncMessage] = useState('');
       const [graphBusy, setGraphBusy] = useState(false);
       const [compareOpen, setCompareOpen] = useState(false);
-      const [compareData, setCompareData] = useState(null);
+      const [compareReports, setCompareReports] = useState([]);
+      const [compareBusy, setCompareBusy] = useState(false);
+      const [compareError, setCompareError] = useState('');
       const [compareFrom, setCompareFrom] = useState('');
       const [compareTo, setCompareTo] = useState('');
+      const [reportView, setReportView] = useState(null);
       const [impact, setImpact] = useState(null);
       const [impactBusy, setImpactBusy] = useState('');
       const [archify, setArchify] = useState(null);
@@ -1924,6 +1977,10 @@ window.__ModuleLoader__.load({
         finally { setLoading(false); }
       };
       useEffect(() => { loadDetail(); }, [project.id]);
+      useEffect(() => {
+        onSubpage?.(reportView ? tr('版本对比', 'Version compare') : null);
+        return () => onSubpage?.(null);
+      }, [reportView]);
       useEffect(() => { try { window.localStorage.setItem('arcvista.projectTab', tab); } catch { /* ignore */ } }, [tab]);
 
       const lastRefresh = useRef(0);
@@ -2039,21 +2096,48 @@ window.__ModuleLoader__.load({
         const current = version || snapshots[0]?.version;
         const previous = snapshots.find((item) => item.version !== current)?.version;
         if (!current || !previous) return;
-        setCompareOpen(true); setCompareFrom(previous); setCompareTo(current); setCompareData(null);
+        setCompareOpen(true); setCompareFrom(previous); setCompareTo(current);
+        setCompareError(''); setCompareBusy(false);
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/diff?from=${encodeURIComponent(previous)}&to=${encodeURIComponent(current)}`);
-          if (!response.ok) throw new Error('对比失败');
-          setCompareData(await response.json());
-        } catch { setCompareData(null); }
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/compare-reports`);
+          const data = await response.json().catch(() => null);
+          setCompareReports(response.ok ? (data?.items || []) : []);
+        } catch { setCompareReports([]); }
       };
 
-      const loadCompare = async (nextFrom, nextTo) => {
-        setCompareFrom(nextFrom); setCompareTo(nextTo);
+      const startCompare = async () => {
+        if (!compareFrom || !compareTo || compareFrom === compareTo) {
+          setCompareError(tr('请选择两个不同的快照。', 'Choose two different snapshots.'));
+          return;
+        }
+        setCompareBusy(true); setCompareError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/diff?from=${encodeURIComponent(nextFrom)}&to=${encodeURIComponent(nextTo)}`);
-          if (!response.ok) throw new Error('对比失败');
-          setCompareData(await response.json());
-        } catch { setCompareData(null); }
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/compare-report`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              from: compareFrom,
+              to: compareTo,
+              maxTokens: options?.modelMaxTokens,
+              modelTimeoutMs: options?.modelTimeoutMs,
+              modelSelection,
+            }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data?.report) throw new Error(data?.message || data?.error || tr('生成对比报告失败', 'Failed to generate comparison report'));
+          setReportView(data);
+          setCompareOpen(false);
+          setCompareReports((items) => [data, ...items.filter((item) => !(item.from === data.from && item.to === data.to))]);
+        } catch (failure) {
+          setCompareError(String(failure?.message || failure));
+        } finally {
+          setCompareBusy(false);
+        }
+      };
+
+      const viewCompareReport = (item) => {
+        setReportView(item);
+        setCompareOpen(false);
       };
 
       const openImpact = async (endpoint) => {
@@ -2381,6 +2465,62 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-section-head' }, tr('Comet 变更看板', 'Comet changes'), h('span', null, comet?.location || '—')),
         changeCards);
 
+      const reportDate = reportView?.generatedAt ? new Date(reportView.generatedAt).toLocaleString('zh-CN') : '';
+      const report = reportView?.report || null;
+      const verdictClass = report?.verdict === '改善' ? 'good' : report?.verdict === '退化' ? 'bad' : report?.verdict === '需关注' ? 'warn' : '';
+      const reportPage = reportView && report ? h('div', { className: 'av-compare-report' },
+        h('div', { className: 'av-report-head' },
+          h('div', null,
+            h('div', { className: 'av-kicker' }, 'COMPARE REPORT'),
+            h('h2', null, report.title || `${reportView.from} → ${reportView.to}`),
+            h('p', null, `${reportView.from} → ${reportView.to}${reportDate ? ` · ${reportDate}` : ''}${reportView.model ? ` · ${reportView.model.provider}/${reportView.model.model}` : ''}${reportView.durationMs ? ` · ${afDuration(reportView.durationMs)}` : ''}${reportView.cached ? ` · ${tr('缓存','Cached')}` : ''}`)),
+          h('div', { className: 'av-report-actions' },
+            h('button', { className: 'av-btn', type: 'button', onClick: () => setReportView(null) }, `← ${tr('返回项目','Back to project')}`),
+            h('button', { className: 'av-btn', type: 'button', onClick: () => { setReportView(null); openCompare(); } }, tr('查看其他版本','Other versions')))),
+        h('div', { className: 'av-report-summary' },
+          h('span', { className: `av-report-verdict ${verdictClass}` }, report.verdict || '需关注'),
+          h('p', null, report.summary || tr('报告没有摘要。','No summary.'))),
+        report.highlights?.length ? h('section', { className: 'av-report-section' },
+          h('h3', null, tr('关键变化','Highlights')),
+          h('ul', null, report.highlights.map((item, index) => h('li', { key: index }, item)))) : null,
+        report.changes?.length ? h('section', { className: 'av-report-section' },
+          h('h3', null, tr('变化明细','Changes')),
+          h('div', { className: 'av-report-changes' }, report.changes.map((item, index) => h('article', { key: index, className: `av-report-change ${item.impact}` },
+            h('span', null, item.area),
+            h('b', null, item.title),
+            item.detail ? h('p', null, item.detail) : null)))) : null,
+        h('div', { className: 'av-report-columns' },
+          report.risks?.length ? h('section', { className: 'av-report-section' },
+            h('h3', null, tr('需要关注','Risks')),
+            h('ul', null, report.risks.map((item, index) => h('li', { key: index }, item)))) : null,
+          report.recommendation ? h('section', { className: 'av-report-section' },
+            h('h3', null, tr('建议','Recommendation')),
+            h('p', null, report.recommendation)) : null)) : null;
+
+      const compareDialog = compareOpen ? h('div', {
+        className: 'av-folder-scrim',
+        onClick: (event) => { if (event.target === event.currentTarget) setCompareOpen(false); },
+      }, h('div', { className: 'av-compare-dialog', onClick: (event) => event.stopPropagation() },
+        h('div', { className: 'av-compare-dialog-head' },
+          h('div', null, h('div', { className: 'av-kicker' }, 'SNAPSHOT DIFF'), h('h2', null, tr('版本对比','Compare versions')), h('p', null, tr('选择两个快照，由 DSH 模型生成变化报告；生成后会缓存，下次可直接查看。','Pick two snapshots; the DSH model writes a report and caches it for next time.'))),
+          h('button', { className: 'av-import-close', type: 'button', onClick: () => setCompareOpen(false), title: tr('关闭','Close') }, '×')),
+        h('div', { className: 'av-compare-picks' },
+          h('label', null, h('span', null, tr('基准版本','From')), h(SnapshotSelect, { snapshots, value: compareFrom, onChange: setCompareFrom })),
+          h('i', null, '→'),
+          h('label', null, h('span', null, tr('目标版本','To')), h(SnapshotSelect, { snapshots, value: compareTo, onChange: setCompareTo }))),
+        h('div', { className: 'av-compare-history' },
+          h('div', { className: 'av-compare-history-head' }, h('b', null, tr('已有报告','Saved reports')), h('span', null, `${compareReports.length} ${tr('份','reports')}`)),
+          compareReports.length ? compareReports.map((item) => h('button', { key: `${item.from}-${item.to}`, className: 'av-compare-history-item', type: 'button', onClick: () => viewCompareReport(item) },
+            h('span', null, `${item.from} → ${item.to}`),
+            h('em', null, item.generatedAt ? new Date(item.generatedAt).toLocaleString('zh-CN') : ''),
+            h('i', null, tr('查看','Open')))) : h('p', null, tr('还没有保存的对比报告。','No saved reports yet.'))),
+        compareError ? h('div', { className: 'av-error' }, compareError) : null,
+        h('div', { className: 'av-compare-dialog-foot' },
+          h('span', null, tr('报告由当前 DSH 模型生成，不上传源码。','Generated by the current DSH model; source stays local.')),
+          h('div', null,
+            h('button', { className: 'av-btn', type: 'button', onClick: () => setCompareOpen(false) }, tr('取消','Cancel')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: compareBusy || compareFrom === compareTo, onClick: startCompare }, compareBusy ? tr('生成报告中…','Generating…') : tr('开始对比','Start compare')))))) : null;
+
       return h('div', null,
         h('div', { className: 'av-project-head' },
           h('div', null,
@@ -2402,6 +2542,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
             syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version, onClick: syncPlatform }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')))),
+        reportView ? reportPage : h(React.Fragment, null,
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
         detail?.analysisStatus === 'running' && h('div', { className: 'av-analysis-banner' },
           h('div', { className: 'av-analysis-row' }, h('span', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('em', null, `${detail.analysisProgress || 0}%`)),
@@ -2421,19 +2562,8 @@ window.__ModuleLoader__.load({
             h('div', null, h('span', null, '调用方'), h('strong', null, (impact.consumers || []).map((item) => item.unit?.name).filter(Boolean).join('、') || '—')),
             h('div', null, h('span', null, '下游调用'), h('strong', null, (impact.downstream || []).map((item) => `${item.unit} (${item.calls})`).join('、') || '—')),
             h('div', null, h('span', null, '方法调用'), h('strong', null, `${impact.methods?.length || 0} 条`))) : h('div', { className: 'av-impact-body' }, impact.message || '该接口没有可用的代码图谱影响面')),
-        compareOpen && h('div', { className: 'av-compare' },
-          h('div', { className: 'av-compare-head' }, h('b', null, '版本对比'), h('button', { className: 'av-btn sm', type: 'button', onClick: () => setCompareOpen(false) }, '关闭')),
-          h('div', { className: 'av-compare-selects' },
-            h('select', { className: 'av-select', value: compareFrom, onChange: (event) => loadCompare(event.target.value, compareTo) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, item.version))),
-            h('span', null, '→'),
-            h('select', { className: 'av-select', value: compareTo, onChange: (event) => loadCompare(compareFrom, event.target.value) }, snapshots.map((item) => h('option', { key: item.version, value: item.version }, item.version)))),
-          compareData ? h('div', { className: 'av-compare-body' },
-            h('div', { className: 'av-compare-kpis' }, ['health', 'endpointCount', 'moduleCount', 'riskCount', 'coverage'].map((key) => h('div', { key }, h('span', null, key), h('b', null, `${compareData.from?.[key] ?? '—'} → ${compareData.to?.[key] ?? '—'}`), h('em', null, compareData.delta?.[key] > 0 ? `+${compareData.delta[key]}` : compareData.delta?.[key])))),
-            h('div', { className: 'av-compare-cols' },
-              h('div', null, h('b', null, `接口 +${compareData.delta?.endpointsAdded || 0} −${compareData.delta?.endpointsRemoved || 0} ~${compareData.delta?.endpointsChanged || 0}`), (compareData.changes?.endpoints?.added || []).map((item) => h('div', { className: 'av-change add', key: `a-${item.method}-${item.path}` }, `+ ${item.method} ${item.path}`)), (compareData.changes?.endpoints?.removed || []).map((item) => h('div', { className: 'av-change del', key: `d-${item.method}-${item.path}` }, `− ${item.method} ${item.path}`))),
-              h('div', null, h('b', null, `模块 +${compareData.delta?.modulesAdded || 0} −${compareData.delta?.modulesRemoved || 0} ~${compareData.delta?.modulesChanged || 0}`), (compareData.changes?.modules?.added || []).map((item) => h('div', { className: 'av-change add', key: `ma-${item.name}` }, `+ ${item.name}`)), (compareData.changes?.modules?.removed || []).map((item) => h('div', { className: 'av-change del', key: `md-${item.name}` }, `− ${item.name}`))))) : h('div', { className: 'av-loading' }, '读取对比…')),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView, archifyDialog);
+        loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowView), compareDialog, archifyDialog);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
@@ -2447,6 +2577,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState('');
       const initialViewRef = useRef(readLastView());
       const [selected, setSelected] = useState(null);
+      const [subpage, setSubpage] = useState(null);
       const [settingsOpen, setSettingsOpen] = useState(initialViewRef.current.page === 'settings');
       const [pluginsOpen, setPluginsOpen] = useState(initialViewRef.current.page === 'plugins');
       const viewRestoredRef = useRef(initialViewRef.current.page !== 'detail');
@@ -2488,7 +2619,7 @@ window.__ModuleLoader__.load({
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
 
       useEffect(() => {
-        const onHome = () => { pendingHome = false; viewRestoredRef.current = true; setSelected(null); setSettingsOpen(false); setPluginsOpen(false); setAddOpen(false); setFolderOpen(false); };
+        const onHome = () => { pendingHome = false; viewRestoredRef.current = true; setSelected(null); setSubpage(null); setSettingsOpen(false); setPluginsOpen(false); setAddOpen(false); setFolderOpen(false); };
         homeListeners.add(onHome);
         if (pendingHome) onHome();
         return () => homeListeners.delete(onHome);
@@ -2877,7 +3008,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, refreshToken })), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
