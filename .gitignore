@@ -11,3 +11,13 @@ data/
 playwright-report/
 
 .gitnexus/
+arcvista-*.txt
+*.zip
+*.tgz
+logs/
+tmp/
+temp/
+*.tsbuildinfo
+.npmrc
+*.pem
+*.key

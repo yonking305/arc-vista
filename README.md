@@ -31,6 +31,17 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 
 ![浏览器版 ArcVista](docs/screenshots/plugin-web.png)
 
+## 项目打包
+
+VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」：
+
+- 通过系统 `zip` 把仓库根目录打包，排除 `.git`、`node_modules`、`dist`、`build`、`coverage`、缓存、日志、`.env` 等常见产物；
+- 在 zip 前写入 4 字节头 `74 78 74 0A`（ASCII `txt\n`），输出为 `.txt`；
+- 默认输出 `arcvista-<时间戳>.txt`，可用 `npm run package:txt -- --output=<路径>` 或 `ARCVISTA_PACKAGE_OUTPUT` 指定；
+- 生成物默认被 `.gitignore` 忽略。
+
+完整忽略列表在 `scripts/package-project.mjs` 的 `IGNORE_PATTERNS`。
+
 ## 截图与操作路径
 
 > 按第一次使用 ArcVista 的顺序阅读：插件端从添加项目开始，依次走项目矩阵、系统画像、接口、规范、Wiki、工作流与设置；平台端从管理员登录开始。

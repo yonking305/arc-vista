@@ -19,6 +19,14 @@
       "cwd": "${workspaceFolder}/plugin"
     },
     {
+      // 将整个仓库排除 .git/node_modules/dist 等后打包成 zip，再包装为带 74 78 74 0A 头的 .txt
+      "name": "项目：打包为 txt（zip + 74 78 74 0A）",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run package:txt",
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "前端：启动 (Vite)",
       "type": "node-terminal",
       "request": "launch",
