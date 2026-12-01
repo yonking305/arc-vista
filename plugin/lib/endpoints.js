@@ -176,7 +176,19 @@ export function parseControllerSource(text, relPath) {
   while ((match = mapping.exec(text))) {
     if (match.index < classIndex) continue;
     const method = match[1].toUpperCase();
-    const annotationEnd = text.indexOf(')', match.index) + 1 || text.length;
+    let cursor = match.index + match[0].length;
+    while (cursor < text.length && /\s/.test(text[cursor])) cursor += 1;
+    let annotationEnd = cursor;
+    if (text[cursor] === '(') {
+      let depth = 0;
+      for (let index = cursor; index < text.length; index += 1) {
+        if (text[index] === '(') depth += 1;
+        else if (text[index] === ')') {
+          depth -= 1;
+          if (depth === 0) { annotationEnd = index + 1; break; }
+        }
+      }
+    }
     const args = text.slice(match.index, annotationEnd);
     const suffix = args.match(/["']([^"']*)["']/)?.[1] || '';
     const after = text.slice(annotationEnd, annotationEnd + 600);
@@ -217,7 +229,7 @@ export async function scanEndpointIndex(projectPath) {
   let walk;
   try { walk = await walkProject(projectPath, { maxFiles: 20_000, maxDepth: 18 }); } catch { walk = null; }
   if (walk) {
-    const files = walk.files.filter((file) => file.ext === '.java' && /controller|resource/i.test(file.rel)).slice(0, 250);
+    const files = walk.files.filter((file) => file.ext === '.java' && /controller|resource/i.test(file.rel)).slice(0, 1000);
     for (const file of files) {
       const text = await readTextSafe(path.join(projectPath, ...file.rel.split('/')), 160 * 1024);
       if (!text || !/@RestController|@Controller/.test(text)) continue;

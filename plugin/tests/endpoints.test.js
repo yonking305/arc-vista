@@ -34,6 +34,9 @@ const CONTROLLER = [
   '    @SaIgnore',
   '    @PostMapping("/login")',
   '    public String login() { return "ok"; }',
+  '',
+  '    @GetMapping("/bare") @SaCheckPermission("system:user:query")',
+  '    public String bare() { return "ok"; }',
   '}',
 ].join('\n');
 
@@ -41,7 +44,7 @@ test('parses controller comments into module and endpoint names', () => {
   const parsed = parseControllerSource(CONTROLLER, 'SysUserController.java');
   assert.equal(parsed.module, 'SysUserController');
   assert.equal(parsed.moduleLabel, '用户管理');
-  assert.equal(parsed.routes.length, 3);
+  assert.equal(parsed.routes.length, 4);
   const list = parsed.routes.find((route) => route.path === '/system/user/list');
   assert.equal(list.method, 'GET');
   assert.equal(list.name, '获取用户列表');
@@ -52,6 +55,9 @@ test('parses controller comments into module and endpoint names', () => {
   const login = parsed.routes.find((route) => route.path === '/system/user/login');
   assert.equal(login.publicAccess, true);
   assert.equal(login.name, '用户登录');
+  const bare = parsed.routes.find((route) => route.path === '/system/user/bare');
+  assert.equal(bare.publicAccess, false);
+  assert.equal(bare.name, 'bare');
 });
 
 test('translates method names and path segments when no comment exists', () => {

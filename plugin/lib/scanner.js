@@ -215,7 +215,7 @@ async function collectEndpoints(root, walk, units) {
     seen.add(key);
     endpoints.push(endpoint);
   };
-  const controllerFiles = walk.files.filter((file) => file.ext === '.java' && /controller|resource/i.test(file.rel)).slice(0, 250);
+  const controllerFiles = walk.files.filter((file) => file.ext === '.java' && /controller|resource/i.test(file.rel)).slice(0, 1000);
   for (const file of controllerFiles) {
     const text = await readTextSafe(path.join(root, ...file.rel.split('/')), 160 * 1024);
     if (!text || !/@RestController|@Controller/.test(text)) continue;
