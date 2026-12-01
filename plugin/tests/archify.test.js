@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
-import { listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
+import { drilldownArtifactPaths, listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
 import { generateArchitectureArtifact } from '../lib/portrait.js';
 
 async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
@@ -100,6 +100,18 @@ async function fixtureProject() {
   await writeFile(path.join(dir, 'v001.json'), JSON.stringify(snapshot, null, 2));
   return { root, snapshot };
 }
+
+test('nested drilldown artifacts get a stable parent-qualified path', () => {
+  const top = drilldownArtifactPaths({ path: '/tmp/project' }, '#3', 'nginx');
+  const nested = drilldownArtifactPaths({ path: '/tmp/project' }, '#3', 'undertow', ['nginx']);
+  const deeper = drilldownArtifactPaths({ path: '/tmp/project' }, '#3', 'security', ['nginx', 'undertow']);
+  assert.match(top.nodeDir, /nodes\/nginx$/);
+  assert.equal(top.nodeKey, 'nginx');
+  assert.match(nested.nodeDir, /nodes\/nginx--undertow$/);
+  assert.deepEqual(nested.nodePath, ['nginx']);
+  assert.match(deeper.nodeDir, /nodes\/nginx--undertow--security$/);
+  assert.deepEqual(deeper.nodePath, ['nginx', 'undertow']);
+});
 
 test('generates a versioned architecture artifact with status and candidate', async () => {
   const { root, snapshot } = await fixtureProject();

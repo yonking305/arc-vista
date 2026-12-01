@@ -38,15 +38,20 @@ function readAttribute(tag, name) {
   return match ? decodeEntities(match[1]) : '';
 }
 
-export function drilldownArtifactPaths(project, version, nodeId) {
+export function drilldownArtifactPaths(project, version, nodeId, nodePath = []) {
   const base = architectureArtifactPaths(project, version);
-  const safe = String(nodeId || 'node').replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+/, '') || 'node';
-  const dir = path.join(base.dir, 'nodes', safe);
+  const safeId = (value) => String(value || 'node').replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+/, '') || 'node';
+  const ancestors = (Array.isArray(nodePath) ? nodePath : []).map(safeId).filter(Boolean).slice(0, 12);
+  const safe = safeId(nodeId);
+  const nodeKey = [...ancestors, safe].join('--');
+  const dir = path.join(base.dir, 'nodes', nodeKey);
   return {
     ...base,
     nodeId: safe,
+    nodeKey,
+    nodePath: ancestors,
     nodeDir: dir,
-    nodeRelativeDir: path.join(base.relativeDir, 'nodes', safe),
+    nodeRelativeDir: path.join(base.relativeDir, 'nodes', nodeKey),
     detail: path.join(dir, 'detail.json'),
     nodeStatus: path.join(dir, 'status.json'),
     nodeCandidate: path.join(dir, 'candidate.json'),
@@ -437,13 +442,15 @@ export async function listDrilldownStatuses(project, version) {
     try { meta = JSON.parse(await readFile(path.join(nodesDir, entry.name, 'status.json'), 'utf8')); } catch { meta = null; }
     if (!meta) continue;
     const nodeId = String(meta.nodeId || entry.name);
+    const nodeKey = String(meta.nodeKey || entry.name);
     let status = meta.status || 'unknown';
-    if ((status === 'running' || status === 'queued') && !isJobActive(jobKey('drilldown', project.id, base.version, nodeId))) {
+    if ((status === 'running' || status === 'queued') && !isJobActive(jobKey('drilldown', project.id, base.version, nodeKey))) {
       status = 'interrupted';
     }
     items.push({
-      key: entry.name,
+      key: nodeKey,
       nodeId,
+      nodePath: Array.isArray(meta.nodePath) ? meta.nodePath : [],
       status,
       stage: meta.stage || null,
       stageLabel: meta.stageLabel || null,
@@ -456,9 +463,9 @@ export async function listDrilldownStatuses(project, version) {
   return items;
 }
 
-export async function readDrilldownArtifact(project, version, nodeId) {
+export async function readDrilldownArtifact(project, version, nodeId, nodePath = []) {
   if (!project?.path) return { available: false, status: 'missing', error: 'project_missing' };
-  const paths = drilldownArtifactPaths(project, version, nodeId);
+  const paths = drilldownArtifactPaths(project, version, nodeId, nodePath);
   let meta = null;
   try {
     meta = JSON.parse(await readFile(paths.nodeStatus, 'utf8'));
@@ -476,7 +483,7 @@ export async function readDrilldownArtifact(project, version, nodeId) {
     };
   }
   if (meta.status !== 'ready') {
-    if ((meta.status === 'running' || meta.status === 'queued') && !isJobActive(jobKey('drilldown', project.id, paths.version, paths.nodeId))) {
+    if ((meta.status === 'running' || meta.status === 'queued') && !isJobActive(jobKey('drilldown', project.id, paths.version, paths.nodeKey))) {
       meta = {
         ...meta,
         status: 'interrupted',

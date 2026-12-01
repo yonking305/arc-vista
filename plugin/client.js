@@ -319,6 +319,11 @@ window.__ModuleLoader__.load({
       .av-page .av-af-meta { display:flex; flex-direction:column; align-items:flex-end; gap:3px; max-width:44%; color:var(--av-faint); font:8px var(--av-mono); text-align:right; }
       .av-page .av-af-meta a { color:var(--av-rust); text-decoration:none; }
       .av-page .av-af-meta a:hover { text-decoration:underline; }
+      .av-page .av-drill-crumbs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--av-line); background:color-mix(in srgb,var(--av-rust-soft) 26%,var(--av-panel)); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-drill-crumbs button { padding:0; border:0; background:transparent; color:var(--av-rust); font:inherit; cursor:pointer; }
+      .av-page .av-drill-crumbs button:hover { color:var(--av-ink); }
+      .av-page .av-drill-crumbs i { color:var(--av-line-3); font-style:normal; }
+      .av-page .av-drill-crumbs strong { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-af-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
       .av-page .av-af-kinds { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
       .av-page .av-af-kind { display:inline-flex; align-items:center; gap:6px; height:25px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); letter-spacing:.05em; cursor:pointer; }
@@ -1238,11 +1243,13 @@ window.__ModuleLoader__.load({
     }
 
     function ArchifyArtifactView({ artifact, projectId, maxTokens, modelTimeoutMs, onRegenerate, busy = false }) {
-      const nodes = artifact.nodes || [];
-      const connections = artifact.connections || [];
-      const cards = artifact.cards || [];
+      const [drillStack, setDrillStack] = useState([]);
+      const activeFrame = drillStack[drillStack.length - 1] || null;
+      const view = activeFrame?.drill || artifact;
+      const nodes = view.nodes || [];
+      const connections = view.connections || [];
+      const cards = view.cards || [];
       const [selected, setSelected] = useState(null);
-      const [subpage, setSubpage] = useState(null);
       const [hovered, setHovered] = useState(null);
       const [offKinds, setOffKinds] = useState(() => new Set());
       const [zoom, setZoom] = useState(1);
@@ -1257,7 +1264,6 @@ window.__ModuleLoader__.load({
       const dragRef = useRef(null);
       const suppressClick = useRef(false);
       const [drill, setDrill] = useState(null);
-      const [drillOpen, setDrillOpen] = useState(false);
       const [artifactOpenBusy, setArtifactOpenBusy] = useState(false);
       const [artifactOpenError, setArtifactOpenError] = useState('');
       const [drillClock, setDrillClock] = useState(Date.now());
@@ -1307,13 +1313,25 @@ window.__ModuleLoader__.load({
         key: `${stage.key || index}-${index}`,
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
       }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
+      const nodePath = drillStack.map((frame) => frame.nodeId);
+      const drillPathQuery = nodePath.length ? `&path=${encodeURIComponent(JSON.stringify(nodePath))}` : '';
+      const popDrillTo = (index) => setDrillStack((stack) => stack.slice(0, Math.max(0, index)));
+      const enterDrill = () => {
+        if (!selected || !drill?.available) return;
+        setDrillStack((stack) => [...stack, { nodeId: selected, label: selectedNode?.label || selected, drill }]);
+      };
+      useEffect(() => {
+        setSelected(null); setDrill(null); setQuery(''); setOffKinds(new Set());
+        setZoom(1); setPan({ x: 0, y: 0 }); setPathFrom(''); setPathTo(''); setPathMode(false);
+      }, [drillStack.length]);
+
       const startDrill = async () => {
         if (!selected || !artifact.version || !projectId) return;
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ version: artifact.version, nodeId: selected, maxTokens, modelTimeoutMs }),
+            body: JSON.stringify({ version: artifact.version, nodeId: selected, nodePath, maxTokens, modelTimeoutMs }),
           });
           const data = await response.json().catch(() => null);
           const next = data?.error && !data.status ? { ...data, status: 'failed' } : (data || { status: 'failed', error: tr('生成失败', 'Generation failed') });
@@ -1341,7 +1359,7 @@ window.__ModuleLoader__.load({
               ? h('div', { className: 'av-af-drill' },
                 h('p', { className: 'av-af-drill-summary' }, drill.detail?.summary || tr('子架构分析已完成。', 'Sub-architecture analysis is ready.')),
                 h('div', { className: 'av-af-meta-line' }, `${drill.nodes?.length || 0} ${tr('个组件', 'components')} · ${afDuration(drill.durationMs || 0)}${drill.model?.model ? ` · ${drill.model.model}` : ''}`),
-                h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => setDrillOpen(true) }, tr('查看子架构与详情', 'Open sub-architecture')))
+                h('button', { className: 'av-btn sm primary', type: 'button', onClick: enterDrill }, tr('进入子架构', 'Enter sub-architecture')))
               : h('div', { className: 'av-af-drill' },
                 h('p', { className: 'av-af-none' }, tr('深度分析失败。', 'Deep analysis failed.')),
                 drill.error ? h('code', { className: 'av-af-drill-error' }, String(drill.error)) : null,
@@ -1382,12 +1400,11 @@ window.__ModuleLoader__.load({
       }, [pan, zoom]);
 
       useEffect(() => {
-        setDrillOpen(false);
         setDrill(null);
         if (!selected || !artifact.version || !projectId) return undefined;
         let alive = true;
         const nodeId = selected;
-        const endpoint = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`;
+        const endpoint = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}${drillStack.length ? `&path=${encodeURIComponent(JSON.stringify(drillStack.map((frame) => frame.nodeId)))}` : ''}`;
         const timer = window.setTimeout(async () => {
           try {
             const response = await fetch(endpoint);
@@ -1401,10 +1418,10 @@ window.__ModuleLoader__.load({
           }
         }, 500);
         return () => { alive = false; window.clearTimeout(timer); };
-      }, [selected, artifact.version, projectId]);
+      }, [selected, artifact.version, projectId, drillStack.length]);
 
       useEffect(() => {
-        if (!projectId || !artifact.version) { setDrillStates({}); return undefined; }
+        if (!projectId || !artifact.version || drillStack.length) { setDrillStates({}); return undefined; }
         let alive = true;
         let timer = null;
         let perNodeFallback = false;
@@ -1448,7 +1465,7 @@ window.__ModuleLoader__.load({
         };
         load();
         return () => { alive = false; if (timer) window.clearTimeout(timer); };
-      }, [projectId, artifact.version, drill?.status]);
+      }, [projectId, artifact.version, drill?.status, drillStack.length]);
 
       useEffect(() => {
         const host = hostRef.current;
@@ -1481,7 +1498,7 @@ window.__ModuleLoader__.load({
           badge.setAttribute('transform', `translate(${cx} ${cy})`);
           element.appendChild(badge);
         }
-      }, [artifact.version, drillStates, artifact.svg]);
+      }, [artifact.version, drillStates, view.svg, artifact.svg]);
 
       useEffect(() => {
         if (!selected || !projectId || !drill || !['queued', 'running'].includes(drill.status)) return undefined;
@@ -1489,7 +1506,7 @@ window.__ModuleLoader__.load({
         const nodeId = selected;
         const tick = async () => {
           try {
-            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`);
+            const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}${drillStack.length ? `&path=${encodeURIComponent(JSON.stringify(drillStack.map((frame) => frame.nodeId)))}` : ''}`);
             const data = await response.json().catch(() => null);
             if (alive && data) setDrill(data);
           } catch { /* keep polling */ }
@@ -1497,7 +1514,7 @@ window.__ModuleLoader__.load({
         tick();
         const timer = window.setInterval(tick, 2000);
         return () => { alive = false; window.clearInterval(timer); };
-      }, [selected, projectId, drill?.status, artifact.version]);
+      }, [selected, projectId, drill?.status, artifact.version, drillStack.length]);
 
       useEffect(() => {
         if (!drill || !['queued', 'running'].includes(drill.status)) return undefined;
@@ -1656,52 +1673,6 @@ window.__ModuleLoader__.load({
           onClick: () => { selectNode(node.id); centerNode(node.id); },
         }, h('i', { style: { background: afKind(node.kind).color } }), h('b', null, node.label), h('em', null, afKind(node.kind).label)))));
 
-      const drillDetail = drill?.detail || {};
-      const drillModal = drillOpen && drill?.available ? h('div', {
-        className: 'av-folder-scrim',
-        onClick: (event) => { if (event.target === event.currentTarget) setDrillOpen(false); },
-      }, h('div', { className: 'av-drill-modal' },
-        h('div', { className: 'av-drill-modal-head' },
-          h('div', null,
-            h('div', { className: 'av-kicker' }, `DRILLDOWN · ${artifact.version || ''}`),
-            h('h2', null, selectedNode?.label || drill.nodeId || tr('子架构', 'Sub-architecture')),
-            h('p', null, `${drill.nodes?.length || 0} ${tr('个组件', 'components')} · ${afDuration(drill.durationMs || 0)}${drill.model?.model ? ` · ${drill.model.model}` : ''}`)),
-          h('button', { className: 'av-af-close', type: 'button', onClick: () => setDrillOpen(false), title: tr('关闭', 'Close') }, '×')),
-        h('div', { className: 'av-drill-modal-body' },
-          h('div', { className: 'av-drill-diagram av-af-canvas' }, h('div', { className: 'av-af-svg-host', dangerouslySetInnerHTML: { __html: drill.svg } })),
-          h('div', { className: 'av-drill-detail' },
-            drillDetail.summary ? h('p', { className: 'av-drill-summary' }, drillDetail.summary) : null,
-            (drillDetail.responsibilities || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('职责', 'Responsibilities')),
-              h('ul', null, drillDetail.responsibilities.map((item, index) => h('li', { key: index }, item)))) : null,
-            (drillDetail.entrypoints || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('入口', 'Entrypoints')),
-              drillDetail.entrypoints.map((endpoint, index) => h('div', { className: 'av-drill-row', key: index },
-                h('span', { className: `av-method ${endpoint.method}` }, endpoint.method || '—'),
-                h('span', { className: 'av-drill-path' }, endpoint.path || '—'),
-                h('em', null, endpoint.auth || '—')))) : null,
-            (drillDetail.dependencies || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('依赖', 'Dependencies')),
-              drillDetail.dependencies.map((item, index) => h('div', { className: 'av-drill-row', key: index },
-                h('span', { className: 'av-drill-dir' }, item.direction === 'upstream' ? '←' : '→'),
-                h('span', null, item.name),
-                h('em', null, item.label || '')))) : null,
-            (drillDetail.data || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('数据', 'Data')),
-              drillDetail.data.map((item, index) => h('div', { className: 'av-drill-row', key: index }, h('span', null, item.name), h('em', null, item.tech || '')))) : null,
-            (drillDetail.risks || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('风险', 'Risks')),
-              h('ul', null, drillDetail.risks.map((item, index) => h('li', { key: index }, item)))) : null,
-            (drillDetail.evidence || []).length ? h('div', { className: 'av-drill-block' },
-              h('b', null, tr('已验证来源', 'Verified sources')),
-              drillDetail.evidence.map((source, index) => {
-                const label = source.line ? `L${source.line}${source.endLine ? `–${source.endLine}` : ''}` : '';
-                return source.href
-                  ? h('a', { key: index, className: 'av-drill-evidence', href: source.href, target: '_blank', rel: 'noreferrer' }, h('span', null, source.path), h('em', null, label), source.label ? h('small', null, source.label) : null)
-                  : h('div', { key: index, className: 'av-drill-evidence' }, h('span', null, source.path), h('em', null, label), source.label ? h('small', null, source.label) : null);
-              })) : null,
-            h('div', { className: 'av-drill-foot' }, `${drill.stageLabel || '完成'} · ${afDuration(drill.durationMs || 0)}`))))) : null;
-
       const openArtifactInBrowser = async () => {
         if (!artifact.path || !projectId) return;
         setArtifactOpenBusy(true); setArtifactOpenError('');
@@ -1739,8 +1710,15 @@ window.__ModuleLoader__.load({
             artifact.model?.model ? h('span', null, `${tr('模型','Model')} ${artifact.model.model}`) : null,
             artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
             artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),
+        drillStack.length ? h('div', { className: 'av-drill-crumbs' },
+          h('button', { type: 'button', onClick: () => popDrillTo(0), title: tr('返回系统总体架构','Back to system architecture') }, tr('系统架构','Architecture')),
+          drillStack.map((frame, index) => h(React.Fragment, { key: `${frame.nodeId}-${index}` },
+            h('i', null, '/'),
+            index === drillStack.length - 1
+              ? h('strong', null, frame.label)
+              : h('button', { type: 'button', onClick: () => popDrillTo(index + 1) }, frame.label)))) : null,
         h('div', { className: 'av-af-toolbar' },
-          h('div', { className: 'av-af-kinds' }, (artifact.legend || []).map((item) => {
+          h('div', { className: 'av-af-kinds' }, (view.legend || artifact.legend || []).map((item) => {
             const meta = afKind(item.kind);
             return h('button', { key: item.kind, type: 'button', className: `av-af-kind ${offKinds.has(item.kind) ? 'off' : ''}`, onClick: () => toggleKind(item.kind), 'aria-pressed': !offKinds.has(item.kind) },
               h('i', { style: { background: meta.color } }), item.label || meta.label, h('em', null, String(item.count)));
@@ -1779,7 +1757,7 @@ window.__ModuleLoader__.load({
             },
             onMouseLeave: () => setHovered(null),
           },
-          h('div', { className: 'av-af-svg-host', ref: hostRef, dangerouslySetInnerHTML: { __html: artifact.svg } }),
+          h('div', { className: 'av-af-svg-host', ref: hostRef, dangerouslySetInnerHTML: { __html: view.svg || artifact.svg } }),
           pathMode ? h('div', { className: 'av-af-pathbar' },
             h('span', null, pathSummary),
             h('button', { type: 'button', onClick: () => { setPathFrom(''); setPathTo(''); } }, tr('清除','Clear'))) : null,
@@ -1793,7 +1771,7 @@ window.__ModuleLoader__.load({
               h('code', null, artifact.path)),
             h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: artifactOpenBusy ? tr('打开中…','Opening…') : tr('用浏览器打开架构产物','Open architecture artifact in browser'), 'aria-label': tr('用浏览器打开架构产物','Open architecture artifact in browser') },
               h(ChromeMark, { size: 14 })),
-            artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null))), drillModal);
+            artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null))));
     }
 
     const EP_TOKEN_ZH = {

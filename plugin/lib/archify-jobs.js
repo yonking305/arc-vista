@@ -8,7 +8,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
 import { commitSnapshot } from './git.js';
-import { architectureArtifactPaths, drilldownArtifactPaths, readArchifyArtifact } from './archify.js';
+import { architectureArtifactPaths, drilldownArtifactPaths, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
 import { buildArchitectureContext, buildDrilldownContext } from './archify-context.js';
 import { buildArchitecturePrompt, buildDrilldownPrompt } from './archify-prompt.js';
 import { draftArchitecture } from './archify-model.js';
@@ -295,15 +295,19 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   }
 }
 
-async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
+async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath = []) {
   try {
     await beginStage(ctx, 'context', '读取主架构与节点上下文', 8);
-    const main = await readArchifyArtifact(ctx.project, { version: ctx.version });
-    if (!main.available) throw new Error('主架构图尚未生成，无法下钻');
+    let parent = await readArchifyArtifact(ctx.project, { version: ctx.version });
+    if (nodePath.length) {
+      const parentNode = nodePath[nodePath.length - 1];
+      parent = await readDrilldownArtifact(ctx.project, ctx.version, parentNode, nodePath.slice(0, -1));
+    }
+    if (!parent.available) throw new Error(nodePath.length ? '上游子架构尚未生成，无法继续下钻' : '主架构图尚未生成，无法下钻');
     const context = await buildDrilldownContext({
       project: ctx.project,
       snapshot,
-      artifact: main,
+      artifact: parent,
       nodeId,
       options: ctx.options || {},
     });
@@ -335,7 +339,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId) {
     const repository = await repositoryMeta(ctx.project, snapshot);
     let candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(draft.candidate, ctx.project, repository), ctx.project, context.node));
     if (!candidate?.components?.length) throw new Error('下钻 candidate 为空');
-    const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId);
+    const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId, nodePath);
 
     await beginStage(ctx, 'render', 'Archify 渲染下钻子图', 80);
     let render = await renderCandidateAt({
@@ -480,14 +484,14 @@ export async function startArchitectureJob({ project, snapshot, llm, modelSelect
   return { key, started: true, status: ctx.status, promise };
 }
 
-export async function startDrilldownJob({ project, snapshot, llm, modelSelection = null, nodeId, options = {} }) {
+export async function startDrilldownJob({ project, snapshot, llm, modelSelection = null, nodeId, nodePath = [], options = {} }) {
   const version = normalizeVersion(options.version || snapshot?.version);
   const safeNode = String(nodeId || '').trim();
   if (!safeNode) throw new Error('nodeId_required');
-  const paths = drilldownArtifactPaths(project, version, safeNode);
-  const key = jobKey('drilldown', project.id, version, safeNode);
+  const paths = drilldownArtifactPaths(project, version, safeNode, nodePath);
+  const key = jobKey('drilldown', project.id, version, paths.nodeKey);
   if (active.has(key) || isJobActive(key)) {
-    const status = (await readJson(paths.nodeStatus)) || { version, nodeId: safeNode, status: 'queued', stage: 'queued', stageLabel: '排队', startedAt: now(), progress: 0 };
+    const status = (await readJson(paths.nodeStatus)) || { version, nodeId: safeNode, nodeKey: paths.nodeKey, nodePath: paths.nodePath, status: 'queued', stage: 'queued', stageLabel: '排队', startedAt: now(), progress: 0 };
     return { key, started: false, status };
   }
   await mkdir(paths.nodeDir, { recursive: true });
@@ -497,6 +501,8 @@ export async function startDrilldownJob({ project, snapshot, llm, modelSelection
     project,
     version,
     nodeId: safeNode,
+    nodeKey: paths.nodeKey,
+    nodePath: paths.nodePath,
     selection,
     statusPath: paths.nodeStatus,
     dir: paths.nodeDir,
@@ -506,13 +512,13 @@ export async function startDrilldownJob({ project, snapshot, llm, modelSelection
   markJobActive(key, { startedAt: Date.now() });
   active.set(key, ctx);
   try {
-    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', maxTokens: options.maxTokens || 32_768, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
+    await save(ctx, { status: 'queued', stage: 'queued', stageLabel: '排队', nodeKey: paths.nodeKey, nodePath: paths.nodePath, maxTokens: options.maxTokens || 32_768, modelTimeoutMs: options.modelTimeoutMs || 300_000 });
   } catch (error) {
     active.delete(key);
     markJobDone(key);
     throw error;
   }
-  const promise = runDrilldown(ctx, snapshot, llm, modelSelection, safeNode)
+  const promise = runDrilldown(ctx, snapshot, llm, modelSelection, safeNode, paths.nodePath)
     .catch(async (error) => { await failJob(ctx, error); })
     .finally(() => { active.delete(key); markJobDone(key); });
   ctx.promise = promise;

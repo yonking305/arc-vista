@@ -43,6 +43,15 @@ function timeoutLimit(value) {
   if (!Number.isFinite(number)) return undefined;
   return Math.max(30_000, Math.min(3_600_000, Math.floor(number)));
 }
+function parseNodePath(value) {
+  let parsed = value;
+  if (typeof parsed === 'string' && parsed.trim()) {
+    try { parsed = JSON.parse(parsed); } catch { parsed = []; }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim()).slice(0, 12);
+}
+
 
 function send(res, status, body, headers = {}) {
   res.writeHead(status, {
@@ -472,6 +481,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 400, { error: 'nodeId_required' });
             return;
           }
+          const nodePath = parseNodePath(body.nodePath ?? url.searchParams.get('path'));
           let started = null;
           if (req.method === 'POST') {
             const modelSelection = body.modelSelection?.provider && body.modelSelection?.model ? body.modelSelection : null;
@@ -482,6 +492,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                 llm,
                 modelSelection,
                 nodeId,
+                nodePath,
                 options: {
                   version: snapshot.version,
                   contextMode: body.contextMode === 'sources' ? 'sources' : 'default',
@@ -495,11 +506,11 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               return;
             }
           }
-          const drill = await readDrilldownArtifact(project, snapshot.version, nodeId);
+          const drill = await readDrilldownArtifact(project, snapshot.version, nodeId, nodePath);
           const merged = started?.started && (drill.status === 'missing' || !drill.status)
             ? { ...drill, ...started.status, available: false, path: drill.path, directory: drill.directory }
             : drill;
-          send(res, 200, { ...merged, version: snapshot.version, nodeId, ...(started ? { started: started.started, jobKey: started.key || null } : {}) });
+          send(res, 200, { ...merged, version: snapshot.version, nodeId, nodePath, ...(started ? { started: started.started, jobKey: started.key || null } : {}) });
           return;
         }
 
