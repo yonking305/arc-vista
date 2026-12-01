@@ -966,7 +966,6 @@ window.__ModuleLoader__.load({
       const [drill, setDrill] = useState(null);
       const [drillOpen, setDrillOpen] = useState(false);
       const [drillClock, setDrillClock] = useState(Date.now());
-      const drillStarted = useRef(new Set());
 
       const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
       const activeId = hovered || selected;
@@ -1000,10 +999,10 @@ window.__ModuleLoader__.load({
         className: `av-af-stage ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : 'running'}`,
       }, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`));
       const drillSection = !drill
-        ? h('p', { className: 'av-af-none' }, tr('准备深度分析…', 'Preparing deep analysis…'))
+        ? h('p', { className: 'av-af-none' }, tr('正在读取深度分析状态…', 'Reading deep analysis status…'))
         : drill.status === 'missing'
           ? h('div', { className: 'av-af-drill' },
-            h('p', { className: 'av-af-none' }, tr('深度分析尚未开始。', 'Deep analysis has not started.')),
+            h('p', { className: 'av-af-none' }, tr('深度分析尚未开始，点击按钮后才会调用模型。', 'Deep analysis has not started; the model runs only after you click.')),
             h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('开始深度分析', 'Start deep analysis')))
           : drillRunning
             ? h('div', { className: 'av-af-drill' },
@@ -1062,23 +1061,12 @@ window.__ModuleLoader__.load({
         if (!selected || !artifact.version || !projectId) return undefined;
         let alive = true;
         const nodeId = selected;
-        const version = artifact.version;
-        const endpoint = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(version)}&node=${encodeURIComponent(nodeId)}`;
+        const endpoint = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`;
         const timer = window.setTimeout(async () => {
           try {
             const response = await fetch(endpoint);
             let data = await response.json().catch(() => null);
             if (!alive) return;
-            if ((!data || data.status === 'missing') && !drillStarted.current.has(nodeId)) {
-              drillStarted.current.add(nodeId);
-              const started = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ version, nodeId, maxTokens, modelTimeoutMs }),
-              });
-              data = await started.json().catch(() => null);
-              if (!alive) return;
-            }
             if (data?.error && !data.status) data = { ...data, status: 'failed' };
             if (data?.started && (!data.status || data.status === 'missing')) data = { ...data, status: 'queued' };
             setDrill(data || { status: 'missing' });
@@ -1113,7 +1101,6 @@ window.__ModuleLoader__.load({
 
       const startDrill = async () => {
         if (!selected || !artifact.version || !projectId) return;
-        drillStarted.current.add(selected);
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
             method: 'POST',
