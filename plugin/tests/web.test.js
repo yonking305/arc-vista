@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { startArcVistaWeb } from '../lib/web.js';
 
@@ -51,5 +52,28 @@ test('web server serves static shell and protects API with a token', async () =>
   } finally {
     await web.close();
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('packaged web shell assets are served from the real root', async () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const web = await startArcVistaWeb({ root, getHandler: () => null });
+  try {
+    for (const asset of [
+      'arcvista/web/shell.js',
+      'arcvista/web/render.js',
+      'arcvista/web/client.js',
+      'arcvista/web/standalone.css',
+      'arcvista/web/vendor/react.production.min.js',
+      'arcvista/web/vendor/react-dom.production.min.js',
+    ]) {
+      const response = await fetch(`${web.url}${asset}`);
+      assert.equal(response.status, 200, asset);
+      assert.ok((await response.text()).length > 100, asset);
+    }
+    const index = await fetch(web.url);
+    assert.match(await index.text(), /arcvista\/web\/shell\.js/);
+  } finally {
+    await web.close();
   }
 });

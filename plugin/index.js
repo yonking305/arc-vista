@@ -12,6 +12,7 @@ import { ProjectRegistry } from './lib/registry.js';
 import { createLlmBridge } from './lib/llm.js';
 import { createArcVistaHandler } from './lib/http.js';
 import { createDshBridge } from './lib/dsh.js';
+import { startArcVistaWeb } from './lib/web.js';
 
 export const inject = ['webServer'];
 
@@ -64,7 +65,23 @@ export function apply(ctx, config = {}) {
   }
 
   const dsh = createDshBridge(ctx);
-  const handler = createArcVistaHandler({ registry, llm, dataDir, picker, dsh });
+  let web = null;
+  let handler = null;
+  const webReady = startArcVistaWeb({ root: pluginRoot, getHandler: () => handler })
+    .then((instance) => {
+      web = instance;
+      ctx.logger?.info?.('ArcVista web available at %s', instance.url);
+    })
+    .catch((error) => {
+      ctx.logger?.warn?.('ArcVista web failed to start: %s', error?.message || error);
+    });
+
+  handler = createArcVistaHandler({ registry, llm, dataDir, picker, dsh, getWeb: () => web });
+
+  ctx.effect(
+    () => () => { webReady.then((instance) => instance?.close?.()).catch(() => {}); },
+    'arcvista:web',
+  );
 
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: '/arcvista', handler }),

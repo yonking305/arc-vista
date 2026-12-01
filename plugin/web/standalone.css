@@ -1,0 +1,29 @@
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  background: #0c0e0a;
+}
+#root > .av-page {
+  height: 100%;
+}
+.av-page {
+  --dsw-alias-bg-base: var(--av-bg);
+  --dsw-alias-bg-layer-1: var(--av-panel);
+  --dsw-alias-bg-layer-2: var(--av-panel-2);
+  --dsw-alias-border-l1: var(--av-line);
+  --dsw-alias-brand-primary: var(--av-rust);
+  --dsw-alias-label-primary: var(--av-ink);
+  --dsw-alias-label-secondary: var(--av-muted);
+  --dsw-alias-state-error-primary: var(--av-danger);
+  --dsw-alias-state-success-primary: var(--av-sage);
+  --dsw-alias-state-warn-primary: var(--av-amber);
+}
+.av-page.av-theme-day {
+  background: #f1ede3;
+}
+html[data-standalone="true"] .av-open-browser {
+  display: none !important;
+}

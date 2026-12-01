@@ -128,7 +128,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token }) {
   }
 }
 
-export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, openExternal = openExternalUrl }) {
+export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, openExternal = openExternalUrl, getWeb = () => null }) {
   return async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -705,55 +705,31 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         return;
       }
 
-      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'open' && segments.length === 2) {
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'open-web' && segments.length === 2) {
+        const web = getWeb?.() || null;
+        if (!web) {
+          send(res, 503, { error: 'web_unavailable', message: 'ArcVista Web 入口尚未启动，请重启 DSH。' });
+          return;
+        }
         const body = await readBody(req);
-        if (body.projectId) {
-          try {
-            const project = await registry.get(String(body.projectId));
-            if (project) {
-              const snapshots = await readSnapshots(project.path);
-              const requested = body.version ? normalizeVersion(String(body.version)) : null;
-              const snapshot = requested ? snapshots.find((item) => item.version === requested) : snapshots[0];
-              if (snapshot) {
-                const artifact = await readArchifyArtifact(project, { version: snapshot.version });
-                if (artifact.available && artifact.path) {
-                  const opened = await openExternal(artifact.path);
-                  if (opened) {
-                    send(res, 200, { ok: true, path: artifact.path });
-                    return;
-                  }
-                }
-              }
-            }
-          } catch {
-            // Fall through to the same-origin page path.
-          }
-        }
-        let target;
+        const projectId = typeof body.projectId === 'string' && body.projectId.trim()
+          ? body.projectId.trim().slice(0, 200)
+          : undefined;
+        const tab = ['overview', 'modules', 'endpoints', 'conventions', 'wiki', 'workflow'].includes(body.tab) ? body.tab : undefined;
+        const theme = ['day', 'night', 'ink', 'system'].includes(body.theme) ? body.theme : undefined;
+        let url;
         try {
-          if (typeof body.path === 'string') {
-            if (!body.path.startsWith('/') || body.path.startsWith('//')) {
-              send(res, 400, { error: 'invalid_path' });
-              return;
-            }
-            target = new URL(`http://${req.headers.host}${body.path}`);
-          } else {
-            target = new URL(String(body.url || ''));
-          }
-        } catch {
-          send(res, 400, { error: 'invalid_url' });
+          url = web.urlFor({ projectId, tab, theme });
+        } catch (error) {
+          send(res, 500, { error: 'web_url_failed', message: String(error?.message || error) });
           return;
         }
-        if (!['http:', 'https:'].includes(target.protocol) || target.host !== req.headers.host) {
-          send(res, 400, { error: 'same_origin_required' });
-          return;
-        }
-        const opened = await openExternal(target.href);
+        const opened = await openExternal(url);
         if (!opened) {
-          send(res, 500, { error: 'open_failed' });
+          send(res, 500, { error: 'open_failed', url });
           return;
         }
-        send(res, 200, { ok: true, url: target.href });
+        send(res, 200, { ok: true, url });
         return;
       }
 

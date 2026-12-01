@@ -310,7 +310,8 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-api-'));
   const registry = new ProjectRegistry(dataDir);
   const opened = [];
-  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null, openExternal: async (url) => { opened.push(url); return true; } });
+  const fakeWeb = { urlFor: ({ projectId, tab, theme }) => `http://127.0.0.1:9999/?token=test&project=${projectId || ''}&tab=${tab || ''}&theme=${theme || ''}` };
+  const handler = createArcVistaHandler({ registry, llm: fakeArchitectureLlm(), dataDir, picker: null, openExternal: async (url) => { opened.push(url); return true; }, getWeb: () => fakeWeb });
   const server = createServer((req, res) => { handler(req, res); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/arcvista`;
@@ -318,29 +319,15 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     const health = await fetch(`${base}/health`).then((response) => response.json());
     assert.equal(health.ok, true);
 
-    const openedResponse = await fetch(`${base}/api/open`, {
+    const openedResponse = await fetch(`${base}/api/open-web`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url: `${base}/api/projects` }),
+      body: JSON.stringify({ projectId: 'acme', tab: 'modules', theme: 'day' }),
     });
     assert.equal(openedResponse.status, 200);
-    assert.deepEqual(opened, [`${base}/api/projects`]);
-
-    const pathResponse = await fetch(`${base}/api/open`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: '/arcvista/api/projects' }),
-    });
-    assert.equal(pathResponse.status, 200);
-    assert.equal(opened[1], `${new URL(base).origin}/arcvista/api/projects`);
-
-
-    const crossOrigin = await fetch(`${base}/api/open`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url: 'http://example.com/elsewhere' }),
-    });
-    assert.equal(crossOrigin.status, 400);
+    const openedBody = await openedResponse.json();
+    assert.equal(openedBody.url, fakeWeb.urlFor({ projectId: 'acme', tab: 'modules', theme: 'day' }));
+    assert.equal(opened.at(-1), openedBody.url);
 
     const created = await fetch(`${base}/api/projects`, {
       method: 'POST',
@@ -364,14 +351,6 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
     const architecture = await waitForArchitecture(base, 'acme', '#1');
     assert.equal(architecture.available, true);
     assert.equal(architecture.status, 'ready');
-
-    const projectOpen = await fetch(`${base}/api/open`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectId: 'acme', version: '#1' }),
-    });
-    assert.equal(projectOpen.status, 200);
-    assert.ok(opened.some((url) => /architecture\.html$/.test(url)));
 
     const snapshots = await fetch(`${base}/api/projects/acme/snapshots`).then((response) => response.json());
     assert.equal(snapshots.items.length, 1);

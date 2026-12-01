@@ -887,7 +887,7 @@ window.__ModuleLoader__.load({
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
           h('button', { className: 'av-btn primary av-add-btn', type: 'button', onClick: onAdd }, `+ ${tr('添加项目','Add project')}`),
           h('div', { className: 'av-action-group' },
-            h('button', { className: 'av-tool-btn', type: 'button', onClick: onOpenBrowser, title: tr('在浏览器打开','Open in browser') }, h('span', null, '↗'), h('em', null, tr('浏览器打开','Browser'))),
+            h('button', { className: 'av-tool-btn av-open-browser', type: 'button', onClick: onOpenBrowser, title: tr('在浏览器打开 ArcVista','Open ArcVista in browser') }, h('span', null, '↗'), h('em', null, tr('浏览器打开','Browser'))),
             h('button', { className: 'av-tool-btn icon-only', type: 'button', onClick: onRefresh, title: tr('刷新本页','Refresh page') }, '↻'),
             h('button', { className: 'av-tool-btn', type: 'button', onClick: onPlugins }, tr('插件','Plugins')),
             h('button', { className: 'av-tool-btn icon-only', type: 'button', onClick: onSettings, title: tr('插件设置','Plugin settings') }, '⚙')),
@@ -1983,22 +1983,20 @@ window.__ModuleLoader__.load({
         fetch('/arcvista/health').then((response) => response.ok ? response.json() : null).then((data) => { if (data?.version) setPluginVersion(data.version); }).catch(() => {});
       }, []);
       const openInBrowser = async () => {
-        const portrait = selected
-          ? `/arcvista/api/projects/${encodeURIComponent(selected.id)}/portrait${selected.latestVersion ? `?version=${encodeURIComponent(selected.latestVersion)}` : ''}`
-          : null;
-        const path = portrait || `${window.location.pathname}${window.location.search}`;
         try {
-          const response = await fetch('/arcvista/api/open', {
+          const response = await fetch('/arcvista/api/open-web', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
-              path,
-              ...(selected ? { projectId: selected.id, version: selected.latestVersion || undefined } : {}),
+              ...(selected ? { projectId: selected.id } : {}),
+              tab: window.localStorage.getItem('arcvista.projectTab') || undefined,
+              theme: themeMode,
             }),
           });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json().catch(() => null);
+          if (!response.ok && data?.url) window.open(data.url, '_blank', 'noopener,noreferrer');
         } catch {
-          window.open(path, '_blank', 'noopener,noreferrer');
+          // The host logs the failure; keep the topbar action non-blocking.
         }
       };
       const refreshCurrent = () => {
