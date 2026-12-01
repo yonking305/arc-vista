@@ -209,11 +209,12 @@ window.__ModuleLoader__.load({
       .av-page .av-ep-actions button.on { color:var(--av-ink); border-color:var(--av-line-3); background:var(--av-panel-3); }
       .av-page .av-ep-group { border-bottom:1px solid var(--av-line); }
       .av-page .av-ep-group:last-of-type { border-bottom:0; }
-      .av-page .av-ep-group-head { display:grid; grid-template-columns:13px minmax(110px,1.1fr) minmax(100px,1fr) auto auto 46px; gap:10px; align-items:center; width:100%; padding:9px 15px; border:0; background:transparent; color:var(--av-muted); text-align:left; cursor:pointer; }
+      .av-page .av-ep-group-head { display:grid; grid-template-columns:13px minmax(0,1fr) auto auto 46px; gap:10px; align-items:center; width:100%; padding:9px 15px; border:0; background:transparent; color:var(--av-muted); text-align:left; cursor:pointer; }
       .av-page .av-ep-group-head:hover, .av-page .av-ep-group.open .av-ep-group-head { background:var(--av-panel-2); }
       .av-page .av-ep-caret { color:var(--av-faint); font-size:9px; }
+      .av-page .av-ep-group-title { display:flex; align-items:baseline; gap:7px; min-width:0; }
       .av-page .av-ep-group-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink); font:400 16px var(--av-serif); letter-spacing:-.01em; }
-      .av-page .av-ep-group-code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-ep-group-code { flex:0 1 auto; max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-ep-group-service, .av-page .av-ep-group-methods { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
       .av-page .av-ep-group-count { justify-self:end; color:var(--av-ink-2); font:10px var(--av-mono); }
       .av-page .av-ep-rows { border-top:1px dashed var(--av-line); }
@@ -230,11 +231,11 @@ window.__ModuleLoader__.load({
       .av-page .av-ep-empty { padding:30px 15px; color:var(--av-faint); font-size:11px; text-align:center; }
       .av-page .av-ep-foot { display:flex; justify-content:space-between; gap:12px; padding:8px 15px; border-top:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
       @media (max-width:1100px) {
-        .av-page .av-ep-group-head { grid-template-columns:13px minmax(110px,1fr) minmax(90px,1fr) auto 46px; }
+        .av-page .av-ep-group-head { grid-template-columns:13px minmax(0,1fr) auto auto 46px; }
         .av-page .av-ep-group-service { display:none; }
       }
       @media (max-width:760px) {
-        .av-page .av-ep-group-head { grid-template-columns:13px minmax(100px,1fr) minmax(70px,1fr) 44px; }
+        .av-page .av-ep-group-head { grid-template-columns:13px minmax(0,1fr) auto 44px; }
         .av-page .av-ep-row { grid-template-columns:48px minmax(0,1fr) 26px 54px; }
         .av-page .av-ep-auth { display:none; }
         .av-page .av-ep-group-methods { display:none; }
@@ -1935,8 +1936,9 @@ window.__ModuleLoader__.load({
               return h('section', { className: `av-ep-group ${open ? 'open' : ''}`, key: group.key },
                 h('button', { className: 'av-ep-group-head', type: 'button', 'aria-expanded': open, onClick: () => toggleGroup(group.key) },
                   h('span', { className: 'av-ep-caret' }, open ? '▾' : '▸'),
-                  h('span', { className: 'av-ep-group-label' }, group.label),
-                  h('code', { className: 'av-ep-group-code' }, group.code),
+                  h('span', { className: 'av-ep-group-title' },
+                    h('span', { className: 'av-ep-group-label' }, group.label),
+                    h('code', { className: 'av-ep-group-code' }, `(${group.code})`)),
                   h('span', { className: 'av-ep-group-service' }, group.service),
                   h('span', { className: 'av-ep-group-methods' }, methodSummary(group.methods)),
                   h('span', { className: 'av-ep-group-count' }, String(group.rows.length))),
