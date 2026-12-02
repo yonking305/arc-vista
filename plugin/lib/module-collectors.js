@@ -10,6 +10,7 @@ export async function collectModuleInput({ module, project, version, runId }) {
     moduleId: module.id,
     version,
     projectId: project.id,
+    projectRoot: project.path,
     collected: { data, factsHash: factsHash(data), generatedAt: new Date().toISOString() },
     previous: null,
     changeSummary: '',

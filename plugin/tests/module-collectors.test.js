@@ -27,6 +27,7 @@ test('collects endpoints from the project scanner and hashes the facts', async (
     });
     assert.equal(input.moduleId, 'endpoints');
     assert.equal(input.version, '#1');
+    assert.equal(input.projectRoot, root);
     assert.ok(input.collected.data.endpoints.length >= 1);
     assert.match(input.collected.factsHash, /^sha256:/);
   } finally {
