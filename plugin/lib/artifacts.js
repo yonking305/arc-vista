@@ -110,7 +110,7 @@ export async function updateSnapshotArchitecture(root, version, architecture) {
   return true;
 }
 
-export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null }) {
+export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null, moduleAgents = null, partial = false }) {
   const dir = path.join(root, ARTIFACT_DIR);
   const snapshotsDir = path.join(dir, 'snapshots');
   await mkdir(snapshotsDir, { recursive: true });
@@ -134,6 +134,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki,
     riskCount: scan.counts.risks,
     coverage: scan.coverage,
     createdAt: new Date().toISOString(),
+    partial,
     summary: model?.summary || scan.summary,
     analysis: {
       model: model?.meta || { used: false, provider: null, model: null, status: 'deterministic' },
@@ -159,6 +160,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki,
       scan: scan.scan,
       wiki: wiki || null,
       architecture: architectureMeta,
+      moduleAgents: moduleAgents || undefined,
     },
   };
 
