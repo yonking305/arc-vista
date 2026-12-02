@@ -869,6 +869,9 @@ window.__ModuleLoader__.load({
       .av-page .av-graphify-zoom { display:flex; gap:3px; }
       .av-page .av-graphify-zoom button { height:27px; min-width:27px; padding:0 7px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:9px var(--av-mono); cursor:pointer; }
       .av-page .av-graphify-zoom .av-graphify-level { min-width:42px; color:var(--av-muted); }
+      .av-page .av-graphify-lock { display:inline-flex; align-items:center; justify-content:center; width:28px; height:27px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-faint); cursor:pointer; }
+      .av-page .av-graphify-lock:hover { border-color:var(--av-line-3); color:var(--av-ink-2); }
+      .av-page .av-graphify-lock.on { border-color:rgba(226,108,61,.55); background:rgba(226,108,61,.08); color:var(--av-rust); }
       .av-page .av-graphify-results { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:0 14px 7px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-graphify-results button { display:flex; align-items:baseline; gap:5px; max-width:260px; padding:2px 5px; border:1px solid var(--av-line); background:transparent; color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
       .av-page .av-graphify-results button:hover { border-color:var(--av-rust); color:var(--av-rust); }
@@ -1300,6 +1303,7 @@ window.__ModuleLoader__.load({
       const [hovered, setHovered] = useState(null);
       const [zoom, setZoom] = useState(1);
       const [pan, setPan] = useState({ x: 0, y: 0 });
+      const [wheelZoom, setWheelZoom] = useState(false);
       const dragRef = useRef(null);
       const W = 1200;
       const H = 720;
@@ -1383,6 +1387,7 @@ window.__ModuleLoader__.load({
       const related = selected ? model.edges.filter((edge) => edge.source === selected || edge.target === selected).slice(0, 12) : [];
       const lineColor = (relation) => relation === 'calls' ? 'var(--av-rust)' : relation === 'imports' ? 'var(--av-sage)' : 'var(--av-line-3)';
       const handleWheel = (event) => {
+        if (!wheelZoom) return;
         event.preventDefault();
         const rect = event.currentTarget.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
@@ -1419,12 +1424,16 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-graphify-title' },
             h('b', null, tr('Graphify 关系图','Graphify graph')),
             h('span', null, `${model.nodes.length.toLocaleString()} ${tr('节点','nodes')} · ${model.edges.length.toLocaleString()} ${tr('关系','edges')}${graph.truncated ? ` · ${tr('已按度数截取','degree-sampled')} ${graph.total?.nodes?.toLocaleString() || '?'}` : ''}`),
-            h('em', { className: 'av-graphify-hint' }, tr('滚轮缩放 · 拖拽平移','Scroll to zoom · drag to pan'))),
+            h('em', { className: 'av-graphify-hint' }, wheelZoom ? tr('滚轮缩放已开启 · 拖拽平移','Scroll zoom on · drag to pan') : tr('滚轮缩放已锁定 · 拖拽平移','Scroll zoom locked · drag to pan'))),
           h('div', { className: 'av-graphify-controls' },
             h('label', { className: 'av-graphify-search' }, '⌕', h('input', { value: query, onChange: (event) => setQuery(event.target.value), placeholder: tr('搜索节点、文件','Search nodes or files'), 'aria-label': tr('搜索图谱节点','Search graph nodes') })),
             h('select', { className: 'av-select', value: community, onChange: (event) => setCommunity(event.target.value), 'aria-label': tr('按社区过滤','Filter by community') },
               h('option', { value: 'all' }, tr('全部社区','All communities')),
               model.groups.map((group) => h('option', { key: group.key, value: group.key }, `${group.label} (${group.nodes.length})`))),
+            h('button', { type: 'button', className: `av-graphify-lock ${wheelZoom ? 'on' : ''}`, onClick: () => setWheelZoom((value) => !value), title: wheelZoom ? tr('关闭滚轮缩放','Disable scroll zoom') : tr('开启滚轮缩放','Enable scroll zoom'), 'aria-pressed': wheelZoom, 'aria-label': wheelZoom ? tr('关闭滚轮缩放','Disable scroll zoom') : tr('开启滚轮缩放','Enable scroll zoom') },
+              h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, 'aria-hidden': true },
+                h('rect', { x: 3.5, y: 7, width: 9, height: 6, rx: 1 }),
+                wheelZoom ? h('path', { d: 'M5.5 7V4.5a2.5 2.5 0 0 1 5 0V7' }) : h('path', { d: 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2' }))),
             h('div', { className: 'av-graphify-zoom' },
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(0.55, value * 0.85)), title: tr('缩小','Zoom out') }, '−'),
               h('button', { type: 'button', className: 'av-graphify-level', onClick: () => { setZoom(1); setPan({ x: 0, y: 0 }); }, title: tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
@@ -1779,6 +1788,7 @@ window.__ModuleLoader__.load({
       const [offKinds, setOffKinds] = useState(() => new Set());
       const [zoom, setZoom] = useState(1);
       const [pan, setPan] = useState({ x: 0, y: 0 });
+      const [wheelZoom, setWheelZoom] = useState(false);
       const [dragging, setDragging] = useState(false);
       const [query, setQuery] = useState('');
       const [pathMode, setPathMode] = useState(false);
