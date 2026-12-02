@@ -852,6 +852,15 @@ window.__ModuleLoader__.load({
       .av-page .av-graphify-meta b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-graphify-meta code { max-width:min(520px,48vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
       .av-page .av-graphify-meta .av-btn { margin-left:auto; }
+      .av-page .av-graphify-open { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); cursor:pointer; }
+      .av-page .av-graphify-open:hover { border-color:var(--av-rust); }
+      .av-page .av-graphify-open:disabled { opacity:.55; cursor:default; }
+      .av-page .av-graphify-open-error { color:var(--av-danger); font:8px var(--av-mono); }
+      .av-page .av-graphify-note { margin:0; padding:9px 14px 11px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8.5px/1.65 var(--av-mono); }
+      .av-page .av-graphify-rebuild { display:inline-flex; align-items:center; gap:5px; height:27px; padding:0 9px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-ink-2); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-graphify-rebuild span { color:var(--av-rust); font-size:12px; line-height:1; }
+      .av-page .av-graphify-rebuild:hover { border-color:var(--av-rust); }
+      .av-page .av-graphify-rebuild:disabled { opacity:.55; cursor:default; }
       .av-page .av-graphify-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
       .av-page .av-graphify-search { display:flex; align-items:center; gap:5px; height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-bg-soft); color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-graphify-search input { width:150px; border:0; outline:none; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); }
@@ -1284,7 +1293,7 @@ window.__ModuleLoader__.load({
 
     const GRAPH_PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
 
-    function GraphifyGraphView({ graph }) {
+    function GraphifyGraphView({ graph, onRebuild = null, rebuilding = false }) {
       const [query, setQuery] = useState('');
       const [community, setCommunity] = useState('all');
       const [selected, setSelected] = useState(null);
@@ -1419,7 +1428,8 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-graphify-zoom' },
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(0.55, value * 0.85)), title: tr('缩小','Zoom out') }, '−'),
               h('button', { type: 'button', className: 'av-graphify-level', onClick: () => { setZoom(1); setPan({ x: 0, y: 0 }); }, title: tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
-              h('button', { type: 'button', onClick: () => setZoom((value) => Math.min(2.4, value * 1.15)), title: tr('放大','Zoom in') }, '+')))),
+              h('button', { type: 'button', onClick: () => setZoom((value) => Math.min(2.4, value * 1.15)), title: tr('放大','Zoom in') }, '+')),
+            onRebuild ? h('button', { type: 'button', className: 'av-graphify-rebuild', disabled: rebuilding, onClick: onRebuild, title: tr('重新构建代码图谱','Rebuild code graph') }, h('span', null, '↻'), h('em', null, rebuilding ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))) : null)),
         queryText ? h('div', { className: 'av-graphify-results' },
           h('span', null, `${matches.length} ${tr('个匹配','matches')}`),
           matches.slice(0, 8).map((node) => h('button', { key: node.id, type: 'button', onClick: () => focusNode(node.id) }, h('b', null, node.label), h('em', null, node.file)))) : null,
@@ -2528,6 +2538,8 @@ window.__ModuleLoader__.load({
       const [graphifyReport, setGraphifyReport] = useState('');
       const [graphifyLoading, setGraphifyLoading] = useState(false);
       const [graphifyError, setGraphifyError] = useState('');
+      const [graphOpenBusy, setGraphOpenBusy] = useState(false);
+      const [graphOpenError, setGraphOpenError] = useState('');
       const [graphClock, setGraphClock] = useState(Date.now());
       const [compareOpen, setCompareOpen] = useState(false);
       const [compareReports, setCompareReports] = useState([]);
@@ -3023,12 +3035,33 @@ window.__ModuleLoader__.load({
       const graphFileExists = Boolean(graphFile?.exists);
       const graphFilePath = graphFileExists ? graphFile.path : null;
       const graphOutputDir = `${project.path.replace(/\/$/, '')}/graphify-out/`;
+      const graphifyHtmlPath = `${graphOutputDir}graph.html`;
       const graphArtifactReady = Boolean(codeGraph && graphFileExists);
       const graphArtifactMissing = Boolean(codeGraph) && graphFile != null && !graphFileExists;
       const graphArtifactForVersion = graphArtifact && (!version || graphArtifact.version === version) ? graphArtifact : null;
       const graphInsight = graphRunning || !graphFileExists ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
       const graphDuration = graphJob?.status === 'ready' ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
       const graphPercent = Math.max(0, Math.min(100, Number(graphJob?.progress) || 0));
+      const openGraphifyInBrowser = async () => {
+        setGraphOpenBusy(true); setGraphOpenError('');
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/graphify/open`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{}',
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) {
+            if (response.status === 404) throw new Error(tr('graphify-out/graph.html 尚未生成。','graphify-out/graph.html is not available yet.'));
+            throw new Error(data?.message || data?.error || tr('打开 graph.html 失败','Failed to open graph.html'));
+          }
+        } catch (failure) {
+          setGraphOpenError(String(failure?.message || failure));
+        } finally {
+          setGraphOpenBusy(false);
+        }
+      };
+
       const graphJobVisible = Boolean(graphJob && graphJob.status !== 'ready' && (graphRunning || graphFailed || !version || !graphJob.version || graphJob.version === version));
       const graphJobCard = graphJobVisible ? h('div', { className: `av-codegraph-job ${graphJob.status === 'interrupted' ? 'failed' : graphJob.status}` },
         h('div', { className: 'av-codegraph-job-head' },
@@ -3059,22 +3092,19 @@ window.__ModuleLoader__.load({
           (graphInsight.reading || []).map((item) => h('div', { key: item }, h('em', null, item)))) : null) : null;
 
       const graphifyMeta = codeGraph ? h('div', { className: 'av-graphify-meta' },
-        h('span', null, tr('项目产物','Project artifacts'), h('code', { title: graphOutputDir }, graphOutputDir)),
+        h('span', null, tr('项目产物','Project artifacts'), h('code', { title: graphifyHtmlPath }, graphifyHtmlPath),
+          h('button', { className: 'av-graphify-open', type: 'button', disabled: graphOpenBusy, onClick: openGraphifyInBrowser, title: tr('用浏览器打开 graph.html','Open graph.html in browser'), 'aria-label': tr('用浏览器打开 graph.html','Open graph.html in browser') }, h(ChromeMark, { size: 12 }))),
         h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
         !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
         !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
         codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
-        h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))) : null;
+        graphOpenError ? h('span', { className: 'av-graphify-open-error' }, graphOpenError) : null) : null;
+      const graphifyNote = codeGraph ? h('p', { className: 'av-graphify-note' }, tr('Graphify 在项目内生成 graphify-out/：graph.html、GRAPH_REPORT.md、graph.json、cache/；ArcVista 另存 .arcvista/codegraph/graphify.json 供快照使用，不修改源码。', 'Graphify writes graphify-out/ with graph.html, GRAPH_REPORT.md, graph.json and cache/; ArcVista also stores .arcvista/codegraph/graphify.json for snapshots. Source is untouched.')) : null;
       const codeGraphView = h('div', { className: 'av-section' },
-        h('div', { className: 'av-codegraph-source' },
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('快照副本','Snapshot copy')), graphFilePath
-            ? h('code', { title: graphFilePath }, graphFilePath)
-            : h('span', { className: 'av-codegraph-missing' }, tr('尚未生成','Not generated'))),
-          h('p', { className: 'av-codegraph-source-note' }, tr('Graphify 在项目内生成 graphify-out/：graph.html、GRAPH_REPORT.md、graph.json、cache/；ArcVista 另存 .arcvista/codegraph/graphify.json 供快照使用，不修改源码。', 'Graphify writes graphify-out/ with graph.html, GRAPH_REPORT.md, graph.json and cache/; ArcVista also stores .arcvista/codegraph/graphify.json for snapshots. Source is untouched.'))),
         graphJobCard,
         graphArtifactReady ? h(React.Fragment, null,
           graphifyLoading ? h('div', { className: 'av-graphify-loading' }, tr('读取 graphify-out 图谱与分析报告…','Loading graphify-out graph and report…'))
-            : graphifyGraph ? h(React.Fragment, null, h(GraphifyGraphView, { graph: graphifyGraph }), graphifyMeta)
+            : graphifyGraph ? h(React.Fragment, null, h(GraphifyGraphView, { graph: graphifyGraph, onRebuild: buildCodeGraph, rebuilding: graphBusy || graphRunning }), graphifyMeta, graphifyNote)
             : h(React.Fragment, null,
               h('div', { className: 'av-codegraph-meta' },
                 h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),

@@ -727,6 +727,24 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        if (segments[3] === 'graphify' && segments[4] === 'open' && req.method === 'POST' && segments.length === 5) {
+          const file = path.join(project.path, 'graphify-out', 'graph.html');
+          try {
+            const info = await stat(file);
+            if (!info.isFile()) throw Object.assign(new Error('not a file'), { code: 'ENOENT' });
+            const opened = await openExternal(file);
+            if (!opened) {
+              send(res, 500, { error: 'open_failed', message: '系统浏览器打开失败。' });
+              return;
+            }
+            send(res, 200, { ok: true, path: file });
+          } catch (error) {
+            if (error?.code === 'ENOENT') send(res, 404, { error: 'graphify_html_missing', message: '还没有 graphify-out/graph.html。' });
+            else send(res, 500, { error: 'graphify_open_failed', message: String(error?.message || error) });
+          }
+          return;
+        }
+
         if (segments[3] === 'graphify' && segments[4] === 'report' && req.method === 'GET' && segments.length === 5) {
           const file = path.join(project.path, 'graphify-out', 'GRAPH_REPORT.md');
           try {

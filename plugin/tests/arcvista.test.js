@@ -135,8 +135,10 @@ test('serves the Graphify graph and report artifacts', async () => {
     edges: [{ key: 'a->b', source: 'a', target: 'b', attributes: { relation: 'imports' } }],
   }));
   await writeFile(path.join(root, 'graphify-out', 'GRAPH_REPORT.md'), '# Report\n\n## Summary\n\n- Nodes: 2\n');
+  await writeFile(path.join(root, 'graphify-out', 'graph.html'), '<!doctype html><title>graph</title>');
   const registry = new ProjectRegistry(dataDir);
-  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const opened = [];
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null, openExternal: async (url) => { opened.push(url); return true; } });
   const server = createServer((req, res) => { handler(req, res); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}/arcvista`;
@@ -148,6 +150,9 @@ test('serves the Graphify graph and report artifacts', async () => {
     assert.equal(graph.truncated, false);
     const report = await fetch(`${base}/api/projects/graph/graphify/report`).then((response) => response.json());
     assert.match(report.text, /Summary/);
+    const openedGraph = await fetch(`${base}/api/projects/graph/graphify/open`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(openedGraph.status, 200);
+    assert.match(opened.at(-1), /graphify-out[\\/]graph\.html$/);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await rm(root, { recursive: true, force: true });
