@@ -1118,7 +1118,7 @@ window.__ModuleLoader__.load({
       .av-page .av-icon-btn { width:32px; height:32px; border:1px solid var(--av-line-2); border-radius:50%; background:transparent; color:var(--av-muted); font:16px var(--av-serif); cursor:pointer; }
       .av-page .av-icon-btn:hover { color:var(--av-ink); border-color:var(--av-line-3); }
       .av-page .av-avatar { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--av-ink-2); color:var(--av-bg); font:10px var(--av-mono); letter-spacing:.04em; }
-      @media (max-width:1200px) { .av-page .av-search { width:190px; } .av-page .av-breadcrumb { display:none; } }
+      @media (max-width:1200px) { .av-page .av-search { width:190px; } }
       @media (max-width:800px) { .av-page .av-sync-pill { display:none; } .av-page .av-search { width:150px; } .av-page .av-brand small { display:none; } }
       .av-page, .av-page *, .av-page *::before, .av-page *::after { box-sizing:border-box; }
       .av-page .av-actions { flex:0 0 auto; gap:8px; }
@@ -1604,7 +1604,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-brand' },
           h('span', { className: 'av-brand-mark' }, h(ArcVistaIcon, { size: 24 })),
           h('div', null, h('b', null, 'ArcVista.'), h('small', null, '观界 · 系统观测台'))),
-        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, tr('所有项目', 'All projects')), h('i', null, '/'), h('strong', null, projectName || 'LOCAL'), subpage ? h(React.Fragment, null, h('i', null, '/'), h('strong', { className: 'av-breadcrumb-subpage' }, subpage)) : null),
+        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, `← ${tr('所有项目', 'All projects')}`), h('i', null, '/'), h('strong', null, projectName || 'LOCAL'), subpage ? h(React.Fragment, null, h('i', null, '/'), h('strong', { className: 'av-breadcrumb-subpage' }, subpage)) : null),
         h('div', { className: 'av-top-actions' },
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
@@ -3763,14 +3763,12 @@ window.__ModuleLoader__.load({
           plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
-        h('button', { className: 'av-back', type: 'button', onClick: () => setPluginsOpen(false) }, `← ${tr('返回项目列表','Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'ECOSYSTEM · RUNTIMES'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格、图表与 Graphify 代码图谱引擎，全部随 dsh-arcvista 离线安装。', 'Workflows, specs, diagrams and the Graphify code-graph engine all ship offline with dsh-arcvista.')))),
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
-        h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, `← ${tr('返回项目列表', 'Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: `av-heading av-settings-head ${settingsSaved ? 'saved' : ''}` },
           h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.'))),
