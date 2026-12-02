@@ -847,7 +847,7 @@ window.__ModuleLoader__.load({
       .av-page .av-graphify-title b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
       .av-page .av-graphify-title span { color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-graphify-hint { color:var(--av-faint); font:8px var(--av-mono); font-style:normal; letter-spacing:.03em; }
-      .av-page .av-graphify-meta { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; padding:0 14px 10px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-meta { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-graphify-meta > span { display:inline-flex; align-items:center; gap:5px; min-width:0; }
       .av-page .av-graphify-meta b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-graphify-meta code { max-width:min(520px,48vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
@@ -1284,7 +1284,7 @@ window.__ModuleLoader__.load({
 
     const GRAPH_PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
 
-    function GraphifyGraphView({ graph, meta = null }) {
+    function GraphifyGraphView({ graph }) {
       const [query, setQuery] = useState('');
       const [community, setCommunity] = useState('all');
       const [selected, setSelected] = useState(null);
@@ -1420,7 +1420,6 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(0.55, value * 0.85)), title: tr('缩小','Zoom out') }, '−'),
               h('button', { type: 'button', className: 'av-graphify-level', onClick: () => { setZoom(1); setPan({ x: 0, y: 0 }); }, title: tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.min(2.4, value * 1.15)), title: tr('放大','Zoom in') }, '+')))),
-        meta,
         queryText ? h('div', { className: 'av-graphify-results' },
           h('span', null, `${matches.length} ${tr('个匹配','matches')}`),
           matches.slice(0, 8).map((node) => h('button', { key: node.id, type: 'button', onClick: () => focusNode(node.id) }, h('b', null, node.label), h('em', null, node.file)))) : null,
@@ -3075,7 +3074,7 @@ window.__ModuleLoader__.load({
         graphJobCard,
         graphArtifactReady ? h(React.Fragment, null,
           graphifyLoading ? h('div', { className: 'av-graphify-loading' }, tr('读取 graphify-out 图谱与分析报告…','Loading graphify-out graph and report…'))
-            : graphifyGraph ? h(GraphifyGraphView, { graph: graphifyGraph, meta: graphifyMeta })
+            : graphifyGraph ? h(React.Fragment, null, h(GraphifyGraphView, { graph: graphifyGraph }), graphifyMeta)
             : h(React.Fragment, null,
               h('div', { className: 'av-codegraph-meta' },
                 h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
