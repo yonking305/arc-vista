@@ -717,6 +717,10 @@ window.__ModuleLoader__.load({
       .av-page .av-switch.on { background:var(--av-rust-soft); border-color:var(--av-rust); }
       .av-page .av-switch.on i { left:16px; background:var(--av-rust); }
       .av-page .av-save-row { display:flex; justify-content:flex-end; padding:12px 0; border-top:1px solid var(--av-line); }
+      .av-page .av-settings-savebar { position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:10px 0 9px; margin:-8px 0 8px; background:color-mix(in srgb,var(--av-bg) 92%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid transparent; }
+      .av-page .av-settings-savebar.saved { border-bottom-color:var(--av-line); }
+      .av-page .av-settings-savebar > span { margin-right:auto; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-settings-savebar .av-btn.primary { box-shadow:0 8px 24px rgba(0,0,0,.18); }
       .av-page .av-settings-rail { display:flex; flex-direction:column; gap:14px; }
       .av-page .av-about { padding:16px; }
       .av-page .av-about p { color:var(--av-muted); font-size:10px; line-height:1.7; margin-top:8px; }
@@ -3702,7 +3706,6 @@ window.__ModuleLoader__.load({
           platformHealth.latencyMs != null && h('em', null, `${platformHealth.latencyMs}ms`),
           h('button', { className: 'av-btn sm', type: 'button', disabled: !syncReady, onClick: () => probePlatform(platformUrl) }, tr('立即检测', 'Test')))),
         syncEnabled && !syncReady && h('div', { className: 'av-settings-warning' }, tr('请填写以 http:// 或 https:// 开头的服务器地址。', 'Enter a server URL starting with http:// or https://.')),
-        h('div', { className: 'av-save-row' }, h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? tr('已保存', 'Saved') : tr('保存设置', 'Save settings'))),
       ]);
       const modelPanel = panel(tr('分析与模型', 'Analysis & model'), 'DSH NATIVE', [
         settingRow(tr('DSH 模型', 'DSH model'), tr('架构图、摘要与 Wiki 使用这个模型；不会改写 DSH 全局默认。', 'Used for architecture, summaries and Wiki; does not change the global DSH default.'), h('div', { className: 'av-model-picker' },
@@ -3770,6 +3773,9 @@ window.__ModuleLoader__.load({
         h('button', { className: 'av-back', type: 'button', onClick: () => setSettingsOpen(false) }, `← ${tr('返回项目列表', 'Back to projects')}`),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.')))),
+        h('div', { className: `av-settings-savebar ${settingsSaved ? 'saved' : ''}` },
+          h('span', null, settingsSaved ? tr('设置已保存在本机', 'Settings saved locally') : tr('设置保存在本机浏览器', 'Settings are stored in this browser')),
+          h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? tr('已保存', 'Saved') : tr('保存设置', 'Save settings'))),
         h('div', { className: 'av-settings-grid' },
           h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, interfacePanel, privacyPanel),
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel)), addDialog, folderModal));
