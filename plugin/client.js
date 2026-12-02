@@ -1097,7 +1097,8 @@ window.__ModuleLoader__.load({
       .av-page .av-breadcrumb { display:flex; align-items:center; gap:9px; min-width:0; color:var(--av-faint); font:12px var(--av-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .av-page .av-breadcrumb i { color:var(--av-line-3); font-style:normal; }
       .av-page .av-breadcrumb strong { color:var(--av-ink-2); font-weight:400; text-transform:uppercase; letter-spacing:.04em; overflow:hidden; text-overflow:ellipsis; }
-      .av-page .av-breadcrumb button { padding:0; border:0; background:transparent; color:var(--av-faint); font:inherit; cursor:pointer; }
+      .av-page .av-breadcrumb button { display:inline-flex; align-items:center; gap:5px; padding:0; border:0; background:transparent; color:var(--av-faint); font:inherit; cursor:pointer; }
+      .av-page .av-home-ico { display:inline-flex; color:currentColor; }
       .av-page .av-breadcrumb button:hover { color:var(--av-ink); }
       .av-page .av-breadcrumb-subpage { color:var(--av-muted) !important; letter-spacing:.02em !important; text-transform:none !important; }
       .av-page .av-top-actions { display:flex; align-items:center; gap:9px; margin-left:auto; flex:0 0 auto; }
@@ -1604,7 +1605,11 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-brand' },
           h('span', { className: 'av-brand-mark' }, h(ArcVistaIcon, { size: 24 })),
           h('div', null, h('b', null, 'ArcVista.'), h('small', null, '观界 · 系统观测台'))),
-        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') }, `← ${tr('所有项目', 'All projects')}`), h('i', null, '/'), h('strong', null, projectName || 'LOCAL'), subpage ? h(React.Fragment, null, h('i', null, '/'), h('strong', { className: 'av-breadcrumb-subpage' }, subpage)) : null),
+        h('div', { className: 'av-breadcrumb' }, h('button', { type: 'button', onClick: requestHome, title: tr('返回所有项目', 'Back to all projects') },
+            h('span', { className: 'av-home-ico', 'aria-hidden': 'true' },
+              h('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' },
+                h('path', { d: 'M3 10.5 12 3l9 7.5' }), h('path', { d: 'M5.5 9.5V20h13V9.5' }))),
+            h('span', null, tr('所有项目', 'All projects'))), h('i', null, '/'), h('strong', null, projectName || 'LOCAL'), subpage ? h(React.Fragment, null, h('i', null, '/'), h('strong', { className: 'av-breadcrumb-subpage' }, subpage)) : null),
         h('div', { className: 'av-top-actions' },
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('同步已关闭','Sync off') : health?.status === 'offline' ? tr('平台离线','Platform offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('平台在线','Platform online')),
