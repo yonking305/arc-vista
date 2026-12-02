@@ -3052,7 +3052,8 @@ window.__ModuleLoader__.load({
           });
           const data = await response.json().catch(() => null);
           if (!response.ok) {
-            if (response.status === 404) throw new Error(tr('graphify-out/graph.html 尚未生成。','graphify-out/graph.html is not available yet.'));
+            if (response.status === 404 && data?.error === 'graphify_html_missing') throw new Error(tr('graphify-out/graph.html 尚未生成。','graphify-out/graph.html is not available yet.'));
+            if (response.status === 404) throw new Error(tr('打开 graph.html 的 Host 接口尚未加载，请重启 DSH 后再试。','The host endpoint for graph.html is not loaded yet; restart DSH and try again.'));
             throw new Error(data?.message || data?.error || tr('打开 graph.html 失败','Failed to open graph.html'));
           }
         } catch (failure) {
