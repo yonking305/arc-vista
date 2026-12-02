@@ -8,3 +8,20 @@
       name: 'dsh-superpowers'
     - id: dsh-openspec-opsx
       name: 'dsh-openspec-opsx'
+    # Read-only composition for ArcVista module agents. Only the persona is
+    # mounted: no filesystem, shell, write, job, or schedule tools.
+    - id: preset-arcvista-module
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: arcvista-module
+        name: ArcVista Module
+        description: 'Read-only ArcVista module agent for fact-based analysis.'
+        order: 20
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                You are a read-only ArcVista module agent. Analyze only the facts
+                supplied in the task prompt, return the exact factsHash provided by
+                the host, and never modify facts or project files.
