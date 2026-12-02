@@ -1,6 +1,6 @@
 # ArcVista 模块 Agent 架构设计
 
-- 状态：已确认设计，待实现计划
+- 状态：已确认设计，基础实施计划已拆
 - 日期：2026-12-02
 - 范围：把 ArcVista 的 7 个分析模块改为「项目级 Supervisor + 模块子 agent」
 
@@ -45,7 +45,11 @@
 | 触发入口 | ArcVista 面板 + DSH 主 agent 工具 |
 | 模块会话 | 跳转 DSH 原生会话追问 |
 | 确定性模块 | 也必须走一次模型 agent |
+| 确定性模块模型 | 默认 fast 模型；系统画像 / Wiki 等默认 strong 模型 |
 | 事实来源 | 确定性工具提供事实，模型只做分析/归纳/解释 |
+| 部分提交 | 默认不提交；用户显式确认后允许提交部分快照 |
+| 大规模调度 | 模块超过容量时启用两级调度（Supervisor → Group Lead → 模块） |
+| 项目移除 | 停止 Supervisor 树，dispose live agent，并归档 DSH 会话 |
 
 ## 4. 运行时架构
 
@@ -72,7 +76,8 @@ DSH Host
 - Supervisor 是 DSH root agent，由 Host 通过 `ctx.agents.create()` 创建，或通过 `ctx.agents.resume()` 恢复。
 - 模块 agent 是 Supervisor 的 local continuable 子 agent，由 `ctx.subagents.startActivation()` 创建；实现使用当前 profile 的 spawn provider，provider 不可用时明确失败而不是降级为串行 job。
 - 模块 agent 只读源码；所有工具由 Host 提供，写操作只发生在模块隔离产物目录，模块没有任意文件系统权限。
-- 当前 DSH 的 `maxDepth` 默认是 1，正好容纳 Supervisor → 模块一层；默认 `maxActiveSubagents` 为 8，当前 7 个模块可以放下；后续模块数超过容量时需要调大或改为两级调度。
+- 当前 DSH 的 `maxDepth` 默认是 1，扁平模式是 Supervisor → 模块一层；启用两级调度时需要把 `maxDepth` 调到 2，并同步调大 `maxActiveSubagents`。
+- 默认 `maxActiveSubagents` 为 8；当前 7 个模块在扁平模式可以放下，模块超过容量时切换到两级调度。
 
 ## 5. 模块注册表
 
@@ -83,6 +88,7 @@ DSH Host
   id: 'endpoints',
   label: '接口清单',
   description: '扫描 Controller、路由、鉴权与模块归属',
+  group: 'contract',
   skill: 'arcvista-endpoints',
   input: 'endpoint-collector',
   tools: ['scanEndpoints', 'readSnapshot', 'readSource'],
@@ -174,7 +180,7 @@ Host 在每个模块运行前写入一份只读输入：
         artifacts/...
 ```
 
-全部模块成功后，Supervisor 通过 Merge Writer 生成快照版本，并把需要的模块产物发布到：
+全部 required 模块成功，或用户显式确认提交部分快照后，Supervisor 通过 Merge Writer 生成快照版本，并把需要的模块产物发布到：
 
 ```text
 <project>/.arcvista/modules/<moduleId>/vNNN/
@@ -191,7 +197,7 @@ Supervisor 只负责编排、校验、合并和失败处理，不直接分析模
 - `arcvista_list_modules`：读取模块注册表；
 - `arcvista_run_module({ moduleId, reason? })`：创建或复用模块子 agent，等待结果；
 - `arcvista_run_all({ modules? })`：按注册表和并发策略跑全部/指定模块；
-- `arcvista_merge_run({ runId })`：校验全部结果并写快照；
+- `arcvista_merge_run({ runId, partial? })`：校验结果并写快照；`partial` 只能由用户显式确认；
 - `arcvista_status({ runId? })`：读取当前运行状态。
 
 ### 7.2 调度规则
@@ -204,14 +210,37 @@ Supervisor 只负责编排、校验、合并和失败处理，不直接分析模
 6. Supervisor 收到结构化结果，检查 schema、factsHash、证据和必填字段。
 7. 全部 required 模块成功后，Supervisor 调 `arcvista_merge_run` 写快照。
 8. 任一 required 模块失败时，保留 run 产物，Supervisor 决定重试；默认不写最终快照。
+9. 用户可以显式选择「提交部分快照」；只有用户确认后，Supervisor 才用 `partial: true` 调合并工具，失败模块在快照中标记为 unavailable。
 
-### 7.3 并发
+### 7.3 并发与两级调度
 
 - 默认并发 3 个模块 agent，可配置；
 - 模块之间不共享可变状态；
 - 共享 collector 只跑一次，结果广播给模块；
 - 并发上限受 DSH `maxActiveSubagents` 约束；
 - Supervisor 自己不占子 agent 槽位。
+
+模块数超过容量（默认 8）时自动启用两级调度：
+
+```text
+Supervisor
+├─ discovery lead
+│  ├─ 概览
+│  ├─ 系统画像
+│  └─ 代码图谱
+├─ contract lead
+│  ├─ 接口清单
+│  └─ 规范
+└─ knowledge lead
+   ├─ 业务 Wiki
+   └─ 工作流
+```
+
+- Group Lead 也是常驻/可恢复的 DSH 子 agent，负责组内模块调度和结果汇总；
+- Group Lead 向 Supervisor 汇报，不直接写快照；
+- 模块注册项增加 `group` 字段；新模块自动挂到对应组；
+- 两级模式需要 `maxDepth >= 2`，并相应调大 `maxActiveSubagents`；
+- 模块数回到容量以内时，可继续使用扁平调度。
 
 ## 8. 触发与 UI
 
@@ -221,7 +250,9 @@ Supervisor 只负责编排、校验、合并和失败处理，不直接分析模
 - 每个模块卡片：显示状态（idle/queued/running/ready/failed），提供「单独分析」；
 - 每个模块卡片提供「进入会话」，跳转 DSH 原生模块子会话；
 - 全量分析时显示 Supervisor 和各模块的实时状态；
-- 失败模块显示错误、重试按钮和修复建议（沿用现有架构失败建议模式）。
+- 失败模块显示错误、重试按钮和修复建议（沿用现有架构失败建议模式）；
+- required 模块失败时，提供「提交部分快照」按钮，必须二次确认；
+- 部分快照在项目详情中标注缺失模块和失败原因。
 
 ### 8.2 DSH 主 agent
 
@@ -249,6 +280,11 @@ Host 在项目级数据目录保存：
 {
   "projectId": "cloud-mall",
   "supervisorSessionId": "session-...",
+  "groups": {
+    "discovery": { "sessionId": "session-..." },
+    "contract": { "sessionId": "session-..." },
+    "knowledge": { "sessionId": "session-..." }
+  },
   "modules": {
     "endpoints": { "sessionId": "session-...", "lastVersion": "#3" },
     "wiki": { "sessionId": "session-...", "lastVersion": "#1" }
@@ -262,9 +298,10 @@ Host 在项目级数据目录保存：
 - 首次全量分析：创建 Supervisor root agent；
 - 后续分析：若 Supervisor 不在线，`ctx.agents.resume()` 恢复；
 - 模块首次运行：`startActivation` 创建 local continuable 子 agent；
-- 模块再次运行：宿主发消息给已有模块会话，复用上下文；
+- 模块自动复用的 result-submit 契约在后续阶段实现；v1 试点每次分析创建一次模块激活，模块会话保留用于追问；
 - 会话丢失/损坏：重新创建，并在结果中标记 `recreated: true`；
-- 项目移除：后续增加清理策略；默认不删除 DSH 会话，只移除项目注册和可选产物。
+- 项目移除：调用 `drainDescendants` 停止 Supervisor 树，释放 AgentHandle，删除 ArcVista 映射，并通过 `workspaceRegistry.archiveSession()` 归档 Supervisor / Group Lead / 模块会话；
+- 当前 DSH 公开 API 没有删除持久化 session 的入口，因此不使用非公开存储文件删除；归档失败时仍然移除项目，但返回 `agentCleanupError` 和待重试的 session id。
 
 ### 9.3 会话可见性
 
@@ -286,11 +323,12 @@ Host 在项目级数据目录保存：
 
 ## 11. 成本与失败处理
 
-- 全量分析至少有 8 次模型回合（Supervisor + 7 模块），这是方案 C 的明确代价；
+- 扁平模式全量分析至少有 8 次模型回合（Supervisor + 7 模块），这是方案 C 的明确代价；两级模式另加 Group Lead 回合；
 - 每个模块可配置模型：确定性模块默认 fast，模型重的模块默认 strong；
 - 每个模块有独立 token/超时预算；
 - 全量分析默认并发 3，避免限流；
 - 模块失败不影响其他模块完成；required 模块失败时默认不写最终快照；
+- 用户显式确认后允许提交部分快照；部分快照记录 `partial: true` 和每个模块的状态；
 - 支持单模块重试；
 - 后续可增加增量模式：未变化模块复用上一版本结果，但本阶段默认全量执行；
 - Supervisor 只接收模块摘要和结构化结果，不读取全部模块原始上下文，避免上下文膨胀。
@@ -303,6 +341,7 @@ Host 在项目级数据目录保存：
 - 增加项目级 Supervisor 会话映射；
 - 增加 Supervisor 工具和模块 agent 启动/复用；
 - 增加 run 目录和模块隔离产物；
+- 增加显式部分提交；
 - 保留现有 archify/codegraph 后台 job，作为对照路径。
 
 ### 阶段 2：试点
@@ -315,7 +354,8 @@ Host 在项目级数据目录保存：
 
 - 迁移概览、规范、Wiki、工作流、代码图谱；
 - 接通面板和 DSH 主 agent 工具；
-- 增加模块状态、重试、失败建议；
+- 增加模块状态、重试、失败建议、部分提交；
+- 增加两级调度和 Group Lead 会话；
 - 浏览器版只读结果。
 
 ### 阶段 4：收敛
@@ -329,17 +369,24 @@ Host 在项目级数据目录保存：
 - 模块注册表：新增模块不需要改 Supervisor；
 - 模块结果：schema 校验、factsHash 校验、证据校验；
 - 会话：Supervisor 创建/恢复、模块创建/复用、会话丢失重建；
-- 并发：3 模块并发、required 失败不写快照、单模块重试；
+- 并发：3 模块并发、required 失败不写快照、单模块重试、两级调度；
+- 部分提交：只有显式确认后写快照，缺失模块被标记；
 - 安全：路径越界、未授权工具、模型改写事实；
 - UI：全量分析进度、模块状态、单模块触发、进入会话；
 - DSH 主 agent：工具调用和面板调用产生同样的 run；
 - 成本：一次真实项目全量分析的模型回合数、耗时和 token 有记录。
 
-## 14. 开放问题
+## 14. 已确认决策与剩余问题
 
-1. DSH 原生模块会话的深链路由需要实现时确认。
-2. 模块默认模型路由需要根据实际成本调优。
-3. required 模块失败时是否允许用户显式提交部分快照，需要产品确认。
-4. 模块数超过 8 个后的两级调度策略。
-5. 项目移除时 Supervisor/模块会话是归档、删除还是保留。
-6. 现有 `.arcvista/archify`、`.arcvista/codegraph` 产物的兼容与迁移路径。
+已确认：
+
+1. required 模块失败时，允许用户显式提交部分快照。
+2. 确定性模块默认使用 fast 模型；系统画像、Wiki 等使用 strong 模型。
+3. 模块数超过容量时启用两级调度（Supervisor → Group Lead → 模块）。
+4. 项目移除时停止并归档 Supervisor / Group Lead / 模块会话；不做持久化文件级删除。
+
+剩余实现期确认：
+
+1. DSH 原生模块会话的深链路由。
+2. Group Lead 的分组是否需要产品可配置。
+3. 现有 `.arcvista/archify`、`.arcvista/codegraph` 产物的兼容与迁移路径。

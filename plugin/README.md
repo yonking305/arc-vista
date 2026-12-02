@@ -14,6 +14,131 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 快照完成后在后台用「Archify skill + DSH 模型」生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
 - 向平台推送项目、快照与需求元数据（不含源码）。
 
+## 模块 Agent 架构（设计，待实现）
+
+当前 1.0.0 仍由 Host 后台 job 完成系统画像和代码图谱；下一版把 7 个模块升级为「项目级 Supervisor + 模块子 agent」。完整设计见 [模块 Agent 架构设计](../docs/superpowers/specs/2026-12-02-arcvista-module-agents-design.md)。
+
+核心决策：
+
+- 每个项目一个常驻/可恢复的 Supervisor root agent；
+- 7 个模块各自是 continuable 子 agent，按需创建、复用会话，可单独触发和进入会话追问；
+- 模块只写 `.arcvista/runs/<runId>/` 隔离产物，Supervisor 校验后合并快照；
+- 模块必须走一次模型 agent；确定性事实由共享工具产生，模型不能改写 `facts`；
+- 确定性模块默认 fast 模型，系统画像 / Wiki 等默认 strong 模型；
+- 模块数超过容量时启用两级调度：Supervisor → Group Lead → 模块；
+- required 模块失败时默认不写快照，用户显式确认后可以提交部分快照；
+- 项目移除时删除 Supervisor / Group Lead / 模块会话。
+
+### 总体流程
+
+```text
+ArcVista 面板 ─┐
+DSH 主 agent ──┴─► Host API / agent tools
+                         │
+                         ▼
+             Project Supervisor（root agent）
+                         │ arcvista_run_module
+           ┌─────────────┴─────────────┐
+           ▼                           ▼
+   Module agent × 7           Group Lead（两级模式）
+           │                           │
+           └─────────────┬─────────────┘
+                         ▼
+          Shared collectors + read-only tools
+                         │
+                         ▼
+          .arcvista/runs/<runId>/ 隔离结果
+                         │
+                         ▼
+          Supervisor 校验 schema / factsHash / 证据
+                         │
+                         ▼
+          Host Merge Writer → snapshots/vNNN.json
+```
+
+### 单模块执行
+
+```text
+面板 / DSH 主 agent
+  → run_module(project, module)
+  → Host 确保 Supervisor（create / resume）
+  → Supervisor 调 arcvista_run_module
+  → Host 运行共享 collector，写 input.json
+  → ctx.subagents.startActivation() 创建或复用模块 agent
+  → 模块 agent 调只读工具分析
+  → 返回结构化 result.json
+  → Supervisor 校验 factsHash 与证据
+  → Merge Writer 写快照，或保留产物等待重试
+```
+
+### 两级调度
+
+模块数超过 `maxActiveSubagents`（默认 8）时：
+
+```text
+Supervisor
+├─ discovery lead
+│  ├─ 概览
+│  ├─ 系统画像
+│  └─ 代码图谱
+├─ contract lead
+│  ├─ 接口清单
+│  └─ 规范
+└─ knowledge lead
+   ├─ 业务 Wiki
+   └─ 工作流
+```
+
+- Group Lead 也是 DSH 子 agent，只负责组内调度和汇总，不直接写快照；
+- 两级模式需要 `maxDepth >= 2`，并相应调大 `maxActiveSubagents`；
+- 模块数回到容量以内时可以继续使用扁平调度。
+
+### 核心文件
+
+| 文件 | 作用 | 状态 |
+|---|---|---|
+| [`index.js`](index.js) | Host 入口、服务注入、注册 agent 工具 | 现有，需扩展 |
+| [`client.js`](client.js) | 面板、模块卡片、运行状态、进入会话 | 现有，需扩展 |
+| [`lib/http.js`](lib/http.js) | run / status / partial merge / cleanup API | 现有，需扩展 |
+| `lib/module-registry.js` | 模块定义、group、schema、merge adapter | 计划新增 |
+| `lib/agent-supervisor.js` | 项目 Supervisor 创建/恢复、run 调度 | 计划新增 |
+| `lib/module-runner.js` | 模块 agent 创建/复用、结果校验 | 计划新增 |
+| `lib/agent-sessions.js` | Supervisor / Group / Module 会话映射与删除 | 计划新增 |
+| `lib/module-collectors.js` | 共享确定性采集，复用现有 scanner/endpoints/wiki/comet/graphify | 计划新增 |
+| `lib/snapshot-merge.js` | 原子合并、部分快照、失败模块标记 | 计划新增 |
+| [`lib/scanner.js`](lib/scanner.js) | 单元 / 模块 / 风险扫描 | 现有 |
+| [`lib/endpoints.js`](lib/endpoints.js) | 接口解析与分组 | 现有 |
+| [`lib/wiki.js`](lib/wiki.js) | 业务 Wiki 生成 | 现有 |
+| [`lib/comet.js`](lib/comet.js) | Comet / OpenSpec 工作流 | 现有 |
+| [`lib/graphify.js`](lib/graphify.js) | Graphify 代码图谱 | 现有 |
+| [`lib/archify-jobs.js`](lib/archify-jobs.js) | 旧系统画像后台 job | 现有，迁移后移除 |
+| [`lib/codegraph-jobs.js`](lib/codegraph-jobs.js) | 旧代码图谱后台 job | 现有，迁移后移除 |
+| `skills/arcvista-modules/<id>/SKILL.md` | 每个模块的专属 skill / 提示词 | 计划新增 |
+| `tests/module-agents.test.js` | 模块注册、会话复用、合并、部分提交测试 | 计划新增 |
+
+### 产物布局
+
+```text
+<project>/.arcvista/
+├─ runs/
+│  └─ <runId>/
+│     ├─ input/<moduleId>.json
+│     └─ modules/<moduleId>/
+│        ├─ result.json
+│        └─ artifacts/...
+├─ modules/
+│  └─ <moduleId>/vNNN/
+└─ snapshots/
+   └─ vNNN.json
+```
+
+### 成本与限制
+
+- 扁平模式一次全量分析至少 8 次模型回合（Supervisor + 7 模块），两级模式另加 Group Lead 回合；默认模块并发 3；
+- 模块 agent 只读源码，写操作只发生在隔离产物目录；
+- 部分快照必须由用户显式确认，快照标记 `partial: true` 和缺失模块；
+- 会话删除失败时项目仍移除，但返回 `agentCleanupError` 和可重试的 session id。
+
 ## 随包子插件
 
 安装 dsh-arcvista 时，bundle 会把以下组件一起带入 DSH profile：
