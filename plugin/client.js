@@ -827,9 +827,10 @@ window.__ModuleLoader__.load({
       .av-page .av-project-git code, .av-page .av-project-git a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); text-decoration:none; }
       .av-page .av-project-git a:hover { color:var(--av-rust); }
       .av-page .av-project-git em { color:var(--av-faint); font-style:normal; white-space:nowrap; }
-      .av-page .av-codegraph-source { display:grid; grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr); align-items:start; gap:14px 24px; padding:13px 15px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
-      .av-page .av-codegraph-source-cell { display:flex; flex-direction:column; gap:4px; min-width:0; }
+      .av-page .av-codegraph-source { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 24px; padding:12px 15px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-codegraph-source-cell { display:flex; align-items:baseline; gap:7px; min-width:0; }
       .av-page .av-codegraph-source-cell > span { color:var(--av-faint); font:8px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-codegraph-source-cell > code { max-width:min(620px,60vw); }
       .av-page .av-codegraph-source b { color:var(--av-rust); font:400 11px var(--av-mono); }
       .av-page .av-codegraph-source code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:9px var(--av-mono); }
       .av-page .av-codegraph-missing { color:var(--av-faint); font:9px var(--av-mono); }
@@ -846,6 +847,11 @@ window.__ModuleLoader__.load({
       .av-page .av-graphify-title b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
       .av-page .av-graphify-title span { color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-graphify-hint { color:var(--av-faint); font:8px var(--av-mono); font-style:normal; letter-spacing:.03em; }
+      .av-page .av-graphify-meta { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; padding:0 14px 10px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-meta > span { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+      .av-page .av-graphify-meta b { color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-graphify-meta code { max-width:min(520px,48vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-graphify-meta .av-btn { margin-left:auto; }
       .av-page .av-graphify-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
       .av-page .av-graphify-search { display:flex; align-items:center; gap:5px; height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-bg-soft); color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-graphify-search input { width:150px; border:0; outline:none; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); }
@@ -1278,7 +1284,7 @@ window.__ModuleLoader__.load({
 
     const GRAPH_PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
 
-    function GraphifyGraphView({ graph }) {
+    function GraphifyGraphView({ graph, meta = null }) {
       const [query, setQuery] = useState('');
       const [community, setCommunity] = useState('all');
       const [selected, setSelected] = useState(null);
@@ -1414,6 +1420,7 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.max(0.55, value * 0.85)), title: tr('缩小','Zoom out') }, '−'),
               h('button', { type: 'button', className: 'av-graphify-level', onClick: () => { setZoom(1); setPan({ x: 0, y: 0 }); }, title: tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
               h('button', { type: 'button', onClick: () => setZoom((value) => Math.min(2.4, value * 1.15)), title: tr('放大','Zoom in') }, '+')))),
+        meta,
         queryText ? h('div', { className: 'av-graphify-results' },
           h('span', null, `${matches.length} ${tr('个匹配','matches')}`),
           matches.slice(0, 8).map((node) => h('button', { key: node.id, type: 'button', onClick: () => focusNode(node.id) }, h('b', null, node.label), h('em', null, node.file)))) : null,
@@ -3052,38 +3059,33 @@ window.__ModuleLoader__.load({
         (graphInsight.reading || []).length ? h('div', { className: 'av-codegraph-insight-group' }, h('span', null, tr('建议先读', 'Read first')),
           (graphInsight.reading || []).map((item) => h('div', { key: item }, h('em', null, item)))) : null) : null;
 
+      const graphifyMeta = codeGraph ? h('div', { className: 'av-graphify-meta' },
+        h('span', null, tr('项目产物','Project artifacts'), h('code', { title: graphOutputDir }, graphOutputDir)),
+        h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
+        !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
+        !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
+        codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
+        h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))) : null;
       const codeGraphView = h('div', { className: 'av-section' },
-        h('div', { className: 'av-section-head' }, tr('代码图谱','Code graph'),
-          h('span', null, graphRunning
-            ? `${graphPercent}% · ${graphJob.stageLabel || tr('构建中','Building')}`
-            : graphifyGraph
-              ? `${Number(graphifyGraph.total?.nodes || graphifyGraph.nodes?.length || 0).toLocaleString()} ${tr('节点','nodes')} · ${Number(graphifyGraph.total?.edges || graphifyGraph.edges?.length || 0).toLocaleString()} ${tr('关系','relations')}`
-              : graphArtifactReady
-              ? `${codeGraph.calls || 0} calls · ${codeGraph.imports || 0} imports · ${(codeGraph.edges || []).length} 条跨单元边`
-              : graphArtifactMissing ? tr('索引产物缺失','Index artifact missing')
-              : graphFileExists ? tr('产物已生成，快照未写入','Artifact ready, snapshot not written')
-              : version ? tr('当前快照未构建','Not indexed') : tr('还没有快照','No snapshot'))),
         h('div', { className: 'av-codegraph-source' },
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('索引引擎','Index engine')), h('b', null, 'Graphify')),
-          h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('项目产物','Project artifacts')), h('code', { title: graphOutputDir }, graphOutputDir)),
           h('div', { className: 'av-codegraph-source-cell' }, h('span', null, tr('快照副本','Snapshot copy')), graphFilePath
             ? h('code', { title: graphFilePath }, graphFilePath)
             : h('span', { className: 'av-codegraph-missing' }, tr('尚未生成','Not generated'))),
           h('p', { className: 'av-codegraph-source-note' }, tr('Graphify 在项目内生成 graphify-out/：graph.html、GRAPH_REPORT.md、graph.json、cache/；ArcVista 另存 .arcvista/codegraph/graphify.json 供快照使用，不修改源码。', 'Graphify writes graphify-out/ with graph.html, GRAPH_REPORT.md, graph.json and cache/; ArcVista also stores .arcvista/codegraph/graphify.json for snapshots. Source is untouched.'))),
         graphJobCard,
         graphArtifactReady ? h(React.Fragment, null,
-          h('div', { className: 'av-codegraph-meta' },
-            h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
-            !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
-            !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
-            !graphifyGraph ? h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))) : null,
-            !graphifyGraph ? h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))) : null,
-            !graphifyGraph ? h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))) : null,
-            codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
-            h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
           graphifyLoading ? h('div', { className: 'av-graphify-loading' }, tr('读取 graphify-out 图谱与分析报告…','Loading graphify-out graph and report…'))
-            : graphifyGraph ? h(GraphifyGraphView, { graph: graphifyGraph })
+            : graphifyGraph ? h(GraphifyGraphView, { graph: graphifyGraph, meta: graphifyMeta })
             : h(React.Fragment, null,
+              h('div', { className: 'av-codegraph-meta' },
+                h('span', null, tr('索引时间','Indexed'), h('b', null, codeGraph.indexedAt ? new Date(codeGraph.indexedAt).toLocaleString('zh-CN') : '—')),
+                !graphRunning && graphDuration ? h('span', null, tr('构建耗时','Duration'), h('b', null, afDuration(graphDuration))) : null,
+                !graphRunning && graphArtifactForVersion?.completedAt ? h('span', null, tr('构建时间','Built'), h('b', null, new Date(graphArtifactForVersion.completedAt).toLocaleString('zh-CN'))) : null,
+                h('span', null, tr('调用','Calls'), h('b', null, String(codeGraph.calls || 0))),
+                h('span', null, tr('导入','Imports'), h('b', null, String(codeGraph.imports || 0))),
+                h('span', null, tr('跨单元','Cross-unit'), h('b', null, String((codeGraph.edges || []).length))),
+                codeGraph.stats?.nodes ? h('span', null, tr('全量图','Full graph'), h('b', null, `${Number(codeGraph.stats.nodes).toLocaleString()} ${tr('节点','nodes')} · ${Number(codeGraph.stats.edges || 0).toLocaleString()} ${tr('边','edges')}`)) : null,
+                h('button', { className: 'av-btn sm', type: 'button', disabled: graphBusy || graphRunning || !version, onClick: buildCodeGraph }, graphRunning ? tr('构建中…','Building…') : tr('重新构建','Rebuild'))),
               graphifyError ? h('div', { className: 'av-graphify-error' }, graphifyError) : null,
               h(CodeGraphCanvas, { units: payload?.units || [], edges: codeGraph.edges || [], names: unitNames })),
           graphifyReport ? h('section', { className: 'av-graphify-report' },
