@@ -3023,7 +3023,7 @@ window.__ModuleLoader__.load({
       const graphInsight = graphRunning || !graphFileExists ? null : (graphArtifactForVersion?.insight || (graphJob?.status === 'ready' ? graphJob?.insight : null));
       const graphDuration = graphJob?.status === 'ready' ? graphJob.durationMs : (graphArtifactForVersion?.durationMs ?? null);
       const graphPercent = Math.max(0, Math.min(100, Number(graphJob?.progress) || 0));
-      const graphJobVisible = Boolean(graphJob && (graphRunning || !version || !graphJob.version || graphJob.version === version));
+      const graphJobVisible = Boolean(graphJob && graphJob.status !== 'ready' && (graphRunning || graphFailed || !version || !graphJob.version || graphJob.version === version));
       const graphJobCard = graphJobVisible ? h('div', { className: `av-codegraph-job ${graphJob.status === 'interrupted' ? 'failed' : graphJob.status}` },
         h('div', { className: 'av-codegraph-job-head' },
           h('div', null,
