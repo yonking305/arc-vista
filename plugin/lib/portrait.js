@@ -313,7 +313,7 @@ function runFinalize(cwd, options = {}) {
   return new Promise((resolve) => {
     execFile(process.execPath, args, {
       cwd,
-      timeout: options.timeoutMs || 300_000,
+      timeout: options.timeoutMs || 900_000,
       maxBuffer: 16 * 1024 * 1024,
     }, (error, stdout, stderr) => resolve({ error, stdout: String(stdout || ''), stderr: String(stderr || '') }));
   });

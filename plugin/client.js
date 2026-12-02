@@ -3303,7 +3303,10 @@ window.__ModuleLoader__.load({
           const stored = Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens'));
           return stored && stored !== 32768 ? stored : 262144;
         })(),
-        modelTimeoutMs: Number(window.localStorage.getItem('arcvista.modelTimeoutMs')) || Number(window.localStorage.getItem('arcvista.architectureTimeoutMs')) || 300000,
+        modelTimeoutMs: (() => {
+          const stored = Number(window.localStorage.getItem('arcvista.modelTimeoutMs')) || Number(window.localStorage.getItem('arcvista.architectureTimeoutMs'));
+          return stored && stored !== 300000 ? stored : 900000;
+        })(),
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
@@ -3426,7 +3429,7 @@ window.__ModuleLoader__.load({
         window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0');
         window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0');
         window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 262144));
-        window.localStorage.setItem('arcvista.modelTimeoutMs', String(options.modelTimeoutMs || 300000));
+        window.localStorage.setItem('arcvista.modelTimeoutMs', String(options.modelTimeoutMs || 900000));
       }, [options]);
 
       const loadFolder = async (dir) => {
@@ -3712,10 +3715,10 @@ window.__ModuleLoader__.load({
           value: String(options.modelMaxTokens || 262144),
           onChange: (event) => setOptions((current) => ({ ...current, modelMaxTokens: Number(event.target.value) || 262144 })),
         }, [[8192, '8k'], [16384, '16k'], [32768, '32k'], [65536, '64k'], [131072, '128k'], [262144, '256k'], [393216, '384k']].map(([value, label]) => h('option', { key: value, value: String(value) }, `${label} tokens`)))),
-        settingRow(tr('模型调用超时', 'Model call timeout'), tr('所有分析业务单次模型调用的等待上限；超时直接报错，不降级。', 'Maximum wait for every analysis model call; timeout fails directly without fallback.'), h('select', {
+        settingRow(tr('模型调用超时', 'Model call timeout'), tr('所有分析业务单次模型调用的等待上限，默认 15 分钟；超时直接报错，不降级。', 'Maximum wait for every analysis model call; default 15 minutes, and timeout fails directly without fallback.'), h('select', {
           className: 'av-select',
-          value: String(options.modelTimeoutMs || 300000),
-          onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 300000 })),
+          value: String(options.modelTimeoutMs || 900000),
+          onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 900000 })),
         }, [60000, 120000, 180000, 300000, 600000, 900000, 1800000, 3600000].map((value) => h('option', { key: value, value: String(value) }, `${value / 60000} min`)))),
         settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
         settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
