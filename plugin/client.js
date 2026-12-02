@@ -827,6 +827,7 @@ window.__ModuleLoader__.load({
       .av-page .av-graphify-title { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
       .av-page .av-graphify-title b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
       .av-page .av-graphify-title span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-graphify-hint { color:var(--av-faint); font:8px var(--av-mono); font-style:normal; letter-spacing:.03em; }
       .av-page .av-graphify-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
       .av-page .av-graphify-search { display:flex; align-items:center; gap:5px; height:27px; padding:0 8px; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-bg-soft); color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-graphify-search input { width:150px; border:0; outline:none; background:transparent; color:var(--av-ink-2); font:9px var(--av-mono); }
@@ -1347,6 +1348,19 @@ window.__ModuleLoader__.load({
       const selectedNode = selected ? model.nodeById.get(selected) : null;
       const related = selected ? model.edges.filter((edge) => edge.source === selected || edge.target === selected).slice(0, 12) : [];
       const lineColor = (relation) => relation === 'calls' ? 'var(--av-rust)' : relation === 'imports' ? 'var(--av-sage)' : 'var(--av-line-3)';
+      const handleWheel = (event) => {
+        event.preventDefault();
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nextZoom = Math.max(0.55, Math.min(3.2, zoom * (event.deltaY < 0 ? 1.12 : 0.89)));
+        if (nextZoom === zoom) return;
+        const cursorX = ((event.clientX - rect.left) / rect.width) * W;
+        const cursorY = ((event.clientY - rect.top) / rect.height) * H;
+        const graphX = (cursorX - pan.x) / zoom;
+        const graphY = (cursorY - pan.y) / zoom;
+        setPan({ x: cursorX - graphX * nextZoom, y: cursorY - graphY * nextZoom });
+        setZoom(nextZoom);
+      };
       const dragStart = (event) => {
         if (event.target.closest?.('[data-gnode]') || event.target.closest?.('button')) return;
         dragRef.current = { x: event.clientX, y: event.clientY, pan };
@@ -1370,7 +1384,8 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-graphify-head' },
           h('div', { className: 'av-graphify-title' },
             h('b', null, tr('Graphify 关系图','Graphify graph')),
-            h('span', null, `${model.nodes.length.toLocaleString()} ${tr('节点','nodes')} · ${model.edges.length.toLocaleString()} ${tr('关系','edges')}${graph.truncated ? ` · ${tr('已按度数截取','degree-sampled')} ${graph.total?.nodes?.toLocaleString() || '?'}` : ''}`)),
+            h('span', null, `${model.nodes.length.toLocaleString()} ${tr('节点','nodes')} · ${model.edges.length.toLocaleString()} ${tr('关系','edges')}${graph.truncated ? ` · ${tr('已按度数截取','degree-sampled')} ${graph.total?.nodes?.toLocaleString() || '?'}` : ''}`),
+            h('em', { className: 'av-graphify-hint' }, tr('滚轮缩放 · 拖拽平移','Scroll to zoom · drag to pan'))),
           h('div', { className: 'av-graphify-controls' },
             h('label', { className: 'av-graphify-search' }, '⌕', h('input', { value: query, onChange: (event) => setQuery(event.target.value), placeholder: tr('搜索节点、文件','Search nodes or files'), 'aria-label': tr('搜索图谱节点','Search graph nodes') })),
             h('select', { className: 'av-select', value: community, onChange: (event) => setCommunity(event.target.value), 'aria-label': tr('按社区过滤','Filter by community') },
@@ -1388,6 +1403,7 @@ window.__ModuleLoader__.load({
             viewBox: `0 0 ${W} ${H}`,
             role: 'img',
             'aria-label': tr('Graphify 代码关系图','Graphify code relationship graph'),
+            onWheel: handleWheel,
             onPointerDown: dragStart,
             onPointerMove: dragMove,
             onPointerUp: dragEnd,
