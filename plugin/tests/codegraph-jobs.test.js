@@ -27,6 +27,26 @@ async function fixture() {
   return root;
 }
 
+test('reports the real Graphify artifact only after it is written', async () => {
+  const root = await fixture();
+  try {
+    const project = { id: `cg-artifact-${Date.now()}`, name: 'acme', path: root };
+    const graphPath = path.join(root, '.arcvista', 'codegraph', 'graphify.json');
+    let state = await getCodeGraphState(project);
+    assert.equal(state.graphFile.exists, false);
+    assert.equal(state.graphFile.path, graphPath);
+    await mkdir(path.dirname(graphPath), { recursive: true });
+    await writeFile(graphPath, '{"files":[]}\n');
+    state = await getCodeGraphState(project);
+    assert.equal(state.graphFile.exists, true);
+    assert.equal(state.graphFile.path, graphPath);
+    assert.ok(state.graphFile.size > 0);
+    assert.ok(state.graphFile.updatedAt);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('fails fast when the project has no snapshot', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-cg-empty-'));
   try {

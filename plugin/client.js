@@ -651,6 +651,20 @@ window.__ModuleLoader__.load({
       .av-page .av-folder-entry { border-color:var(--av-line); color:var(--av-ink-2); font:9px var(--av-mono); }
       .av-page .av-folder-entry:hover { background:var(--av-panel-2); }
       .av-page .av-folder-foot { border-color:var(--av-line); color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-remove-dialog { width:min(540px,100%); background:var(--av-panel); border:1px solid var(--av-line-2); border-radius:2px; box-shadow:0 30px 90px rgba(0,0,0,.5); }
+      .av-page .av-remove-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:16px 18px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-remove-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); }
+      .av-page .av-remove-copy { margin:0; padding:14px 18px 6px; color:var(--av-muted); font-size:12px; line-height:1.7; }
+      .av-page .av-remove-options { display:flex; flex-direction:column; gap:6px; padding:8px 18px 14px; }
+      .av-page .av-remove-option { display:flex; align-items:flex-start; gap:9px; padding:10px 11px; border:1px solid var(--av-line); background:var(--av-panel-2); cursor:pointer; }
+      .av-page .av-remove-option:hover { border-color:var(--av-line-3); }
+      .av-page .av-remove-option input { flex:0 0 auto; width:14px; height:14px; margin:2px 0 0; accent-color:var(--av-danger); }
+      .av-page .av-remove-option code { color:var(--av-ink-2); font:10px var(--av-mono); }
+      .av-page .av-remove-option small { display:block; margin-top:3px; color:var(--av-faint); font-size:10px; line-height:1.5; }
+      .av-page .av-remove-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 18px 16px; border-top:1px solid var(--av-line); }
+      .av-page .av-remove-foot > span { color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-remove-foot .av-btn.danger { background:var(--av-danger); border-color:var(--av-danger); color:#fff; }
+      .av-page .av-remove-foot .av-btn.danger:disabled { opacity:.55; }
       .av-page .av-segment { display:flex; flex-wrap:wrap; gap:4px; margin-left:auto; }
       .av-page .av-segment button { height:30px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:10px var(--av-mono); cursor:pointer; }
       .av-page .av-segment button:hover { color:var(--av-ink-2); border-color:var(--av-line-3); }
@@ -3270,6 +3284,9 @@ window.__ModuleLoader__.load({
       });
       const [query, setQuery] = useState('');
       const [addOpen, setAddOpen] = useState(false);
+      const [removeTarget, setRemoveTarget] = useState(null);
+      const [removeDirs, setRemoveDirs] = useState({ '.arcvista': true, '.comet': false, 'graphify-out': false });
+      const [removeError, setRemoveError] = useState('');
       const [addDetection, setAddDetection] = useState(null);
       const [addError, setAddError] = useState('');
       const [draftName, setDraftName] = useState('');
@@ -3282,7 +3299,10 @@ window.__ModuleLoader__.load({
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
         commit: window.localStorage.getItem('arcvista.commit') === '1',
-        modelMaxTokens: Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens')) || 32768,
+        modelMaxTokens: (() => {
+          const stored = Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens'));
+          return stored && stored !== 32768 ? stored : 262144;
+        })(),
         modelTimeoutMs: Number(window.localStorage.getItem('arcvista.modelTimeoutMs')) || Number(window.localStorage.getItem('arcvista.architectureTimeoutMs')) || 300000,
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
@@ -3405,7 +3425,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0');
         window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0');
-        window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 32768));
+        window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 262144));
         window.localStorage.setItem('arcvista.modelTimeoutMs', String(options.modelTimeoutMs || 300000));
       }, [options]);
 
@@ -3496,17 +3516,29 @@ window.__ModuleLoader__.load({
         finally { setBusy(''); }
       };
 
-      const removeProject = async (project) => {
-        if (!window.confirm(`从 ArcVista 移除「${project.name}」？会删除项目内的 .arcvista 分析产物，但不会删除本地源码。`)) return;
-        setBusy(project.id); setError('');
+      const openRemoveProject = (project) => {
+        setRemoveTarget(project);
+        setRemoveDirs({ '.arcvista': true, '.comet': false, 'graphify-out': false });
+        setRemoveError('');
+      };
+      const removeProject = async (project, dirs = []) => {
+        setBusy(project.id); setRemoveError(''); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}`, { method: 'DELETE' });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.message || data.error || '移除失败');
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}`, {
+            method: 'DELETE',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ remove: dirs }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '移除失败');
           if (selected?.id === project.id) setSelected(null);
+          setRemoveTarget(null);
           await load();
-        } catch (failure) { setError(String(failure.message || failure)); }
-        finally { setBusy(''); }
+        } catch (failure) {
+          const message = String(failure.message || failure);
+          setRemoveError(message);
+          setError(message);
+        } finally { setBusy(''); }
       };
 
       const importProject = async (targetPath = path, metadata = {}) => {
@@ -3600,6 +3632,39 @@ window.__ModuleLoader__.load({
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
               h('button', { className: 'av-btn primary', type: 'button', disabled: !path || !draftName.trim() || Boolean(busy) || descriptionBusy, onClick: startScan }, busy ? tr('扫描中…','Scanning…') : descriptionBusy ? tr('解析描述中…','Parsing description…') : tr('开始扫描 →','Start scan →')))))));
 
+      const removeSelectedDirs = Object.keys(removeDirs).filter((dir) => removeDirs[dir]);
+      const removeCopy = removeTarget
+        ? removeSelectedDirs.length
+          ? tr(`从 ArcVista 移除「${removeTarget.name}」？会删除勾选的 ${removeSelectedDirs.length} 项产物，但不会删除本地源码。`, `Remove “${removeTarget.name}” from ArcVista? The ${removeSelectedDirs.length} selected artifact items will be deleted; local source stays.`)
+          : tr(`从 ArcVista 移除「${removeTarget.name}」？不会删除任何产物，只移除注册记录。`, `Remove “${removeTarget.name}” from ArcVista? No artifacts will be deleted; only the registration is removed.`)
+        : '';
+      const removeDialog = removeTarget && h('div', {
+        className: 'av-folder-scrim',
+        onMouseDown: (event) => { if (event.target === event.currentTarget && busy !== removeTarget.id) { setRemoveTarget(null); setRemoveError(''); } },
+      },
+        h('section', { className: 'av-remove-dialog', role: 'dialog', 'aria-label': tr('移除项目', 'Remove project') },
+          h('div', { className: 'av-remove-head' },
+            h('div', null,
+              h('div', { className: 'av-kicker' }, 'REMOVE PROJECT'),
+              h('h2', null, tr('移除项目', 'Remove project'))),
+            h('button', { className: 'av-af-close', type: 'button', disabled: busy === removeTarget.id, onClick: () => { setRemoveTarget(null); setRemoveError(''); }, title: tr('关闭', 'Close') }, '×')),
+          h('p', { className: 'av-remove-copy' }, removeCopy),
+          h('div', { className: 'av-remove-options' },
+            [['.arcvista', tr('分析快照、Wiki、架构与代码图谱产物', 'Snapshots, Wiki, architecture and code graph')],
+             ['.comet', tr('Comet 工作流状态与变更产物', 'Comet workflow state and change artifacts')],
+             ['graphify-out', tr('Graphify CLI 输出目录', 'Graphify CLI output directory')]].map(([dir, description]) => h('label', { className: 'av-remove-option', key: dir },
+              h('input', {
+                type: 'checkbox',
+                checked: Boolean(removeDirs[dir]),
+                onChange: (event) => setRemoveDirs((current) => ({ ...current, [dir]: event.target.checked })),
+              }),
+              h('span', null, h('code', null, dir), h('small', null, description))))),
+          removeError && h('div', { className: 'av-error', style: { margin: '0 18px 12px' } }, removeError),
+          h('div', { className: 'av-remove-foot' },
+            h('span', null, tr('源码与 .git 不会被删除', 'Source and .git are never deleted')),
+            h('div', null,
+              h('button', { className: 'av-btn', type: 'button', disabled: busy === removeTarget.id, onClick: () => { setRemoveTarget(null); setRemoveError(''); } }, tr('取消', 'Cancel')),
+              h('button', { className: 'av-btn danger', type: 'button', disabled: busy === removeTarget.id, onClick: () => removeProject(removeTarget, removeSelectedDirs) }, busy === removeTarget.id ? tr('移除中…', 'Removing…') : tr('确认移除', 'Remove')))))); 
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;
       const settingRow = (title, description, control) => h('div', { className: 'av-setting-row' },
         h('div', { className: 'av-sr-main' }, h('b', null, title), h('span', null, description)), control);
@@ -3642,10 +3707,10 @@ window.__ModuleLoader__.load({
           h('select', { className: 'av-select', value: selectedModel, onChange: (event) => chooseModel(event.target.value) }, (providerInfo?.models || []).map((model) => h('option', { key: model.id, value: model.id }, model.name || model.id))))),
         settingRow(tr('使用模型增强摘要与 Wiki', 'Enrich summaries and Wiki with model'), tr('架构图始终使用模型；这个开关只控制摘要与 Wiki 是否再调用模型。', 'Architecture always uses the model; this only toggles summary/Wiki enrichment.'), toggle(options.useModel, () => setOptions((current) => ({ ...current, useModel: !current.useModel })))),
         settingRow(tr('当前模型', 'Current model'), tr('来自 DSH 模型服务；分析结果会记录 provider / model。', 'Resolved from the DSH model service; snapshots record provider/model.'), h('span', { className: 'av-sr-val' }, modelLabel)),
-        settingRow(tr('模型输出上限', 'Model output limit'), tr('所有分析业务（摘要、Wiki、架构、下钻）单次模型调用的 maxTokens；DSH 提供商仍可能有更小的硬上限。修改后立即用于下一次任务。', 'maxTokens for every analysis model call (summary, Wiki, architecture, drilldown); the provider may still impose a lower hard cap. Applies to the next run immediately.'), h('select', {
+        settingRow(tr('模型输出上限', 'Model output limit'), tr('所有分析业务（摘要、Wiki、架构、下钻）单次模型调用的 maxTokens，默认 256k；DSH 提供商仍可能有更小的硬上限。修改后立即用于下一次任务。', 'maxTokens for every analysis model call (summary, Wiki, architecture, drilldown); default 256k, and the provider may still impose a lower hard cap. Applies to the next run immediately.'), h('select', {
           className: 'av-select',
-          value: String(options.modelMaxTokens || 32768),
-          onChange: (event) => setOptions((current) => ({ ...current, modelMaxTokens: Number(event.target.value) || 32768 })),
+          value: String(options.modelMaxTokens || 262144),
+          onChange: (event) => setOptions((current) => ({ ...current, modelMaxTokens: Number(event.target.value) || 262144 })),
         }, [[8192, '8k'], [16384, '16k'], [32768, '32k'], [65536, '64k'], [131072, '128k'], [262144, '256k'], [393216, '384k']].map(([value, label]) => h('option', { key: value, value: String(value) }, `${label} tokens`)))),
         settingRow(tr('模型调用超时', 'Model call timeout'), tr('所有分析业务单次模型调用的等待上限；超时直接报错，不降级。', 'Maximum wait for every analysis model call; timeout fails directly without fallback.'), h('select', {
           className: 'av-select',
@@ -3731,7 +3796,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'av-actions' },
                     h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, tr('查看','Open')),
                     h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : tr('分析','Analyze')),
-                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => removeProject(project) }, tr('移除','Remove'))));
+                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => openRemoveProject(project) }, tr('移除','Remove'))));
               })),
             h('aside', { className: 'av-rail' },
               h('section', { className: 'av-rail-panel' },
@@ -3758,7 +3823,7 @@ window.__ModuleLoader__.load({
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'LOCAL FIRST'), h('h3', null, tr('源码不离开本机','Source never leaves the machine')), h('p', null, tr('插件只读扫描目录，分析结果写入项目 .arcvista/ 快照；平台只接收脱敏后的元数据。','The plugin only scans the directory and writes .arcvista/ snapshots; the platform receives metadata only.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'IMMUTABLE SNAPSHOTS'), h('h3', null, tr('每次分析都是一份快照','Every analysis is a snapshot')), h('p', null, tr('版本可切换、可对比；新分析不会覆盖旧结果，团队可以回看任意一次系统状态。','Snapshots can be switched and compared; a new analysis never overwrites an old one.'))),
           h('section', { className: 'av-info-card' }, h('div', { className: 'av-tag' }, 'PLATFORM SYNC'), h('h3', null, tr('元数据同步到管理端','Metadata syncs to the admin platform')), h('p', null, tr('管理员在平台查看所有系统的健康度、风险、SDD 需求与交付进度。','Admins see every system health, risks, SDD requirements and delivery progress on the platform.')))),
-        h('div', { className: 'av-foot' }, `ArcVista v${pluginVersion}`), addDialog, folderModal));
+        h('div', { className: 'av-foot' }, `ArcVista v${pluginVersion}`), addDialog, folderModal, removeDialog));
     }
 
     return {

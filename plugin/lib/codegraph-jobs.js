@@ -3,7 +3,7 @@
  * project so the graph lands in a snapshot, then record stages and the model's
  * reading of the result.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { analyzeProject } from './analyzer.js';
 import { readSnapshots } from './artifacts.js';
@@ -61,6 +61,22 @@ export async function readCodeGraphArtifact(project) {
   return readJson(path.join(project.path, ARTIFACT_DIR, 'insight.json'));
 }
 
+/**
+ * Report the real Graphify artifact on disk. The UI must not show an index
+ * artifact before Graphify has written this file.
+ */
+export async function readCodeGraphFile(project) {
+  const file = project?.path ? path.join(project.path, ARTIFACT_DIR, 'graphify.json') : null;
+  if (!file) return { exists: false, path: null, size: null, updatedAt: null };
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) return { exists: false, path: file, size: null, updatedAt: null };
+    return { exists: true, path: file, size: info.size, updatedAt: info.mtime.toISOString() };
+  } catch {
+    return { exists: false, path: file, size: null, updatedAt: null };
+  }
+}
+
 async function readPersistedJob(project) {
   if (!project?.path) return null;
   const data = await readJson(path.join(project.path, ARTIFACT_DIR, 'job.json'));
@@ -74,7 +90,8 @@ async function readPersistedJob(project) {
 export async function getCodeGraphState(project) {
   const job = jobView(jobs.get(project.id)) || await readPersistedJob(project);
   const artifact = await readCodeGraphArtifact(project);
-  return { job, artifact };
+  const graphFile = await readCodeGraphFile(project);
+  return { job, artifact, graphFile };
 }
 
 async function beginStage(job, key, label, progress, detail = null) {

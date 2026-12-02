@@ -465,6 +465,90 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
   }
 });
 
+test('project removal deletes only the selected artifact directories', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-remove-'));
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const created = await fetch(`${base}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'acme' }),
+    });
+    assert.equal(created.status, 201);
+    await mkdir(path.join(root, '.arcvista'), { recursive: true });
+    await mkdir(path.join(root, '.comet'), { recursive: true });
+    await mkdir(path.join(root, 'graphify-out'), { recursive: true });
+    await writeFile(path.join(root, 'graphify-out', 'graph.json'), '{"nodes":[]}\n');
+
+    const invalid = await fetch(`${base}/api/projects/acme`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ remove: ['../outside'] }),
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal(existsSync(path.join(root, '.comet')), true);
+
+    const removed = await fetch(`${base}/api/projects/acme`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ remove: ['.comet', 'graphify-out'] }),
+    });
+    assert.equal(removed.status, 200);
+    const body = await removed.json();
+    assert.equal(body.artifactsRemoved, true);
+    assert.deepEqual(body.removedArtifacts.sort(), ['.comet', 'graphify-out']);
+    assert.deepEqual(body.missingArtifacts, []);
+    assert.equal(existsSync(path.join(root, '.arcvista')), true);
+    assert.equal(existsSync(path.join(root, '.comet')), false);
+    assert.equal(existsSync(path.join(root, 'graphify-out')), false);
+    assert.equal(existsSync(path.join(root, 'README.md')), true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('project removal keeps artifacts when the selection is empty', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-remove-none-'));
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const created = await fetch(`${base}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'acme' }),
+    });
+    assert.equal(created.status, 201);
+    await mkdir(path.join(root, '.arcvista'), { recursive: true });
+    const removed = await fetch(`${base}/api/projects/acme`, {
+      method: 'DELETE',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ remove: [] }),
+    });
+    assert.equal(removed.status, 200);
+    const body = await removed.json();
+    assert.equal(body.artifactsRemoved, false);
+    assert.deepEqual(body.removedArtifacts, []);
+    assert.deepEqual(body.missingArtifacts, []);
+    assert.equal(existsSync(path.join(root, '.arcvista')), true);
+    assert.equal(existsSync(path.join(root, 'README.md')), true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('sync sends metadata without local paths or README content', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-sync-'));

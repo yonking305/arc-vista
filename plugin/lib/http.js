@@ -19,6 +19,7 @@ import { generateCompareReport, listCompareReports, readCompareReport, saveCompa
 import { describeReadme } from './readme-description.js';
 
 const JSON_LIMIT = 1_000_000;
+const REMOVABLE_ARTIFACT_DIRS = new Set(['.arcvista', '.comet', 'graphify-out']);
 
 function openExternalUrl(url) {
   return new Promise((resolve) => {
@@ -360,22 +361,51 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
 
         if (req.method === 'DELETE' && segments.length === 3) {
+          const body = await readBody(req);
+          const requested = body.remove === undefined ? ['.arcvista'] : body.remove;
+          if (!Array.isArray(requested)) {
+            send(res, 400, { error: 'invalid_remove_target', message: 'remove 必须是产物目录数组。', allowed: [...REMOVABLE_ARTIFACT_DIRS] });
+            return;
+          }
+          const dirs = [...new Set(requested.filter((item) => typeof item === 'string'))];
+          const invalid = dirs.filter((dir) => !REMOVABLE_ARTIFACT_DIRS.has(dir));
+          if (invalid.length) {
+            send(res, 400, { error: 'invalid_remove_target', message: `不支持删除：${invalid.join('、')}`, allowed: [...REMOVABLE_ARTIFACT_DIRS] });
+            return;
+          }
           const projectRoot = path.resolve(project.path);
-          const artifactDir = path.join(projectRoot, '.arcvista');
-          if (path.basename(artifactDir) !== '.arcvista' || path.dirname(artifactDir) !== projectRoot || projectRoot === path.parse(projectRoot).root) {
+          if (projectRoot === path.parse(projectRoot).root) {
             send(res, 400, { error: 'invalid_project_path', message: '项目路径不安全，已停止移除。' });
             return;
           }
+          const removedArtifacts = [];
+          const missingArtifacts = [];
           try {
-            const info = await lstat(artifactDir).catch(() => null);
-            if (info?.isSymbolicLink()) await unlink(artifactDir);
-            else if (info) await rm(artifactDir, { recursive: true, force: true });
+            for (const dir of dirs) {
+              const target = path.join(projectRoot, dir);
+              if (path.dirname(target) !== projectRoot || path.basename(target) !== dir) {
+                throw new Error(`产物路径不安全：${dir}`);
+              }
+              const info = await lstat(target).catch(() => null);
+              if (!info) {
+                missingArtifacts.push(dir);
+                continue;
+              }
+              if (info.isSymbolicLink()) await unlink(target);
+              else await rm(target, { recursive: true, force: true });
+              removedArtifacts.push(dir);
+            }
           } catch (error) {
-            send(res, 500, { error: 'artifact_remove_failed', message: `删除 .arcvista 产物失败：${String(error?.message || error)}` });
+            send(res, 500, { error: 'artifact_remove_failed', message: `删除项目产物失败：${String(error?.message || error)}` });
             return;
           }
           const removed = await registry.remove(project.id);
-          send(res, removed ? 200 : 404, { removed, artifactsRemoved: true });
+          send(res, removed ? 200 : 404, {
+            removed,
+            artifactsRemoved: removedArtifacts.length > 0,
+            removedArtifacts,
+            missingArtifacts,
+          });
           return;
         }
 

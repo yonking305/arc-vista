@@ -16,13 +16,27 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 
 ## 随包子插件
 
-安装 dsh-arcvista 时，bundle 会把以下子插件一起带入 DSH profile：
+安装 dsh-arcvista 时，bundle 会把以下组件一起带入 DSH profile：
 
-- Comet（含 Superpowers、OpenSpec 技能）
+- Comet（bundle：Host 守卫 + Client UI + `rules/`）
+- Superpowers（Host 插件：技能 + 启动提示词）
+- OpenSpec（Host 插件：技能 + `/opsx-*` 命令）
 - Archify（随包 skill）
-- Graphify（内置代码图谱引擎，默认）
+- Graphify（内置代码图谱运行时）
 
-依赖在 `bundledDependencies` 中，离线安装包会携带对应 node_modules；`cordis.patch.yml` 同时插入子插件行。插件面板每张卡片底部显示子插件实际目录并可一键复制。
+这几个依赖包和 Archify 的技能看起来都能放进 `skills/`，但实际类型不同：
+
+| 包 | 实际类型 | 为什么不能只放 `skills/` |
+|---|---|---|
+| `archify` | 纯 skill + CLI | 只有 `SKILL.md`、参考文档和 `bin/`；由 ArcVista 主动注册，没有 Host / Client / 命令 |
+| `comet-dsh-plugin` | Bundle 插件 | 有 `index.js`、`client.js`、`cordis.patch.yml`、`server/`、`rules/`；需要挂 Host、Client UI 和工作流守卫 |
+| `dsh-superpowers` | Host 插件 | `inject: ['systemPrompt', 'skills']`；除技能外还注册 `superpowers:bootstrap` 提示词段 |
+| `dsh-openspec-opsx` | Host 插件 | `inject: ['skills', 'commands']`；除技能外还注册 `/opsx-*` 命令 |
+| `@deepseek-ai/schemastery` | 普通依赖库 | 不是技能；作为 npm 依赖解析的配置 schema 库，不能通过 `SKILL.md` 注册 |
+
+`skills/` 的注册逻辑见 [index.js](index.js)：它只读取 `SKILL.md` 并调用 `ctx.skills.register`，不会执行插件代码；Comet / Superpowers / OpenSpec 由 [cordis.patch.yml](cordis.patch.yml) 作为 bundle 行挂载。`plugin/node_modules` 中的这些包只是 pnpm 安装产物，不提交 Git；发布 / 离线包时由 `bundledDependencies` 携带。
+
+插件面板每张卡片底部显示子插件实际目录并可一键复制。
 
 ## DSH UI 入口
 
@@ -67,7 +81,7 @@ GET  /arcvista/api/capabilities
 
 ## 代码图谱（Graphify）
 
-Graphify 运行时随插件内置，无需额外安装，也没有引擎选项。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。
+Graphify 运行时随插件内置，无需额外安装，也没有引擎选项。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
 
 ## DSH 运行时桥
 
