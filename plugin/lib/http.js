@@ -361,6 +361,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
 
         if (req.method === 'DELETE' && segments.length === 3) {
+          if (project.analysisStatus === 'running') {
+            send(res, 409, { error: 'analysis_running', message: '项目正在分析中，完成或中断后才能移除。' });
+            return;
+          }
           const body = await readBody(req);
           const requested = body.remove === undefined ? ['.arcvista'] : body.remove;
           if (!Array.isArray(requested)) {
@@ -410,13 +414,13 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
 
         if (segments[3] === 'analyze' && req.method === 'POST' && segments.length === 4) {
+          if (project.analysisStatus === 'running') {
+            send(res, 409, { error: 'analysis_running', message: '项目正在分析中，请等待当前分析完成。' });
+            return;
+          }
           const body = await readBody(req);
           const background = body.background === true || url.searchParams.get('background') === '1';
           if (background) {
-            if (project.analysisStatus === 'running') {
-              send(res, 202, { started: false, status: 'running', progress: project.analysisProgress || 0, stage: project.analysisStage || '分析中' });
-              return;
-            }
             const startedAt = new Date().toISOString();
             await registry.update(project.id, {
               analysisStatus: 'running', analysisProgress: 5, analysisStage: '准备扫描',

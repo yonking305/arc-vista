@@ -23,6 +23,17 @@ export function apply(ctx, config = {}) {
     path.join(os.homedir(), '.dsh', 'arcvista'),
   );
   const registry = new ProjectRegistry(dataDir);
+  // A prior host process cannot still own a running analysis job after restart.
+  registry.list().then(async (projects) => {
+    for (const project of projects || []) {
+      if (project.analysisStatus !== 'running') continue;
+      await registry.update(project.id, {
+        analysisStatus: 'error',
+        analysisStage: '中断',
+        analysisError: '分析任务因 DSH 重启中断，请重新分析。',
+      }).catch(() => null);
+    }
+  }).catch(() => null);
   const llm = createLlmBridge(ctx);
 
   let picker = null;

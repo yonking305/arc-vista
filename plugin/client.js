@@ -622,7 +622,7 @@ window.__ModuleLoader__.load({
       .av-page .av-import-meta input, .av-page .av-import-meta textarea { width:100%; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); padding:8px 9px; font:12px var(--av-sans); outline:none; resize:vertical; }
       .av-page .av-import-meta input:focus, .av-page .av-import-meta textarea:focus { border-color:var(--av-line-3); }
       .av-page .av-desc-busy { margin-left:8px; color:var(--av-rust); font:8px var(--av-mono); font-style:normal; letter-spacing:.04em; }
-      .av-page .av-desc-note { margin:-4px 0 8px 122px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-desc-note { margin:6px 0 10px 122px; color:var(--av-faint); font:8px/1.5 var(--av-mono); }
       @media (max-width:760px) { .av-page .av-desc-note { margin-left:0; } }
 
       .av-page .av-import-recents-head { padding-bottom:8px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.1em; }
@@ -662,6 +662,7 @@ window.__ModuleLoader__.load({
       .av-page .av-remove-option code { color:var(--av-ink-2); font:10px var(--av-mono); }
       .av-page .av-remove-option small { display:block; margin-top:3px; color:var(--av-faint); font-size:10px; line-height:1.5; }
       .av-page .av-remove-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 18px 16px; border-top:1px solid var(--av-line); }
+      .av-page .av-remove-actions { display:flex; align-items:center; gap:10px; }
       .av-page .av-remove-foot > span { color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-remove-foot .av-btn.danger { background:var(--av-danger); border-color:var(--av-danger); color:#fff; }
       .av-page .av-remove-foot .av-btn.danger:disabled { opacity:.55; }
@@ -728,7 +729,10 @@ window.__ModuleLoader__.load({
       .av-page .av-stat-row b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-code-block { margin:12px 0 0; padding:10px; border:1px solid var(--av-line); background:var(--av-bg-soft); color:var(--av-muted); font:8px/1.7 var(--av-mono); white-space:pre-wrap; }
       .av-page .av-overview { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
-      .av-page .av-matrix .av-row { grid-template-columns:minmax(180px,2fr) 88px 102px 44px 48px 58px minmax(132px,auto); }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 92px 84px 100px 42px 46px 54px minmax(138px,auto); }
+      .av-page .av-status-cell { display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap; }
+      .av-page .av-status-cell em { color:var(--av-faint); font:7.5px var(--av-mono); font-style:normal; }
+      .av-page .av-status-hint { color:var(--av-amber) !important; }
       .av-page .av-sys-ident { display:flex; align-items:center; gap:9px; min-width:0; }
       .av-page .av-sys-ident > div { min-width:0; }
       .av-page .av-sys-ident b { display:block; color:var(--av-ink); font:400 13px var(--av-sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -758,7 +762,7 @@ window.__ModuleLoader__.load({
       .av-page .av-act b { color:var(--av-ink-2); font:400 10px var(--av-sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .av-page .av-act em { color:var(--av-faint); font:7px var(--av-mono); font-style:normal; }
       .av-page .av-rail-empty { padding:16px 12px; color:var(--av-faint); font:8px var(--av-mono); line-height:1.6; }
-      @media (max-width:980px) { .av-page .av-overview { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 80px 95px 40px minmax(120px,auto); } .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6) { display:none; } }
+      @media (max-width:980px) { .av-page .av-overview { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 86px minmax(140px,auto); } .av-page .av-matrix .av-row > :nth-child(3), .av-page .av-matrix .av-row > :nth-child(4), .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6), .av-page .av-matrix .av-row > :nth-child(7) { display:none; } }
 
       /* Day surface, aligned with prototype day theme */
       .av-page.av-theme-ink {
@@ -1106,7 +1110,7 @@ window.__ModuleLoader__.load({
       .av-page .av-sync-note, .av-page .av-error { font-size:11px; }
       .av-page .av-folder-head h2 { font-size:26px; }
       .av-page .av-folder-path, .av-page .av-folder-crumbs button, .av-page .av-folder-entry, .av-page .av-folder-foot { font-size:12px; }
-      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 110px 120px 50px 60px 70px minmax(165px,auto); }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 96px 110px 120px 50px 60px 70px minmax(165px,auto); }
       .av-page .av-topbar { display:flex; align-items:center; gap:18px; min-height:56px; margin:-2px 0 18px; padding:0 0 12px; border-bottom:1px solid var(--av-line-2); }
       .av-page .av-brand { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
       .av-page .av-brand-mark { width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--av-line-2); border-radius:50%; background:var(--av-rust-soft); color:var(--av-rust); }
@@ -1146,7 +1150,7 @@ window.__ModuleLoader__.load({
       .av-page .av-overview { display:flex; flex-direction:column; gap:14px; align-items:stretch; width:100%; }
       .av-page .av-list.av-matrix { width:100%; }
       .av-page .av-rail { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 100px 100px 48px 55px 60px minmax(190px,auto); }
+      .av-page .av-matrix .av-row { grid-template-columns:minmax(200px,2fr) 92px 100px 100px 48px 55px 60px minmax(190px,auto); }
       .av-page .av-actions { flex-wrap:nowrap; }
       .av-page .av-section-title { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:18px 0 8px; }
       .av-page .av-section-title h2 { margin:0; color:var(--av-ink); font:400 22px var(--av-serif); }
@@ -1161,7 +1165,7 @@ window.__ModuleLoader__.load({
       .av-page .av-stats { margin:14px 0 12px; }
       .av-page .av-stat { padding:14px 18px; }
       .av-page .av-stat b { font-size:31px; }
-      @media (max-width:980px) { .av-page .av-rail { grid-template-columns:1fr; } .av-page .av-info-grid { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 90px 45px minmax(150px,auto); } .av-page .av-matrix .av-row > :nth-child(2), .av-page .av-matrix .av-row > :nth-child(3), .av-page .av-matrix .av-row > :nth-child(5) { display:none; } }
+      @media (max-width:980px) { .av-page .av-rail { grid-template-columns:1fr; } .av-page .av-info-grid { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 86px minmax(150px,auto); } .av-page .av-matrix .av-row > :nth-child(3), .av-page .av-matrix .av-row > :nth-child(4), .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6), .av-page .av-matrix .av-row > :nth-child(7) { display:none; } }
 
 
     `;
@@ -2693,6 +2697,7 @@ window.__ModuleLoader__.load({
       }, [detail?.analysisStatus, project.id]);
 
       const analyze = async () => {
+        if (detail?.analysisStatus === 'running') { setError(tr('项目正在分析中，请等待当前分析完成。','This project is already being analyzed.')); return; }
         setBusy(true); setError('');
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
@@ -3278,7 +3283,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-actions av-head-actions' },
             snapshots.length > 0 && h(SnapshotSelect, { snapshots, value: version || snapshots[0]?.version, onChange: setVersion }),
             h('button', { className: 'av-btn', type: 'button', disabled: !version || snapshots.length < 2, onClick: openCompare }, tr('版本对比','Compare')),
-            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version, onClick: analyze }, busy ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || syncing || !version || detail?.analysisStatus === 'running', onClick: analyze, title: detail?.analysisStatus === 'running' ? tr('项目正在分析中','Analysis is running') : '' }, busy || detail?.analysisStatus === 'running' ? tr('分析中…','Analyzing…') : tr('重新分析','Re-analyze')),
             syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: busy || syncing || !version || !platformOnline, onClick: syncPlatform, title: platformOnline ? tr('同步当前快照到平台','Sync the current snapshot') : tr('平台离线，无法同步','Platform offline; sync unavailable') }, syncing ? tr('同步中…','Syncing…') : platformOnline ? tr('同步到平台','Sync to platform') : tr('平台离线','Platform offline')))),
         reportView ? reportPage : h(React.Fragment, null,
         error && h('div', { className: 'av-error', style: { marginTop: 12 } }, error),
@@ -3433,17 +3438,24 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const load = async () => {
-        setLoading(true); setError('');
+      const load = async (silent = false) => {
+        if (!silent) setLoading(true);
+        setError('');
         try {
           const response = await fetch('/arcvista/api/projects');
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '读取项目失败');
           setProjects(data.items || []);
         } catch (failure) { setError(String(failure.message || failure)); }
-        finally { setLoading(false); }
+        finally { if (!silent) setLoading(false); }
       };
       useEffect(() => { load(); }, []);
+      const anyAnalyzing = projects.some((project) => project.analysisStatus === 'running');
+      useEffect(() => {
+        if (!anyAnalyzing) return undefined;
+        const timer = window.setInterval(() => { load(true); }, 2500);
+        return () => window.clearInterval(timer);
+      }, [anyAnalyzing]);
       useEffect(() => {
         if (!pluginsOpen) return;
         fetch('/arcvista/api/subplugins').then((response) => response.ok ? response.json() : null).then((data) => { if (data) setSubplugins(data.items || []); }).catch(() => {});
@@ -3559,18 +3571,25 @@ window.__ModuleLoader__.load({
       };
 
       const analyzeProject = async (project) => {
+        if (project.analysisStatus === 'running') { setError(tr('项目正在分析中，请等待当前分析完成。','This project is already being analyzed.')); return; }
         setBusy(project.id); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }),
+          });
           const data = await response.json();
-          if (!response.ok) throw new Error(data.message || data.error || '分析失败');
-          await load();
-          setSelected({ ...project, latestVersion: data.snapshot?.version || project.latestVersion });
+          if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
+          setProjects((items) => items.map((item) => item.id === project.id
+            ? { ...item, analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描' }
+            : item));
         } catch (failure) { setError(String(failure.message || failure)); }
         finally { setBusy(''); }
       };
 
       const openRemoveProject = (project) => {
+        if (project.analysisStatus === 'running') { setError(tr('项目正在分析中，完成或中断后才能移除。','Wait for the current analysis to finish before removing this project.')); return; }
         setRemoveTarget(project);
         setRemoveDirs({ '.arcvista': true, '.comet': false, 'graphify-out': false });
         setRemoveError('');
@@ -3716,7 +3735,7 @@ window.__ModuleLoader__.load({
           removeError && h('div', { className: 'av-error', style: { margin: '0 18px 12px' } }, removeError),
           h('div', { className: 'av-remove-foot' },
             h('span', null, tr('源码与 .git 不会被删除', 'Source and .git are never deleted')),
-            h('div', null,
+            h('div', { className: 'av-remove-actions' },
               h('button', { className: 'av-btn', type: 'button', disabled: busy === removeTarget.id, onClick: () => { setRemoveTarget(null); setRemoveError(''); } }, tr('取消', 'Cancel')),
               h('button', { className: 'av-btn danger', type: 'button', disabled: busy === removeTarget.id, onClick: () => removeProject(removeTarget, removeSelectedDirs) }, busy === removeTarget.id ? tr('移除中…', 'Removing…') : tr('确认移除', 'Remove')))))); 
       const pageClass = `av-page ${theme === 'day' ? 'av-theme-day' : theme === 'ink' ? 'av-theme-ink' : ''}`;
@@ -3835,13 +3854,26 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'av-overview' },
             h('div', { className: 'av-list av-matrix' },
               h('div', { className: 'av-row head' },
-                h('span', null, '项目'), h('span', null, '类型'), h('span', null, '覆盖'), h('span', null, tr('风险','Risks')), h('span', null, tr('接口','Endpoints')), h('span', null, tr('快照','Snapshots')), h('span', null, tr('操作','Actions'))),
+                h('span', null, '项目'), h('span', null, tr('状态','Status')), h('span', null, '类型'), h('span', null, '覆盖'), h('span', null, tr('风险','Risks')), h('span', null, tr('接口','Endpoints')), h('span', null, tr('快照','Snapshots')), h('span', null, tr('操作','Actions'))),
               visibleProjects.map((project) => {
                 const snap = project.latestSnapshot || {};
                 const coverage = Number(snap.coverage || 0);
                 const bars = Array.from({ length: 10 }, (_, index) => h('i', { key: index, className: index < Math.round(coverage / 10) ? (coverage < 50 ? 'hot' : 'on') : '' }));
+                const analyzing = project.analysisStatus === 'running';
+                const progress = Number.isFinite(Number(project.analysisProgress)) ? Math.max(0, Math.min(100, Number(project.analysisProgress))) : null;
+                const statusCell = h('span', {
+                  className: 'av-status-cell',
+                  title: analyzing
+                    ? `${project.analysisStage || tr('分析中','Analyzing')}${progress === null ? '' : ` · ${progress}%`}`
+                    : project.analysisStatus === 'error' ? project.analysisError || tr('分析失败','Analysis failed') : '',
+                },
+                  analyzing
+                    ? h(React.Fragment, null, h('span', { className: 'av-tag warn' }, tr('分析中','Analyzing')), progress === null ? null : h('em', null, `${progress}%`))
+                    : statusTag(project),
+                  !analyzing && project.analysisStatus === 'error' ? h('em', { className: 'av-status-hint' }, tr('可重试','Retry')) : null);
                 return h('div', { className: 'av-row', key: project.id },
                   h('span', { className: 'av-sys-ident' }, h('i', { className: `av-status-dot ${project.status || ''}` }), h('div', null, h('b', null, project.name), h('small', null, project.path))),
+                  statusCell,
                   h('span', { className: 'av-meta' }, project.kind || '待识别'),
                   h('span', { className: 'av-cov' }, h('span', { className: 'av-cov-bars' }, bars), h('em', null, `${coverage}%`)),
                   h('span', { className: 'av-risk-n' }, String(snap.riskCount ?? '—')),
@@ -3849,8 +3881,8 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'av-meta' }, project.latestVersion || '—'),
                   h('span', { className: 'av-actions' },
                     h('button', { className: 'av-btn sm', type: 'button', onClick: () => setSelected(project) }, tr('查看','Open')),
-                    h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id, onClick: () => analyzeProject(project) }, busy === project.id ? '…' : tr('分析','Analyze')),
-                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id, onClick: () => openRemoveProject(project) }, tr('移除','Remove'))));
+                    h('button', { className: 'av-btn sm primary', type: 'button', disabled: busy === project.id || analyzing, title: analyzing ? tr('正在分析中，不能重复分析','Analysis is running') : '', onClick: () => analyzeProject(project) }, analyzing ? tr('分析中','Analyzing') : busy === project.id ? '…' : tr('分析','Analyze')),
+                    h('button', { className: 'av-btn sm danger', type: 'button', disabled: busy === project.id || analyzing, title: analyzing ? tr('正在分析中，不能移除','Analysis is running') : '', onClick: () => openRemoveProject(project) }, tr('移除','Remove'))));
               })),
             h('aside', { className: 'av-rail' },
               h('section', { className: 'av-rail-panel' },
