@@ -718,8 +718,8 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-lifecycle .av-wf-card-head b { font:600 17px var(--av-sans); }
       .av-page .av-wf-archive-pill { padding:5px 12px; background:var(--av-panel-2); color:var(--av-muted); font:11px var(--av-sans); }
       .av-page .av-wf-lifecycle .av-wf-stepper { margin:18px 28px 6px; }
-      .av-page .av-wf-lifecycle .av-wf-stepper::before { left:11%; right:11%; top:16px; height:2px; background:var(--av-line-2); }
-      .av-page .av-wf-lifecycle .av-wf-stepper-fill { left:11%; top:16px; height:2px; background:var(--av-rust); }
+      .av-page .av-wf-lifecycle .av-wf-stepper::before { left:var(--wf-step-left); right:var(--wf-step-left); top:16px; height:2px; background:var(--av-line-2); }
+      .av-page .av-wf-lifecycle .av-wf-stepper-fill { left:var(--wf-step-left); top:16px; height:2px; background:var(--av-rust); }
       .av-page .av-wf-lifecycle .av-wf-step { gap:8px; }
       .av-page .av-wf-lifecycle .av-wf-step i { width:34px; height:34px; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-faint); font:600 12px var(--av-sans); }
       .av-page .av-wf-lifecycle .av-wf-step b { color:var(--av-faint); font:500 11px var(--av-sans); }
@@ -3848,6 +3848,8 @@ window.__ModuleLoader__.load({
         : [{ key: 'open', label: tr('需求', 'Open') }, { key: 'design', label: tr('设计', 'Design') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }];
       const workflowPhaseIndex = Math.max(0, workflowStageList.findIndex((stage) => stage.key === (workflowCurrent?.phase === 'shape' ? 'shape' : workflowCurrent?.phase)));
       const workflowStageProgress = workflowCurrent?.status === 'archived' ? 100 : workflowStageList.length > 1 ? Math.round((workflowPhaseIndex / (workflowStageList.length - 1)) * 100) : 0;
+      const workflowStepLeft = workflowStageList.length ? 100 / (workflowStageList.length * 2) : 0;
+      const workflowStepFill = Math.max(0, (100 - workflowStepLeft * 2) * workflowStageProgress / 100);
       const workflowHistory = workflowDetail?.history || workflowSelected?.history || [];
       const workflowLastHistory = workflowHistory[workflowHistory.length - 1] || null;
       const workflowLoopStatus = workflowCurrent?.status === 'archived' ? tr('已完成', 'Completed') : tr('进行中', 'In progress');
@@ -3972,8 +3974,8 @@ window.__ModuleLoader__.load({
                 h('span', { className: `av-wf-header-status ${workflowCurrent.status === 'archived' ? 'archive' : workflowCurrent.status === 'invalid' ? 'check' : 'active'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
               h('section', { className: 'av-wf-card av-wf-lifecycle' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', { className: workflowCurrent.status === 'archived' ? 'av-wf-archive-pill' : 'av-wf-stage-pill' }, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
-                h('div', { className: 'av-wf-stepper' },
-                  h('span', { className: 'av-wf-stepper-fill', style: { width: `${workflowStageProgress * 0.82}%` } }),
+                h('div', { className: 'av-wf-stepper', style: { '--wf-step-left': `${workflowStepLeft}%` } },
+                  h('span', { className: 'av-wf-stepper-fill', style: { width: `${workflowStepFill}%` } }),
                   workflowStageList.map((stage, index) => {
                     const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
                     const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
