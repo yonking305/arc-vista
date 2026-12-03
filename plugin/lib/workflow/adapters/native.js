@@ -187,6 +187,12 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
   const dirTarget = await statTarget(projectRoot, changeDir);
   const updatedAt = latestIso([...artifacts.map((artifact) => artifact.updatedAt), dirTarget.updatedAt, createdAt]);
   const key = stableChangeKey({ workflow: WORKFLOW, name, createdAt, sourcePath });
+  // Native expresses blocking as `blockers[]`; mirror the document adapter so
+  // a blocker still yields a blockedReason for the platform metrics.
+  const blockers = state.blockers;
+  const blockedReason = textValue(state.values.blocked_reason)
+    ?? textValue(blockers[0]?.reason)
+    ?? null;
 
   return {
     id: `${WORKFLOW}:${name}`,
@@ -214,8 +220,8 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     tasks: null,
     specs: specs.map(({ text, ...spec }) => spec),
     artifacts,
-    blockers: state.blockers,
-    blockedReason: textValue(state.values.blocked_reason),
+    blockers,
+    blockedReason,
     verification,
     children,
     sourcePath,

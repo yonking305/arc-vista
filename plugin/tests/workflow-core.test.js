@@ -7,6 +7,7 @@ import { scanWorkflows, readWorkflowChange } from '../lib/workflow/index.js';
 import { buildWorkflowMetrics } from '../lib/workflow/metrics.js';
 import { parseNativeState } from '../lib/workflow/state.js';
 import { stableChangeKey, requirementIdFor } from '../lib/workflow/ids.js';
+import { canonicalSourcePath } from '../lib/workflow/fs.js';
 
 const NOW = new Date('2026-12-03T04:00:00.000Z');
 const BRIEF = '# Outcome\n\nShip checkout.\n\n# Acceptance examples\n\n- Checkout works.\n';
@@ -177,6 +178,41 @@ test('stable ids survive archiving and requirement ids fit the platform column',
   assert.equal(activeChange.requirementId, requirementIdFor('acme', activeChange.key));
   assert.equal(activeChange.requirementId.length, 32);
   assert.match(activeChange.requirementId, /^WF-[0-9a-f]{29}$/);
+});
+
+test('canonicalSourcePath collapses archive prefixes and keeps roots distinct', () => {
+  assert.equal(canonicalSourcePath('docs/openspec/changes/archive/2026-12-02-order'), 'docs/openspec/changes/order');
+  assert.equal(canonicalSourcePath('openspec/changes/archive/2026-12-02-order'), 'openspec/changes/order');
+  assert.equal(canonicalSourcePath('docs/comet/archive/2026-12-02-order'), 'docs/comet/changes/order');
+  assert.equal(canonicalSourcePath('docs/comet/archive/order'), 'docs/comet/changes/order');
+  assert.equal(canonicalSourcePath('docs/comet/changes/order'), 'docs/comet/changes/order');
+  assert.notEqual(
+    canonicalSourcePath('openspec/changes/order'),
+    canonicalSourcePath('docs/openspec/changes/order'),
+  );
+});
+
+test('timestamp-less native active and archived changes share a stable key', async (t) => {
+  const stateless = 'schema: comet.native.v4\nname: order\nphase: verify\nstatus: active\nacceptance:\n  - id: A1\n    text: Checkout works.\n    result: passed\n';
+  const active = await nativeFixture({ stateText: stateless });
+  const archived = await nativeFixture({ archived: true, stateText: stateless });
+  t.after(() => Promise.all([
+    rm(active.root, { recursive: true, force: true }),
+    rm(archived.root, { recursive: true, force: true }),
+  ]));
+  const activeChange = (await scanWorkflows(active.root, { projectId: 'acme', now: NOW })).changes[0];
+  const archivedChange = (await scanWorkflows(archived.root, { projectId: 'acme', now: NOW })).changes[0];
+  assert.equal(activeChange.createdAt, null);
+  assert.equal(archivedChange.createdAt, null);
+  assert.equal(activeChange.status, 'active');
+  assert.equal(archivedChange.status, 'archived');
+  assert.equal(activeChange.key, archivedChange.key);
+  assert.equal(activeChange.key, stableChangeKey({
+    workflow: 'native',
+    name: 'order',
+    createdAt: null,
+    sourcePath: 'docs/comet/archive/2026-12-02-order',
+  }));
 });
 
 test('readWorkflowChange returns acceptance details for a native change', async (t) => {

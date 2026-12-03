@@ -1,19 +1,13 @@
 import { createHash } from 'node:crypto';
-
-function canonicalSource(sourcePath) {
-  return String(sourcePath || '')
-    .replace(/\\/g, '/')
-    .replace(/^\.\//, '')
-    .replace(/\/+$/, '');
-}
+import { canonicalSourcePath } from './fs.js';
 
 /**
- * Stable across active → archive while `createdAt` exists. Without a timestamp
- * the canonical source path distinguishes same-name changes in different roots
- * (an archived move may change the key only in that timestamp-less case).
+ * Stable across active → archive even without a `createdAt`: the canonical
+ * source path collapses archive date prefixes while keeping distinct roots
+ * (and therefore same-name changes in different roots) distinct.
  */
 export function stableChangeKey({ workflow, name, createdAt, sourcePath }) {
-  const fallback = `no-created-at:${canonicalSource(sourcePath) || name}`;
+  const fallback = `no-created-at:${canonicalSourcePath(sourcePath) || name}`;
   const seed = `${workflow}:${name}:${createdAt || fallback}`;
   return `wf_${createHash('sha256').update(seed).digest('hex').slice(0, 24)}`;
 }

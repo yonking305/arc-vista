@@ -1038,6 +1038,12 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                 // Never leak local artifact paths, warnings, workspace/children
                 // or verification details through the snapshot payload.
                 workflow: workflowSyncSummary(snapshot.payload?.workflow),
+                // The platform no longer reads the legacy comet snapshot; keep
+                // only detection and counts, never changes/docs/location paths.
+                comet: snapshot.payload?.comet ? {
+                  detected: Boolean(snapshot.payload.comet.detected),
+                  counts: snapshot.payload.comet.counts || null,
+                } : null,
                 readme: null,
                 git: snapshot.payload?.git?.isRepo ? {
                   isRepo: true,

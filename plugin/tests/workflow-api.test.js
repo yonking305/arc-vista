@@ -46,7 +46,29 @@ function stateFixture() {
   ].join('\n');
 }
 
-async function nativeFixture(t, { brief = BRIEF, spec = SPEC } = {}) {
+function blockedStateFixture() {
+  return [
+    'schema: comet.native.v4',
+    'name: order',
+    'phase: verify',
+    'status: blocked',
+    'state_version: 3',
+    'created_at: 2026-12-01T02:00:00.000Z',
+    'owner: chen',
+    'blockers:',
+    '  - owner: payments-team',
+    '    reason: Waiting on the payments API',
+    '    acceptance_ids: [A1]',
+    'acceptance:',
+    '  - id: A1',
+    '    source: brief.md',
+    '    text: Checkout works.',
+    '    result: pending',
+    '',
+  ].join('\n');
+}
+
+async function nativeFixture(t, { brief = BRIEF, spec = SPEC, state = stateFixture() } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-wf-api-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const base = path.join(root, 'docs/comet/changes/order');
@@ -59,7 +81,7 @@ async function nativeFixture(t, { brief = BRIEF, spec = SPEC } = {}) {
   await writeFile(path.join(base, 'brief.md'), brief);
   await writeFile(path.join(base, 'specs/order/spec.md'), spec);
   await writeFile(path.join(base, 'specs/order/delta.yaml'), 'operation: add\n');
-  await writeFile(path.join(base, 'comet-state.yaml'), stateFixture());
+  await writeFile(path.join(base, 'comet-state.yaml'), state);
   await writeFile(path.join(base, 'verification.md'), VERIFICATION);
   return root;
 }
@@ -104,6 +126,43 @@ test('workflow API returns live catalog, detail and guide', async (t) => {
   assert.match(guide.markdown, /SDD/);
   assert.match(guide.markdown, /Native/);
   assert.equal(guide.assetsBase, '/arcvista/api/projects/acme/workflow/assets');
+});
+
+test('native blockers populate blockedReason in the catalog, metrics and sync payload', async (t) => {
+  const root = await nativeFixture(t, { state: blockedStateFixture() });
+  await mkdir(path.join(root, '.arcvista/snapshots'), { recursive: true });
+  await writeFile(
+    path.join(root, '.arcvista/snapshots/v001.json'),
+    JSON.stringify({ version: '#1', createdAt: '2026-12-03T00:00:00.000Z', payload: { requirements: [] } }),
+  );
+  const base = await startApp(t, root);
+
+  const catalog = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
+  const change = catalog.catalog.changes[0];
+  assert.equal(change.status, 'active');
+  assert.equal(change.blockedReason, 'Waiting on the payments API');
+  assert.equal(catalog.catalog.metrics.blocked, 1);
+
+  let received = null;
+  const platform = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      received = JSON.parse(body);
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  await new Promise((resolve) => platform.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => platform.close(resolve)));
+
+  const response = await fetch(`${base}/api/projects/acme/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ platformUrl: `http://127.0.0.1:${platform.address().port}` }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(received.workflow.changes[0].blockedReason, 'Waiting on the payments API');
 });
 
 test('workflow guide embeds diagrams and every referenced asset exists', async (t) => {
@@ -340,7 +399,20 @@ test('sync snapshot payload carries only the sanitized workflow summary', async 
     JSON.stringify({
       version: '#1',
       createdAt: '2026-12-03T00:00:00.000Z',
-      payload: { requirements: [], workflow: fullWorkflow },
+      payload: {
+        requirements: [],
+        workflow: fullWorkflow,
+        comet: {
+          detected: true,
+          location: 'docs/comet/changes',
+          locations: ['docs/comet/changes'],
+          specs: 1,
+          counts: { total: 1, active: 1, archived: 0 },
+          changes: [{ name: 'order', docs: ['brief.md'] }],
+          phases: { build: 1 },
+          tasks: { total: 1 },
+        },
+      },
     }),
   );
   const base = await startApp(t, root);
@@ -377,4 +449,16 @@ test('sync snapshot payload carries only the sanitized workflow summary', async 
   }
   assert.ok(!JSON.stringify(received.snapshot.payload.workflow).includes('docs/comet'));
   assert.ok(!JSON.stringify(received.snapshot.payload.workflow).includes('.worktrees'));
+
+  // The legacy comet snapshot now ships only detection and counts; artifact
+  // paths and change docs stay local.
+  const snapshotComet = received.snapshot.payload.comet;
+  assert.deepEqual(snapshotComet, {
+    detected: true,
+    counts: { total: 1, active: 1, archived: 0 },
+  });
+  for (const key of ['changes', 'docs', 'location', 'locations', 'specs', 'phases', 'tasks']) {
+    assert.equal(Object.hasOwn(snapshotComet, key), false, `${key} must not reach snapshot.payload.comet`);
+  }
+  assert.ok(!JSON.stringify(snapshotComet).includes('docs/comet'));
 });

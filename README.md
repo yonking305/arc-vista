@@ -230,7 +230,7 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 ![SDD 交付](docs/screenshots/admin-sdd.png)
 
-*图 18 · SDD 交付页：跨项目的需求、负责人、阶段、进度与交付状态；数据来自 `workflow_changes` 与 `/api/workflow/metrics`。*
+*图 18 · 旧版界面截图（待更新）。当前 SDD 交付页数据来自 `workflow_changes` 与 `/api/workflow/metrics`。*
 
 #### 4. 项目详情
 

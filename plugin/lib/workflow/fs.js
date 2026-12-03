@@ -9,6 +9,24 @@ export function toPosix(value) {
   return String(value || '').split(path.sep).join('/');
 }
 
+/**
+ * Normalize a change directory into the path it has while active, so a
+ * timestamp-less change keeps one stable key after it moves into an archive.
+ * `.../changes/archive/YYYY-MM-DD-name` (OpenSpec/Classic/generic) and
+ * `.../archive/YYYY-MM-DD-name` (Native) both collapse to `.../changes/name`.
+ * Distinct roots keep distinct prefixes, so same-name changes stay distinct.
+ */
+export function canonicalSourcePath(sourcePath) {
+  const normalized = String(sourcePath || '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/\/+$/, '');
+  if (!normalized) return '';
+  return normalized
+    .replace(/\/changes\/archive\/(?:\d{4}-\d{2}-\d{2}-)?([^/]+)$/, '/changes/$1')
+    .replace(/\/archive\/(?:\d{4}-\d{2}-\d{2}-)?([^/]+)$/, '/changes/$1');
+}
+
 export async function realRootOf(root) {
   const key = path.resolve(root);
   if (!realRootCache.has(key)) realRootCache.set(key, realpath(key).catch(() => key));

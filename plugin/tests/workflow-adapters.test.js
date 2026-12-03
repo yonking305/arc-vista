@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, writeFile, rm, utimes } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, rename, utimes } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { scanWorkflows, readWorkflowChange, ADAPTER_PRIORITY } from '../lib/workflow/index.js';
@@ -129,6 +129,26 @@ test('generic recognizes legacy .comet changes that only carry state metadata', 
   assert.equal(change.phase, 'verify');
   assert.equal(change.title, 'Legacy checkout');
   assert.equal(change.owner, 'chen');
+});
+
+test('stateless openspec change keeps its key when archived', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-openspec-archive-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await write(root, 'openspec/changes/notify/proposal.md', '# Notify buyers\n\nSend receipts.\n');
+  await write(root, 'openspec/changes/notify/tasks.md', '- [ ] API\n');
+  const before = (await scanWorkflows(root, { now: NOW })).changes[0];
+  assert.equal(before.createdAt, null);
+  assert.equal(before.workflow, 'openspec');
+  assert.equal(before.status, 'active');
+
+  await mkdir(path.join(root, 'openspec/changes/archive'), { recursive: true });
+  await rename(
+    path.join(root, 'openspec/changes/notify'),
+    path.join(root, 'openspec/changes/archive/2026-12-02-notify'),
+  );
+  const after = (await scanWorkflows(root, { now: NOW })).changes[0];
+  assert.equal(after.status, 'archived');
+  assert.equal(after.key, before.key);
 });
 
 test('archived classic change reads archive date and reaches 100%', async (t) => {

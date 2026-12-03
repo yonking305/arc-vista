@@ -694,7 +694,7 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
           [
             projectId,
             changeKey,
-            clipText(item.requirementId, 32) || changeKey,
+            clipText(item.requirementId, 32) || clipText(changeKey, 32),
             name,
             title,
             clipText(item.summary, 500),
