@@ -156,10 +156,21 @@ function expectedFinish(item) {
   return '—';
 }
 
-function localMonthKey(value) {
+const SHANGHAI_MONTH = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+});
+
+function shanghaiMonthKey(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return SHANGHAI_MONTH.format(date);
+}
+
+function shiftMonthKey(key, offset) {
+  const [year, month] = key.split('-').map(Number);
+  return SHANGHAI_MONTH.format(new Date(Date.UTC(year, month - 1 + offset, 1)));
 }
 
 function isoDaysAgo(value, hour = 10) {
@@ -209,22 +220,23 @@ function buildFallbackMetrics(changes) {
   const list = Array.isArray(changes) ? changes : [];
   if (!list.length) return null;
   const now = new Date();
-  const current = localMonthKey(now);
+  const current = shanghaiMonthKey(now);
+  if (!current) return null;
   const monthly = [];
   for (let offset = 5; offset >= 0; offset -= 1) {
-    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    const month = shiftMonthKey(current, -offset);
     monthly.push({
-      month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-      label: `${date.getMonth() + 1} 月`,
+      month,
+      label: `${Number(month.slice(5, 7))} 月`,
       started: 0,
       completed: 0,
     });
   }
   const byMonth = Object.fromEntries(monthly.map((item) => [item.month, item]));
   list.forEach((item) => {
-    const started = localMonthKey(item.startedAt);
+    const started = shanghaiMonthKey(item.startedAt);
     if (started && byMonth[started]) byMonth[started].started += 1;
-    const completed = localMonthKey(item.completedAt);
+    const completed = shanghaiMonthKey(item.completedAt);
     if (completed && byMonth[completed]) byMonth[completed].completed += 1;
   });
   const active = list.filter((item) => item.status === 'active');
@@ -497,7 +509,7 @@ function Login({ onLogin }) {
   );
 }
 
-function Dashboard({ projects, requirements, metrics, changes = [], onOpen, onNavigate }) {
+function Dashboard({ projects, requirements, metrics, changes = [], demo = false, onOpen, onNavigate }) {
   const synced = projects.filter((project) => project.latestVersion).length;
   const risks = projects.filter((project) => project.risk > 0 || project.status === 'risk').length;
   const riskRequirements = requirements.filter((item) => ['at_risk', 'overdue', 'blocked'].includes(item.scheduleStatus)).length;
@@ -571,7 +583,7 @@ function Dashboard({ projects, requirements, metrics, changes = [], onOpen, onNa
       )}
       <Card
         className="wf-card"
-        title={<Space size={8}>SDD 交付节奏<Tag color="blue">近 6 个月</Tag></Space>}
+        title={<Space size={8}>SDD 交付节奏<Tag color="blue">近 6 个月</Tag>{demo ? <Tag color="orange">演示数据</Tag> : null}</Space>}
         extra={<Button type="link" onClick={() => onNavigate('sdd')}>进入 SDD 交付页 <ArrowRightOutlined /></Button>}
       >
         <MetricStrip metrics={metrics} />
@@ -620,7 +632,7 @@ function ProjectsPage({ projects, onOpen }) {
   );
 }
 
-function SddPage({ changes = [], metrics, projects = [], loading }) {
+function SddPage({ changes = [], metrics, projects = [], loading, demo = false }) {
   const [projectSlug, setProjectSlug] = useState('all');
   const [workflowFilter, setWorkflowFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -696,7 +708,11 @@ function SddPage({ changes = [], metrics, projects = [], loading }) {
           <Paragraph type="secondary">跨产品的 SDD 工作流需求、阶段、进度和交付节奏。筛选后查看单条需求的预计结束与结项周期。</Paragraph>
         </div>
       </div>
-      <Card className="wf-card" title="SDD 交付节奏" extra={<Text type="secondary">近 6 个月</Text>}>
+      <Card
+        className="wf-card"
+        title={<Space size={8}>SDD 交付节奏{demo ? <Tag color="orange">演示数据</Tag> : null}</Space>}
+        extra={<Text type="secondary">近 6 个月</Text>}
+      >
         <MetricStrip metrics={metrics} />
         <MonthlyChart monthly={metrics?.monthly} />
       </Card>
@@ -821,6 +837,7 @@ function ProjectDetail({ project, onBack }) {
   const [workflowDetail, setWorkflowDetail] = useState(null);
   const [workflowLoading, setWorkflowLoading] = useState(false);
   const [workflowFailed, setWorkflowFailed] = useState(false);
+  const [workflowRetry, setWorkflowRetry] = useState(0);
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -854,7 +871,7 @@ function ProjectDetail({ project, onBack }) {
       .catch(() => { if (alive) { setWorkflowDetail(null); setWorkflowFailed(true); } })
       .finally(() => { if (alive) setWorkflowLoading(false); });
     return () => { alive = false; };
-  }, [project.slug, tab]);
+  }, [project.slug, tab, workflowRetry]);
   const payload = snapshot?.payload || null;
   const current = snapshots.find((item) => item.version === version);
   const modules = payload?.modules || [];
@@ -918,68 +935,107 @@ function ProjectDetail({ project, onBack }) {
 
   const workflowSummary = workflowDetail?.metrics?.summary;
   const workflowRows = workflowDetail?.changes || [];
-  const workflowFallback = (
-    <Card>
-      {payload?.comet?.detected ? (
-        <Descriptions column={2}>
-          <Descriptions.Item label="工作流">Comet / SDD</Descriptions.Item>
-          <Descriptions.Item label="规范数量">{payload.comet.specs}</Descriptions.Item>
-          <Descriptions.Item label="产物目录">{payload.comet.location || '—'}</Descriptions.Item>
-          <Descriptions.Item label="需求映射">由插件端维护</Descriptions.Item>
-        </Descriptions>
-      ) : <Empty description="这个项目还没有工作流产物" />}
-    </Card>
-  );
+  const hasWorkflowRisk = workflowSummary
+    && workflowSummary.blocked !== null && workflowSummary.blocked !== undefined
+    && workflowSummary.overdue !== null && workflowSummary.overdue !== undefined;
+  const workflowRiskValue = hasWorkflowRisk ? `${workflowSummary.blocked} / ${workflowSummary.overdue}` : '—';
+  const workflowRiskTone = hasWorkflowRisk && (workflowSummary.blocked > 0 || workflowSummary.overdue > 0) ? 'risk' : '';
+  const retryWorkflow = () => {
+    setWorkflowFailed(false);
+    setWorkflowRetry((value) => value + 1);
+  };
 
-  const workflowTab = workflowLoading || (tab === 'workflow' && !workflowDetail && !workflowFailed)
+  const workflowTab = workflowLoading
     ? <Card><div className="wf-spin"><Spin /></div></Card>
-    : (workflowFailed || !workflowDetail)
-      ? workflowFallback
-      : (
-        <div className="detail-stack">
-          <Row gutter={[16, 16]}>
-            {[
-              ['进行中需求', workflowSummary?.activeChanges ?? '—', ''],
-              ['本月启动', workflowSummary?.startedThisMonth ?? '—', ''],
-              ['本月结项', workflowSummary?.completedThisMonth ?? '—', ''],
-              ['平均周期', workflowSummary?.avgCycleDays !== null && workflowSummary?.avgCycleDays !== undefined ? `${workflowSummary.avgCycleDays} 天` : '—', ''],
-              ['阻塞 / 超期', `${workflowSummary?.blocked ?? 0} / ${workflowSummary?.overdue ?? 0}`, (workflowSummary?.blocked || workflowSummary?.overdue) ? 'risk' : ''],
-            ].map(([label, value, kind]) => (
-              <Col key={label} xs={12} md={8} xl={4}>
-                <Card size="small"><Statistic title={label} value={value} valueStyle={kind === 'risk' ? { color: '#cf1322' } : undefined} /></Card>
-              </Col>
-            ))}
-          </Row>
-          <Card title="工作流需求" extra={<Text type="secondary">{workflowRows.length} 个</Text>}>
-            <Table
-              className="wf-table"
-              size="small"
-              rowKey={(item) => `${item.project?.slug || project.slug}:${item.key}`}
-              dataSource={workflowRows}
-              pagination={false}
-              scroll={{ x: 760 }}
-              locale={{ emptyText: '这个项目还没有同步工作流需求' }}
-              columns={[
-                {
-                  title: '需求',
-                  dataIndex: 'title',
-                  render: (value, item) => (
-                    <>
-                      <div className="wf-cell-title">{value || item.name || '—'}</div>
-                      <div className="table-sub">{item.requirementId || item.key}</div>
-                    </>
-                  ),
-                },
-                { title: '工作流', dataIndex: 'workflow', width: 100, render: (value) => <WorkflowTag value={value} /> },
-                { title: '阶段', dataIndex: 'phase', width: 100, render: (value) => (value ? <Tag color="blue">{value}</Tag> : '—') },
-                { title: '进度', dataIndex: 'progress', width: 150, render: (value, item) => <Progress percent={item.status === 'archived' ? 100 : (value || 0)} size="small" strokeColor="#1d4ed8" /> },
-                { title: '负责人', dataIndex: 'owner', width: 100, render: (value) => value || '—' },
-                { title: '结项', dataIndex: 'completedAt', width: 110, render: formatDate },
-              ]}
-            />
-          </Card>
-        </div>
-      );
+    : workflowFailed
+      ? (
+        <Card>
+          <div className="wf-error">
+            <WarningOutlined className="wf-error-icon" />
+            <div className="wf-error-main">
+              <Text strong>工作流数据加载失败</Text>
+              <div className="table-sub">请检查网络或平台接口状态后重试。</div>
+            </div>
+            <Button size="small" icon={<ReloadOutlined />} onClick={retryWorkflow}>重试</Button>
+          </div>
+        </Card>
+      )
+      : workflowDetail
+        ? (
+          <div className="detail-stack">
+            <Row gutter={[16, 16]}>
+              {[
+                ['进行中需求', workflowSummary?.activeChanges ?? '—', ''],
+                ['本月启动', workflowSummary?.startedThisMonth ?? '—', ''],
+                ['本月结项', workflowSummary?.completedThisMonth ?? '—', ''],
+                ['平均周期', workflowSummary?.avgCycleDays !== null && workflowSummary?.avgCycleDays !== undefined ? `${workflowSummary.avgCycleDays} 天` : '—', ''],
+                ['阻塞 / 超期', workflowRiskValue, workflowRiskTone],
+              ].map(([label, value, kind]) => (
+                <Col key={label} xs={12} md={8} xl={4}>
+                  <Card size="small"><Statistic title={label} value={value} valueStyle={kind === 'risk' ? { color: '#cf1322' } : undefined} /></Card>
+                </Col>
+              ))}
+            </Row>
+            <Card title="工作流需求" extra={<Text type="secondary">{workflowRows.length} 个</Text>}>
+              <Table
+                className="wf-table"
+                size="small"
+                rowKey={(item) => `${item.project?.slug || project.slug}:${item.key}`}
+                dataSource={workflowRows}
+                pagination={false}
+                scroll={{ x: 1080 }}
+                locale={{ emptyText: '这个项目还没有同步工作流需求' }}
+                columns={[
+                  {
+                    title: '需求',
+                    dataIndex: 'title',
+                    render: (value, item) => (
+                      <>
+                        <div className="wf-cell-title">{value || item.name || '—'}</div>
+                        <div className="table-sub">{item.requirementId || item.key}</div>
+                      </>
+                    ),
+                  },
+                  { title: '工作流', dataIndex: 'workflow', width: 100, render: (value) => <WorkflowTag value={value} /> },
+                  { title: '阶段', dataIndex: 'phase', width: 100, render: (value) => (value ? <Tag color="blue">{value}</Tag> : '—') },
+                  { title: '进度', dataIndex: 'progress', width: 150, render: (value, item) => <Progress percent={item.status === 'archived' ? 100 : (value || 0)} size="small" strokeColor="#1d4ed8" /> },
+                  {
+                    title: '验收',
+                    key: 'acceptance',
+                    width: 85,
+                    render: (_, item) => {
+                      const total = item.acceptance?.total ?? 0;
+                      if (!total) return '—';
+                      const passed = item.acceptance?.passed ?? 0;
+                      return <Tag color={passed >= total ? 'green' : 'blue'}>{passed}/{total}</Tag>;
+                    },
+                  },
+                  { title: '负责人', dataIndex: 'owner', width: 100, render: (value) => value || '—' },
+                  {
+                    title: '能力 / 关联规格',
+                    dataIndex: 'capabilities',
+                    width: 210,
+                    render: (value) => {
+                      const list = Array.isArray(value) ? value.filter((entry) => typeof entry === 'string' && entry) : [];
+                      if (!list.length) return '—';
+                      return (
+                        <Space size={4} wrap>
+                          {list.slice(0, 3).map((entry) => <Tag key={entry}>{entry}</Tag>)}
+                          {list.length > 3 ? <Tag>+{list.length - 3}</Tag> : null}
+                        </Space>
+                      );
+                    },
+                  },
+                  { title: '结项', dataIndex: 'completedAt', width: 110, render: formatDate },
+                ]}
+              />
+              <Text type="secondary" className="wf-contract-note">
+                产物名称在 ArcVista 项目工作流页查看（平台同步契约暂未包含产物明细，本页展示能力标识与验收进度）。
+              </Text>
+            </Card>
+          </div>
+        )
+        : <Card><div className="wf-spin"><Spin /></div></Card>;
 
   return (
     <div className="page-stack">
@@ -1013,7 +1069,7 @@ function Shell({ user, onLogout }) {
   const { message: toast } = AntApp.useApp();
   const [projects, setProjects] = useState(demoProjects.map(mapProject));
   const [requirements, setRequirements] = useState([]);
-  const [workflow, setWorkflow] = useState({ metrics: null, changes: [], loading: true });
+  const [workflow, setWorkflow] = useState({ metrics: null, changes: [], loading: true, demo: false });
   const [page, setPage] = useState('overview');
   const [selected, setSelected] = useState(null);
   useEffect(() => {
@@ -1036,7 +1092,8 @@ function Shell({ user, onLogout }) {
       const metrics = metricsResult.status === 'fulfilled'
         ? metricsResult.value
         : buildFallbackMetrics(changes);
-      setWorkflow({ metrics, changes, loading: false });
+      const demo = metricsResult.status === 'rejected' || changesResult.status === 'rejected';
+      setWorkflow({ metrics, changes, loading: false, demo });
     });
     return () => { alive = false; };
   }, []);
@@ -1044,12 +1101,12 @@ function Shell({ user, onLogout }) {
   const menuItems = [
     { key: 'overview', icon: <DashboardOutlined />, label: '总览' },
     { key: 'projects', icon: <AppstoreOutlined />, label: '项目接入' },
-    { key: 'sdd', icon: <DeploymentUnitOutlined />, label: 'SDD 工作流' },
+    { key: 'sdd', icon: <DeploymentUnitOutlined />, label: 'SDD 交付' },
     { key: 'plugins', icon: <ApiOutlined />, label: '插件管理' },
     { key: 'settings', icon: <SettingOutlined />, label: '设置' },
   ];
   const currentPage = page === 'detail' ? 'projects' : page;
-  const titles = { overview: '总览', projects: '项目接入', sdd: 'SDD 工作流', plugins: '插件管理', settings: '设置', detail: selected?.name || '项目详情' };
+  const titles = { overview: '总览', projects: '项目接入', sdd: 'SDD 交付', plugins: '插件管理', settings: '设置', detail: selected?.name || '项目详情' };
   return (
     <Layout className="admin-layout">
       <Sider width={220} className="admin-sider" theme="light">
@@ -1068,9 +1125,9 @@ function Shell({ user, onLogout }) {
           </Space>
         </Header>
         <Content className="admin-content">
-          {page === 'overview' && <Dashboard projects={projects} requirements={requirements} metrics={workflow.metrics} changes={workflow.changes} onOpen={openProject} onNavigate={setPage} />}
+          {page === 'overview' && <Dashboard projects={projects} requirements={requirements} metrics={workflow.metrics} changes={workflow.changes} demo={workflow.demo} onOpen={openProject} onNavigate={setPage} />}
           {page === 'projects' && <ProjectsPage projects={projects} onOpen={openProject} />}
-          {page === 'sdd' && <SddPage changes={workflow.changes} metrics={workflow.metrics} projects={projects} loading={workflow.loading} />}
+          {page === 'sdd' && <SddPage changes={workflow.changes} metrics={workflow.metrics} projects={projects} loading={workflow.loading} demo={workflow.demo} />}
           {page === 'plugins' && <PluginsPage projects={projects} onNotify={(msg, type) => type === 'error' ? toast.error(msg) : toast.success(msg)} />}
           {page === 'settings' && <SettingsPage user={user} onLogout={onLogout} />}
           {page === 'detail' && selected && <ProjectDetail project={selected} onBack={() => { setSelected(null); setPage('projects'); }} />}
