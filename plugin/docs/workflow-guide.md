@@ -4,6 +4,19 @@
 
 **只读约定**：ArcVista 只扫描并渲染项目里的工作流产物。它不会创建、推进、确认或归档 change，也不会修改 `comet-state.yaml`、`verification.md` 等文件。所有推进动作仍在 Comet / OpenSpec 中完成。
 
+## 目录
+
+- [一页看懂](#av-md-一页看懂)
+- [怎么选工作流](#av-md-怎么选工作流)
+- [总体结构图](#av-md-总体结构图)
+- [Native 全流程](#av-md-native-全流程)
+- [Classic / OpenSpec 全流程](#av-md-classic-openspec-全流程)
+- [产物地图与所有权](#av-md-产物地图与所有权)
+- [页面怎么读](#av-md-页面怎么读)
+- [同步到平台](#av-md-同步到平台)
+- [常见问题与最佳实践](#av-md-常见问题与最佳实践)
+- [自定义工作流扩展](#av-md-自定义工作流扩展)
+
 ## 一页看懂
 
 SDD（Spec-Driven Development，规格驱动开发）把一句需求拆成可追溯的链路：
@@ -53,7 +66,7 @@ Comet 产物（docs/comet、openspec、.comet）
                    领导看板（总览 / SDD 交付）
 ```
 
-![总体结构：Comet 产物经适配器进入实时工作流页面，另以元数据同步到平台领导看板](assets/overall-structure.svg)
+![总体结构：Comet 产物经适配器进入实时工作流页面，另以元数据同步到平台领导看板（平台端接入后）](assets/overall-structure.svg)
 
 这条链路有三条边界：
 
@@ -69,7 +82,7 @@ Native 的主线是 `Shape → Build → Verify → Archive`。它没有 `tasks.
 | --- | --- | --- | --- |
 | Shape（需求收敛） | Agent 和你把目标、范围、验收口径写成简报和规格；Runtime 记录阶段与验收项 | `brief.md`、`specs/<cap>/spec.md`、`comet-state.yaml` | 开工前确认目标；Shape 结束确认验收项 |
 | Build（实现） | Agent 按规格实施；Runtime 在每次推进时更新状态 | 代码改动、状态文件 | 中途可暂停、恢复，不需要逐步确认 |
-| Verify（验收） | Agent 逐条对照验收项检查并写报告，失败项回到 Build | `verification.md` | 确认每个验收项的通过或失败 |
+| Verify（验收） | Agent 逐条执行检查并提交结果；Runtime 生成验收报告，失败项回到 Build | `verification.md`（Runtime 生成） | 确认每个验收项的通过或失败 |
 | Archive（归档） | Comet 把目录移到归档区，保留完成记录 | `archive/YYYY-MM-DD-<change>/` | `archive_confirmation: automatic` 时通过后自动归档；`required` 时需你确认 |
 
 进度怎么算：
@@ -78,7 +91,7 @@ Native 的主线是 `Shape → Build → Verify → Archive`。它没有 `tasks.
 - 还没有验收项时按阶段权重显示：Shape 10、Build 45、Verify 80、Archive 100。这是“走到哪一步”的估算，不是完成度。
 - 归档后固定 100%，结项日期优先取归档目录日期。
 
-![Native 产物地图：brief、spec、verification 由 Agent 写，comet-state 与 children 由 Runtime 维护](assets/native-artifacts.svg)
+![Native 产物地图：brief、spec、delta 与 children 由 Agent 编辑；comet-state、verification、capability-association 由 Runtime 维护；正式 specs 不单独扫描](assets/native-artifacts.svg)
 
 ## Classic / OpenSpec 全流程
 
@@ -107,29 +120,31 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | 路径 | 内容 | 谁维护 | ArcVista 怎么用 |
 | --- | --- | --- | --- |
 | `docs/comet/changes/<change>/brief.md` | 目标、范围、验收口径 | Agent 可写 | 作为标题、摘要和需求简报预览 |
-| `docs/comet/changes/<change>/specs/<cap>/spec.md` | 本次 change 的规格 | Agent 可写 | 规格预览、capability 关联 |
-| `docs/comet/changes/<change>/verification.md` | 验收过程与结果 | Agent 可写 | 验收报告预览，失败项用于定位问题 |
+| `docs/comet/changes/<change>/specs/<cap>/spec.md` | 本次 change 的完整目标规格 | Agent 可写 | 规格预览、capability 关联 |
+| `docs/comet/changes/<change>/specs/<cap>/delta.yaml` | 对已关联 capability 的增量变更 | Agent 可写 | capability 标签与 delta 预览 |
+| `docs/comet/changes/<change>/verification.md` | 实际验收结果的阅读视图 | Runtime 维护 | 只读预览；编辑报告不能推进 Run |
 | `docs/comet/changes/<change>/comet-state.yaml` | 阶段、状态、负责人、验收、阻塞、恢复点 | Runtime 维护 | 只解析元数据，不返回正文和恢复点 |
-| `docs/comet/changes/<change>/children.yaml` | Supervisor 子任务关系 | Runtime 维护 | 关联信息，不渲染正文 |
+| `docs/comet/changes/<change>/children.yaml` | Supervisor 子任务、依赖与验收覆盖 | Agent 可写 | 关联信息，不渲染正文 |
+| `docs/comet/changes/<change>/capability-association.yaml` | capability 关联草稿 | Runtime 维护 | 作为关联标签；不要手删，撤销用 Comet 命令 |
 | `docs/comet/archive/YYYY-MM-DD-<change>/` | 已结项 change | Runtime 维护 | 已归档列表、结项日期、周期 |
-| `docs/comet/specs/<cap>/spec.md` | 已发布的正式规格 | 归档流程 | 作为关联标签，不当作进行中的 change |
+| `docs/comet/specs/<cap>/spec.md` | 归档后的正式规格 | 归档流程 | 不单独扫描；capability 标签来自该 change 的 `specs/` |
 | `docs/openspec/changes/<change>/proposal.md`、`design.md`、`tasks.md` | 提案、设计、任务 | Agent 可写 | 文档预览与任务进度 |
 | `docs/openspec/changes/<change>/verification.md` | 验收报告 | Agent 可写 | 验收统计与预览 |
-| `openspec/specs/<cap>/spec.md` | OpenSpec 正式规格 | 归档流程 | 作为关联标签 |
+| `openspec/specs/<cap>/spec.md` | OpenSpec 正式规格 | 归档流程 | 不单独扫描；capability 标签来自该 change 的 `specs/` |
 
 三条规则：
 
-- **活跃、归档、正式规格是三件事**。活跃 change 在 `changes/`，已结项在 `archive/`，正式 spec 是可被引用的稳定能力，不是“正在做的需求”。
+- **活跃、归档、正式规格是三件事**。活跃 change 在 `changes/`，已结项在 `archive/`，正式 spec 是归档后的稳定产物。本版本不把正式 spec 目录单独当作 change 扫描，页面上的 capability 标签只来自 change 自己的 `specs/`。
 - **归档不等于 git commit**。归档只是工作流生命周期结束；代码有没有提交、有没有发布，仍由 Git 和发布流程决定。
-- **不要手改状态和验收**。`comet-state.yaml` 是 Runtime 的恢复依据，`verification.md` 是验收依据；手改会与下一次恢复冲突。
+- **不要手改状态和验收**。Native 的 `comet-state.yaml` 与 `verification.md` 由 Runtime 维护；Classic / OpenSpec 的状态文件同样由 Runtime 维护，验收报告按对应工作流写入。手改状态会与下一次恢复冲突，编辑报告也不会推进 Run。
 
 ## 页面怎么读
 
-页面从上到下分成五块：标题与动作、KPI、阶段条、change 列表、右侧节奏。
+页面从上到下分成五块：标题与动作、KPI、阶段条、change 列表、右侧节奏。“说明”按钮打开右侧指南；指南开头的目录可以直接跳到对应章节，图片和表格会随抽屉宽度自适应。
 
 ![工作流页面结构示意：KPI、阶段条、进行中列表、右侧节奏与说明入口](assets/workflow-page-map.svg)
 
-- **KPI**：进行中、本月启动、本月结项、验收通过率、阻塞。每项还带一条辅助信息：启动/结项显示环比，通过率显示变更数，阻塞显示逾期数；没有数据用 `—`，真实为零用 `0`。
+- **KPI**：进行中、本月启动、本月结项、验收通过率、阻塞。每项还带一条辅助信息：启动/结项显示环比，通过率显示变更数，阻塞显示逾期数。进行中、启动、结项和阻塞没有数据时显示 `0`；验收通过率在没有验收项时显示 `—`。
 - **阶段条**：需求、设计、开发、验收、归档的 change 数。只有 Native 时通常只有四段；出现 Classic / OpenSpec 或设计阶段时才补“设计”，不伪造 0 值。
 - **change 列表**：按“需要检查 / 进行中 / 已归档”分组。每行显示工作流标签、阶段、标题、负责人、验收进度、更新时间和已有产物；已归档默认折叠，点开看结项日期与周期。
 - **右侧**：近 6 个月的启动/结项柱状图、最近结项、工作流分布，以及打开这份说明的入口。
@@ -148,11 +163,18 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 
 ## 同步到平台
 
-点击“同步到平台”时，ArcVista 会把当前 change 摘要放进同步 payload；平台按 `(project_id, change_key)` upsert，不会重复建需求。
+**平台端接入（本次实施一并完成）/ 目标行为**：插件会生成同步 payload，但当前代码库还没有平台端的 `workflow_changes` 表、`/api/workflow/metrics` 和 SDD 交付看板。本节描述 Task 6 要落地的目标行为；在平台端完成前，领导看板不会自动出现这些指标。
 
-![平台同步：项目与 change 摘要写入 workflow_changes，经月度聚合 API 进入领导看板](assets/platform-sync.svg)
+点击“同步到平台”时，ArcVista 会把当前 change 摘要放进同步 payload；平台端目标行为是按 `(project_id, change_key)` 幂等 upsert，不会重复建需求。
 
-同步的字段：
+![平台同步目标结构：项目与 change 摘要写入 workflow_changes，经月度聚合 API 进入领导看板（平台端接入后）](assets/platform-sync.svg)
+
+同步 payload 有两部分，不要混为一谈：
+
+- **顶层 `workflow` 摘要**：由插件裁剪，只含下方表格列出的元数据。
+- **`snapshot.payload.workflow`**：快照里保存的完整 workflow 目录摘要。当前 `safeSnapshot` 仍会原样带出它，包含 `sourcePath`、`warnings`、`workspace`、`children`、`verification` 等字段。平台端接入时必须一并清洗；在 Task 6 修复前，不能认为这些字段绝不会到达平台。
+
+顶层 `workflow` 摘要的字段：
 
 | 字段 | 例子 | 用途 |
 | --- | --- | --- |
@@ -167,15 +189,15 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | `blockedReason` | 阻塞原因 | 风险列表 |
 | `capabilities` | capability 名 | 关联标签 |
 
-不同步：源码、`brief.md` / `spec.md` 正文、产物路径、warnings、workspace、children、验收摘要。平台拿不到也存不下源码。
+顶层摘要不包含：源码、`brief.md` / `spec.md` 正文、产物路径、warnings、workspace、children、验收摘要。但如上一段所述，快照 payload 的 workflow 汇总仍需平台同步任务清洗；在清洗完成前，本指南不承诺“路径和 warnings 绝不会到达平台”。
 
-领导看到的是：
+平台端完成后，领导看到的是（目标行为）：
 
 - **总览的“SDD 交付节奏”**：本月启动、本月结项、净增、平均周期、阻塞/超期，近 6 个月柱状图，最近结项和风险需求。
 - **SDD 交付页**：项目、需求、工作流、负责人、启动、预计结束、进度、阶段、交付状态、结项时间；已结项行显示周期天数。
 - **项目详情的工作流 Tab**：change 列表、阶段、验收、产物名称；不展示正文。
 
-月度指标定义：
+月度指标定义（目标行为）：
 
 | 指标 | 定义 |
 | --- | --- |
@@ -187,16 +209,16 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | 平均/中位周期 | 同时有启动和结项时间的已归档 change |
 | 按期完成率 | 有 `targetAt` 的结项中 `completedAt <= targetAt` 的比例 |
 | 超期 | 进行中且 `targetAt < 当前时间` |
-| 阻塞 | 进行中且有阻塞原因或阻塞验收项 |
-| 工作流分布 | 按 native / classic / openspec / custom 分组的启动与结项 |
+| 阻塞 | 进行中且有阻塞记录（`blockers`）或 `blockedReason` |
+| 工作流分布 | 按 native / classic / openspec / custom 分组的进行中 / 已归档数量 |
 | 验收通过率 | 所有 change 的验收通过数 / 验收项总数 |
 
-“本月”和月度柱状图按 `Asia/Shanghai` 计算。同步失败时，平台保留上一份成功数据，工作流页面的实时数据不受影响。
+“本月”和月度柱状图按 `Asia/Shanghai` 计算。目标行为下，同步失败时平台保留上一份成功数据，工作流页面的实时数据不受影响。
 
 ## 常见问题与最佳实践
 
 - **Native 没有 `tasks.md`**。不要为了“看起来完整”手写任务清单；验收项才是 Native 的完成度来源。
-- **不要手改 `comet-state.yaml` 或 `verification.md`**。阶段、验收结果和恢复点由 Runtime / 验收流程维护；要改就回到对应工作流里改。
+- **不要手改 `comet-state.yaml` 或 `verification.md`**。阶段、验收结果和恢复点由 Runtime 维护；Native 的验收报告由 Runtime 生成，Classic 的报告由验收流程写入。要改就回到对应工作流里改，编辑报告不会推进 Run。
 - **验收 ID 要稳定**。A1、A2 这些编号是页面、验收报告和阻塞项的共同引用；中途重排会让历史记录对不上。
 - **“预计结束”是估算**。有 `targetAt` 时直接显示目标日期；否则按启动时间和当前进度线性外推，只在进度大于 0 时给出，所以它会随进度变化，不是承诺日期。
 - **同名 change 不会串**。`key` 由工作流、名称和创建时间一起决定；重建同名 change 会得到新 key，归档保留原创建时间，所以归档前后身份不变。没有创建时间时改用来源路径区分，移动目录可能得到新 key。
@@ -216,6 +238,12 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | `roots` | 候选根目录列表，例如 `docs/comet/changes`、`openspec/changes` |
 | `claim(projectRoot, changeDir)` | 判断一个目录是否属于该工作流；默认看签名文件数量 |
 | `artifacts` | 可预览的文档列表：文件、key、显示名 |
+
+示例里的 `signatureCount` 与 `scanDocumentWorkflow` 来自同一个模块，新增适配器时一并导入：
+
+```js
+import { scanDocumentWorkflow, signatureCount } from '../document.js';
+```
 
 ```js
 scanDocumentWorkflow(root, options, {

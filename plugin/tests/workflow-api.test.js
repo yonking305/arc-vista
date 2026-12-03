@@ -10,6 +10,18 @@ import { createArcVistaHandler } from '../lib/http.js';
 
 const ASSETS_DIR = fileURLToPath(new URL('../docs/workflow-assets/', import.meta.url));
 
+// Mirrors MarkdownLite's heading slug so TOC anchors can be checked without a browser.
+function guideSlug(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[`*_~]/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'section';
+}
+
 const BRIEF = '# Outcome\n\nShip checkout.\n';
 const SPEC = '# Order\n\n## Requirements\n\n### Requirement: Checkout\n\nCheckout SHALL work for guests.\n';
 const VERIFICATION = '---\nresult: pass\n---\n\n# Verification\n\nAll acceptance examples passed.\n';
@@ -104,6 +116,19 @@ test('workflow guide embeds diagrams and every referenced asset exists', async (
   assert.ok(references.length >= 8, `expected at least 8 diagrams, got ${references.length}`);
   assert.ok(references.every((match) => match[1].trim().length > 0), 'every diagram needs alt text');
   assert.match(guide.markdown, /\| --- \| --- \|/, 'the guide uses pipe tables');
+
+  const headingSlugs = new Set([...guide.markdown.matchAll(/^#{2,4}\s+(.+)$/gm)].map((match) => `av-md-${guideSlug(match[1])}`));
+  const tocAnchors = [...guide.markdown.matchAll(/\]\(#(av-md-[^)]+)\)/g)].map((match) => match[1]);
+  assert.ok(tocAnchors.length >= 10, `expected a table of contents, got ${tocAnchors.length} anchors`);
+  for (const anchor of tocAnchors) {
+    assert.ok(headingSlugs.has(anchor), `${anchor} must point at an existing heading`);
+  }
+
+  // Scope and ownership claims corrected after review must stay honest.
+  assert.match(guide.markdown, /平台端接入（本次实施一并完成）/);
+  assert.match(guide.markdown, /snapshot\.payload\.workflow/);
+  assert.match(guide.markdown, /不单独扫描/);
+  assert.match(guide.markdown, /verification\.md[^\n]*Runtime 维护/);
 
   for (const reference of new Set(references.map((match) => match[2]))) {
     const file = reference.slice('assets/'.length);

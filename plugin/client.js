@@ -399,7 +399,7 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-drawer-updated { margin:6px 0 0; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-wf-drawer-close { width:28px; height:28px; border:1px solid var(--av-line-2); background:transparent; color:var(--av-muted); cursor:pointer; font-size:17px; line-height:1; }
       .av-page .av-wf-drawer-close:hover { color:var(--av-ink); border-color:var(--av-line-3); }
-      .av-page .av-wf-drawer-body { flex:1; overflow-y:auto; padding:18px 20px 40px; }
+      .av-page .av-wf-drawer-body { flex:1; overflow-y:auto; padding:18px 20px 40px; scroll-behavior:smooth; }
       .av-page .av-wf-detail-meta { display:flex; flex-wrap:wrap; gap:5px 16px; padding:9px 11px; border:1px solid var(--av-line); background:var(--av-panel); color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-wf-detail-meta b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-wf-detail-summary { color:var(--av-ink-2); font-size:12px; line-height:1.75; }
@@ -1024,6 +1024,9 @@ window.__ModuleLoader__.load({
       .av-page .av-md li { margin:2px 0; }
       .av-page .av-md code { color:var(--av-rust); font:10px var(--av-mono); }
       .av-page .av-md strong { color:var(--av-ink-2); font-weight:500; }
+      .av-page .av-md a { color:var(--av-rust); text-decoration:none; border-bottom:1px solid var(--av-line-2); }
+      .av-page .av-md a:hover { color:var(--av-ink); border-color:var(--av-rust); }
+      .av-page .av-md h2, .av-page .av-md h3, .av-page .av-md h4 { scroll-margin-top:10px; }
       .av-page .av-md pre { overflow:auto; padding:9px; border:1px solid var(--av-line); background:var(--av-bg-soft); font:10px/1.6 var(--av-mono); }
       .av-page .av-md img { display:block; width:100%; max-width:100%; height:auto; margin:10px 0 14px; border:1px solid var(--av-line-2); background:var(--av-bg-soft); }
       .av-page .av-md .av-md-table-wrap { margin:10px 0 14px; overflow-x:auto; }
@@ -1632,8 +1635,22 @@ window.__ModuleLoader__.load({
       return `${String(assetsBase).replace(/\/+$/, '')}/${raw.slice('assets/'.length)}`;
     }
 
+    // Headings get stable, readable ids so the guide's table of contents can
+    // link to them. The prefix keeps guide anchors from colliding with page ids.
+    function mdSlug(text) {
+      const slug = String(text || '')
+        .toLowerCase()
+        .replace(/[`*_~]/g, '')
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return slug || 'section';
+    }
+
     function mdInline(text, keyPrefix, assetsBase = '') {
-      return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|!\[[^\]]*\]\([^)\s]+\))/g).filter(Boolean).map((part, index) => {
+      return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]+\]\(#[^)\s]+\))/g).filter(Boolean).map((part, index) => {
         const image = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(part);
         if (image) {
           return h('img', {
@@ -1642,6 +1659,10 @@ window.__ModuleLoader__.load({
             alt: image[1] || '',
             loading: 'lazy',
           });
+        }
+        const anchor = /^\[([^\]]+)\]\((#[^)\s]+)\)$/.exec(part);
+        if (anchor) {
+          return h('a', { key: `${keyPrefix}-${index}`, href: anchor[2] }, anchor[1]);
         }
         if (part.startsWith('**') && part.endsWith('**')) return h('strong', { key: `${keyPrefix}-${index}` }, part.slice(2, -2));
         if (part.startsWith('`') && part.endsWith('`')) return h('code', { key: `${keyPrefix}-${index}` }, part.slice(1, -1));
@@ -1685,7 +1706,7 @@ window.__ModuleLoader__.load({
         if (heading) {
           flushList();
           const level = heading[1].length;
-          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}` }, mdInline(heading[2], `h-${index}`, assetsBase)));
+          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}`, id: `av-md-${mdSlug(heading[2])}` }, mdInline(heading[2], `h-${index}`, assetsBase)));
           continue;
         }
         const headerCells = mdTableCells(line);

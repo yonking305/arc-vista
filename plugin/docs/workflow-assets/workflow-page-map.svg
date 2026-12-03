@@ -24,77 +24,77 @@
 
   <!-- KPI -->
   <g font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif">
-    <text x="54" y="207" fill="#6f7565" font-size="7">进行中</text>
-    <text x="54" y="230" fill="#ece7d9" font-family="Georgia, serif" font-size="17">4</text>
-    <text x="54" y="241" fill="#6f7565" font-size="6">2 已归档</text>
-    <text x="176" y="207" fill="#6f7565" font-size="7">本月启动</text>
+    <text x="54" y="207" fill="#6f7565" font-size="8">进行中</text>
+    <text x="54" y="230" fill="#ece7d9" font-family="Georgia, serif" font-size="17">3</text>
+    <text x="54" y="241" fill="#6f7565" font-size="7">2 已归档</text>
+    <text x="176" y="207" fill="#6f7565" font-size="8">本月启动</text>
     <text x="176" y="230" fill="#ece7d9" font-family="Georgia, serif" font-size="17">3</text>
-    <text x="176" y="241" fill="#aec274" font-size="6">+1 环比</text>
-    <text x="298" y="207" fill="#6f7565" font-size="7">本月结项</text>
+    <text x="176" y="241" fill="#aec274" font-size="7">+1 环比</text>
+    <text x="298" y="207" fill="#6f7565" font-size="8">本月结项</text>
     <text x="298" y="230" fill="#ece7d9" font-family="Georgia, serif" font-size="17">2</text>
-    <text x="298" y="241" fill="#aec274" font-size="6">+2 环比</text>
-    <text x="420" y="207" fill="#6f7565" font-size="7">验收通过率</text>
+    <text x="298" y="241" fill="#aec274" font-size="7">+2 环比</text>
+    <text x="420" y="207" fill="#6f7565" font-size="8">验收通过率</text>
     <text x="420" y="230" fill="#ece7d9" font-family="Georgia, serif" font-size="17">86%</text>
-    <text x="420" y="241" fill="#6f7565" font-size="6">变更 6</text>
-    <text x="542" y="207" fill="#6f7565" font-size="7">阻塞</text>
+    <text x="420" y="241" fill="#6f7565" font-size="7">变更 5</text>
+    <text x="542" y="207" fill="#6f7565" font-size="8">阻塞</text>
     <text x="542" y="230" fill="#c96f4a" font-family="Georgia, serif" font-size="17">1</text>
-    <text x="542" y="241" fill="#c96f4a" font-size="6">逾期 1</text>
+    <text x="542" y="241" fill="#c96f4a" font-size="7">逾期 1</text>
   </g>
   <line x1="54" y1="246" x2="654" y2="246" stroke="#2c3326"/>
 
   <!-- Phase strip -->
-  <text x="54" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">需求</text>
-  <text x="54" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="14">1</text>
-  <text x="174" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">设计</text>
-  <text x="174" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="14">1</text>
-  <text x="294" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">开发</text>
-  <text x="294" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="14">1</text>
-  <text x="414" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">验收</text>
-  <text x="414" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="14">1</text>
-  <text x="534" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">归档</text>
-  <text x="534" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="14">2</text>
+  <text x="54" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">需求</text>
+  <text x="54" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="15">1</text>
+  <text x="174" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">设计</text>
+  <text x="174" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="15">0</text>
+  <text x="294" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">开发</text>
+  <text x="294" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="15">1</text>
+  <text x="414" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">验收</text>
+  <text x="414" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="15">1</text>
+  <text x="534" y="266" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">归档</text>
+  <text x="534" y="282" fill="#ece7d9" font-family="Georgia, serif" font-size="15">2</text>
   <line x1="46" y1="290" x2="654" y2="290" stroke="#2c3326"/>
 
   <!-- List -->
-  <text x="54" y="314" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">进行中</text>
-  <text x="96" y="314" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">4 个</text>
+  <text x="54" y="314" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">进行中</text>
+  <text x="96" y="314" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">3 个</text>
 
   <rect x="46" y="326" width="386" height="50" fill="#171c13" stroke="#2c3326"/>
   <rect x="54" y="334" width="28" height="12" fill="#1b2116" stroke="#aec274" stroke-opacity="0.6"/>
-  <text x="68" y="343" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="6" text-anchor="middle">Native</text>
-  <text x="90" y="343" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">验收</text>
-  <text x="54" y="361" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">结算对账导出</text>
-  <text x="424" y="361" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="end">88%</text>
-  <text x="54" y="372" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">陈 · 验收 7/8 · 更新 12-03</text>
+  <text x="68" y="343" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">Native</text>
+  <text x="90" y="343" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">验收</text>
+  <text x="54" y="361" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">结算对账导出</text>
+  <text x="424" y="361" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="end">88%</text>
+  <text x="54" y="372" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">陈 · 验收 7/8 · 更新 12-03</text>
   <rect x="54" y="374" width="370" height="2" fill="#2c3326"/>
   <rect x="54" y="374" width="326" height="2" fill="#aec274"/>
 
   <rect x="46" y="381" width="386" height="50" fill="#171c13" stroke="#2c3326"/>
   <rect x="54" y="389" width="34" height="12" fill="#1b2116" stroke="#c96f4a" stroke-opacity="0.6"/>
-  <text x="71" y="398" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="6" text-anchor="middle">Classic</text>
-  <text x="96" y="398" fill="#aec274" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">开发</text>
-  <text x="54" y="416" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">订单退款流程</text>
-  <text x="424" y="416" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="end">67%</text>
-  <text x="54" y="427" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">李 · 任务 8/12 · 更新 12-02</text>
+  <text x="71" y="398" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">Classic</text>
+  <text x="96" y="398" fill="#aec274" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">开发</text>
+  <text x="54" y="416" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">订单退款流程</text>
+  <text x="424" y="416" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="end">67%</text>
+  <text x="54" y="427" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">李 · 任务 8/12 · 更新 12-02</text>
   <rect x="54" y="429" width="370" height="2" fill="#2c3326"/>
   <rect x="54" y="429" width="248" height="2" fill="#aec274"/>
 
   <rect x="46" y="436" width="386" height="50" fill="#171c13" stroke="#2c3326"/>
   <rect x="54" y="444" width="28" height="12" fill="#1b2116" stroke="#aec274" stroke-opacity="0.6"/>
-  <text x="68" y="453" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="6" text-anchor="middle">Native</text>
-  <text x="90" y="453" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">需求</text>
-  <text x="54" y="471" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">库存预警阈值</text>
-  <text x="424" y="471" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="end">10%</text>
-  <text x="54" y="482" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">王 · 阶段权重 · 更新 12-01</text>
+  <text x="68" y="453" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">Native</text>
+  <text x="90" y="453" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">需求</text>
+  <text x="54" y="471" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">库存预警阈值</text>
+  <text x="424" y="471" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="end">10%</text>
+  <text x="54" y="482" fill="#6f7565" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">王 · 阶段权重 · 更新 12-01</text>
   <rect x="54" y="484" width="370" height="2" fill="#2c3326"/>
   <rect x="54" y="484" width="37" height="2" fill="#aec274"/>
 
   <rect x="46" y="492" width="386" height="16" fill="#171c13" stroke="#2c3326"/>
-  <text x="54" y="503" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">已归档 2 个 · 展开</text>
+  <text x="54" y="503" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">已归档 2 个 · 展开</text>
 
   <!-- Side -->
   <rect x="440" y="300" width="214" height="92" fill="#171c13" stroke="#2c3326"/>
-  <text x="452" y="316" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">近 6 个月节奏</text>
+  <text x="452" y="316" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">近 6 个月节奏</text>
   <g fill="#aec274">
     <rect x="452" y="340" width="8" height="22"/>
     <rect x="474" y="334" width="8" height="28"/>
@@ -111,17 +111,17 @@
     <rect x="550" y="354" width="8" height="8"/>
     <rect x="572" y="348" width="8" height="14"/>
   </g>
-  <text x="452" y="382" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="6">启动 / 结项 · 近 6 个月</text>
+  <text x="452" y="382" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8">启动 / 结项 · 近 6 个月</text>
 
   <rect x="440" y="398" width="214" height="58" fill="#171c13" stroke="#2c3326"/>
-  <text x="452" y="414" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">最近结项</text>
-  <text x="452" y="430" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">对账单导出 · 12-02 · Native</text>
-  <text x="452" y="446" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">优惠券叠加 · 11-28 · Classic</text>
+  <text x="452" y="414" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">最近结项</text>
+  <text x="452" y="430" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">对账单导出 · 12-02 · Native</text>
+  <text x="452" y="446" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">优惠券叠加 · 11-28 · Classic</text>
 
   <rect x="440" y="462" width="214" height="46" fill="#171c13" stroke="#2c3326"/>
-  <text x="452" y="478" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9">工作流分布</text>
-  <text x="452" y="494" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">Native 5</text>
-  <text x="548" y="494" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="7">Classic 2</text>
+  <text x="452" y="478" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">工作流分布</text>
+  <text x="452" y="494" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">Native 3</text>
+  <text x="548" y="494" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="8">Classic 2</text>
 
   <!-- Callouts -->
   <g font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">
@@ -148,38 +148,38 @@
 
   <circle cx="712" cy="168" r="7" fill="#c96f4a"/>
   <text x="712" y="171" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">1</text>
-  <text x="726" y="166" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">标题与动作</text>
-  <text x="726" y="181" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">说明 / 同步 / 刷新</text>
+  <text x="726" y="166" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">标题与动作</text>
+  <text x="726" y="181" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">说明 / 同步 / 刷新</text>
 
   <circle cx="712" cy="210" r="7" fill="#c96f4a"/>
   <text x="712" y="213" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">2</text>
-  <text x="726" y="208" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">KPI</text>
-  <text x="726" y="223" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">没有数据用 —，真实为零用 0</text>
+  <text x="726" y="208" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">KPI</text>
+  <text x="726" y="223" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">验收率无数据显示 —</text>
 
   <circle cx="712" cy="252" r="7" fill="#c96f4a"/>
   <text x="712" y="255" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">3</text>
-  <text x="726" y="250" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">阶段条</text>
-  <text x="726" y="265" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">按实际工作流动态补“设计”</text>
+  <text x="726" y="250" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">阶段条</text>
+  <text x="726" y="265" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">按实际工作流动态补“设计”</text>
 
   <circle cx="712" cy="294" r="7" fill="#c96f4a"/>
   <text x="712" y="297" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">4</text>
-  <text x="726" y="292" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">列表分组</text>
-  <text x="726" y="307" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">需要检查 / 进行中 / 已归档</text>
+  <text x="726" y="292" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">列表分组</text>
+  <text x="726" y="307" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">需要检查 / 进行中 / 已归档</text>
 
   <circle cx="712" cy="336" r="7" fill="#c96f4a"/>
   <text x="712" y="339" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">5</text>
-  <text x="726" y="334" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">行内信息</text>
-  <text x="726" y="349" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">标签、负责人、验收、产物</text>
+  <text x="726" y="334" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">行内信息</text>
+  <text x="726" y="349" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">标签、负责人、验收、产物</text>
 
   <circle cx="712" cy="390" r="7" fill="#c96f4a"/>
   <text x="712" y="393" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">6</text>
-  <text x="726" y="388" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">右侧面板</text>
-  <text x="726" y="403" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">6 个月节奏、最近结项、分布</text>
+  <text x="726" y="388" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">右侧面板</text>
+  <text x="726" y="403" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">6 个月节奏、最近结项、分布</text>
 
   <circle cx="712" cy="444" r="7" fill="#c96f4a"/>
   <text x="712" y="447" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" text-anchor="middle">7</text>
-  <text x="726" y="442" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">详情抽屉</text>
-  <text x="726" y="457" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">点行打开概览、验收与产物</text>
+  <text x="726" y="442" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">点行打开抽屉</text>
+  <text x="726" y="457" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">从右侧滑出概览、验收与产物</text>
 
   <text x="704" y="498" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8">“说明”打开本指南抽屉</text>
 
