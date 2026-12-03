@@ -108,6 +108,337 @@ function days(value) {
   return `${value} 天`;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WORKFLOW_TYPES = {
+  native: { label: 'Native', color: 'blue' },
+  classic: { label: 'Classic', color: 'purple' },
+  openspec: { label: 'OpenSpec', color: 'cyan' },
+  custom: { label: '自定义', color: 'default' },
+};
+const DEMO_WORKFLOWS = ['native', 'native', 'classic', 'openspec'];
+
+function workflowType(value) {
+  return WORKFLOW_TYPES[value] || (value ? { label: value, color: 'default' } : { label: '未知', color: 'default' });
+}
+
+function WorkflowTag({ value }) {
+  const meta = workflowType(value);
+  return <Tag color={meta.color}>{meta.label}</Tag>;
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function deliveryTag(item) {
+  if (item.status === 'archived') return <Tag color="green">已结项</Tag>;
+  if (item.blockedReason) return <Tag color="red">阻塞</Tag>;
+  const target = item.targetAt ? new Date(item.targetAt) : null;
+  if (target && !Number.isNaN(target.getTime()) && target.getTime() < Date.now()) return <Tag color="red">超期</Tag>;
+  return <Tag color="blue">进行中</Tag>;
+}
+
+function expectedFinish(item) {
+  if (item.targetAt) return formatDate(item.targetAt);
+  if (item.estimatedFinishAt) {
+    return (
+      <Space size={4} wrap>
+        <Tag color="gold" className="wf-estimate-tag">预计</Tag>
+        <span>{formatDate(item.estimatedFinishAt)}</span>
+      </Space>
+    );
+  }
+  return '—';
+}
+
+function localMonthKey(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function isoDaysAgo(value, hour = 10) {
+  const date = new Date(Date.now() - value * DAY_MS);
+  date.setHours(hour, 0, 0, 0);
+  return date.toISOString();
+}
+
+function buildDemoChanges() {
+  const changes = [];
+  let index = 0;
+  Object.entries(demoRequirements).forEach(([projectSlug, items]) => {
+    const project = demoProjects.find((item) => item.slug === projectSlug);
+    items.forEach((item) => {
+      const archived = item.progress >= 100;
+      const startedAgo = archived ? 70 + (index % 4) * 12 : 8 + (index % 5) * 4;
+      const cycleDays = archived ? 14 + (index % 4) * 6 : null;
+      changes.push({
+        key: item.id,
+        requirementId: item.id,
+        title: item.title,
+        summary: null,
+        workflow: DEMO_WORKFLOWS[index % DEMO_WORKFLOWS.length],
+        status: archived ? 'archived' : 'active',
+        phase: item.stage,
+        owner: item.owner,
+        progress: item.progress,
+        startedAt: isoDaysAgo(startedAgo),
+        targetAt: archived ? null : (index === 2 ? isoDaysAgo(3) : isoDaysAgo(-(10 + (index % 3) * 6))),
+        estimatedFinishAt: archived ? null : isoDaysAgo(-(4 + (index % 4) * 3)),
+        completedAt: archived ? isoDaysAgo(Math.max(0, startedAgo - cycleDays)) : null,
+        lastActivityAt: isoDaysAgo(index % 5),
+        blockedReason: !archived && index === 1 ? '等待支付渠道联调' : null,
+        acceptance: { total: 6, passed: Math.round((item.progress / 100) * 6) },
+        capabilities: ['workflow'],
+        progressSource: 'demo',
+        project: { slug: projectSlug, name: project?.name || projectSlug },
+        cycleDays,
+      });
+      index += 1;
+    });
+  });
+  return changes;
+}
+
+function buildFallbackMetrics(changes) {
+  const list = Array.isArray(changes) ? changes : [];
+  if (!list.length) return null;
+  const now = new Date();
+  const current = localMonthKey(now);
+  const monthly = [];
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    monthly.push({
+      month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+      label: `${date.getMonth() + 1} 月`,
+      started: 0,
+      completed: 0,
+    });
+  }
+  const byMonth = Object.fromEntries(monthly.map((item) => [item.month, item]));
+  list.forEach((item) => {
+    const started = localMonthKey(item.startedAt);
+    if (started && byMonth[started]) byMonth[started].started += 1;
+    const completed = localMonthKey(item.completedAt);
+    if (completed && byMonth[completed]) byMonth[completed].completed += 1;
+  });
+  const active = list.filter((item) => item.status === 'active');
+  const archived = list.filter((item) => item.status === 'archived');
+  const cycles = archived.map((item) => item.cycleDays).filter((value) => typeof value === 'number' && value >= 0);
+  const avgCycleDays = cycles.length ? Math.round((cycles.reduce((sum, value) => sum + value, 0) / cycles.length) * 10) / 10 : null;
+  const sorted = [...cycles].sort((left, right) => left - right);
+  const medianCycleDays = sorted.length
+    ? (sorted.length % 2 === 1 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2)
+    : null;
+  const currentEntry = byMonth[current] || { started: 0, completed: 0 };
+  const previousEntry = monthly[monthly.length - 2] || { started: 0, completed: 0 };
+  const previousStarted = previousEntry.started;
+  const previousCompleted = previousEntry.completed;
+  const percent = (value, base) => (base === 0 ? null : Math.round(((value - base) / base) * 1000) / 10);
+  return {
+    generatedAt: new Date().toISOString(),
+    months: monthly.length,
+    summary: {
+      activeChanges: active.length,
+      activeProjects: new Set(active.map((item) => item.project?.slug).filter(Boolean)).size,
+      startedThisMonth: currentEntry.started,
+      completedThisMonth: currentEntry.completed,
+      netThisMonth: currentEntry.started - currentEntry.completed,
+      previousMonth: { started: previousStarted, completed: previousCompleted },
+      delta: {
+        started: currentEntry.started - previousStarted,
+        completed: currentEntry.completed - previousCompleted,
+        startedPercent: percent(currentEntry.started, previousStarted),
+        completedPercent: percent(currentEntry.completed, previousCompleted),
+      },
+      avgCycleDays,
+      medianCycleDays,
+      onTimeRate: null,
+      blocked: active.filter((item) => Boolean(item.blockedReason)).length,
+      overdue: active.filter((item) => item.targetAt && new Date(item.targetAt).getTime() < now.getTime()).length,
+    },
+    monthly,
+    byWorkflow: [],
+    byProject: [],
+    byOwner: [],
+    recentCompleted: archived
+      .filter((item) => item.completedAt)
+      .sort((left, right) => new Date(right.completedAt) - new Date(left.completedAt))
+      .slice(0, 10),
+    activeChanges: [...active]
+      .sort((left, right) => new Date(right.lastActivityAt || right.startedAt) - new Date(left.lastActivityAt || left.startedAt))
+      .slice(0, 50),
+  };
+}
+
+function DeltaHint({ percent, delta }) {
+  if (percent === null || percent === undefined) {
+    if (delta === null || delta === undefined) return <span className="wf-delta">较上月 —</span>;
+    return <span className="wf-delta">较上月 {delta > 0 ? '+' : ''}{delta}</span>;
+  }
+  return <span className={`wf-delta${percent > 0 ? ' is-up' : percent < 0 ? ' is-down' : ''}`}>较上月 {percent > 0 ? '+' : ''}{percent}%</span>;
+}
+
+function MetricItem({ label, value, unit, hint, tone }) {
+  return (
+    <div className={`wf-kpi${tone ? ` is-${tone}` : ''}`}>
+      <div className="wf-kpi-label">{label}</div>
+      <div className="wf-kpi-value">{value}{unit ? <small>{unit}</small> : null}</div>
+      <div className="wf-kpi-hint">{hint || '\u00a0'}</div>
+    </div>
+  );
+}
+
+function MetricStrip({ metrics }) {
+  const summary = metrics?.summary || null;
+  const metric = (key, unit) => (summary && summary[key] !== null && summary[key] !== undefined
+    ? { value: summary[key], unit }
+    : { value: '—', unit: '' });
+  const net = summary?.netThisMonth;
+  const netTone = net === null || net === undefined ? '' : net < 0 ? 'risk' : net > 0 ? 'accent' : '';
+  const blocked = summary?.blocked;
+  const overdue = summary?.overdue;
+  const riskCount = (blocked || 0) + (overdue || 0);
+  const riskValue = blocked === null || blocked === undefined || overdue === null || overdue === undefined
+    ? '—'
+    : `${blocked} / ${overdue}`;
+  const started = metric('startedThisMonth', '个');
+  const completed = metric('completedThisMonth', '个');
+  const average = summary?.avgCycleDays !== null && summary?.avgCycleDays !== undefined
+    ? { value: summary.avgCycleDays, unit: '天' }
+    : { value: '—', unit: '' };
+  return (
+    <div className="wf-kpis">
+      <MetricItem label="本月启动" value={started.value} unit={started.unit} hint={<DeltaHint percent={summary?.delta?.startedPercent} delta={summary?.delta?.started} />} />
+      <MetricItem label="本月结项" value={completed.value} unit={completed.unit} hint={<DeltaHint percent={summary?.delta?.completedPercent} delta={summary?.delta?.completed} />} />
+      <MetricItem
+        label="本月净增"
+        value={net === null || net === undefined ? '—' : `${net > 0 ? '+' : ''}${net}`}
+        unit={net === null || net === undefined ? '' : '个'}
+        hint="启动减去结项"
+        tone={netTone}
+      />
+      <MetricItem
+        label="平均周期"
+        value={average.value}
+        unit={average.unit}
+        hint={summary?.medianCycleDays !== null && summary?.medianCycleDays !== undefined ? `中位 ${summary.medianCycleDays} 天` : '暂无结项样本'}
+      />
+      <MetricItem
+        label="阻塞 / 超期"
+        value={riskValue}
+        hint={summary ? (riskCount ? '需要跟进' : '暂无阻塞或超期') : '暂无工作流数据'}
+        tone={riskCount ? 'risk' : ''}
+      />
+    </div>
+  );
+}
+
+function MonthlyChart({ monthly }) {
+  const data = Array.isArray(monthly) ? monthly : [];
+  if (!data.length) return <div className="wf-panel"><div className="wf-empty">暂无月度数据</div></div>;
+  const max = Math.max(1, ...data.flatMap((item) => [Number(item.started) || 0, Number(item.completed) || 0]));
+  return (
+    <div className="wf-panel wf-chart">
+      <div className="wf-panel-head">
+        <div className="wf-panel-title">近 {data.length} 个月启动 / 结项</div>
+        <div className="wf-chart-legend">
+          <span><i className="wf-dot wf-dot-start" />启动</span>
+          <span><i className="wf-dot wf-dot-done" />结项</span>
+        </div>
+      </div>
+      <div className="wf-chart-grid">
+        {data.map((item, index) => {
+          const started = Number(item.started) || 0;
+          const completed = Number(item.completed) || 0;
+          const current = index === data.length - 1;
+          return (
+            <div className="wf-chart-col" key={item.month || item.label || index}>
+              <div className="wf-chart-bars">
+                <div
+                  className={`wf-chart-bar wf-bar-start${started ? '' : ' is-zero'}`}
+                  style={{ height: `${started ? Math.max(6, (started / max) * 100) : 2}%` }}
+                  title={`启动 ${started}`}
+                >
+                  {started > 0 && <span>{started}</span>}
+                </div>
+                <div
+                  className={`wf-chart-bar wf-bar-done${completed ? '' : ' is-zero'}`}
+                  style={{ height: `${completed ? Math.max(6, (completed / max) * 100) : 2}%` }}
+                  title={`结项 ${completed}`}
+                >
+                  {completed > 0 && <span>{completed}</span>}
+                </div>
+              </div>
+              <div className={`wf-chart-label${current ? ' is-current' : ''}`}>{item.label || item.month}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RecentCompletions({ items }) {
+  const list = (Array.isArray(items) ? items : []).slice(0, 5);
+  return (
+    <div className="wf-panel">
+      <div className="wf-panel-head">
+        <div className="wf-panel-title">最近结项</div>
+        <Text type="secondary" className="wf-panel-note">最多 5 条</Text>
+      </div>
+      {list.length ? (
+        <div className="wf-list">
+          {list.map((item) => (
+            <div className="wf-list-row" key={`${item.project?.slug || 'unknown'}-${item.key}`}>
+              <div className="wf-list-main">
+                <div className="wf-list-title" title={item.title}>{item.title}</div>
+                <div className="wf-list-sub">{item.project?.name || item.project?.slug || '—'} · {item.owner || '未指定'}</div>
+              </div>
+              <div className="wf-list-date">{formatDate(item.completedAt)}</div>
+            </div>
+          ))}
+        </div>
+      ) : <div className="wf-empty">暂无结项记录</div>}
+    </div>
+  );
+}
+
+function RiskList({ items }) {
+  const now = Date.now();
+  const list = (Array.isArray(items) ? items : [])
+    .filter((item) => item.status === 'active' && (item.blockedReason || (item.targetAt && new Date(item.targetAt).getTime() < now)))
+    .slice(0, 5);
+  if (!list.length) return null;
+  return (
+    <div className="wf-panel wf-risk-panel">
+      <div className="wf-panel-head">
+        <div className="wf-panel-title">风险需求</div>
+        <Text type="secondary" className="wf-panel-note">阻塞与超期</Text>
+      </div>
+      <div className="wf-list">
+        {list.map((item) => (
+          <div className="wf-list-row" key={`${item.project?.slug || 'unknown'}-${item.key}`}>
+            <div className="wf-list-main">
+              <div className="wf-list-title" title={item.title}>{item.title}</div>
+              <div className="wf-list-sub">{item.project?.name || item.project?.slug || '—'} · {item.owner || '未指定'}{item.blockedReason ? ` · ${item.blockedReason}` : ''}</div>
+            </div>
+            <div className="wf-list-tags">
+              {item.blockedReason ? <Tag color="red">阻塞</Tag> : null}
+              {item.targetAt && new Date(item.targetAt).getTime() < now ? <Tag color="orange">超期</Tag> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Login({ onLogin }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -166,7 +497,7 @@ function Login({ onLogin }) {
   );
 }
 
-function Dashboard({ projects, requirements, onOpen, onNavigate }) {
+function Dashboard({ projects, requirements, metrics, changes = [], onOpen, onNavigate }) {
   const synced = projects.filter((project) => project.latestVersion).length;
   const risks = projects.filter((project) => project.risk > 0 || project.status === 'risk').length;
   const riskRequirements = requirements.filter((item) => ['at_risk', 'overdue', 'blocked'].includes(item.scheduleStatus)).length;
@@ -238,6 +569,18 @@ function Dashboard({ projects, requirements, onOpen, onNavigate }) {
           <Space><WarningOutlined style={{ color: '#d46b08' }} /><Text strong>{riskRequirements} 个需求需要关注</Text><Text type="secondary">建议检查目标日期、负责人和阻塞原因。</Text></Space>
         </Card>
       )}
+      <Card
+        className="wf-card"
+        title={<Space size={8}>SDD 交付节奏<Tag color="blue">近 6 个月</Tag></Space>}
+        extra={<Button type="link" onClick={() => onNavigate('sdd')}>进入 SDD 交付页 <ArrowRightOutlined /></Button>}
+      >
+        <MetricStrip metrics={metrics} />
+        <div className="wf-overview">
+          <MonthlyChart monthly={metrics?.monthly} />
+          <RecentCompletions items={metrics?.recentCompleted} />
+        </div>
+        <RiskList items={metrics?.activeChanges?.length ? metrics.activeChanges : changes} />
+      </Card>
       <Card title="项目接入矩阵" extra={<Text type="secondary">最近同步优先</Text>}>
         <Table rowKey="id" size="middle" pagination={false} dataSource={projects} columns={columns} scroll={{ x: 1100 }} />
       </Card>
@@ -277,24 +620,118 @@ function ProjectsPage({ projects, onOpen }) {
   );
 }
 
-function SddPage({ requirements, projects, loading }) {
-  const projectBySlug = Object.fromEntries(projects.map((project) => [project.slug, project]));
+function SddPage({ changes = [], metrics, projects = [], loading }) {
+  const [projectSlug, setProjectSlug] = useState('all');
+  const [workflowFilter, setWorkflowFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const workflowOptions = useMemo(() => {
+    const set = new Set();
+    (metrics?.byWorkflow || []).forEach((item) => { if (item.workflow) set.add(item.workflow); });
+    changes.forEach((item) => { if (item.workflow) set.add(item.workflow); });
+    return [...set].sort();
+  }, [changes, metrics]);
+
+  const filtered = useMemo(() => changes.filter((item) => {
+    const projectMatch = projectSlug === 'all' || item.project?.slug === projectSlug;
+    const workflowMatch = workflowFilter === 'all' || item.workflow === workflowFilter;
+    const statusMatch = statusFilter === 'all' || item.status === statusFilter;
+    return projectMatch && workflowMatch && statusMatch;
+  }), [changes, projectSlug, workflowFilter, statusFilter]);
+
   const columns = [
-    { title: '系统', dataIndex: 'projectName', render: (value, item) => <Button type="link" className="link-reset">{value || projectBySlug[item.projectSlug]?.name || item.projectSlug}</Button> },
-    { title: '需求', dataIndex: 'title', render: (value) => <Text strong>{value}</Text> },
-    { title: '负责人', dataIndex: 'ownerName', width: 100, render: (value) => value || '未指定' },
-    { title: '阶段', dataIndex: 'stage', width: 100, render: (value) => <Tag color="blue">{value}</Tag> },
-    { title: '进度', dataIndex: 'progress', width: 170, render: (value) => <Progress percent={value || 0} size="small" strokeColor="#1d4ed8" /> },
-    { title: '已开发', dataIndex: 'elapsedDays', width: 90, render: days },
-    { title: '剩余', dataIndex: 'remainingDays', width: 95, render: days },
-    { title: '交付状态', key: 'delivery', width: 100, render: (_, item) => scheduleTag(item) },
-    { title: '最近更新', dataIndex: 'updatedAt', width: 145, render: formatTime },
+    {
+      title: '产品',
+      key: 'project',
+      width: 150,
+      render: (_, item) => (
+        <>
+          <div className="wf-cell-title">{item.project?.name || item.project?.slug || '—'}</div>
+          <div className="table-sub">{item.project?.slug || ''}</div>
+        </>
+      ),
+    },
+    {
+      title: '需求',
+      key: 'title',
+      width: 250,
+      render: (_, item) => (
+        <>
+          <div className="wf-cell-title">{item.title || item.name || '—'}</div>
+          <div className="table-sub">{item.requirementId || item.key}</div>
+        </>
+      ),
+    },
+    { title: '工作流', dataIndex: 'workflow', width: 100, render: (value) => <WorkflowTag value={value} /> },
+    { title: '负责人', dataIndex: 'owner', width: 90, render: (value) => value || '—' },
+    { title: '启动', dataIndex: 'startedAt', width: 105, render: formatDate },
+    { title: '预计结束', key: 'due', width: 150, render: (_, item) => expectedFinish(item) },
+    {
+      title: '进度',
+      dataIndex: 'progress',
+      width: 130,
+      render: (value, item) => <Progress percent={item.status === 'archived' ? 100 : (value || 0)} size="small" strokeColor="#1d4ed8" />,
+    },
+    { title: '阶段', dataIndex: 'phase', width: 95, render: (value) => (value ? <Tag color="blue">{value}</Tag> : '—') },
+    { title: '交付状态', key: 'delivery', width: 105, render: (_, item) => deliveryTag(item) },
+    {
+      title: '结项时间',
+      dataIndex: 'completedAt',
+      width: 120,
+      render: (value, item) => (value ? (
+        <>
+          <div>{formatDate(value)}</div>
+          {item.cycleDays !== null && item.cycleDays !== undefined ? <div className="table-sub">周期 {item.cycleDays} 天</div> : null}
+        </>
+      ) : '—'),
+    },
   ];
+
   return (
     <div className="page-stack">
-      <div className="page-heading"><div><div className="page-kicker">SDD · DELIVERY WORKFLOW</div><Title level={2}>SDD 工作流</Title><Paragraph type="secondary">跨系统的需求、负责人、阶段、进度和交付健康度。已开发 / 剩余天数按工作流开始与目标日期计算。</Paragraph></div></div>
+      <div className="page-heading">
+        <div>
+          <div className="page-kicker">SDD · DELIVERY WORKFLOW</div>
+          <Title level={2}>SDD 交付</Title>
+          <Paragraph type="secondary">跨产品的 SDD 工作流需求、阶段、进度和交付节奏。筛选后查看单条需求的预计结束与结项周期。</Paragraph>
+        </div>
+      </div>
+      <Card className="wf-card" title="SDD 交付节奏" extra={<Text type="secondary">近 6 个月</Text>}>
+        <MetricStrip metrics={metrics} />
+        <MonthlyChart monthly={metrics?.monthly} />
+      </Card>
       <Card>
-        <Table loading={loading} rowKey="id" dataSource={requirements} columns={columns} pagination={{ pageSize: 10, showSizeChanger: false }} />
+        <div className="wf-filters">
+          <Select
+            value={projectSlug}
+            onChange={setProjectSlug}
+            style={{ width: 220 }}
+            options={[{ value: 'all', label: '全部产品' }, ...projects.map((project) => ({ value: project.slug, label: project.name }))]}
+          />
+          <Select
+            value={workflowFilter}
+            onChange={setWorkflowFilter}
+            style={{ width: 160 }}
+            options={[{ value: 'all', label: '全部工作流' }, ...workflowOptions.map((value) => ({ value, label: workflowType(value).label }))]}
+          />
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: 140 }}
+            options={[{ value: 'all', label: '全部状态' }, { value: 'active', label: '进行中' }, { value: 'archived', label: '已结项' }]}
+          />
+          <Text type="secondary" className="wf-filter-count">{filtered.length} 条需求</Text>
+        </div>
+        <Table
+          className="wf-table"
+          loading={loading}
+          rowKey={(item) => `${item.project?.slug || 'unknown'}:${item.key}`}
+          dataSource={filtered}
+          columns={columns}
+          pagination={{ pageSize: 10, showSizeChanger: false }}
+          scroll={{ x: 1320 }}
+          locale={{ emptyText: '没有符合条件的工作流需求' }}
+        />
       </Card>
     </div>
   );
@@ -380,6 +817,10 @@ function ProjectDetail({ project, onBack }) {
   const [snapshot, setSnapshot] = useState(null);
   const [requirements, setRequirements] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('overview');
+  const [workflowDetail, setWorkflowDetail] = useState(null);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [workflowFailed, setWorkflowFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -403,6 +844,17 @@ function ProjectDetail({ project, onBack }) {
       .then((data) => { if (alive) setSnapshot(data); }).catch(() => { if (alive) setSnapshot(null); });
     return () => { alive = false; };
   }, [project.slug, version]);
+  useEffect(() => {
+    if (tab !== 'workflow') return undefined;
+    let alive = true;
+    setWorkflowLoading(true);
+    setWorkflowFailed(false);
+    request(`/api/projects/${encodeURIComponent(project.slug)}/workflow`)
+      .then((data) => { if (alive) setWorkflowDetail(data); })
+      .catch(() => { if (alive) { setWorkflowDetail(null); setWorkflowFailed(true); } })
+      .finally(() => { if (alive) setWorkflowLoading(false); });
+    return () => { alive = false; };
+  }, [project.slug, tab]);
   const payload = snapshot?.payload || null;
   const current = snapshots.find((item) => item.version === version);
   const modules = payload?.modules || [];
@@ -464,9 +916,70 @@ function ProjectDetail({ project, onBack }) {
     {payload?.wiki?.articles?.length ? <List itemLayout="vertical" dataSource={payload.wiki.articles} renderItem={(article) => <List.Item key={article.id} extra={<Tag>{article.category}</Tag>}><List.Item.Meta title={article.title} description={article.summary} /><Paragraph type="secondary" ellipsis={{ rows: 3, expandable: true, symbol: '展开' }}>{article.sections?.flatMap((section) => section.paragraphs || []).join(' ') || '暂无正文'}</Paragraph></List.Item>} /> : <Empty description="当前快照没有 Wiki payload" />}
   </Card>;
 
-  const workflowTab = <Card>
-    {payload?.comet?.detected ? <Descriptions column={2}><Descriptions.Item label="工作流">Comet / SDD</Descriptions.Item><Descriptions.Item label="规范数量">{payload.comet.specs}</Descriptions.Item><Descriptions.Item label="产物目录">{payload.comet.location || '—'}</Descriptions.Item><Descriptions.Item label="需求映射">由插件端维护</Descriptions.Item></Descriptions> : <Empty description="这个项目还没有工作流产物" />}
-  </Card>;
+  const workflowSummary = workflowDetail?.metrics?.summary;
+  const workflowRows = workflowDetail?.changes || [];
+  const workflowFallback = (
+    <Card>
+      {payload?.comet?.detected ? (
+        <Descriptions column={2}>
+          <Descriptions.Item label="工作流">Comet / SDD</Descriptions.Item>
+          <Descriptions.Item label="规范数量">{payload.comet.specs}</Descriptions.Item>
+          <Descriptions.Item label="产物目录">{payload.comet.location || '—'}</Descriptions.Item>
+          <Descriptions.Item label="需求映射">由插件端维护</Descriptions.Item>
+        </Descriptions>
+      ) : <Empty description="这个项目还没有工作流产物" />}
+    </Card>
+  );
+
+  const workflowTab = workflowLoading || (tab === 'workflow' && !workflowDetail && !workflowFailed)
+    ? <Card><div className="wf-spin"><Spin /></div></Card>
+    : (workflowFailed || !workflowDetail)
+      ? workflowFallback
+      : (
+        <div className="detail-stack">
+          <Row gutter={[16, 16]}>
+            {[
+              ['进行中需求', workflowSummary?.activeChanges ?? '—', ''],
+              ['本月启动', workflowSummary?.startedThisMonth ?? '—', ''],
+              ['本月结项', workflowSummary?.completedThisMonth ?? '—', ''],
+              ['平均周期', workflowSummary?.avgCycleDays !== null && workflowSummary?.avgCycleDays !== undefined ? `${workflowSummary.avgCycleDays} 天` : '—', ''],
+              ['阻塞 / 超期', `${workflowSummary?.blocked ?? 0} / ${workflowSummary?.overdue ?? 0}`, (workflowSummary?.blocked || workflowSummary?.overdue) ? 'risk' : ''],
+            ].map(([label, value, kind]) => (
+              <Col key={label} xs={12} md={8} xl={4}>
+                <Card size="small"><Statistic title={label} value={value} valueStyle={kind === 'risk' ? { color: '#cf1322' } : undefined} /></Card>
+              </Col>
+            ))}
+          </Row>
+          <Card title="工作流需求" extra={<Text type="secondary">{workflowRows.length} 个</Text>}>
+            <Table
+              className="wf-table"
+              size="small"
+              rowKey={(item) => `${item.project?.slug || project.slug}:${item.key}`}
+              dataSource={workflowRows}
+              pagination={false}
+              scroll={{ x: 760 }}
+              locale={{ emptyText: '这个项目还没有同步工作流需求' }}
+              columns={[
+                {
+                  title: '需求',
+                  dataIndex: 'title',
+                  render: (value, item) => (
+                    <>
+                      <div className="wf-cell-title">{value || item.name || '—'}</div>
+                      <div className="table-sub">{item.requirementId || item.key}</div>
+                    </>
+                  ),
+                },
+                { title: '工作流', dataIndex: 'workflow', width: 100, render: (value) => <WorkflowTag value={value} /> },
+                { title: '阶段', dataIndex: 'phase', width: 100, render: (value) => (value ? <Tag color="blue">{value}</Tag> : '—') },
+                { title: '进度', dataIndex: 'progress', width: 150, render: (value, item) => <Progress percent={item.status === 'archived' ? 100 : (value || 0)} size="small" strokeColor="#1d4ed8" /> },
+                { title: '负责人', dataIndex: 'owner', width: 100, render: (value) => value || '—' },
+                { title: '结项', dataIndex: 'completedAt', width: 110, render: formatDate },
+              ]}
+            />
+          </Card>
+        </div>
+      );
 
   return (
     <div className="page-stack">
@@ -484,7 +997,7 @@ function ProjectDetail({ project, onBack }) {
           </Space>
         </div>
       </Card>
-      {loading ? <Card><Spin /></Card> : <Tabs items={[
+      {loading ? <Card><Spin /></Card> : <Tabs activeKey={tab} onChange={setTab} items={[
         { key: 'overview', label: '概览', children: overview },
         { key: 'modules', label: '系统画像', children: modulesTab },
         { key: 'endpoints', label: '接口清单', children: endpointsTab },
@@ -500,7 +1013,7 @@ function Shell({ user, onLogout }) {
   const { message: toast } = AntApp.useApp();
   const [projects, setProjects] = useState(demoProjects.map(mapProject));
   const [requirements, setRequirements] = useState([]);
-  const [requirementsLoading, setRequirementsLoading] = useState(true);
+  const [workflow, setWorkflow] = useState({ metrics: null, changes: [], loading: true });
   const [page, setPage] = useState('overview');
   const [selected, setSelected] = useState(null);
   useEffect(() => {
@@ -508,7 +1021,24 @@ function Shell({ user, onLogout }) {
     request('/api/requirements').then((data) => setRequirements(data.items || [])).catch(() => {
       const fallback = Object.entries(demoRequirements).flatMap(([projectSlug, items]) => items.map((item) => ({ ...item, projectSlug, projectName: demoProjects.find((project) => project.slug === projectSlug)?.name })));
       setRequirements(fallback);
-    }).finally(() => setRequirementsLoading(false));
+    });
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    Promise.allSettled([
+      request('/api/workflow/metrics?months=6'),
+      request('/api/workflow/changes?status=all&limit=200'),
+    ]).then(([metricsResult, changesResult]) => {
+      if (!alive) return;
+      const changes = changesResult.status === 'fulfilled'
+        ? (changesResult.value.items || [])
+        : buildDemoChanges();
+      const metrics = metricsResult.status === 'fulfilled'
+        ? metricsResult.value
+        : buildFallbackMetrics(changes);
+      setWorkflow({ metrics, changes, loading: false });
+    });
+    return () => { alive = false; };
   }, []);
   const openProject = (project) => { setSelected(project); setPage('detail'); };
   const menuItems = [
@@ -538,9 +1068,9 @@ function Shell({ user, onLogout }) {
           </Space>
         </Header>
         <Content className="admin-content">
-          {page === 'overview' && <Dashboard projects={projects} requirements={requirements} onOpen={openProject} onNavigate={setPage} />}
+          {page === 'overview' && <Dashboard projects={projects} requirements={requirements} metrics={workflow.metrics} changes={workflow.changes} onOpen={openProject} onNavigate={setPage} />}
           {page === 'projects' && <ProjectsPage projects={projects} onOpen={openProject} />}
-          {page === 'sdd' && <SddPage requirements={requirements} projects={projects} loading={requirementsLoading} />}
+          {page === 'sdd' && <SddPage changes={workflow.changes} metrics={workflow.metrics} projects={projects} loading={workflow.loading} />}
           {page === 'plugins' && <PluginsPage projects={projects} onNotify={(msg, type) => type === 'error' ? toast.error(msg) : toast.success(msg)} />}
           {page === 'settings' && <SettingsPage user={user} onLogout={onLogout} />}
           {page === 'detail' && selected && <ProjectDetail project={selected} onBack={() => { setSelected(null); setPage('projects'); }} />}
