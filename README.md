@@ -13,8 +13,8 @@ DSH 插件端（用户）  →  平台后端 API + MySQL  →  平台前端（�
 ```
 
 - **DSH 插件端**：在 DSH 内导入本地项目、只读扫描、生成快照、Graphify 代码图谱与 Archify 系统架构，并把脱敏后的元数据推送到平台；实现细节、子插件与安装说明见 [plugin/README.md](plugin/README.md)。
-- **平台后端**：接收插件同步的项目、快照、SDD 需求与插件状态，写入 MySQL；不直接读取用户源码。
-- **平台前端**：管理员登录后查看所有已接入系统、同步状态、SDD 工作流与交付健康度。
+- **平台后端**：接收插件同步的项目、快照、SDD 需求、工作流 change 与插件状态，写入 MySQL；不直接读取用户源码。
+- **平台前端**：管理员登录后查看所有已接入系统、同步状态、SDD 交付与交付健康度。
 
 插件端是运行在 DSH 内的本地操作面板；平台前端是跨系统管理视图，两者不互相嵌套。
 
@@ -38,6 +38,7 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 - **系统画像**：Archify skill + DSH 模型生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
 - **代码图谱**：Graphify 默认引擎，在项目内生成 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；ArcVista 页面原生渲染可搜索、按社区过滤、滚轮缩放（带锁）的关系图，并内嵌 `GRAPH_REPORT.md`；
 - **版本对比**：自定义快照下拉框选择两个版本，DSH 模型生成对比报告并缓存；报告作为项目子页面打开，面包屑为「所有项目 / 项目 / 版本对比」；
+- **工作流**：实时扫描 Native / Classic / OpenSpec / 自定义工作流产物，展示 change、阶段、验收、预计结束与归档；内置 SDD/Comet 说明抽屉；同步到平台后按 change 汇总月度 SDD 指标；
 - **项目移除**：可选择清理 `.arcvista`、`.comet`、`graphify-out` 等产物，源码与 `.git` 始终保留；
 - **模型设置**：全局动态选择模型；摘要、Wiki、架构、下钻、代码图谱解读与版本对比共用当前设置，输出上限最高 384k。
 
@@ -183,11 +184,11 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 #### 10. 工作流
 
-「工作流」读取 Comet / OpenSpec 的 change 产物，展示进行中 / 已归档、任务完成度、阶段分布与 SDD 需求进展。
+「工作流」实时扫描项目里的 Native / Classic / OpenSpec / 自定义工作流产物（`docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes`、`.comet/changes`），展示进行中 / 已归档、验收进度、阶段、负责人、预计结束与结项；`docs/comet/specs` 下的正式 capability 不再被当成 change。页面右上角「说明」打开 SDD/Comet 指南抽屉，包含流程图、页面示意和平台同步说明。
 
-![工作流](docs/screenshots/plugin-workflow.png)
+![工作流页示意](plugin/docs/workflow-assets/workflow-page-demo.svg)
 
-*图 13 · Comet 变更看板与 SDD 阶段；数据来自项目里的工作流产物。*
+*图 13 · 工作流页示意：KPI、阶段条、进行中 / 已归档列表、近 6 个月节奏、详情抽屉与说明入口。*
 
 #### 11. 设置
 
@@ -223,17 +224,17 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 *图 17 · 组织交付总览：接入 / 同步 / 在途需求 / 风险需求，下方是项目接入矩阵。*
 
-#### 3. SDD 工作流
+#### 3. SDD 交付
 
-跨项目查看需求负责人、阶段、进度、已开发 / 剩余天数和交付状态（正常 / 有风险 / 已延期 / 已完成）。
+跨项目查看 change：产品、需求、工作流类型、负责人、启动、预计结束、进度、阶段、交付状态与结项时间；顶部显示本月启动 / 结项 / 净增、平均周期、阻塞超期和近 6 个月柱状图。总览同步提供「SDD 交付节奏」区块。
 
-![SDD 工作流](docs/screenshots/admin-sdd.png)
+![SDD 交付](docs/screenshots/admin-sdd.png)
 
-*图 18 · SDD 工作流：跨项目的负责人、阶段、进度与交付状态。*
+*图 18 · SDD 交付页：跨项目的需求、负责人、阶段、进度与交付状态；数据来自 `workflow_changes` 与 `/api/workflow/metrics`。*
 
 #### 4. 项目详情
 
-点击项目查看真实快照：系统画像、接口、规范、业务 Wiki 与工作流。数据来自插件同步的 payload，平台不直接读取源码。
+点击项目查看真实快照：系统画像、接口、规范、业务 Wiki 与工作流。数据来自插件同步的 payload，平台不直接读取源码。工作流 Tab 读取 `/api/projects/:slug/workflow`，展示 change、阶段、验收与能力标签；同步时插件已用 `workflowSyncSummary` 清洗快照里的 workflow，只保留摘要。
 
 ![项目详情](docs/screenshots/admin-project.png)
 
@@ -264,9 +265,9 @@ arc-vista/
 
 ## 当前范围
 
-- **DSH 插件端**：本地目录选择、根清单识别、README + DSH 模型描述、只读扫描、可选模型增强、`.arcvista/` 快照、状态与并发保护、业务 Wiki、Comet / OpenSpec 工作流识别、SDD 需求提取、Graphify 代码图谱（标准 `graphify-out/`、原生关系图、搜索、社区过滤、缩放锁、内嵌报告）、Archify 系统架构（异步生成、按快照版本绑定、原地下钻与面包屑、手动重生成）、LLM 版本对比报告、平台同步、三套主题与中英文界面、DSH 运行时桥与随包子插件。
-- **平台后端**：管理员登录、项目 / 快照 / 需求 / 插件状态 API、版本 diff、同步 ingest、MySQL 存储与交付状态计算。
-- **平台前端**：Ant Design 管理端，包含总览、项目接入、SDD 工作流、插件管理、设置（含 DSH 运行时）。
+- **DSH 插件端**：本地目录选择、根清单识别、README + DSH 模型描述、只读扫描、可选模型增强、`.arcvista/` 快照、状态与并发保护、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别（change、验收、阶段、归档与说明抽屉）、Graphify 代码图谱（标准 `graphify-out/`、原生关系图、搜索、社区过滤、缩放锁、内嵌报告）、Archify 系统架构（异步生成、按快照版本绑定、原地下钻与面包屑、手动重生成）、LLM 版本对比报告、平台同步、三套主题与中英文界面、DSH 运行时桥与随包子插件。
+- **平台后端**：管理员登录、项目 / 快照 / 需求 / 工作流 change / 插件状态 API、版本 diff、同步 ingest、MySQL 存储、月度 SDD 指标与交付状态计算。
+- **平台前端**：Ant Design 管理端，包含总览（SDD 交付节奏）、项目接入、SDD 交付、插件管理、设置（含 DSH 运行时）。
 - **与原型基线仍有差距**：插件市场 / 全局安装抽屉、同步中心、系统库，以及原型中的活动流与交付阶段图表；当前由项目矩阵、最近活动、SDD 看板与插件生态页承担对应信息。
 
 ## 当前状态
@@ -274,22 +275,22 @@ arc-vista/
 | 模块 | 状态 |
 |---|---|
 | `design/prototype` | 可交互，已按最新反馈调整（无侧栏、版本切换 / 对比、五插件入口、插件管理迁移） |
-| `plugin` | 已实现：项目注册、状态矩阵、只读扫描、README 模型描述、DSH 模型增强、`.arcvista/` 快照、业务 Wiki、Comet / OpenSpec 工作流识别、SDD 需求、Graphify 代码图谱与报告、Archify 系统架构与原地下钻、LLM 版本对比报告、Git 提交、平台同步、DSH 运行时桥；已在本机 DSH 安装并跑通 |
-| `platform/web` | React + Ant Design 管理端：左侧导航、登录、组织交付总览、项目接入、SDD 工作流、插件管理与设置 |
-| `platform/server` | 项目 / 快照 / 需求 / SDD 字段同步、版本 diff、同步 ingest、管理员登录 API + MySQL schema/seed；同步流程用注入 DB 测试覆盖 |
-| 项目视图 | 概览 / 系统画像 / 代码图谱 / 接口清单 / 规范 / 业务 Wiki / 工作流均已由真实快照渲染；无后端项目自动隐藏接口清单与接口统计 |
+| `plugin` | 已实现：项目注册、状态矩阵、只读扫描、README 模型描述、DSH 模型增强、`.arcvista/` 快照、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别、SDD/Comet 说明抽屉、Graphify 代码图谱与报告、Archify 系统架构与原地下钻、LLM 版本对比报告、Git 提交、平台同步、DSH 运行时桥；已在本机 DSH 安装并跑通 |
+| `platform/web` | React + Ant Design 管理端：左侧导航、登录、组织交付总览（SDD 交付节奏）、项目接入、SDD 交付、插件管理与设置 |
+| `platform/server` | 项目 / 快照 / 需求 / 工作流 change 同步、月度 SDD 指标、版本 diff、同步 ingest、管理员登录 API + MySQL schema/seed；同步与指标流程用注入 DB 测试覆盖 |
+| 项目视图 | 概览 / 系统画像 / 代码图谱 / 接口清单 / 规范 / 业务 Wiki 由真实快照渲染；工作流页实时读取项目产物；无后端项目自动隐藏接口清单与接口统计 |
 | 插件安装 / 升级 | 平台侧支持按项目启停 / 升级，DSH 运行时支持检查更新、启停与受控安装；插件市场 / 全局安装抽屉仍待补 |
 
 **已验证**
 
-- `pnpm test`：插件 63 个测试、平台 6 个测试通过；
+- `pnpm test`：插件 112 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；
 - 在 React 平台点击「添加项目」实际走通：填写本地目录 → 插件导入 / 分析 / 同步 → 平台刷新并打开项目；截图 [add-project.png](docs/screenshots/add-project.png)。详见 [验证记录](docs/verification.md)；
 - 平台详情读取 MySQL 中的快照 `payload`：架构图、模块结构、架构风险、DDD、接口清单、规范、业务 Wiki 与工作流摘要均可渲染；
 - 版本对比覆盖**端点 / 模块 / 风险级**，并汇总变更接口、受影响服务与代码图谱影响单元；
-- 插件从 `docs/comet/specs` 提取 SDD 需求，同步负责人、开始 / 最后活动时间、阶段和验收进度；平台计算已开发 / 剩余天数与交付状态；
+- 插件实时扫描 Native / Classic / OpenSpec / 自定义工作流产物，同步负责人、启动 / 预计结束 / 结项时间、阶段、验收进度与能力标签；平台按 `(project_id, change_key)` 写入 `workflow_changes`，并提供本月 / 近 6 个月 SDD 指标与交付看板；
 - 平台设置页是可操作的插件控制台：按项目安装 / 启用 / 停用 / 升级，状态写入 MySQL，并与项目详情的插件面板联动；
 - 设置页的 **DSH 运行时** 区通过插件桥读取真实 profile bundle，支持检查更新、升级、启用 / 停用；安装新 bundle 受 `ARCVISTA_DSH_ALLOWLIST` 限制；
 - 代码图谱内置 Graphify：生成标准 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；页面原生渲染可搜索、社区过滤、缩放锁关系图，并内嵌报告；代码图谱 Tab 可一键「构建 / 刷新代码图谱」，构建完成后自动显示关系图与报告；
@@ -338,6 +339,8 @@ cd platform/server
 cp .env.example .env
 pnpm install
 mysql -u root -p < db/schema.sql
+# 已有数据库升级工作流 change 存储（新库可跳过）：
+mysql -u root -p arcvista < db/migrate-workflow-changes.sql
 mysql -u root -p arcvista < db/seed.sql
 pnpm dev              # http://127.0.0.1:8787
 ```
@@ -393,15 +396,15 @@ ArcVista 代码图谱页读取 `graph.json` 原生渲染可搜索、按社区过
 
 代码图谱产物与快照副本分别位于 `graphify-out/` 和 `.arcvista/codegraph/graphify.json`；快照记录与产物不一致时会提示重新构建。
 
-### 业务 Wiki 与 SDD 需求
+### 业务 Wiki 与 SDD 工作流
 
 确定性的 Wiki 生成器会产出系统概览、接口地图、领域边界、架构风险、交付工作流、前端单元与服务说明，写入 `.arcvista/wiki/` 并随快照同步。开启模型增强后，核心条目由 DSH 模型改写；模型不可用或输出不合法时回退确定性内容。
 
-插件从 `docs/comet/specs` 提取 SDD 需求（负责人、阶段、验收进度、阻塞原因、开始 / 最后活动时间），同步到平台后由平台计算已开发 / 剩余天数与交付状态；工作流视图同时识别 `openspec/changes`、`docs/openspec/changes`、`.comet/changes` 与 `docs/comet/specs` 中的 change 产物。
+插件实时扫描 `docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes` 与 `.comet/changes`，按 Native / Classic / OpenSpec / 自定义适配器解析 change、阶段、负责人、验收、预计结束与归档；`docs/comet/specs` 是归档后的正式规格，不再作为 change 列表扫描。工作流页内置 SDD/Comet 说明抽屉；同步到平台后按 `(project_id, change_key)` 幂等写入 `workflow_changes`，平台在本月 / 近 6 个月维度聚合启动、结项、周期、按期率与阻塞超期。
 
 ### 平台同步与 DSH 运行时桥
 
-同步只发送项目摘要、快照指标、需求与模块 / 接口 / 风险等元数据，不发送源码与 README 原文。远程同步在设置中开启，平台地址需以 `http://` 或 `https://` 开头；开启后每 10 秒探测平台 `/api/health`。
+同步只发送项目摘要、快照指标、SDD 需求、工作流 change 摘要与模块 / 接口 / 风险等元数据，不发送源码与 README 原文。`workflow` 顶层摘要与出站快照里的 `snapshot.payload.workflow` 都经 `workflowSyncSummary` 清洗，只含 `generatedAt`、`changes`、`metrics`。远程同步在设置中开启，平台地址需以 `http://` 或 `https://` 开头；开启后每 10 秒探测平台 `/api/health`。
 
 插件通过 `ctx.get("pluginManager")` 暴露真实 bundle 操作。安装新包默认拒绝，需配置：
 

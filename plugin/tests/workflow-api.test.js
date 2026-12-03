@@ -124,11 +124,15 @@ test('workflow guide embeds diagrams and every referenced asset exists', async (
     assert.ok(headingSlugs.has(anchor), `${anchor} must point at an existing heading`);
   }
 
-  // Scope and ownership claims corrected after review must stay honest.
-  assert.match(guide.markdown, /平台端接入（本次实施一并完成）/);
+  // Scope and ownership claims stay honest now that the platform is shipped.
+  assert.match(guide.markdown, /workflow_changes/);
+  assert.match(guide.markdown, /workflowSyncSummary/);
+  assert.doesNotMatch(guide.markdown, /目标行为/);
   assert.match(guide.markdown, /snapshot\.payload\.workflow/);
   assert.match(guide.markdown, /不单独扫描/);
   assert.match(guide.markdown, /verification\.md[^\n]*Runtime 维护/);
+  assert.match(guide.markdown, /capability-association\.yaml[^\n]*不解析也不展示/);
+  assert.match(guide.markdown, /delta\.yaml[^\n]*不渲染/);
 
   for (const reference of new Set(references.map((match) => match[2]))) {
     const file = reference.slice('assets/'.length);

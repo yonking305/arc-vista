@@ -9,10 +9,11 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 可选调用 DSH 当前默认模型补充摘要与观察项；
 - 写入项目 `.arcvista/` 快照（profile / snapshot / manifest）；
 - 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；开启模型分析时对核心条目做中文改写，失败回退确定性内容；
-- 从 `docs/comet/specs` 提取 SDD 需求：负责人、开始时间、验收进度、阶段与阻塞原因；
+- 实时扫描 Native / Classic / OpenSpec / 自定义工作流产物：`docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes`、`.comet/changes`，展示 change、阶段、负责人、验收进度、预计结束与归档，不再把 `docs/comet/specs` 当成 change 列表；
+- 工作流页内置 SDD/Comet 说明抽屉（含流程图与页面示意），并提供 KPI、阶段条、详情抽屉和“同步到平台”入口；
 - 可选 Git 提交（仅 `commit: true`）；
 - 快照完成后在后台用「Archify skill + DSH 模型」生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
-- 向平台推送项目、快照与需求元数据（不含源码）。
+- 向平台推送项目、快照与需求元数据（不含源码）；同步时携带清洗后的 workflow change 摘要，平台据此写入 `workflow_changes` 并提供月度指标与 SDD 交付看板。
 
 ## 模块 Agent 架构（设计，待实现）
 
@@ -109,7 +110,8 @@ Supervisor
 | [`lib/scanner.js`](lib/scanner.js) | 单元 / 模块 / 风险扫描 | 现有 |
 | [`lib/endpoints.js`](lib/endpoints.js) | 接口解析与分组 | 现有 |
 | [`lib/wiki.js`](lib/wiki.js) | 业务 Wiki 生成 | 现有 |
-| [`lib/comet.js`](lib/comet.js) | Comet / OpenSpec 工作流 | 现有 |
+| [`lib/comet.js`](lib/comet.js) | Comet / OpenSpec 兼容入口，内部委托 `lib/workflow/` | 现有 |
+| [`lib/workflow/`](lib/workflow/) | 工作流适配器（Native / Classic / OpenSpec / 自定义）、月度指标、稳定 ID 与详情读取 | 现有 |
 | [`lib/graphify.js`](lib/graphify.js) | Graphify 代码图谱 | 现有 |
 | [`lib/archify-jobs.js`](lib/archify-jobs.js) | 旧系统画像后台 job | 现有，迁移后移除 |
 | [`lib/codegraph-jobs.js`](lib/codegraph-jobs.js) | 旧代码图谱后台 job | 现有，迁移后移除 |
@@ -181,7 +183,7 @@ Supervisor
 
 ## DSH UI 入口
 
-插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口；同时 Host 启动一个 token 保护的 `127.0.0.1` Web 入口，可在普通浏览器打开完整 ArcVista。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱，以及概览 / 系统架构（Archify + DSH 模型后台生成，可缩放、查看上下游与类型过滤，节点下钻生成子架构与详情） / 接口 / 规范 / Wiki / 工作流视图；同步按钮把元数据推送到平台。
+插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口；同时 Host 启动一个 token 保护的 `127.0.0.1` Web 入口，可在普通浏览器打开完整 ArcVista。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱，以及概览 / 系统架构（Archify + DSH 模型后台生成，可缩放、查看上下游与类型过滤，节点下钻生成子架构与详情） / 接口 / 规范 / Wiki / 工作流视图（实时 change、阶段、验收、归档，内置 SDD/Comet 说明抽屉）；同步按钮把元数据与工作流 change 摘要推送到平台。
 
 ## 安装
 
@@ -203,6 +205,10 @@ POST /arcvista/api/projects/:id/analyze  { useModel?, commit? }
 GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
+GET  /arcvista/api/projects/:id/workflow?refresh=1   # 实时工作流目录 + 指标
+GET  /arcvista/api/projects/:id/workflow/change?id=...# change 详情与产物预览
+GET  /arcvista/api/projects/:id/workflow/guide        # SDD/Comet 说明文档
+GET  /arcvista/api/projects/:id/workflow/assets/:file # 指南配图
 GET  /arcvista/api/projects/:id/archify?version=%234          # 读取状态/产物
 POST /arcvista/api/projects/:id/archify?version=%234          # 后台生成/重试（可带模型、上下文、提示词）
 GET  /arcvista/api/projects/:id/archify/drilldown?version=%234&node=...
@@ -264,4 +270,4 @@ npm test
 npm run check
 ```
 
-测试覆盖扫描器、快照、注册表、模型桥与 HTTP API。
+测试覆盖扫描器、快照、注册表、模型桥、HTTP API 与工作流扫描 / 适配器 / 月度指标。

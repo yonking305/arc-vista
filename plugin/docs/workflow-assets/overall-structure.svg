@@ -66,7 +66,7 @@
   <line x1="705" y1="456" x2="705" y2="470" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#ost-arrow-rust)"/>
 
   <rect x="510" y="476" width="390" height="32" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.5"/>
-  <text x="530" y="497" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">领导看板：总览 / SDD 交付（接入后）</text>
+  <text x="530" y="497" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">领导看板：总览 / SDD 交付</text>
 
   <text x="60" y="497" fill="#9a9a8c" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10">只读：不创建 / 不推进 / 不归档</text>
   <text x="42" y="518" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">ARC VISTA · SDD WORKFLOW GUIDE · 01</text>

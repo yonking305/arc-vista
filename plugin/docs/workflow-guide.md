@@ -66,7 +66,7 @@ Comet 产物（docs/comet、openspec、.comet）
                    领导看板（总览 / SDD 交付）
 ```
 
-![总体结构：Comet 产物经适配器进入实时工作流页面，另以元数据同步到平台领导看板（平台端接入后）](assets/overall-structure.svg)
+![总体结构：Comet 产物经适配器进入实时工作流页面，另以元数据同步到平台领导看板](assets/overall-structure.svg)
 
 这条链路有三条边界：
 
@@ -121,11 +121,11 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | --- | --- | --- | --- |
 | `docs/comet/changes/<change>/brief.md` | 目标、范围、验收口径 | Agent 可写 | 作为标题、摘要和需求简报预览 |
 | `docs/comet/changes/<change>/specs/<cap>/spec.md` | 本次 change 的完整目标规格 | Agent 可写 | 规格预览、capability 关联 |
-| `docs/comet/changes/<change>/specs/<cap>/delta.yaml` | 对已关联 capability 的增量变更 | Agent 可写 | capability 标签与 delta 预览 |
+| `docs/comet/changes/<change>/specs/<cap>/delta.yaml` | 对已关联 capability 的增量变更 | Agent 可写 | 只用于 capability 关联；详情接口会读取 delta，但页面当前只展示 capability 名，不渲染 delta 正文 |
 | `docs/comet/changes/<change>/verification.md` | 实际验收结果的阅读视图 | Runtime 维护 | 只读预览；编辑报告不能推进 Run |
 | `docs/comet/changes/<change>/comet-state.yaml` | 阶段、状态、负责人、验收、阻塞、恢复点 | Runtime 维护 | 只解析元数据，不返回正文和恢复点 |
 | `docs/comet/changes/<change>/children.yaml` | Supervisor 子任务、依赖与验收覆盖 | Agent 可写 | 关联信息，不渲染正文 |
-| `docs/comet/changes/<change>/capability-association.yaml` | capability 关联草稿 | Runtime 维护 | 作为关联标签；不要手删，撤销用 Comet 命令 |
+| `docs/comet/changes/<change>/capability-association.yaml` | capability 关联草稿 | Runtime 维护 | 不解析也不展示；不要手删，撤销用 Comet 命令 |
 | `docs/comet/archive/YYYY-MM-DD-<change>/` | 已结项 change | Runtime 维护 | 已归档列表、结项日期、周期 |
 | `docs/comet/specs/<cap>/spec.md` | 归档后的正式规格 | 归档流程 | 不单独扫描；capability 标签来自该 change 的 `specs/` |
 | `docs/openspec/changes/<change>/proposal.md`、`design.md`、`tasks.md` | 提案、设计、任务 | Agent 可写 | 文档预览与任务进度 |
@@ -163,41 +163,39 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 
 ## 同步到平台
 
-**平台端接入（本次实施一并完成）/ 目标行为**：插件会生成同步 payload，但当前代码库还没有平台端的 `workflow_changes` 表、`/api/workflow/metrics` 和 SDD 交付看板。本节描述 Task 6 要落地的目标行为；在平台端完成前，领导看板不会自动出现这些指标。
+点击“同步到平台”时，插件先实时扫描一次工作流目录，把 change 摘要放进同步 payload；平台按 `(project_id, change_key)` 幂等 upsert，不会重复建需求。平台端已经实现 `workflow_changes` 表、`/api/workflow/metrics`、`/api/workflow/changes`、`/api/projects/:slug/workflow` 和 SDD 交付看板；旧库需先执行 `platform/server/db/migrate-workflow-changes.sql`，新库直接使用 `schema.sql`。
 
-点击“同步到平台”时，ArcVista 会把当前 change 摘要放进同步 payload；平台端目标行为是按 `(project_id, change_key)` 幂等 upsert，不会重复建需求。
-
-![平台同步目标结构：项目与 change 摘要写入 workflow_changes，经月度聚合 API 进入领导看板（平台端接入后）](assets/platform-sync.svg)
+![平台同步结构：项目与 change 摘要写入 workflow_changes，经月度聚合 API 进入领导看板](assets/platform-sync.svg)
 
 同步 payload 有两部分，不要混为一谈：
 
-- **顶层 `workflow` 摘要**：由插件裁剪，只含下方表格列出的元数据。
-- **`snapshot.payload.workflow`**：快照里保存的完整 workflow 目录摘要。当前 `safeSnapshot` 仍会原样带出它，包含 `sourcePath`、`warnings`、`workspace`、`children`、`verification` 等字段。平台端接入时必须一并清洗；在 Task 6 修复前，不能认为这些字段绝不会到达平台。
+- **顶层 `workflow` 摘要**：由 `workflowSyncSummary` 裁剪，只含 `generatedAt`、`changes`、`metrics`；平台只消费 `changes`，月度指标由平台按库内数据实时聚合。
+- **`snapshot.payload.workflow`**：出站同步时会先经过同一个 `workflowSyncSummary` 清洗，再写入 payload；本地快照文件仍保留完整目录摘要。同步请求里的快照摘要只含 `generatedAt`、`changes`、`metrics`，不再包含 `sourcePath`、`warnings`、`workspace`、`children`、`verification`、`blockers`、`artifacts` 或正文。如果实时扫描失败，插件退回本地快照摘要，并在响应 `warnings` 中说明。
 
-顶层 `workflow` 摘要的字段：
+顶层 `workflow` 摘要的 change 字段（与 `syncWorkflowChange` 一致）：
 
 | 字段 | 例子 | 用途 |
 | --- | --- | --- |
 | `key` | `wf_3f2a...` | 跨同步稳定标识，归档后不变 |
 | `requirementId` | `WF-...` | 平台展示的需求引用，32 位 |
-| `title` / `summary` | 需求标题与一段摘要 | 列表与详情展示 |
+| `name` / `title` / `summary` | change 名、需求标题、一段摘要 | 列表与详情展示 |
 | `workflow` / `status` / `phase` | native / active / verify | 筛选、阶段统计 |
 | `owner` | 负责人 | 负责人维度 |
-| `startedAt` / `targetAt` / `completedAt` / `lastActivityAt` | 时间 | 月度与周期指标 |
+| `startedAt` / `targetAt` / `estimatedFinishAt` / `completedAt` / `archivedAt` / `lastActivityAt` | 时间 | 月度、周期与排序指标 |
 | `progress` / `progressSource` | 88 / acceptance | 进度展示 |
 | `acceptance` / `tasks` | passed/total、done/total | 验收与任务统计 |
 | `blockedReason` | 阻塞原因 | 风险列表 |
 | `capabilities` | capability 名 | 关联标签 |
 
-顶层摘要不包含：源码、`brief.md` / `spec.md` 正文、产物路径、warnings、workspace、children、验收摘要。但如上一段所述，快照 payload 的 workflow 汇总仍需平台同步任务清洗；在清洗完成前，本指南不承诺“路径和 warnings 绝不会到达平台”。
+`workflowSyncSummary` 不包含：源码、`brief.md` / `spec.md` / `delta.yaml` 正文、产物路径、warnings、workspace、children、`verification.md` 正文与 `comet-state.yaml` 的恢复点。顶层摘要和出站的快照摘要都走这套规则。
 
-平台端完成后，领导看到的是（目标行为）：
+平台端已实现，领导看到的是：
 
 - **总览的“SDD 交付节奏”**：本月启动、本月结项、净增、平均周期、阻塞/超期，近 6 个月柱状图，最近结项和风险需求。
 - **SDD 交付页**：项目、需求、工作流、负责人、启动、预计结束、进度、阶段、交付状态、结项时间；已结项行显示周期天数。
-- **项目详情的工作流 Tab**：change 列表、阶段、验收、产物名称；不展示正文。
+- **项目详情的工作流 Tab**：change 列表、阶段、验收、能力标签；不展示正文。产物名称暂不在平台展示（同步契约未包含 `artifacts`），仍在插件端工作流页查看。
 
-月度指标定义（目标行为）：
+月度指标定义：
 
 | 指标 | 定义 |
 | --- | --- |
@@ -213,7 +211,7 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 | 工作流分布 | 按 native / classic / openspec / custom 分组的进行中 / 已归档数量 |
 | 验收通过率 | 所有 change 的验收通过数 / 验收项总数 |
 
-“本月”和月度柱状图按 `Asia/Shanghai` 计算。目标行为下，同步失败时平台保留上一份成功数据，工作流页面的实时数据不受影响。
+“本月”和月度柱状图按 `Asia/Shanghai` 计算。同步失败时平台保留上一份成功数据，工作流页面的实时数据不受影响。
 
 ## 常见问题与最佳实践
 

@@ -46,7 +46,7 @@ mysql -u root -p < db/migrate-workflow-changes.sql
 ## 测试
 
 ```bash
-pnpm test        # 使用注入的假 DB 验证 /api/sync/ingest 的 upsert 流程，不需要启动 MySQL
+pnpm test        # 使用注入的假 DB 验证 sync ingest、workflow changes、月度指标与项目 workflow API，不需要启动 MySQL
 ```
 
 平台只存储元数据与快照摘要；源码、文件内容与提交正文不进入平台。
