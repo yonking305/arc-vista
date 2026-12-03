@@ -622,6 +622,22 @@ window.__ModuleLoader__.load({
       @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 310px; } }
       @media (max-width:960px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } }
       @media (max-width:900px) { .av-page .av-wf-grid { grid-template-columns:1fr; } .av-page .av-wf-rail { grid-template-columns:1fr; } }
+      .av-page .av-wf-lifecycle { padding-bottom:0; }
+      .av-page .av-wf-lifecycle .av-wf-card-head { padding:14px 16px; }
+      .av-page .av-wf-lifecycle .av-wf-card-head b { color:var(--av-ink); font:700 18px var(--av-sans); }
+      .av-page .av-wf-archive-pill { padding:5px 12px; border-radius:999px; background:#eef2f7; color:#566274; font:10px var(--av-sans); }
+      .av-page .av-wf-stage-pill { padding:5px 10px; border-radius:999px; background:rgba(37,99,235,.08); color:#2563eb; font:10px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-stepper { margin:22px 24px 8px; }
+      .av-page .av-wf-lifecycle .av-wf-stepper::before { left:10%; right:10%; top:21px; height:2px; background:#dbe3ee; }
+      .av-page .av-wf-lifecycle .av-wf-stepper-fill { left:10%; top:21px; height:2px; background:#2563eb; }
+      .av-page .av-wf-lifecycle .av-wf-step { gap:10px; }
+      .av-page .av-wf-lifecycle .av-wf-step i { width:44px; height:44px; border:2px solid #cbd5e1; background:var(--av-panel); color:#94a3b8; font:600 16px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-step b { color:#94a3b8; font:600 12px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-step.done i { border-color:#2563eb; background:#2563eb; color:#fff; }
+      .av-page .av-wf-lifecycle .av-wf-step.done b { color:#2563eb; }
+      .av-page .av-wf-lifecycle .av-wf-step.active i { border-color:#2563eb; background:#eff6ff; color:#2563eb; box-shadow:0 0 0 4px rgba(37,99,235,.12); }
+      .av-page .av-wf-lifecycle .av-wf-step.active b { color:#2563eb; }
+      .av-page .av-wf-loop-note { margin:10px 24px 0; padding-bottom:16px; color:#64748b; font:12px/1.5 var(--av-sans); text-align:center; }
       .av-page .av-wf-detail-head h3 { display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:23px; }
       .av-page .av-wf-accept-head em { padding:2px 6px; border-radius:2px; background:rgba(174,194,116,.12); }
       .av-page .av-wf-accept-item.failed .av-wf-accept-head em { background:rgba(226,102,74,.14); }
@@ -3805,7 +3821,17 @@ window.__ModuleLoader__.load({
       const workflowDetailBlockers = workflowDetail?.blockers || workflowSelected?.blockers || [];
       const workflowDetailWarnings = workflowDetail?.warnings || workflowSelected?.warnings || [];
       const workflowVerification = workflowDetail?.verification || workflowSelected?.verification || {};
+      const workflowStageList = workflowCurrent?.workflow === 'native'
+        ? [{ key: 'shape', label: tr('需求', 'Shape') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }]
+        : [{ key: 'open', label: tr('需求', 'Open') }, { key: 'design', label: tr('设计', 'Design') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }];
+      const workflowPhaseIndex = Math.max(0, workflowStageList.findIndex((stage) => stage.key === (workflowCurrent?.phase === 'shape' ? 'shape' : workflowCurrent?.phase)));
+      const workflowStageProgress = workflowCurrent?.status === 'archived' ? 100 : workflowStageList.length > 1 ? Math.round((workflowPhaseIndex / (workflowStageList.length - 1)) * 100) : 0;
       const workflowHistory = workflowDetail?.history || workflowSelected?.history || [];
+      const workflowLastHistory = workflowHistory[workflowHistory.length - 1] || null;
+      const workflowLoopStatus = workflowCurrent?.status === 'archived' ? tr('已完成', 'Completed') : tr('进行中', 'In progress');
+      const workflowLoopNote = workflowCurrent?.workflow === 'native'
+        ? `Build ↔ Verify Loop · ${workflowLoopStatus}${workflowLastHistory ? ` · ${tr(`第 ${workflowLastHistory.iteration ?? '—'} 轮 / 第 ${workflowLastHistory.attempt ?? '—'} 次`, `Round ${workflowLastHistory.iteration ?? '—'} / Attempt ${workflowLastHistory.attempt ?? '—'}`)}` : ''}`
+        : `${workflowStageList.map((stage) => stage.label).join(' → ')} · ${workflowLoopStatus}`;
       const workflowVerifierChecks = (workflowVerification.checks || []).length
         ? workflowVerification.checks
         : (workflowVerification.reportedChecks || []);
@@ -3828,11 +3854,6 @@ window.__ModuleLoader__.load({
         else if (spec.operation === 'remove') workflowSpecCounts.remove += 1;
         else workflowSpecCounts.other += 1;
       }
-      const workflowStageList = workflowCurrent?.workflow === 'native'
-        ? [{ key: 'shape', label: tr('需求', 'Shape') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }]
-        : [{ key: 'open', label: tr('需求', 'Open') }, { key: 'design', label: tr('设计', 'Design') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }];
-      const workflowPhaseIndex = Math.max(0, workflowStageList.findIndex((stage) => stage.key === (workflowCurrent?.phase === 'shape' ? 'shape' : workflowCurrent?.phase)));
-      const workflowStageProgress = workflowCurrent?.status === 'archived' ? 100 : workflowStageList.length > 1 ? Math.round((workflowPhaseIndex / (workflowStageList.length - 1)) * 100) : 0;
       const workflowAcceptanceTotal = workflowAcceptance(workflowCurrent).total || 0;
       const workflowAcceptancePassed = workflowAcceptance(workflowCurrent).passed || 0;
       const workflowAcceptancePercent = workflowAcceptanceTotal ? Math.round((workflowAcceptancePassed / workflowAcceptanceTotal) * 100) : 0;
@@ -3936,18 +3957,17 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'av-wf-head-meta' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
                 h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
               h('section', { className: 'av-wf-card av-wf-lifecycle' },
-                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', null, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
+                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', { className: workflowCurrent.status === 'archived' ? 'av-wf-archive-pill' : 'av-wf-stage-pill' }, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
                 h('div', { className: 'av-wf-stepper' },
                   h('span', { className: 'av-wf-stepper-fill', style: { width: `${workflowStageProgress * 0.82}%` } }),
                   workflowStageList.map((stage, index) => {
-                  const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
-                  const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
-                  return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
-                    h('i', null, done ? '✓' : String(index + 1)),
-                    h('b', null, stage.label),
-                    active ? h('em', null, workflowStage(workflowCurrent)) : null);
+                    const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
+                    const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
+                    return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
+                      h('i', null, done ? '✓' : String(index + 1)),
+                      h('b', null, stage.label));
                   })),
-                h('div', { className: 'av-wf-life-foot' }, h('span', null, workflowCurrent.status === 'archived' ? tr('全部阶段完成', 'All stages complete') : tr('当前：', 'Now: ') + workflowStage(workflowCurrent)), h('em', null, `${workflowProgress(workflowCurrent)}%`))),
+                h('p', { className: 'av-wf-loop-note' }, workflowLoopNote)),
               h('section', { className: 'av-wf-card av-wf-accept-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('验收状态', 'Acceptance')), h('span', { className: `av-wf-accept-pill ${workflowAcceptancePercent === 100 ? 'done' : ''}` }, `${workflowAcceptancePercent}% ${workflowAcceptancePercent === 100 ? tr('已处理', 'Handled') : tr('进行中', 'In progress')}`)),
                 h('div', { className: 'av-wf-accept-bar' }, h('i', { style: { width: `${workflowAcceptancePercent}%` } })),

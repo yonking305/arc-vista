@@ -9,18 +9,18 @@
 <line x1="280" y1="244" x2="672" y2="244" stroke="#2c3326"/>
 <text x="296" y="262" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">生命周期阶段</text>
 <text x="648" y="262" fill="#d9a84e" font-size="8" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需求收敛 · 0%</text>
-<circle cx="330" cy="286" r="11" fill="#c96f4a" stroke="#c96f4a"/>
+<circle cx="330" cy="286" r="11" fill="#2563eb" stroke="#2563eb"/>
 <text x="330" y="290" fill="#0c0e0a" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">●</text>
-<text x="330" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需求</text>
+<text x="330" y="310" fill="#2563eb" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需求</text>
 <circle cx="415" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="415" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">2</text>
-<text x="415" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">开发</text>
+<text x="415" y="310" fill="#2563eb" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">开发</text>
 <circle cx="500" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="500" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">3</text>
-<text x="500" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">验收</text>
+<text x="500" y="310" fill="#2563eb" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">验收</text>
 <circle cx="585" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="585" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">4</text>
-<text x="585" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">归档</text>
+<text x="585" y="310" fill="#2563eb" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">归档</text>
 <line x1="341" y1="286" x2="596" y2="286" stroke="#2c3326"/>
 <text x="296" y="332" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">验收状态  0% 进行中</text>
 <rect x="296" y="342" width="360" height="4" fill="#2c3326" stroke="none" rx="0"/>
