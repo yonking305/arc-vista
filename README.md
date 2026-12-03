@@ -153,7 +153,7 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 ![代码图谱](docs/screenshots/plugin-codegraph.png)
 
-*图 9 · Graphify 关系图：240 节点 / 304 关系，支持搜索、社区过滤、缩放锁与节点详情。*
+*图 9 · Graphify 关系图：1,200 节点 / 3,565 关系（全量 1,798 节点），支持搜索、社区过滤、缩放锁与节点详情。*
 
 `GRAPH_REPORT.md` 内嵌在代码图谱页下方，包含摘要、社区、God Nodes、结构异常与建议问题。
 
