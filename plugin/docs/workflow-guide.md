@@ -1,6 +1,6 @@
 # SDD 与 Comet 工作流指南
 
-这份说明面向第一次打开工作流页面的研发、Tech Lead 和项目负责人：先讲清 SDD 与 Comet 的关系，再说明 Native / Classic / OpenSpec / 自定义工作流怎么选、怎么走，最后解释页面、详情抽屉和平台同步。
+这份说明面向第一次打开工作流页面的研发、Tech Lead 和项目负责人：先讲清 SDD 与 Comet 的关系，再说明 Native / Classic / OpenSpec / 自定义工作流怎么选、怎么走，最后解释页面、产物预览和平台同步。
 
 **只读约定**：ArcVista 只扫描并渲染项目里的工作流产物。它不会创建、推进、确认或归档 change，也不会修改 `comet-state.yaml`、`verification.md` 等文件。所有推进动作仍在 Comet / OpenSpec 中完成。
 
@@ -140,26 +140,23 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 
 ## 页面怎么读
 
-页面从上到下分成五块：标题与动作、KPI、阶段条、change 列表、右侧节奏。“说明”按钮打开右侧指南；指南开头的目录可以直接跳到对应章节，图片和表格会随抽屉宽度自适应。
+页面分成四层：顶部标题与动作、五个 KPI、三栏工作区、右侧状态栏。“说明”按钮打开右侧指南；指南开头的目录可以直接跳到对应章节，图片和表格会随抽屉宽度自适应。
 
-![工作流页面结构示意：KPI、阶段条、进行中列表、右侧节奏与说明入口](assets/workflow-page-map.svg)
+![工作流页面结构示意：五个 KPI、左侧 Changes Explorer、中间生命周期/产物/验收、右侧任务与 Git](assets/workflow-page-map.svg)
 
-- **KPI**：进行中、本月启动、本月结项、验收通过率、阻塞。每项还带一条辅助信息：启动/结项显示环比，通过率显示变更数，阻塞显示逾期数。进行中、启动、结项和阻塞没有数据时显示 `0`；验收通过率在没有验收项时显示 `—`。
-- **阶段条**：需求、设计、开发、验收、归档的 change 数。只有 Native 时通常只有四段；出现 Classic / OpenSpec 或设计阶段时才补“设计”，不伪造 0 值。
-- **change 列表**：按“需要检查 / 进行中 / 已归档”分组。每行显示工作流标签、阶段、标题、负责人、验收进度、更新时间和已有产物；已归档默认折叠，点开看结项日期与周期。
-- **右侧**：近 6 个月的启动/结项柱状图、最近结项、工作流分布，以及打开这份说明的入口。
-- **每行的进度条**：Native 来自验收（或 Shape 阶段权重），Classic/OpenSpec 来自任务或验收，归档为 100%。
+- **KPI**：活跃变更、已归档变更、正在执行、失败或阻塞、待验收项。活跃/归档是 change 状态；正在执行只统计 Build/Verify 阶段；失败或阻塞包含 `invalid` 和带阻塞的活跃 change；待验收项是所有未归档 change 的 `pending` 验收和。
+- **左侧 Changes Explorer**：活跃 / 已归档 / 全部三个筛选页签，显示变更数；每行是 workflow + 阶段、标题、状态、验收进度和更新时间。`invalid` change 会保留在“活跃”分组并标为“需检查”，不会被静默丢掉。
+- **中间详情**：选中 change 后直接显示，不需要再开抽屉。依次是标题与 `Archive/Active` 状态、生命周期阶段（Shape → Build → Verify → Archive，Classic/OpenSpec 为 Open → Design → Build → Verify → Archive）、关键产物、循环与恢复、变更范围、验收状态、检查结果、阻塞项。
+- **关键产物**：brief、spec、verification 等可点击打开产物预览抽屉；`comet-state.yaml` 只显示元数据，不渲染 `run_checkpoint`。
+- **验收状态**：显示 A1..An 的通过/失败/阻塞/待定、文本与原因；百分比按 `passed / total` 计算，归档 change 显示 100%。
+- **右侧状态栏**：任务状态（来源、阶段、执行者、验收结果）、当前阻塞、Git 摘要（分支、HEAD、未提交状态）。
+- **进度条**：Native 来自验收（或 Shape 阶段权重），Classic/OpenSpec 来自任务或验收，归档为 100%。
 
-![页面示意：带 Native 与 Classic 示例 change 的工作流页面，KPI、阶段条与右侧节奏](assets/workflow-page-demo.svg)
+![页面示意：左侧 Changes Explorer、中间 change 生命周期与验收、右侧任务/Git](assets/workflow-page-demo.svg)
 
-点击任意一行会从右侧打开详情抽屉：
+点击“关键产物”中的 brief/spec/verification 会打开右侧预览抽屉：
 
-![页面示意：change 详情抽屉，包含概览、A1 到 An 验收、关联与产物预览](assets/change-drawer-demo.svg)
-
-- **概览**：workflow、阶段、负责人、进度、创建/预计结束、结项、周期、摘要。
-- **验收**：A1 到 An 的通过、失败、阻塞、待定，以及失败原因。
-- **关联**：capabilities/specs、Supervisor children、blockers。
-- **产物**：brief、spec、verification 等以折叠块展开预览；`comet-state.yaml` 只有元数据，不展示正文和恢复点。
+![产物预览抽屉示意：brief、spec、verification 的 Markdown 内容](assets/change-drawer-demo.svg)
 
 ## 同步到平台
 
@@ -223,7 +220,7 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 - **新建和归档都在 Comet / OpenSpec 里做**。ArcVista 没有“新建”“推进”“归档”按钮；操作完成后刷新页面或点刷新即可看到变化。
 - **归档不等于发布**。它只表示工作流的生命周期结束。
 - **“需要检查”不是删除**。它表示状态文件读不出来或解析不安全；条目会保留，点开详情看 warnings，再决定修文件还是重新初始化。
-- **多工作流可以共存**。同一个项目里 Native、Classic、OpenSpec 的 change 会一起展示，阶段条也会自动补“设计”。
+- **多工作流可以共存**。同一个项目里 Native、Classic、OpenSpec 的 change 会一起展示，详情中的生命周期会自动补“设计”。
 - **平台同步失败不清空页面**。先检查平台地址和网络，再重试；实时数据仍以项目产物为准。
 
 ## 自定义工作流扩展

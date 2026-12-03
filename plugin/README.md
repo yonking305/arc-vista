@@ -10,7 +10,7 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 写入项目 `.arcvista/` 快照（profile / snapshot / manifest）；
 - 生成业务 Wiki：`.arcvista/wiki/*.md` + `index.json`；开启模型分析时对核心条目做中文改写，失败回退确定性内容；
 - 实时扫描 Native / Classic / OpenSpec / 自定义工作流产物：`docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes`、`.comet/changes`，展示 change、阶段、负责人、验收进度、预计结束与归档，不再把 `docs/comet/specs` 当成 change 列表；
-- 工作流页内置 SDD/Comet 说明抽屉（含流程图与页面示意），并提供 KPI、阶段条、详情抽屉和“同步到平台”入口；
+- 工作流页内置 SDD/Comet 说明抽屉（含流程图与页面示意），并提供 KPI、Changes Explorer、中间生命周期/产物/验收、右侧任务/Git 与“同步到平台”入口；
 - 可选 Git 提交（仅 `commit: true`）；
 - 快照完成后在后台用「Archify skill + DSH 模型」生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
 - 向平台推送项目、快照与需求元数据（不含源码）；同步时携带清洗后的 workflow change 摘要，平台据此写入 `workflow_changes` 并提供月度指标与 SDD 交付看板。

@@ -438,6 +438,147 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-warning { border-left-color:var(--av-danger); }
       @media (max-width:1000px) { .av-page .av-wf-layout { grid-template-columns:1fr; } .av-page .av-wf-side { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } }
       @media (max-width:760px) { .av-page .av-wf-head { flex-direction:column; } .av-page .av-wf-kpis { grid-template-columns:repeat(2,1fr); } .av-page .av-wf-kpi { border-bottom:1px solid var(--av-line); } .av-page .av-wf-phases { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:repeat(2,1fr); } .av-page .av-wf-side { grid-template-columns:1fr; } .av-page .av-wf-change-top { grid-template-columns:1fr; gap:5px; } .av-page .av-wf-drawer { width:100vw; } }
+      .av-page .av-wf-shell { display:flex; flex-direction:column; gap:14px; }
+      .av-page .av-wf-top { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; padding:2px 0 4px; }
+      .av-page .av-wf-top h2 { margin:5px 0 6px; color:var(--av-ink); font:400 30px/1.1 var(--av-serif); letter-spacing:-.03em; }
+      .av-page .av-wf-top p { max-width:720px; margin:0; color:var(--av-muted); font-size:11px; line-height:1.7; }
+      .av-page .av-wf-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+      .av-page .av-wf-stat { min-width:0; padding:13px 15px 12px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-wf-stat-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+      .av-page .av-wf-stat-top span { color:var(--av-muted); font:8px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-wf-stat-top i { display:grid; place-items:center; width:24px; height:24px; border:1px solid var(--av-line-2); border-radius:50%; color:var(--av-rust); font-style:normal; font-size:11px; }
+      .av-page .av-wf-stat b { display:block; margin-top:6px; color:var(--av-ink); font:400 30px/1 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-wf-stat-foot { display:flex; align-items:center; gap:7px; margin-top:8px; min-width:0; }
+      .av-page .av-wf-stat-foot em { flex:0 0 auto; padding:2px 6px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-sage); font:7.5px var(--av-mono); font-style:normal; }
+      .av-page .av-wf-stat-foot small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-stat.teal .av-wf-stat-top i { color:var(--av-sage); }
+      .av-page .av-wf-stat.amber .av-wf-stat-top i { color:var(--av-amber); }
+      .av-page .av-wf-stat.violet .av-wf-stat-top i { color:var(--av-amber); }
+      .av-page .av-wf-stat.danger .av-wf-stat-top i { color:var(--av-danger); }
+      .av-page .av-wf-stat.danger .av-wf-stat-foot em { color:var(--av-danger); }
+      .av-page .av-wf-grid { display:grid; grid-template-columns:276px minmax(0,1fr) 292px; gap:12px; align-items:start; }
+      .av-page .av-wf-explorer, .av-page .av-wf-detail, .av-page .av-wf-rail { min-width:0; }
+      .av-page .av-wf-explorer { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-wf-explorer-head { display:flex; align-items:center; justify-content:space-between; padding:12px 13px 10px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-explorer-head b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-wf-explorer-head span { display:grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--av-rust-soft); color:var(--av-rust); font:8px var(--av-mono); }
+      .av-page .av-wf-filter { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-filter-tab { display:flex; align-items:center; justify-content:center; gap:4px; padding:8px 4px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--av-faint); font:8px var(--av-mono); cursor:pointer; }
+      .av-page .av-wf-filter-tab.on { color:var(--av-ink); border-bottom-color:var(--av-rust); }
+      .av-page .av-wf-filter-tab span { color:var(--av-faint); font-size:7px; }
+      .av-page .av-wf-list { max-height:calc(100vh - 330px); overflow-y:auto; }
+      .av-page .av-wf-list-empty { padding:22px 14px; color:var(--av-faint); font:9px var(--av-mono); text-align:center; }
+      .av-page .av-wf-item { display:block; width:100%; padding:11px 12px; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; cursor:pointer; }
+      .av-page .av-wf-item:hover { background:var(--av-panel-2); }
+      .av-page .av-wf-item.on { background:var(--av-panel-2); box-shadow:inset 2px 0 var(--av-rust); }
+      .av-page .av-wf-item.invalid { box-shadow:inset 2px 0 var(--av-danger); }
+      .av-page .av-wf-item-top { display:flex; align-items:flex-start; justify-content:space-between; gap:7px; }
+      .av-page .av-wf-item-top b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:400 11px var(--av-sans); }
+      .av-page .av-wf-item-top .av-tag { flex:0 0 auto; }
+      .av-page .av-wf-item-meta { display:flex; justify-content:space-between; gap:6px; margin-top:5px; color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-item-meta em { font-style:normal; }
+      .av-page .av-wf-item-bar { height:2px; margin-top:8px; background:var(--av-line); }
+      .av-page .av-wf-item-bar i { display:block; height:100%; background:var(--av-sage); }
+      .av-page .av-wf-item-invalid .av-wf-item-bar i { background:var(--av-danger); }
+      .av-page .av-wf-item-foot { display:flex; justify-content:space-between; margin-top:5px; color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-item-foot strong { color:var(--av-muted); font-weight:400; }
+      .av-page .av-wf-detail { display:flex; flex-direction:column; gap:10px; }
+      .av-page .av-wf-detail-head { padding:2px 0 8px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-card { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-wf-detail-head .av-wf-title-row { display:flex; align-items:center; gap:8px; margin-top:3px; }
+      .av-page .av-wf-title-row h3 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0; color:var(--av-ink); font:400 25px/1.15 var(--av-serif); letter-spacing:-.025em; }
+      .av-page .av-wf-copy { flex:0 0 auto; width:24px; height:24px; border:1px solid var(--av-line-2); background:transparent; color:var(--av-faint); cursor:pointer; font-size:12px; }
+      .av-page .av-wf-copy:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-wf-head-meta { margin-top:4px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:11px 14px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-card-head b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-wf-card-head > span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-lifecycle { padding-bottom:6px; }
+      .av-page .av-wf-stepper { display:flex; position:relative; margin:16px 10px 8px; }
+      .av-page .av-wf-stepper::before { content:""; position:absolute; left:9%; right:9%; top:11px; height:1px; background:var(--av-line-2); }
+      .av-page .av-wf-step { position:relative; z-index:1; display:flex; flex:1; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+      .av-page .av-wf-step i { display:grid; place-items:center; width:23px; height:23px; border:1px solid var(--av-line-2); border-radius:50%; background:var(--av-panel); color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
+      .av-page .av-wf-step b { color:var(--av-faint); font:8px var(--av-mono); font-weight:400; }
+      .av-page .av-wf-step em { color:var(--av-rust); font:7px var(--av-mono); font-style:normal; }
+      .av-page .av-wf-step.done i { border-color:var(--av-sage); background:var(--av-sage); color:var(--av-bg); }
+      .av-page .av-wf-step.done b { color:var(--av-muted); }
+      .av-page .av-wf-step.active i { border-color:var(--av-rust); color:var(--av-rust); box-shadow:0 0 0 3px var(--av-rust-soft); }
+      .av-page .av-wf-step.active b { color:var(--av-ink); }
+      .av-page .av-wf-step-note { margin:0 14px 8px; color:var(--av-faint); font:8px var(--av-mono); text-align:center; }
+      .av-page .av-wf-artifact-list { padding:3px 14px 8px; }
+      .av-page .av-wf-artifact-row { display:grid; grid-template-columns:10px minmax(0,1fr) 120px 14px; gap:8px; align-items:center; width:100%; padding:8px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; cursor:pointer; }
+      .av-page .av-wf-artifact-row:last-child { border-bottom:0; }
+      .av-page .av-wf-artifact-row:hover b { color:var(--av-ink); }
+      .av-page .av-wf-artifact-row.disabled { cursor:default; opacity:.55; }
+      .av-page .av-wf-artifact-dot { width:5px; height:5px; border-radius:50%; background:var(--av-rust); }
+      .av-page .av-wf-artifact-row b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:400 10px var(--av-sans); }
+      .av-page .av-wf-artifact-row em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:7.5px var(--av-mono); font-style:normal; text-align:right; }
+      .av-page .av-wf-artifact-row i { color:var(--av-faint); font-style:normal; }
+      .av-page .av-wf-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .av-page .av-wf-kv { display:grid; grid-template-columns:1fr auto; gap:6px 10px; padding:10px 14px; }
+      .av-page .av-wf-kv span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-kv b { max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8px var(--av-mono); font-weight:400; text-align:right; }
+      .av-page .av-wf-card-note { margin:0; padding:0 14px 11px; color:var(--av-faint); font-size:9px; line-height:1.6; }
+      .av-page .av-wf-scope-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; margin:10px 14px 8px; background:var(--av-line); }
+      .av-page .av-wf-scope-stats > div { padding:8px 4px; background:var(--av-panel-2); text-align:center; }
+      .av-page .av-wf-scope-stats b { display:block; color:var(--av-ink); font:400 20px var(--av-serif); }
+      .av-page .av-wf-scope-stats span { color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-capabilities { padding:0 14px 12px; }
+      .av-page .av-wf-capabilities > span { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 7px; margin-top:3px; border:1px solid var(--av-line); color:var(--av-ink-2); font:8px var(--av-mono); }
+      .av-page .av-wf-capabilities em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-wf-accept-pill { padding:2px 7px; border:1px solid var(--av-line-2); color:var(--av-amber); font:7.5px var(--av-mono); }
+      .av-page .av-wf-accept-pill.done { color:var(--av-sage); border-color:rgba(174,194,116,.35); }
+      .av-page .av-wf-accept-bar { height:4px; margin:12px 14px 0; background:var(--av-line); }
+      .av-page .av-wf-accept-bar i { display:block; height:100%; background:var(--av-sage); }
+      .av-page .av-wf-accept-stats { display:grid; grid-template-columns:repeat(4,1fr); margin:10px 14px 4px; border:1px solid var(--av-line); }
+      .av-page .av-wf-accept-stats > div { padding:7px; border-right:1px solid var(--av-line); text-align:center; }
+      .av-page .av-wf-accept-stats > div:last-child { border-right:0; }
+      .av-page .av-wf-accept-stats b { display:block; color:var(--av-ink); font:400 19px var(--av-serif); }
+      .av-page .av-wf-accept-stats span { color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-accept-list { padding:5px 14px 10px; }
+      .av-page .av-wf-accept-item { margin-top:7px; padding:9px 10px; border:1px solid var(--av-line); border-left:2px solid var(--av-line-2); background:var(--av-panel-2); }
+      .av-page .av-wf-accept-item.passed { border-left-color:var(--av-sage); }
+      .av-page .av-wf-accept-item.failed { border-left-color:var(--av-danger); }
+      .av-page .av-wf-accept-item.blocked { border-left-color:var(--av-amber); }
+      .av-page .av-wf-accept-head { display:flex; align-items:center; gap:7px; }
+      .av-page .av-wf-accept-head b { color:var(--av-rust); font:8px var(--av-mono); }
+      .av-page .av-wf-accept-head span { color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-accept-head em { margin-left:auto; color:var(--av-sage); font:7.5px var(--av-mono); font-style:normal; }
+      .av-page .av-wf-accept-item.failed .av-wf-accept-head em { color:var(--av-danger); }
+      .av-page .av-wf-accept-item.blocked .av-wf-accept-head em { color:var(--av-amber); }
+      .av-page .av-wf-accept-item p { margin:5px 0 0; color:var(--av-muted); font-size:10px; line-height:1.6; }
+      .av-page .av-wf-accept-item small { display:block; margin-top:4px; color:var(--av-faint); font-size:9px; }
+      .av-page .av-wf-checks { padding:0 14px 12px; }
+      .av-page .av-wf-check { display:flex; align-items:baseline; gap:7px; padding:6px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-wf-check:last-child { border-bottom:0; }
+      .av-page .av-wf-check span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-wf-check em { margin-left:auto; color:var(--av-sage); font-style:normal; }
+      .av-page .av-wf-check em.failed { color:var(--av-danger); }
+      .av-page .av-wf-check small { display:none; }
+      .av-page .av-wf-item.invalid .av-wf-item-bar i { background: var(--av-danger); }
+      .av-page .av-wf-verification { border-top:1px solid var(--av-line); }
+      .av-page .av-wf-verification summary { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; cursor:pointer; list-style:none; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-wf-verification summary::-webkit-details-marker { display:none; }
+      .av-page .av-wf-verification summary em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-wf-verification .av-md { max-height:300px; overflow:auto; padding:0 14px 12px; }
+      .av-page .av-wf-card-empty { margin:0; padding:14px; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-wf-warning { margin:0 14px 8px; padding:6px 8px; border-left:2px solid var(--av-danger); background:var(--av-panel-2); color:var(--av-muted); font-size:9px; line-height:1.6; }
+      .av-page .av-wf-rail { display:flex; flex-direction:column; gap:10px; }
+      .av-page .av-wf-rail-card { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-wf-rail-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-rail-head b { color:var(--av-ink-2); font:400 15px var(--av-serif); }
+      .av-page .av-wf-rail-head span { color:var(--av-faint); font:7.5px var(--av-mono); }
+      .av-page .av-wf-rail-head span.warn { color:var(--av-amber); }
+      .av-page .av-wf-rail-head span.ok { color:var(--av-sage); }
+      .av-page .av-wf-rail-kv { display:grid; grid-template-columns:1fr auto; gap:7px 10px; padding:10px 12px; }
+      .av-page .av-wf-rail-kv span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-rail-kv b { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:8px var(--av-mono); font-weight:400; text-align:right; }
+      .av-page .av-wf-rail-note, .av-page .av-wf-rail-empty { margin:0; padding:9px 12px; color:var(--av-muted); font-size:9px; line-height:1.6; }
+      .av-page .av-wf-rail-empty { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-drawer-sub { margin:5px 0 0; color:var(--av-faint); font:8px var(--av-mono); }
+      @media (max-width:1200px) { .av-page .av-wf-grid { grid-template-columns:236px minmax(0,1fr) 260px; } .av-page .av-wf-stats { gap:7px; } }
+      @media (max-width:1020px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); } .av-page .av-wf-stats { grid-template-columns:repeat(3,1fr); } }
+      @media (max-width:760px) { .av-page .av-wf-top { flex-direction:column; } .av-page .av-wf-stats { grid-template-columns:repeat(2,1fr); } .av-page .av-wf-grid { grid-template-columns:1fr; } .av-page .av-wf-list { max-height:320px; } .av-page .av-wf-rail { grid-template-columns:1fr; } .av-page .av-wf-two { grid-template-columns:1fr; } .av-page .av-wf-artifact-row { grid-template-columns:10px minmax(0,1fr) 14px; } .av-page .av-wf-artifact-row em { display:none; } }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:none; }
@@ -2772,6 +2913,11 @@ window.__ModuleLoader__.load({
       const [workflowLoaded, setWorkflowLoaded] = useState(false);
       const [workflowTick, setWorkflowTick] = useState(0);
       const [workflowDrawer, setWorkflowDrawer] = useState(null);
+      const [workflowFilter, setWorkflowFilter] = useState('active');
+      const [workflowSelectedId, setWorkflowSelectedId] = useState(null);
+      const [workflowDetail, setWorkflowDetail] = useState(null);
+      const [workflowDetailLoading, setWorkflowDetailLoading] = useState(false);
+      const [workflowDetailError, setWorkflowDetailError] = useState('');
       // Bumped for every drawer request and every close, so a late response can
       // never re-open the drawer or overwrite a newer change request.
       const workflowDrawerToken = useRef(0);
@@ -2790,6 +2936,8 @@ window.__ModuleLoader__.load({
         setWorkflowLoaded(false);
         setWorkflowError('');
         setWorkflowLoading(tab === 'workflow');
+        setWorkflowSelectedId(null);
+        setWorkflowDetail(null);
       }, [project.id]);
 
       const loadDetail = async (preferLatest = false) => {
@@ -2916,6 +3064,39 @@ window.__ModuleLoader__.load({
         return () => { alive = false; };
       }, [tab, project.id, workflowTick, refreshToken]);
       useEffect(() => {
+        if (!workflowData?.catalog) return;
+        const all = workflowData.catalog.changes || [];
+        const scoped = workflowFilter === 'archived'
+          ? all.filter((change) => change.status === 'archived')
+          : workflowFilter === 'all'
+            ? all
+            : all.filter((change) => change.status !== 'archived');
+        if (!scoped.some((change) => change.id === workflowSelectedId)) {
+          setWorkflowSelectedId(scoped[0]?.id || null);
+        }
+      }, [workflowData, workflowFilter, workflowSelectedId]);
+      useEffect(() => {
+        if (tab !== 'workflow' || !workflowSelectedId) {
+          setWorkflowDetail(null);
+          setWorkflowDetailError('');
+          return undefined;
+        }
+        let alive = true;
+        setWorkflowDetail(null);
+        setWorkflowDetailLoading(true);
+        setWorkflowDetailError('');
+        fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/workflow/change?id=${encodeURIComponent(workflowSelectedId)}`, { cache: 'no-store' })
+          .then(async (response) => {
+            const data = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
+            return data;
+          })
+          .then((data) => { if (alive) setWorkflowDetail(data); })
+          .catch((failure) => { if (alive) { setWorkflowDetail(null); setWorkflowDetailError(String(failure?.message || failure)); } })
+          .finally(() => { if (alive) setWorkflowDetailLoading(false); });
+        return () => { alive = false; };
+      }, [tab, project.id, workflowSelectedId, workflowTick, refreshToken]);
+      useEffect(() => {
         if (!workflowDrawer) return undefined;
         const returnFocus = typeof document !== 'undefined' ? document.activeElement : null;
         workflowDrawerReturnFocus.current = returnFocus;
@@ -3003,19 +3184,22 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const openWorkflowChange = async (change) => {
-        const token = ++workflowDrawerToken.current;
-        setWorkflowDrawer({ mode: 'change', loading: true, change, data: null, error: '' });
-        try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/workflow/change?id=${encodeURIComponent(change.id)}`, { cache: 'no-store' });
-          const data = await response.json().catch(() => null);
-          if (token !== workflowDrawerToken.current) return;
-          if (!response.ok) throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
-          setWorkflowDrawer({ mode: 'change', loading: false, change: data?.change || change, data, error: '' });
-        } catch (failure) {
-          if (token !== workflowDrawerToken.current) return;
-          setWorkflowDrawer({ mode: 'change', loading: false, change, data: null, error: String(failure?.message || failure) });
-        }
+      const selectWorkflowChange = (change) => {
+        setWorkflowSelectedId(change.id);
+      };
+
+      const openWorkflowArtifact = (artifact) => {
+        const detailed = workflowDetail?.artifacts?.find((item) => item.key === artifact.key);
+        if (!detailed?.content) return;
+        workflowDrawerToken.current += 1;
+        setWorkflowDrawer({
+          mode: 'artifact',
+          title: artifact.label || artifact.path,
+          markdown: detailed.content,
+          assetsBase: '',
+          truncated: Boolean(detailed.truncated),
+          error: '',
+        });
       };
 
       const buildCodeGraph = async () => {
@@ -3472,284 +3656,244 @@ window.__ModuleLoader__.load({
       const workflowCatalog = workflowData?.catalog || null;
       const workflowChanges = workflowCatalog?.changes || [];
       const workflowMetrics = workflowCatalog?.metrics || {};
-      const workflowPhases = workflowCatalog?.phases || {};
-      const workflowLabels = { native: 'Native', classic: 'Classic', openspec: 'OpenSpec', custom: tr('自定义','Custom') };
-      const workflowPhaseLabels = { shape: tr('需求','Shape'), open: tr('需求','Open'), design: tr('设计','Design'), build: tr('开发','Build'), verify: tr('验收','Verify'), archive: tr('归档','Archive'), unknown: tr('未知','Unknown') };
-      const workflowInvalidLabel = tr('需要检查','Needs review');
+      const workflowLabels = { native: 'Native', classic: 'Classic', openspec: 'OpenSpec', custom: tr('自定义', 'Custom') };
+      const workflowPhaseLabels = { shape: tr('需求', 'Shape'), open: tr('需求', 'Open'), design: tr('设计', 'Design'), build: tr('开发', 'Build'), verify: tr('验收', 'Verify'), archive: tr('归档', 'Archive'), unknown: tr('未知', 'Unknown') };
       const workflowDate = (value) => {
-        const date = value ? new Date(value) : null;
-        return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('zh-CN') : '—';
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('zh-CN');
       };
-      const workflowDateTime = (value) => {
-        const date = value ? new Date(value) : null;
-        return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('zh-CN') : '—';
+      const workflowTime = (value) => {
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('zh-CN');
       };
-      const workflowDelta = (value) => value > 0 ? `+${value}` : value < 0 ? String(value) : '持平';
-      const workflowProgress = (change) => Number.isFinite(Number(change.progress)) ? Math.max(0, Math.min(100, Number(change.progress))) : 0;
-      const workflowAcceptance = (change) => change.acceptance?.total ? `${change.acceptance.passed}/${change.acceptance.total}` : '—';
-      const workflowAcceptanceClass = (value) => {
-        const result = String(value || '').trim().toLowerCase();
-        if (['passed', 'pass', 'ok', 'done', '通过'].includes(result)) return 'passed';
-        if (['failed', 'fail', '失败'].includes(result)) return 'failed';
-        if (['blocked', '阻塞'].includes(result)) return 'blocked';
+      const workflowLabel = (change) => workflowLabels[change?.workflow] || change?.workflow || '—';
+      const workflowText = (value) => value && typeof value === 'object' ? (value.text ?? '') : (value ?? '');
+      const workflowStage = (change) => change?.stageLabel || workflowPhaseLabels[change?.phase] || change?.phase || '—';
+      const workflowProgress = (change) => {
+        if (!change) return 0;
+        if (change.status === 'archived') return 100;
+        const value = Number(change.progress);
+        return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+      };
+      const workflowAcceptance = (change) => change?.acceptance || { total: 0, passed: 0, failed: 0, blocked: 0, pending: 0 };
+      const workflowResultLabel = (result) => ({ passed: tr('通过', 'Passed'), pass: tr('通过', 'Passed'), ok: tr('通过', 'Passed'), done: tr('通过', 'Passed'), failed: tr('失败', 'Failed'), fail: tr('失败', 'Failed'), blocked: tr('阻塞', 'Blocked'), pending: tr('待定', 'Pending') }[result] || result || tr('待定', 'Pending'));
+      const workflowResultClass = (result) => {
+        const value = String(result || 'pending');
+        if (['passed', 'pass', 'ok', 'done'].includes(value)) return 'passed';
+        if (['failed', 'fail'].includes(value)) return 'failed';
+        if (value === 'blocked') return 'blocked';
         return 'pending';
       };
-      const workflowAcceptanceLabels = { passed: tr('通过','Passed'), failed: tr('失败','Failed'), blocked: tr('阻塞','Blocked'), pending: tr('待定','Pending') };
-      const workflowCycleDays = (change) => {
-        const start = change?.createdAt ? new Date(change.createdAt) : null;
-        const end = change?.completedAt ? new Date(change.completedAt) : null;
-        if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-        return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
-      };
-      const workflowTruncatedNote = (flag) => flag
-        ? h('p', { className: 'av-wf-truncated' }, tr('内容过长，仅预览前 256 KB。','Content truncated to the first 256 KB.'))
-        : null;
-      const workflowPhaseCount = (phase) => phase === 'demand'
-        ? (workflowPhases.shape || 0) + (workflowPhases.open || 0)
-        : (workflowPhases[phase] || 0);
-      const hasDesignStage = workflowChanges.some((change) => change.workflow !== 'native' || change.phase === 'design');
-      const workflowPhaseColumns = [
-        { key: 'demand', label: tr('需求','Demand') },
-        ...(hasDesignStage ? [{ key: 'design', label: tr('设计','Design') }] : []),
-        { key: 'build', label: tr('开发','Build') },
-        { key: 'verify', label: tr('验收','Verify') },
-        { key: 'archive', label: tr('归档','Archive') },
-      ];
+      const workflowSelected = workflowChanges.find((change) => change.id === workflowSelectedId) || null;
+      const workflowCurrent = workflowDetail?.change || workflowSelected || null;
+      const workflowDetailAcceptance = workflowDetail?.acceptance || [];
+      const workflowDetailArtifacts = workflowDetail?.artifacts || workflowSelected?.artifacts || [];
+      const workflowDetailSpecs = workflowDetail?.specs || workflowSelected?.specs || [];
+      const workflowDetailBlockers = workflowDetail?.blockers || workflowSelected?.blockers || [];
+      const workflowDetailWarnings = workflowDetail?.warnings || workflowSelected?.warnings || [];
+      const workflowVerification = workflowDetail?.verification || workflowSelected?.verification || {};
       const workflowActive = workflowChanges.filter((change) => change.status === 'active');
       const workflowArchived = workflowChanges.filter((change) => change.status === 'archived');
-      // Invalid changes are still real catalog entries: they get their own group
-      // instead of being dropped from the list.
       const workflowInvalid = workflowChanges.filter((change) => change.status === 'invalid');
-      const workflowCounted = workflowActive.length + workflowArchived.length;
-      const workflowMonths = workflowMetrics.months || [];
-      const workflowMonthMax = Math.max(1, ...workflowMonths.flatMap((month) => [month.started, month.completed]));
-      const workflowChangeRow = (change) => {
-        const invalid = change.status === 'invalid';
-        const archived = change.status === 'archived';
-        const phaseBadge = invalid ? 'warn' : archived ? '' : change.phase === 'verify' ? 'warn' : 'ok';
-        const phaseText = invalid
-          ? workflowInvalidLabel
-          : archived ? tr('已归档','Archived')
-            : change.phase === 'verify' ? tr('待验收','Verify')
-              : change.phase === 'build' ? tr('开发中','Building')
-                : change.phase === 'design' ? tr('设计中','Designing')
-                  : tr('需求中','Shaping');
-        const cycleDays = archived ? workflowCycleDays(change) : null;
-        return h('article', {
-          className: `av-wf-change${invalid ? ' invalid' : ''}`,
-          key: change.id || change.key || change.name,
-          role: 'button',
-          tabIndex: 0,
-          onClick: () => openWorkflowChange(change),
-          onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openWorkflowChange(change); } },
-        },
-        h('div', { className: 'av-wf-change-top' },
-          h('div', { className: 'av-wf-tags' },
-            h('span', { className: 'av-wf-kind' }, workflowLabels[change.workflow] || change.workflow),
-            h('span', { className: `av-tag ${phaseBadge}` }, invalid ? workflowInvalidLabel : (workflowPhaseLabels[change.phase] || change.phase))),
-          h('b', null, change.title || change.name),
-          h('em', null, phaseText)),
-        h('p', { className: 'av-wf-change-summary' }, change.summary || (invalid ? tr('状态文件无法安全解析，点开查看警告。','The state file could not be read safely; open for warnings.') : tr('暂无摘要','No summary yet'))),
-        h('div', { className: 'av-wf-change-meta' },
-          h('span', null, `${tr('负责人','Owner')} ${change.owner || tr('未指定','Unassigned')}`),
-          h('span', null, `${tr('验收','Acceptance')} ${workflowAcceptance(change)}`),
-          h('span', null, `${tr('更新','Updated')} ${workflowDate(change.updatedAt || change.lastActivityAt)}`),
-          archived && h('span', null, `${tr('结项','Completed')} ${workflowDate(change.completedAt)}`),
-          cycleDays != null && h('span', null, `${tr('周期','Cycle')} ${cycleDays}d`)),
-        h('div', { className: 'av-wf-progress' },
-          h('i', { style: { width: `${workflowProgress(change)}%` } }),
-          h('span', null, `${workflowProgress(change)}%`)),
-        (change.artifacts || []).filter((artifact) => artifact.exists).length ? h('div', { className: 'av-wf-artifacts' },
-          (change.artifacts || []).filter((artifact) => artifact.exists).slice(0, 6).map((artifact) => h('span', { key: artifact.key }, artifact.label))) : null);
+      const workflowNonArchived = workflowChanges.filter((change) => change.status !== 'archived');
+      const workflowScoped = workflowFilter === 'archived'
+        ? workflowArchived
+        : workflowFilter === 'all'
+          ? workflowChanges
+          : workflowNonArchived;
+      const workflowPending = workflowNonArchived.reduce((sum, change) => sum + (workflowAcceptance(change).pending || 0), 0);
+      const workflowExecuting = workflowActive.filter((change) => ['build', 'verify'].includes(change.phase)).length;
+      const workflowFailed = workflowInvalid.length + workflowActive.filter((change) => (change.blockers || []).length || change.blockedReason).length;
+      const workflowSpecCounts = { create: 0, modify: 0, remove: 0, other: 0 };
+      for (const spec of workflowDetailSpecs) {
+        if (spec.operation === 'create') workflowSpecCounts.create += 1;
+        else if (spec.operation === 'modify') workflowSpecCounts.modify += 1;
+        else if (spec.operation === 'remove') workflowSpecCounts.remove += 1;
+        else workflowSpecCounts.other += 1;
+      }
+      const workflowStageList = workflowCurrent?.workflow === 'native'
+        ? [{ key: 'shape', label: tr('需求', 'Shape') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }]
+        : [{ key: 'open', label: tr('需求', 'Open') }, { key: 'design', label: tr('设计', 'Design') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }];
+      const workflowPhaseIndex = Math.max(0, workflowStageList.findIndex((stage) => stage.key === (workflowCurrent?.phase === 'shape' ? 'shape' : workflowCurrent?.phase)));
+      const workflowAcceptanceTotal = workflowAcceptance(workflowCurrent).total || 0;
+      const workflowAcceptancePassed = workflowAcceptance(workflowCurrent).passed || 0;
+      const workflowAcceptancePercent = workflowAcceptanceTotal ? Math.round((workflowAcceptancePassed / workflowAcceptanceTotal) * 100) : 0;
+      const workflowGit = git?.isRepo ? git : null;
+      const workflowVerificationResult = workflowVerification.verdict || workflowVerification.result || 'pending';
+      const workflowArtifactRows = (workflowDetailArtifacts.length ? workflowDetailArtifacts : workflowSelected?.artifacts || []).filter((artifact) => artifact.exists);
+      const workflowCopy = async () => {
+        if (!workflowCurrent?.name) return;
+        try {
+          await navigator.clipboard.writeText(workflowCurrent.name);
+          setSyncMessage(tr('已复制 change 名称', 'Change name copied'));
+        } catch { /* clipboard unavailable */ }
       };
-      const workflowList = workflowChanges.length ? h('div', { className: 'av-wf-list' },
-        workflowInvalid.length ? h('div', { className: 'av-wf-group av-wf-group-invalid' },
-          h('div', { className: 'av-wf-group-head' }, h('b', null, workflowInvalidLabel), h('span', null, `${workflowInvalid.length} ${tr('个','changes')}`)),
-          h('p', { className: 'av-wf-group-note' }, tr('状态文件无法安全解析，条目仍保留供人工核对；点开详情查看读取警告。','The state file could not be read safely; rows are kept for review. Open one to see its warnings.')),
-          workflowInvalid.map(workflowChangeRow)) : null,
-        workflowActive.length ? h('div', { className: 'av-wf-group' },
-          h('div', { className: 'av-wf-group-head' }, h('b', null, tr('进行中','Active')), h('span', null, `${workflowActive.length} ${tr('个','changes')}`)),
-          workflowActive.map(workflowChangeRow)) : null,
-        workflowArchived.length ? h('details', { className: 'av-wf-archive' },
-          h('summary', null, h('b', null, tr('已归档','Archived')), h('span', null, `${workflowArchived.length} ${tr('个','changes')}`)),
-          h('div', { className: 'av-wf-group' }, workflowArchived.map(workflowChangeRow))) : null) : null;
-      const workflowCycleNote = workflowMetrics.avgCycleDays == null && workflowMetrics.onTimeRate == null
-        ? tr('还没有结项，暂时没有周期数据。','No completions yet, so no cycle data.')
-        : `${tr('平均周期','Avg cycle')} ${workflowMetrics.avgCycleDays == null ? '—' : `${workflowMetrics.avgCycleDays}d`} · ${tr('按期','On time')} ${workflowMetrics.onTimeRate == null ? '—' : `${workflowMetrics.onTimeRate}%`}`;
-      const workflowSide = h('aside', { className: 'av-wf-side' },
-        h('section', { className: 'av-wf-side-card' },
-          h('div', { className: 'av-wf-side-head' }, h('b', null, tr('近 6 个月节奏','Last 6 months')), h('span', null, tr('启动 / 结项','Started / completed'))),
-          workflowMonths.length ? h('div', { className: 'av-wf-months' }, workflowMonths.map((month) => h('div', { className: 'av-wf-month', key: month.month },
-            h('div', { className: 'av-wf-month-bars', title: `${month.label} · ${tr('启动','started')} ${month.started} / ${tr('结项','completed')} ${month.completed}` },
-              h('i', { className: 'started', style: { height: `${Math.max(3, (month.started / workflowMonthMax) * 100)}%` } }),
-              h('i', { className: 'completed', style: { height: `${Math.max(3, (month.completed / workflowMonthMax) * 100)}%` } })),
-            h('span', null, month.label),
-            h('em', null, `${month.started}/${month.completed}`)))) : h('p', { className: 'av-wf-side-empty' }, tr('本月还没有数据。','No monthly data yet.')),
-          h('div', { className: 'av-wf-legend' }, h('span', null, h('i', { className: 'started' }), tr('启动','Started')), h('span', null, h('i', { className: 'completed' }), tr('结项','Completed'))),
-          h('p', { className: 'av-wf-side-note' }, workflowCycleNote)),
-        h('section', { className: 'av-wf-side-card' },
-          h('div', { className: 'av-wf-side-head' }, h('b', null, tr('最近结项','Recent completions')), h('span', null, `${workflowArchived.length}`)),
-          workflowArchived.length ? workflowArchived.slice(0, 5).map((change) => h('button', { key: change.id, className: 'av-wf-recent', type: 'button', onClick: () => openWorkflowChange(change) },
-            h('span', null, change.title || change.name),
-            h('em', null, `${workflowDate(change.completedAt)}${change.workflow ? ` · ${workflowLabels[change.workflow] || change.workflow}` : ''}`))) : h('p', { className: 'av-wf-side-empty' }, tr('还没有结项。','No completions yet.'))),
-        (workflowMetrics.byWorkflow || []).length ? h('section', { className: 'av-wf-side-card' },
-          h('div', { className: 'av-wf-side-head' }, h('b', null, tr('工作流分布','Workflow mix')), h('span', null, `${workflowCounted}`)),
-          (workflowMetrics.byWorkflow || []).map((item) => h('div', { className: 'av-wf-dist', key: item.workflow },
-            h('span', null, workflowLabels[item.workflow] || item.workflow),
-            h('i', null, h('u', { style: { width: `${workflowCounted ? Math.round(((item.active + item.archived) / workflowCounted) * 100) : 0}%` } })),
-            h('em', null, `${item.active + item.archived}`)))) : null,
-        h('div', {
-          className: 'av-wf-guide-card',
-          role: 'button',
-          tabIndex: 0,
-          onClick: openWorkflowGuide,
-          onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openWorkflowGuide(); } },
-        },
-        h('span', { className: 'av-kicker' }, 'GUIDE · SDD'),
-        h('b', null, tr('怎么用好工作流？','How to use the workflow')),
-        h('p', null, tr('从 SDD 理论到 Native / Classic / 自定义的完整说明。','Theory, Native, Classic and custom workflows in one guide.')),
-        h('em', null, tr('打开说明','Open guide'))));
-      const workflowSyncTitle = !platformOnline
-        ? tr('平台离线，先在设置里连接平台','Platform offline — connect it in settings')
-        : !version
-          ? tr('先完成一次分析再同步','Run an analysis before syncing')
-          : syncing || busy
-            ? tr('正在同步…','Syncing…')
-            : tr('把当前工作流同步到平台','Sync workflow to platform');
-      const workflowView = h('div', { className: 'av-wf' },
-        h('div', { className: 'av-wf-head' },
+      const workflowCard = (label, value, note, chip, tone, glyph) => h('div', { className: `av-wf-stat ${tone || ''}` },
+        h('div', { className: 'av-wf-stat-top' }, h('span', null, label), h('i', null, glyph)),
+        h('b', null, value),
+        h('div', { className: 'av-wf-stat-foot' }, h('em', null, chip), h('small', null, note)));
+      const workflowFilterCounts = { active: workflowNonArchived.length, archived: workflowArchived.length, all: workflowChanges.length };
+      const workflowFilterTabs = [['active', tr('活跃', 'Active')], ['archived', tr('已归档', 'Archived')], ['all', tr('全部', 'All')]].map(([key, label]) => h('button', {
+        key,
+        type: 'button',
+        className: `av-wf-filter-tab ${workflowFilter === key ? 'on' : ''}`,
+        onClick: () => setWorkflowFilter(key),
+      }, label, h('span', null, workflowFilterCounts[key])));
+      const workflowItem = (change) => h('button', {
+        key: change.id,
+        type: 'button',
+        className: `av-wf-item ${workflowSelectedId === change.id ? 'on' : ''} ${change.status === 'invalid' ? 'invalid' : ''}`,
+        onClick: () => selectWorkflowChange(change),
+      },
+      h('div', { className: 'av-wf-item-top' },
+        h('b', null, change.title || change.name),
+        h('span', { className: `av-tag ${change.status === 'archived' ? '' : change.status === 'invalid' ? 'warn' : 'ok'}` }, change.status === 'archived' ? tr('已归档', 'Archived') : change.status === 'invalid' ? tr('需检查', 'Check') : tr('活跃', 'Active'))),
+      h('div', { className: 'av-wf-item-meta' }, `${workflowLabel(change)} · ${workflowStage(change)}`, h('em', null, change.status === 'archived' ? workflowDate(change.completedAt) : workflowDate(change.updatedAt))),
+      h('div', { className: 'av-wf-item-bar' }, h('i', { style: { width: `${workflowProgress(change)}%` } })),
+      h('div', { className: 'av-wf-item-foot' }, h('span', null, `${workflowAcceptance(change).passed}/${workflowAcceptance(change).total} ${tr('验收', 'acceptance')}`), h('strong', null, `${workflowProgress(change)}%`)));
+      const workflowEmpty = !workflowChanges.length;
+      const workflowShell = h('div', { className: 'av-wf-shell' },
+        h('div', { className: 'av-wf-top' },
           h('div', null,
             h('div', { className: 'av-kicker' }, 'WORKFLOW · SDD CONTROL'),
-            h('h2', null, tr('SDD 工作流与交付','SDD workflow & delivery')),
-            h('p', null, tr('SDD 把一句需求推进到可验收的规格、实现和归档；Comet 负责承载这条路径。ArcVista 只读取项目里的正式产物，不需要再打开 Comet Dashboard。','SDD turns a request into an accepted spec, implementation and archive; Comet carries the path. ArcVista reads the formal artifacts in place — no separate Comet Dashboard.'))),
+            h('h2', null, tr('SDD 工作流', 'SDD workflow')),
+            h('p', null, tr('把需求、规格、验收和归档放在同一条可追溯链路上。ArcVista 只读取项目产物，不启动 Comet Dashboard。', 'Requirements, specs, acceptance and archive on one traceable path. ArcVista reads project artifacts in place.'))),
           h('div', { className: 'av-wf-actions' },
-            h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('说明','Guide')),
-            syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: syncing || busy || !version || !platformOnline, onClick: syncPlatform, title: workflowSyncTitle }, syncing ? tr('同步中…','Syncing…') : tr('同步到平台','Sync to platform')),
-            h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('刷新','Refresh')))),
-        workflowLoading && !workflowData ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取工作流产物','Reading workflow artifacts')), h('p', null, tr('正在扫描 Comet / OpenSpec 目录。','Scanning Comet / OpenSpec directories.')))
-          : workflowError ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取工作流失败','Could not read the workflow')), h('p', null, workflowError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('重试','Retry')))
-            : !workflowLoaded ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取工作流产物','Reading workflow artifacts')), h('p', null, tr('正在扫描 Comet / OpenSpec 目录。','Scanning Comet / OpenSpec directories.')))
-              : !workflowCatalog || !workflowChanges.length ? h('div', { className: 'av-wf-state empty' },
-                h('b', null, tr('这个项目还没有工作流产物','No workflow artifacts yet')),
-                h('p', null, tr('初始化 Comet 或 OpenSpec 后，change、验收和结项会出现在这里。先看说明了解三种工作流。','After initializing Comet or OpenSpec, changes, acceptance and completions appear here. Read the guide to choose a workflow.')),
-                h('button', { className: 'av-btn primary', type: 'button', onClick: openWorkflowGuide }, tr('打开说明','Open guide')))
-              : h(React.Fragment, null,
-                h('div', { className: 'av-wf-kpis' },
-                  h('div', { className: 'av-wf-kpi' }, h('span', null, tr('进行中','Active')), h('b', null, workflowMetrics.active ?? workflowActive.length), h('em', null, `${workflowArchived.length} ${tr('已归档','archived')}`)),
-                  h('div', { className: 'av-wf-kpi' }, h('span', null, tr('本月启动','Started this month')), h('b', null, workflowMetrics.startedThisMonth ?? 0), h('em', { className: (workflowMetrics.delta?.started || 0) < 0 ? 'down' : '' }, `${workflowDelta(workflowMetrics.delta?.started || 0)} ${tr('环比','MoM')}`)),
-                  h('div', { className: 'av-wf-kpi' }, h('span', null, tr('本月结项','Completed this month')), h('b', null, workflowMetrics.completedThisMonth ?? 0), h('em', { className: (workflowMetrics.delta?.completed || 0) < 0 ? 'down' : '' }, `${workflowDelta(workflowMetrics.delta?.completed || 0)} ${tr('环比','MoM')}`)),
-                  h('div', { className: 'av-wf-kpi' }, h('span', null, tr('验收通过率','Acceptance rate')), h('b', null, workflowMetrics.acceptanceRate == null ? '—' : `${workflowMetrics.acceptanceRate}%`), h('em', null, `${tr('变更','Changes')} ${workflowCounted}`)),
-                  h('div', { className: 'av-wf-kpi' }, h('span', null, tr('阻塞','Blocked')), h('b', null, workflowMetrics.blocked ?? 0), h('em', { className: (workflowMetrics.overdue || 0) > 0 ? 'down' : '' }, `${tr('逾期','Overdue')} ${workflowMetrics.overdue ?? 0}`))),
-                h('div', { className: 'av-wf-phases' }, workflowPhaseColumns.map((phase) => h('div', { className: 'av-wf-phase', key: phase.key },
-                  h('span', null, phase.label),
-                  h('b', null, workflowPhaseCount(phase.key)),
-                  h('i', { style: { width: `${Math.min(100, workflowPhaseCount(phase.key) * 18)}%` } })))),
-                h('div', { className: 'av-wf-layout' }, h('section', { className: 'av-wf-main' }, workflowList), workflowSide)));
-
-      const workflowDrawerUpdated = workflowDrawer
-        ? (workflowDrawer.updatedAt || (workflowDrawer.mode === 'guide' ? workflowData?.guide?.updatedAt : null))
-        : null;
+            h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('说明', 'Guide')),
+            syncEnabled && h('button', { className: 'av-btn', type: 'button', disabled: syncing || busy || !version || !platformOnline, onClick: syncPlatform, title: !version ? tr('先完成一次分析再同步', 'Analyze once before syncing') : platformOnline ? tr('把当前工作流同步到平台', 'Sync workflow to platform') : tr('平台离线', 'Platform offline') }, syncing ? tr('同步中…', 'Syncing…') : tr('同步到平台', 'Sync to platform')),
+            h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('刷新', 'Refresh')))),
+        workflowLoading && !workflowData ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取工作流产物', 'Reading workflow artifacts')), h('p', null, tr('正在扫描 Comet / OpenSpec 目录。', 'Scanning Comet and OpenSpec directories.')))
+          : workflowError ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取工作流失败', 'Could not read the workflow')), h('p', null, workflowError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('重试', 'Retry')))
+            : workflowEmpty ? h('div', { className: 'av-wf-state empty' },
+              h('b', null, tr('这个项目还没有工作流产物', 'No workflow artifacts yet')),
+              h('p', null, tr('初始化 Comet 或 OpenSpec 后，change、验收和结项会出现在这里。先看说明了解 Native / Classic / 自定义工作流。', 'After initializing Comet or OpenSpec, changes, acceptance and completions appear here. Read the guide to choose a workflow.')),
+              h('button', { className: 'av-btn primary', type: 'button', onClick: openWorkflowGuide }, tr('打开说明', 'Open guide')))
+            : h(React.Fragment, null,
+              h('div', { className: 'av-wf-stats' },
+                workflowCard(tr('活跃变更', 'Active changes'), workflowActive.length, tr('当前工作流', 'Current workflow'), workflowActive.length ? tr('活跃', 'Active') : tr('清零', 'Clear'), 'teal', '◈'),
+                workflowCard(tr('已归档变更', 'Archived changes'), workflowArchived.length, tr('历史变更已归档', 'Archived history'), workflowArchived.length ? tr('已完成', 'Done') : tr('暂无', 'None'), 'slate', '✓'),
+                workflowCard(tr('正在执行', 'Executing'), workflowExecuting, tr('开发 / 验收阶段', 'Build / Verify phase'), workflowExecuting ? tr('执行中', 'Running') : tr('空闲', 'Idle'), 'amber', '◉'),
+                workflowCard(tr('失败或阻塞', 'Failed or blocked'), workflowFailed, tr('需检查的变更', 'Changes needing attention'), workflowFailed ? tr('需关注', 'Attention') : tr('健康', 'Healthy'), workflowFailed ? 'danger' : 'sage', '⚠'),
+                workflowCard(tr('待验收项', 'Pending acceptance'), workflowPending, tr('全部活跃变更', 'All non-archived changes'), workflowPending ? tr('待处理', 'Pending') : tr('已处理', 'Handled'), 'violet', '◇')),
+              h('div', { className: 'av-wf-grid' },
+                h('aside', { className: 'av-wf-explorer' },
+                  h('div', { className: 'av-wf-explorer-head' }, h('b', null, 'Changes Explorer'), h('span', null, workflowFilterCounts.all)),
+                  h('div', { className: 'av-wf-filter' }, workflowFilterTabs),
+                  h('div', { className: 'av-wf-list' }, workflowScoped.length ? workflowScoped.map(workflowItem) : h('div', { className: 'av-wf-list-empty' }, tr('这个分组没有变更。', 'No changes in this filter.')))),
+                h('main', { className: 'av-wf-detail' },
+                  !workflowCurrent ? h('div', { className: 'av-wf-state empty' }, h('b', null, tr('选择一个变更', 'Select a change')), h('p', null, tr('从左侧 Changes Explorer 选择变更查看生命周期、产物和验收。', 'Pick a change from Changes Explorer to inspect lifecycle, artifacts and acceptance.')))
+                    : workflowDetailLoading && !workflowDetail ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取变更详情', 'Reading change detail')))
+                      : workflowDetailError ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取变更失败', 'Could not read change')), h('p', null, workflowDetailError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowSelectedId(null) }, tr('返回', 'Back')))
+                        : h(React.Fragment, null,
+                          h('div', { className: 'av-wf-detail-head' },
+                            h('div', null,
+                              h('div', { className: 'av-wf-detail-kicker' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? 'ARCHIVE' : workflowCurrent.status === 'invalid' ? 'CHECK' : 'ACTIVE'}`),
+                              h('div', { className: 'av-wf-title-row' }, h('h3', null, workflowCurrent.title || workflowCurrent.name), h('button', { className: 'av-wf-copy', type: 'button', onClick: workflowCopy, title: tr('复制 change 名称', 'Copy change name') }, '⧉')),
+                              h('div', { className: 'av-wf-head-meta' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
+                            h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
+                          h('section', { className: 'av-wf-card av-wf-lifecycle' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', null, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : tr('进行中', 'Active'))),
+                            h('div', { className: 'av-wf-stepper' }, workflowStageList.map((stage, index) => {
+                              const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
+                              const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
+                              return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
+                                h('i', null, done ? '✓' : String(index + 1)),
+                                h('b', null, stage.label),
+                                active ? h('em', null, workflowStage(workflowCurrent)) : null);
+                            })),
+                            h('p', { className: 'av-wf-step-note' }, workflowCurrent.status === 'archived' ? tr('已归档：全部阶段完成', 'Archived: all stages complete') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
+                          h('section', { className: 'av-wf-card' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('关键产物', 'Key artifacts')), h('span', null, `${workflowArtifactRows.length} ${tr('项', 'items')}`)),
+                            h('div', { className: 'av-wf-artifact-list' }, workflowArtifactRows.length ? workflowArtifactRows.map((artifact) => {
+                              const detailed = workflowDetail?.artifacts?.find((item) => item.key === artifact.key);
+                              const previewable = Boolean(detailed?.content);
+                              return h('button', { key: artifact.key, className: `av-wf-artifact-row ${previewable ? '' : 'disabled'}`, type: 'button', disabled: !previewable, onClick: () => openWorkflowArtifact(artifact), title: previewable ? tr('预览产物', 'Preview artifact') : artifact.path },
+                                h('span', { className: 'av-wf-artifact-dot' }),
+                                h('b', null, artifact.label || artifact.key),
+                                h('em', null, artifact.key === 'state' ? tr('工作流状态', 'Workflow state') : artifact.path.split('/').pop() || artifact.type || 'markdown'),
+                                h('i', null, previewable ? '›' : '—'));
+                            }) : h('p', { className: 'av-wf-card-empty' }, tr('当前变更没有关键产物。', 'No key artifacts.')))),
+                          h('div', { className: 'av-wf-two' },
+                            h('section', { className: 'av-wf-card' },
+                              h('div', { className: 'av-wf-card-head' }, h('b', null, tr('循环与恢复', 'Loop & recovery')), h('span', null, workflowCurrent.status === 'archived' ? tr('归档只读', 'Archive read-only') : tr('当前状态', 'Current'))),
+                              h('div', { className: 'av-wf-kv' },
+                                h('span', null, tr('当前阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent)),
+                                h('span', null, tr('验收进度', 'Acceptance')), h('b', null, `${workflowAcceptance(workflowCurrent).passed}/${workflowAcceptance(workflowCurrent).total}`),
+                                h('span', null, tr('创建时间', 'Created')), h('b', null, workflowTime(workflowCurrent.createdAt)),
+                                h('span', null, tr('最近更新', 'Updated')), h('b', null, workflowTime(workflowCurrent.updatedAt)),
+                                h('span', null, tr('预计结束', 'Expected')), h('b', null, workflowTime(workflowCurrent.estimatedFinishAt || workflowCurrent.targetAt))),
+                              h('p', { className: 'av-wf-card-note' }, tr('归档只读；工作流状态和验收结果由 Comet Runtime 维护。', 'Archive is read-only; workflow state and acceptance are maintained by Comet Runtime.'))),
+                            h('section', { className: 'av-wf-card' },
+                              h('div', { className: 'av-wf-card-head' }, h('b', null, tr('变更范围', 'Scope')), h('span', null, `${workflowDetailSpecs.length} ${tr('个 capability', 'capabilities')}`)),
+                              h('div', { className: 'av-wf-scope-stats' },
+                                h('div', null, h('b', null, String(workflowSpecCounts.create + workflowSpecCounts.other)), h('span', null, tr('新增', 'Added'))),
+                                h('div', null, h('b', null, String(workflowSpecCounts.modify)), h('span', null, tr('修改', 'Modified'))),
+                                h('div', null, h('b', null, String(workflowSpecCounts.remove)), h('span', null, tr('删除', 'Removed')))),
+                              h('div', { className: 'av-wf-capabilities' }, workflowDetailSpecs.length ? workflowDetailSpecs.map((spec) => h('span', { key: spec.capability }, spec.capability, h('em', null, spec.operation === 'create' ? tr('新增', 'New') : spec.operation === 'modify' ? tr('修改', 'Modify') : spec.operation === 'remove' ? tr('删除', 'Remove') : tr('关联', 'Linked')))) : h('p', { className: 'av-wf-card-empty' }, tr('没有关联规格。', 'No linked specs.')))),
+                          h('section', { className: 'av-wf-card av-wf-accept-card' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('验收状态', 'Acceptance')), h('span', { className: `av-wf-accept-pill ${workflowAcceptancePercent === 100 ? 'done' : ''}` }, `${workflowAcceptancePercent}% ${workflowAcceptancePercent === 100 ? tr('已处理', 'Handled') : tr('进行中', 'In progress')}`)),
+                            h('div', { className: 'av-wf-accept-bar' }, h('i', { style: { width: `${workflowAcceptancePercent}%` } })),
+                            h('div', { className: 'av-wf-accept-stats' },
+                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).passed || 0)), h('span', null, tr('通过', 'Passed'))),
+                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).failed || 0)), h('span', null, tr('失败', 'Failed'))),
+                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).blocked || 0)), h('span', null, tr('阻塞', 'Blocked'))),
+                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).pending || 0)), h('span', null, tr('待验证', 'Pending')))),
+                            workflowDetailAcceptance.length ? h('div', { className: 'av-wf-accept-list' }, workflowDetailAcceptance.map((item) => h('article', { key: item.id, className: `av-wf-accept-item ${workflowResultClass(item.result)}` },
+                              h('div', { className: 'av-wf-accept-head' }, h('b', null, item.id), h('span', null, item.source || 'brief.md'), h('em', null, workflowResultLabel(item.result))),
+                              h('p', null, workflowText(item.text) || '—'),
+                              workflowText(item.reason) ? h('small', null, workflowText(item.reason)) : null))) : h('p', { className: 'av-wf-card-empty' }, tr('尚未提交验收项。', 'No acceptance items yet.'))),
+                          h('section', { className: 'av-wf-card' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('检查结果', 'Checks')), h('span', { className: `av-tag ${workflowResultClass(workflowVerificationResult) === 'passed' ? 'ok' : workflowResultClass(workflowVerificationResult) === 'failed' ? 'risk' : 'warn'}` }, workflowResultLabel(workflowVerificationResult))),
+                            h('div', { className: 'av-wf-kv' },
+                              h('span', null, tr('验收结论', 'Verdict')), h('b', null, workflowResultLabel(workflowVerificationResult)),
+                              h('span', null, tr('保证方式', 'Assurance')), h('b', null, workflowVerification.assurance || '—'),
+                              h('span', null, tr('完成时间', 'Completed')), h('b', null, workflowTime(workflowVerification.completedAt)),
+                              h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
+                            workflowVerification.markdown ? h('details', { className: 'av-wf-verification' },
+                              h('summary', null, h('span', null, tr('查看验收报告', 'Open verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
+                              h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : h('p', { className: 'av-wf-card-empty' }, tr('尚未生成验收报告。', 'No verification report yet.'))),
+                          h('section', { className: 'av-wf-card' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('阻塞项', 'Blockers')), h('span', null, workflowDetailBlockers.length ? `${workflowDetailBlockers.length} ${tr('项', 'items')}` : tr('无', 'None'))),
+                            workflowDetailBlockers.length ? workflowDetailBlockers.map((blocker, index) => h('p', { key: index, className: 'av-wf-blocker' }, workflowText(blocker.reason) || blocker.owner || tr('阻塞项', 'Blocked item'))) : h('p', { className: 'av-wf-card-empty' }, tr('当前没有持久化阻塞项。', 'No persisted blockers.'))),
+                          (workflowDetailWarnings || []).length ? h('section', { className: 'av-wf-card' },
+                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
+                            workflowDetailWarnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null)),
+                h('aside', { className: 'av-wf-rail' },
+                  h('section', { className: 'av-wf-rail-card' },
+                    h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('任务状态', 'Task status')), h('span', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('业务检查点', 'Checkpoint'))),
+                    h('div', { className: 'av-wf-rail-kv' },
+                      h('span', null, tr('任务来源', 'Source')), h('b', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('工作流产物', 'Workflow artifact')),
+                      h('span', null, tr('执行阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent) || '—'),
+                      h('span', null, tr('执行者', 'Executor')), h('b', null, workflowCurrent?.owner || tr('当前无执行者', 'No executor')),
+                      h('span', null, tr('验收结果', 'Acceptance')), h('b', null, workflowResultLabel(workflowVerificationResult)))),
+                  h('section', { className: 'av-wf-rail-card' },
+                    h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('当前阻塞', 'Blockers')), h('span', { className: workflowDetailBlockers.length ? 'warn' : 'ok' }, workflowDetailBlockers.length ? `${workflowDetailBlockers.length}` : tr('无', 'None'))),
+                    workflowDetailBlockers.length ? workflowDetailBlockers.map((blocker, index) => h('p', { key: index, className: 'av-wf-rail-note' }, workflowText(blocker.reason) || blocker.owner || tr('阻塞项', 'Blocked item'))) : h('p', { className: 'av-wf-rail-empty' }, tr('当前没有阻止工作流推进的事项。', 'Nothing blocks this workflow.'))),
+                  h('section', { className: 'av-wf-rail-card' },
+                    h('div', { className: 'av-wf-rail-head' }, h('b', null, 'Git'), h('span', null, workflowGit?.dirty ? tr('有未提交', 'Dirty') : tr('干净', 'Clean'))),
+                    h('div', { className: 'av-wf-rail-kv' },
+                      h('span', null, tr('分支', 'Branch')), h('b', null, workflowGit?.branch || '—'),
+                      h('span', null, 'HEAD'), h('b', { title: workflowGit?.commit || '' }, workflowGit?.commit ? workflowGit.commit.slice(0, 8) : '—'),
+                      h('span', null, tr('未提交', 'Dirty')), h('b', null, workflowGit?.dirty ? tr('是', 'Yes') : tr('否', 'No')))))))));
       const workflowDrawerEl = workflowDrawer ? h('div', {
         className: 'av-wf-drawer-scrim',
         onClick: (event) => { if (event.target === event.currentTarget) closeWorkflowDrawer(); },
-      }, h('aside', {
-        className: 'av-wf-drawer',
-        role: 'dialog',
-        'aria-modal': 'true',
-        'aria-label': workflowDrawer.mode === 'guide' ? tr('SDD 与 Comet 工作流指南','SDD & Comet guide') : tr('变更详情','Change detail'),
-        onClick: (event) => event.stopPropagation(),
-      },
+      }, h('aside', { className: 'av-wf-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': workflowDrawer.mode === 'guide' ? tr('SDD 与 Comet 工作流指南', 'SDD and Comet guide') : (workflowDrawer.title || tr('产物预览', 'Artifact preview')), onClick: (event) => event.stopPropagation() },
         h('div', { className: 'av-wf-drawer-head' },
           h('div', null,
-            h('div', { className: 'av-wf-drawer-kicker' }, workflowDrawer.mode === 'guide' ? 'GUIDE · SDD' : 'CHANGE · DETAIL'),
-            h('h2', null, workflowDrawer.mode === 'guide' ? tr('SDD 与 Comet 工作流指南','SDD & Comet guide') : (workflowDrawer.change?.title || workflowDrawer.change?.name || tr('变更详情','Change detail'))),
-            workflowDrawerUpdated ? h('p', { className: 'av-wf-drawer-updated' }, `${tr('更新','Updated')} ${workflowDateTime(workflowDrawerUpdated)}`) : null),
-          h('button', { ref: workflowDrawerCloseRef, className: 'av-wf-drawer-close', type: 'button', onClick: closeWorkflowDrawer, title: tr('关闭','Close'), 'aria-label': tr('关闭','Close') }, '×')),
+            h('div', { className: 'av-wf-drawer-kicker' }, workflowDrawer.mode === 'guide' ? 'GUIDE · SDD' : 'ARTIFACT · PREVIEW'),
+            h('h2', null, workflowDrawer.mode === 'guide' ? tr('SDD 与 Comet 工作流指南', 'SDD & Comet guide') : (workflowDrawer.title || tr('产物预览', 'Artifact preview'))),
+            workflowDrawer.mode === 'guide' && workflowDrawer.updatedAt ? h('p', { className: 'av-wf-drawer-sub' }, `${tr('更新于', 'Updated')} ${workflowTime(workflowDrawer.updatedAt)}`) : null),
+          h('button', { className: 'av-wf-drawer-close', type: 'button', ref: workflowDrawerCloseRef, onClick: closeWorkflowDrawer, 'aria-label': tr('关闭', 'Close') }, '×')),
         h('div', { className: 'av-wf-drawer-body' },
-          workflowDrawer.loading ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取中…','Loading…')))
-            : workflowDrawer.mode === 'guide' ? (workflowDrawer.error
-              ? h('div', null,
-                h('div', { className: 'av-wf-state error' }, h('b', null, tr('说明文档读取失败','Could not load the guide')), h('p', null, workflowDrawer.error), h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('重试','Retry'))),
-                h('div', { className: 'av-wf-guide-summary' },
-                  h('h3', null, tr('内置摘要','Built-in summary')),
-                  h('p', null, tr('SDD 把一句需求拆成可追溯的规格、实现和验收；每个 change 都有明确的阶段和验收项，归档时保留完成记录。','SDD turns a request into a traceable spec, implementation and acceptance record.')),
-                  h('p', null, tr('Comet 承载长程任务：Native 走 Shape → Build → Verify → Archive，Classic / OpenSpec 走 Open → Design → Build → Verify → Archive。ArcVista 只读渲染，不推进流程。','Comet carries long-running work: Native runs Shape → Build → Verify → Archive; Classic and OpenSpec run Open → Design → Build → Verify → Archive. ArcVista is read-only.')),
-                  h('p', null, tr('页面顶部 KPI 看节奏，阶段条看分布，点开列表看验收与产物；同步到平台只上传元数据，不上传源码。','KPIs show the cadence, the phase strip shows the mix, and rows open acceptance and artifacts. Sync uploads metadata only, never source.'))))
-              : workflowDrawer.markdown
-                ? h(MarkdownLite, { text: workflowDrawer.markdown, assetsBase: workflowDrawer.assetsBase })
-                : h('div', { className: 'av-wf-state empty' }, h('p', null, tr('说明文档暂时不可用。','The guide is unavailable.')), h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('重试','Retry'))))
-              : workflowDrawer.error ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取失败','Could not load')), h('p', null, workflowDrawer.error), h('button', { className: 'av-btn', type: 'button', onClick: () => openWorkflowChange(workflowDrawer.change) }, tr('重试','Retry')))
-                : (() => {
-                  const dc = workflowDrawer.data?.change || workflowDrawer.change || {};
-                  const artifacts = workflowDrawer.data?.artifacts || dc.artifacts || [];
-                  const acceptance = workflowDrawer.data?.acceptance || [];
-                  const specs = workflowDrawer.data?.specs || [];
-                  const children = workflowDrawer.data?.children || dc.children || [];
-                  const blockers = workflowDrawer.data?.blockers || dc.blockers || [];
-                  // A capability can appear both in the catalog specs and in the
-                  // artifact list; keep one preview, under Specs.
-                  const specKeys = new Set([
-                    ...specs.map((spec) => spec.capability).filter(Boolean),
-                    ...specs.map((spec) => spec.path).filter(Boolean),
-                  ]);
-                  const visibleArtifacts = artifacts.filter((artifact) => {
-                    const capability = typeof artifact.key === 'string' && artifact.key.startsWith('spec:') ? artifact.key.slice(5) : null;
-                    return !(capability && specKeys.has(capability)) && !specKeys.has(artifact.path);
-                  }).filter((artifact) => artifact.exists);
-                  const archived = dc.status === 'archived';
-                  const cycleDays = archived ? workflowCycleDays(dc) : null;
-                  return h(React.Fragment, null,
-                    h('div', { className: 'av-wf-detail-meta' },
-                      h('span', null, h('b', null, workflowLabels[dc.workflow] || dc.workflow)), h('span', null, workflowPhaseLabels[dc.phase] || dc.phase),
-                      dc.status === 'invalid' ? h('span', { className: 'av-tag warn' }, workflowInvalidLabel) : null,
-                      h('span', null, `${tr('负责人','Owner')} ${dc.owner || tr('未指定','Unassigned')}`),
-                      h('span', null, `${tr('进度','Progress')} ${dc.progress ?? 0}%`),
-                      h('span', null, `${tr('创建','Created')} ${workflowDate(dc.createdAt)}`),
-                      h('span', null, `${tr('预计结束','Expected')} ${workflowDate(dc.estimatedFinishAt || dc.targetAt)}`),
-                      archived ? h('span', null, `${tr('结项','Completed')} ${workflowDate(dc.completedAt)}`) : null,
-                      cycleDays != null ? h('span', null, `${tr('周期','Cycle')} ${cycleDays}d`) : null),
-                    dc.summary ? h('p', { className: 'av-wf-detail-summary' }, dc.summary) : null,
-                    acceptance.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('验收项','Acceptance')),
-                      h('div', { className: 'av-wf-acceptance' }, acceptance.map((item, index) => {
-                        const resultClass = workflowAcceptanceClass(item.result);
-                        return h('div', { key: item.id || index, className: `av-wf-acceptance-row ${resultClass}` },
-                          h('b', null, item.id || String(index + 1)),
-                          h('div', { className: 'av-wf-acceptance-main' },
-                            h('span', null, item.text || '—'),
-                            item.reason ? h('em', { className: 'av-wf-acceptance-reason' }, item.reason) : null,
-                            item.source ? h('em', { className: 'av-wf-acceptance-source' }, item.source) : null),
-                          h('em', { className: 'av-wf-acceptance-result' }, workflowAcceptanceLabels[resultClass]));
-                      }))) : null,
-                    specs.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('关联规格','Specs')),
-                      specs.map((spec) => h('details', { key: spec.capability, className: 'av-wf-artifact' },
-                        h('summary', null, h('b', null, spec.capability), h('span', null, spec.operation || spec.title || '')),
-                        spec.content ? h(React.Fragment, null, workflowTruncatedNote(spec.truncated), h(MarkdownLite, { text: spec.content, assetsBase: workflowDrawer.assetsBase })) : h('p', null, tr('没有可预览内容。','No preview available.'))))) : null,
-                    visibleArtifacts.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('产物','Artifacts')),
-                      visibleArtifacts.map((artifact) => h('details', { key: artifact.key, className: 'av-wf-artifact' },
-                        h('summary', null, h('b', null, artifact.label), h('span', null, artifact.path)),
-                        artifact.content ? h(React.Fragment, null, workflowTruncatedNote(artifact.truncated), h(MarkdownLite, { text: artifact.content, assetsBase: workflowDrawer.assetsBase })) : h('p', null, tr('该产物只展示元数据，不渲染正文。','Metadata only; content is not rendered.'))))) : null,
-                    children.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('Supervisor 子任务','Supervisor children')),
-                      children.map((child) => h('div', { key: child.name, className: 'av-wf-child' }, h('b', null, child.name), h('span', null, child.status || ''), child.covers?.length ? h('em', null, child.covers.join(' · ')) : null))) : null,
-                    blockers.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('阻塞','Blockers')),
-                      blockers.map((blocker, index) => {
-                        const reason = typeof blocker === 'string' ? blocker : (typeof blocker?.reason === 'string' ? blocker.reason : '');
-                        const owner = typeof blocker?.owner === 'string' ? blocker.owner : '';
-                        const ids = Array.isArray(blocker?.acceptanceIds) ? blocker.acceptanceIds : [];
-                        return h('p', { key: index, className: 'av-wf-blocker' },
-                          reason || owner || tr('阻塞项','Blocked item'),
-                          ids.length ? h('span', { className: 'av-wf-blocker-ids' }, ids.join(' · ')) : null);
-                      })) : null,
-                    workflowDrawer.data?.warnings?.length ? h('section', { className: 'av-wf-detail-section' },
-                      h('h3', null, tr('读取提示','Warnings')),
-                      workflowDrawer.data.warnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null);
-                })()))) : null;
-
-
+          workflowDrawer.loading ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取中…', 'Loading…')))
+            : workflowDrawer.error ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取失败', 'Could not load')), h('p', null, workflowDrawer.error), workflowDrawer.mode === 'guide' ? h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('重试', 'Retry')) : null)
+              : workflowDrawer.markdown ? h(React.Fragment, null,
+                workflowDrawer.truncated ? h('p', { className: 'av-wf-warning' }, tr('内容超过 256KB，已截断预览。', 'Preview truncated at 256KB.')) : null,
+                h(MarkdownLite, { text: workflowDrawer.markdown, assetsBase: workflowDrawer.assetsBase || '' }))
+                : h('div', { className: 'av-wf-state empty' }, h('p', null, tr('没有可预览内容。', 'No preview available.')))))) : null;
       const reportDate = reportView?.generatedAt ? new Date(reportView.generatedAt).toLocaleString('zh-CN') : '';
       const report = reportView?.report || null;
       const verdictClass = report?.verdict === '改善' ? 'good' : report?.verdict === '退化' ? 'bad' : report?.verdict === '需关注' ? 'warn' : '';

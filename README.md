@@ -188,7 +188,7 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 ![工作流页示意](plugin/docs/workflow-assets/workflow-page-demo.svg)
 
-*图 13 · 工作流页示意：KPI、阶段条、进行中 / 已归档列表、近 6 个月节奏、详情抽屉与说明入口。*
+*图 13 · 工作流页示意：五 KPI、Changes Explorer、生命周期/产物/验收工作区、右侧任务与 Git 摘要。*
 
 #### 11. 设置
 
