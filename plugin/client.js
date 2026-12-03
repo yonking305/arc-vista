@@ -711,11 +711,11 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-history-item p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:5px 0 0; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
       .av-page .av-wf-history-item small { display:block; margin-top:5px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-wf-detail-head { background:var(--av-panel); border:1px solid var(--av-line); padding:16px 18px; }
-      .av-page .av-wf-detail-head h3 { font-size:24px; line-height:1.25; }
+      .av-page .av-wf-detail-head h3 { font-size:20px; line-height:1.3; }
       .av-page .av-wf-head-meta { margin-top:8px; font-size:13px; }
       .av-page .av-wf-header-status { padding:5px 13px; font-size:11px; }
       .av-page .av-wf-lifecycle .av-wf-card-head { padding:14px 18px; }
-      .av-page .av-wf-lifecycle .av-wf-card-head b { font:600 17px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-card-head b { font:600 15px var(--av-sans); }
       .av-page .av-wf-archive-pill { padding:5px 12px; background:var(--av-panel-2); color:var(--av-muted); font:11px var(--av-sans); }
       .av-page .av-wf-lifecycle .av-wf-stepper { margin:18px 28px 6px; }
       .av-page .av-wf-lifecycle .av-wf-stepper::before { left:var(--wf-step-left); right:var(--wf-step-left); top:16px; height:2px; background:var(--av-line-2); }
