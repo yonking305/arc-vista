@@ -291,6 +291,8 @@ test('native model reads folded verification, workspace, owner and estimated fin
     assurance: 'manual',
     summary: 'All acceptance examples were exercised against the staging build.',
     completedAt: '2026-12-03T01:00:00.000Z',
+    checks: [],
+    reportedChecks: [],
   });
   assert.equal(change.estimatedFinishAt, '2026-12-05T06:00:00.000Z');
   assert.equal(change.targetAt, null);
@@ -401,4 +403,48 @@ test('metrics aggregate months in Asia/Shanghai and accept blockedReason', () =>
   assert.equal(metrics.months.find((month) => month.month === '2026-12').completed, 1);
   assert.equal(metrics.months.find((month) => month.month === '2026-11').completed, 1);
   assert.equal(metrics.blocked, 1);
+});
+
+test('native state exposes verification checks and execution history', () => {
+  const state = parseNativeState(`schema: comet.native.v4
+name: proof
+phase: archive
+status: done
+verification:
+  result: pass
+  verdict: pass
+  assurance: skill-coordinated
+  checks:
+    - id: build
+      name:
+        text: Build
+      status: passed
+      exit_code: 0
+      duration_ms: 1200
+  completed_at: 2026-12-03T03:00:00.000Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: fail
+    unresolved_ids: [A1]
+    summary:
+      text: first pass failed
+    completed_at: 2026-12-03T01:00:00.000Z
+  - goal_cycle: 1
+    iteration: 2
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text: second pass passed
+    completed_at: 2026-12-03T03:00:00.000Z
+`);
+  assert.equal(state.warnings.length, 0);
+  assert.equal(state.values.verification.checks[0].name, 'Build');
+  assert.equal(state.values.verification.checks[0].exitCode, 0);
+  assert.equal(state.history.length, 2);
+  assert.equal(state.history[0].outcome, 'fail');
+  assert.deepEqual(state.history[0].unresolvedIds, ['A1']);
+  assert.equal(state.history[1].summary, 'second pass passed');
 });

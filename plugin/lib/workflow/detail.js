@@ -171,6 +171,7 @@ export async function readWorkflowDetail(root, changeId, { now = new Date(), pro
     artifacts,
     specs,
     verification,
+    history: detail.history || [],
     warnings,
   };
 }

@@ -141,6 +141,7 @@ export async function readWorkflowChange(root, changeId, { now = new Date(), pro
     artifacts: change.artifacts,
     specs: change.specs,
     verification: change.verification,
+    history: change.history || [],
     warnings: [...(change.warnings || [])],
   };
   const reader = DETAIL_READERS[change.workflow];

@@ -112,7 +112,7 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     if (message) warnings.push(message);
   }
   const state = stateRead.text == null
-    ? { values: {}, acceptance: [], blockers: [], children: [], warnings: [] }
+    ? { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: [] }
     : parseNativeState(stateRead.text);
   const stateInvalid = Boolean(stateRead.problem) || state.warnings.length > 0;
   for (const warning of state.warnings) warnings.push(`${sourcePath}: ${warning}`);
@@ -169,6 +169,8 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
         assurance: verificationState?.assurance ?? verificationMeta.assurance ?? null,
         summary: verificationState?.summary ?? verificationMeta.summary ?? null,
         completedAt: toIso(verificationState?.completed_at) ?? toIso(verificationMeta.completed_at) ?? completedAt,
+        checks: verificationState?.checks || [],
+        reportedChecks: verificationState?.reportedChecks || [],
       }
     : null;
 
@@ -223,6 +225,7 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     blockers,
     blockedReason,
     verification,
+    history: state.history || [],
     children,
     sourcePath,
     sourceRoot: root,
@@ -294,7 +297,7 @@ export async function readNativeChangeDetail(root, change) {
   const changeDir = path.join(projectRoot, ...String(change.sourcePath).split('/'));
   const stateRead = await readTextFile(projectRoot, path.join(changeDir, 'comet-state.yaml'));
   const state = stateRead.text == null
-    ? { values: {}, acceptance: [], blockers: [], children: [], warnings: [] }
+    ? { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: [] }
     : parseNativeState(stateRead.text);
   const warnings = [...state.warnings];
   if (stateRead.problem) {
@@ -306,6 +309,7 @@ export async function readNativeChangeDetail(root, change) {
     acceptance: state.acceptance,
     blockers: state.blockers,
     children: state.children,
+    history: state.history || [],
     warnings,
   };
 }

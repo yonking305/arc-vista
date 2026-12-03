@@ -149,7 +149,8 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 - **中间详情**：选中 change 后直接显示，不需要再开抽屉。依次是标题与 `Archive/Active` 状态、生命周期阶段（Shape → Build → Verify → Archive，Classic/OpenSpec 为 Open → Design → Build → Verify → Archive）、验收状态和检查结果。
 - **关键产物**：brief、spec、verification 等可点击打开产物预览抽屉；`comet-state.yaml` 只显示元数据，不渲染 `run_checkpoint`。
 - **验收状态**：显示 A1..An 的通过/失败/阻塞/待定、文本与原因；百分比按 `passed / total` 计算，归档 change 显示 100%。
-- **右侧状态栏**：关键产物、循环与恢复、变更范围、阻塞项、任务状态（来源、阶段、执行者、验收结果）、执行历史和 Git 摘要（分支、HEAD、未提交状态）。
+- **检查结果**：优先显示结构化检查项（名称、状态、exit code、耗时、说明），完整验收报告折叠在下方，不默认铺开长文。
+- **右侧状态栏**：关键产物、循环与恢复、变更范围、阻塞项、任务状态（来源、阶段、执行者、验收结果）、执行历史（轮次、通过/失败、摘要、时间）和 Git 摘要（分支、HEAD、未提交状态）。
 - **进度条**：Native 来自验收（或 Shape 阶段权重），Classic/OpenSpec 来自任务或验收，归档为 100%。
 
 ![页面示意：左侧 Changes Explorer、中间生命周期与验收、右侧产物与运行状态](assets/workflow-page-demo.svg)

@@ -309,6 +309,22 @@ function normalizeWorkspace(value) {
   };
 }
 
+function normalizeVerificationCheck(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const name = textOf(item.name) || scalarText(item.id);
+  const result = scalarText(item.result) ?? scalarText(item.status);
+  if (!name && !result) return null;
+  return {
+    id: scalarText(item.id),
+    name,
+    result,
+    status: scalarText(item.status) ?? result,
+    note: textOf(item.note),
+    exitCode: Number.isFinite(Number(item.exit_code)) ? Number(item.exit_code) : null,
+    durationMs: Number.isFinite(Number(item.duration_ms)) ? Number(item.duration_ms) : null,
+  };
+}
+
 function normalizeVerification(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   return {
@@ -317,23 +333,38 @@ function normalizeVerification(value) {
     assurance: scalarText(value.assurance),
     summary: textOf(value.summary),
     completed_at: scalarText(value.completed_at),
+    checks: (Array.isArray(value.checks) ? value.checks : []).map(normalizeVerificationCheck).filter(Boolean),
+    reportedChecks: (Array.isArray(value.reported_checks) ? value.reported_checks : []).map(normalizeVerificationCheck).filter(Boolean),
+  };
+}
+
+function normalizeHistory(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  return {
+    goalCycle: Number.isFinite(Number(item.goal_cycle)) ? Number(item.goal_cycle) : null,
+    iteration: Number.isFinite(Number(item.iteration)) ? Number(item.iteration) : null,
+    attempt: Number.isFinite(Number(item.attempt)) ? Number(item.attempt) : null,
+    outcome: scalarText(item.outcome),
+    unresolvedIds: toList(item.unresolved_ids ?? item.unresolvedIds),
+    summary: textOf(item.summary),
+    completedAt: scalarText(item.completed_at),
   };
 }
 
 export function parseNativeState(text) {
   const source = typeof text === 'string' ? text : '';
-  if (source.trim() === '') return { values: {}, acceptance: [], blockers: [], children: [], warnings: ['comet-state.yaml is empty'] };
+  if (source.trim() === '') return { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: ['comet-state.yaml is empty'] };
   if (Buffer.byteLength(source, 'utf8') > MAX_STATE_BYTES) {
-    return { values: {}, acceptance: [], blockers: [], children: [], warnings: ['comet-state.yaml exceeds 512KB'] };
+    return { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: ['comet-state.yaml exceeds 512KB'] };
   }
   let raw;
   try {
     const lines = readLines(source);
-    if (lines.length === 0) return { values: {}, acceptance: [], blockers: [], children: [], warnings: ['comet-state.yaml has no parseable content'] };
+    if (lines.length === 0) return { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: ['comet-state.yaml has no parseable content'] };
     [raw] = parseNode(lines, 0, lines[0].indent);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('state root is not a mapping');
   } catch (error) {
-    return { values: {}, acceptance: [], blockers: [], children: [], warnings: [`cannot parse comet-state.yaml: ${error.message}`] };
+    return { values: {}, acceptance: [], blockers: [], children: [], history: [], warnings: [`cannot parse comet-state.yaml: ${error.message}`] };
   }
   const values = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -353,5 +384,6 @@ export function parseNativeState(text) {
   const acceptance = (Array.isArray(raw.acceptance) ? raw.acceptance : []).map(normalizeAcceptance).filter(Boolean);
   const blockers = (Array.isArray(raw.blockers) ? raw.blockers : []).map(normalizeBlocker).filter(Boolean);
   const children = (Array.isArray(raw.children) ? raw.children : []).map(normalizeChild).filter(Boolean);
-  return { values, acceptance, blockers, children, warnings: [] };
+  const history = (Array.isArray(raw.history) ? raw.history : []).map(normalizeHistory).filter(Boolean);
+  return { values, acceptance, blockers, children, history, warnings: [] };
 }

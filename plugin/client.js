@@ -616,6 +616,74 @@ window.__ModuleLoader__.load({
       @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 310px; } }
       @media (max-width:960px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } }
       @media (max-width:900px) { .av-page .av-wf-grid { grid-template-columns:1fr; } .av-page .av-wf-rail { grid-template-columns:1fr; } }
+      .av-page .av-wf-detail-head h3 { display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:23px; }
+      .av-page .av-wf-accept-head em { padding:2px 6px; border-radius:2px; background:rgba(174,194,116,.12); }
+      .av-page .av-wf-accept-item.failed .av-wf-accept-head em { background:rgba(226,102,74,.14); }
+      .av-page .av-wf-accept-item.blocked .av-wf-accept-head em { background:rgba(217,168,78,.14); }
+      .av-page .av-wf-check-row > em { padding:2px 5px; border-radius:2px; background:rgba(174,194,116,.12); }
+      .av-page .av-wf-check-row.failed > em { background:rgba(226,102,74,.14); }
+      .av-page .av-wf-check-row.pending > em { background:rgba(217,168,78,.14); }
+      .av-page .av-wf-history-top em { padding:2px 5px; border-radius:2px; background:rgba(174,194,116,.12); }
+      .av-page .av-wf-history-item.failed .av-wf-history-top em { background:rgba(226,102,74,.14); }
+
+      .av-page .av-wf-stat-top span { font-size:10px; }
+      .av-page .av-wf-stat b { font-size:32px; }
+      .av-page .av-wf-stat-foot em { font-size:9px; padding:3px 7px; background:rgba(174,194,116,.12); }
+      .av-page .av-wf-stat-foot small { font-size:8.5px; }
+      .av-page .av-wf-filter-tab { font-size:9px; padding:9px 4px; }
+      .av-page .av-wf-item-top b { font-size:11.5px; line-height:1.4; }
+      .av-page .av-wf-item-meta, .av-page .av-wf-item-foot { font-size:8.5px; }
+      .av-page .av-wf-explorer-head b { font-size:17px; }
+      .av-page .av-wf-detail-kicker { font-size:9px; }
+      .av-page .av-wf-head-meta { font-size:9px; }
+      .av-page .av-wf-card-head b { font-size:16px; }
+      .av-page .av-wf-card-head > span { font-size:9px; }
+      .av-page .av-wf-kv span { font-size:9px; }
+      .av-page .av-wf-kv b { font-size:9.5px; max-width:190px; }
+      .av-page .av-wf-step b { font-size:9px; }
+      .av-page .av-wf-step em, .av-page .av-wf-step-note, .av-page .av-wf-life-foot { font-size:9px; }
+      .av-page .av-wf-step i { width:24px; height:24px; font-size:9px; }
+      .av-page .av-wf-accept-stats b { font-size:21px; }
+      .av-page .av-wf-accept-stats span { font-size:8.5px; }
+      .av-page .av-wf-accept-item p { font-size:11px; -webkit-line-clamp:3; }
+      .av-page .av-wf-accept-head b, .av-page .av-wf-accept-head span, .av-page .av-wf-accept-head em { font-size:9px; }
+      .av-page .av-wf-accept-item small { font-size:10px; }
+      .av-page .av-wf-accept-pill { font-size:9px; padding:3px 8px; background:rgba(217,168,78,.12); }
+      .av-page .av-wf-accept-pill.done { background:rgba(174,194,116,.14); }
+      .av-page .av-wf-rail-head b { font-size:16px; }
+      .av-page .av-wf-rail-head span { font-size:8.5px; }
+      .av-page .av-wf-rail-kv span, .av-page .av-wf-rail-kv b { font-size:9px; }
+      .av-page .av-wf-artifact-row b { font-size:11px; }
+      .av-page .av-wf-artifact-row em { font-size:8.5px; }
+      .av-page .av-wf-capabilities > span { font-size:9px; }
+      .av-page .av-wf-shell .av-tag { padding:3px 7px; font-size:8.5px; font-weight:600; }
+      .av-page .av-wf-shell .av-tag.ok { color:var(--av-sage); background:rgba(174,194,116,.14); border-color:rgba(174,194,116,.35); }
+      .av-page .av-wf-shell .av-tag.warn { color:var(--av-amber); background:rgba(217,168,78,.14); border-color:rgba(217,168,78,.35); }
+      .av-page .av-wf-shell .av-tag.risk { color:var(--av-danger); background:rgba(226,102,74,.14); border-color:rgba(226,102,74,.35); }
+      .av-page .av-wf-check-list { padding:4px 12px 10px; }
+      .av-page .av-wf-check-row { display:grid; grid-template-columns:20px minmax(0,1fr) 42px 72px; gap:8px; align-items:start; padding:8px 0; border-bottom:1px solid var(--av-line); }
+      .av-page .av-wf-check-row:last-child { border-bottom:0; }
+      .av-page .av-wf-check-row > i { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:rgba(174,194,116,.14); color:var(--av-sage); font:9px var(--av-mono); font-style:normal; }
+      .av-page .av-wf-check-row.failed > i { background:rgba(226,102,74,.14); color:var(--av-danger); }
+      .av-page .av-wf-check-row.pending > i { background:rgba(217,168,78,.14); color:var(--av-amber); }
+      .av-page .av-wf-check-main { min-width:0; }
+      .av-page .av-wf-check-main b { display:block; color:var(--av-ink-2); font:11px var(--av-sans); line-height:1.45; }
+      .av-page .av-wf-check-main small { display:block; margin-top:3px; color:var(--av-faint); font-size:9px; line-height:1.55; }
+      .av-page .av-wf-check-row > em { color:var(--av-sage); font:9px var(--av-mono); font-style:normal; text-align:right; }
+      .av-page .av-wf-check-row.failed > em { color:var(--av-danger); }
+      .av-page .av-wf-check-row.pending > em { color:var(--av-amber); }
+      .av-page .av-wf-check-row > code { color:var(--av-faint); font:8px var(--av-mono); text-align:right; white-space:nowrap; }
+      .av-page .av-wf-history { max-height:340px; overflow-y:auto; padding:4px 12px 10px; }
+      .av-page .av-wf-history-item { margin-top:6px; padding:8px 9px; border:1px solid var(--av-line); border-left:2px solid var(--av-sage); background:var(--av-panel-2); }
+      .av-page .av-wf-history-item.failed { border-left-color:var(--av-danger); }
+      .av-page .av-wf-history-item.pending { border-left-color:var(--av-amber); }
+      .av-page .av-wf-history-top { display:flex; align-items:baseline; gap:6px; }
+      .av-page .av-wf-history-top b { color:var(--av-rust); font:9px var(--av-mono); }
+      .av-page .av-wf-history-top span { color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-history-top em { margin-left:auto; color:var(--av-sage); font:8.5px var(--av-mono); font-style:normal; font-weight:600; }
+      .av-page .av-wf-history-item.failed .av-wf-history-top em { color:var(--av-danger); }
+      .av-page .av-wf-history-item p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:5px 0 0; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
+      .av-page .av-wf-history-item small { display:block; margin-top:5px; color:var(--av-faint); font:8px var(--av-mono); }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:none; }
@@ -3731,6 +3799,10 @@ window.__ModuleLoader__.load({
       const workflowDetailBlockers = workflowDetail?.blockers || workflowSelected?.blockers || [];
       const workflowDetailWarnings = workflowDetail?.warnings || workflowSelected?.warnings || [];
       const workflowVerification = workflowDetail?.verification || workflowSelected?.verification || {};
+      const workflowHistory = workflowDetail?.history || workflowSelected?.history || [];
+      const workflowVerifierChecks = (workflowVerification.checks || []).length
+        ? workflowVerification.checks
+        : (workflowVerification.reportedChecks || []);
       const workflowActive = workflowChanges.filter((change) => change.status === 'active');
       const workflowArchived = workflowChanges.filter((change) => change.status === 'archived');
       const workflowInvalid = workflowChanges.filter((change) => change.status === 'invalid');
@@ -3829,17 +3901,15 @@ window.__ModuleLoader__.load({
           h('span', null, tr('执行阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent) || '—'),
           h('span', null, tr('执行者', 'Executor')), h('b', null, workflowCurrent?.owner || tr('当前无执行者', 'No executor')),
           h('span', null, tr('验收结果', 'Acceptance')), h('b', null, workflowResultLabel(workflowVerificationResult))));
-      const workflowHistoryRows = [
-        { label: tr('创建', 'Created'), value: workflowTime(workflowCurrent?.createdAt) },
-        { label: tr('最近更新', 'Updated'), value: workflowTime(workflowCurrent?.updatedAt) },
-        workflowCurrent?.completedAt ? { label: tr('归档', 'Archived'), value: workflowTime(workflowCurrent.completedAt) } : null,
-      ].filter(Boolean);
       const workflowHistoryPanel = h('section', { className: 'av-wf-rail-card' },
-        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('执行历史', 'History')), h('span', null, `${workflowHistoryRows.length} ${tr('条', 'events')}`)),
-        h('div', { className: 'av-wf-history' }, workflowHistoryRows.map((row, index) => h('div', { key: index, className: 'av-wf-history-row' },
-          h('i', null, index === workflowHistoryRows.length - 1 ? '●' : '○'),
-          h('span', null, row.label),
-          h('b', null, row.value)))));
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('执行历史', 'History')), h('span', null, `${workflowHistory.length} ${tr('轮', 'rounds')}`)),
+        workflowHistory.length ? h('div', { className: 'av-wf-history' }, workflowHistory.slice().reverse().map((entry, index) => h('article', { key: index, className: `av-wf-history-item ${workflowResultClass(entry.outcome)}` },
+          h('div', { className: 'av-wf-history-top' },
+            h('b', null, `#${entry.goalCycle ?? '—'}.${entry.iteration ?? '—'}`),
+            h('span', null, tr(`第 ${entry.iteration ?? '—'} 轮 · 第 ${entry.attempt ?? '—'} 次`, `Round ${entry.iteration ?? '—'} · Attempt ${entry.attempt ?? '—'}`)),
+            h('em', null, workflowResultLabel(entry.outcome))),
+          entry.summary ? h('p', null, workflowText(entry.summary)) : null,
+          h('small', null, workflowTime(entry.completedAt))))) : h('p', { className: 'av-wf-rail-empty' }, tr('暂无执行记录。', 'No execution history yet.')));
       const workflowGitPanel = h('section', { className: 'av-wf-rail-card' },
         h('div', { className: 'av-wf-rail-head' }, h('b', null, 'Git'), h('span', { className: workflowGit?.dirty ? 'warn' : 'ok' }, workflowGit?.dirty ? tr('有未提交', 'Dirty') : tr('干净', 'Clean'))),
         h('div', { className: 'av-wf-kv' },
@@ -3884,16 +3954,23 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'av-wf-accept-head' }, h('b', null, item.id), h('span', null, item.source || 'brief.md'), h('em', null, workflowResultLabel(item.result))),
                   h('p', null, workflowText(item.text) || '—'),
                   workflowText(item.reason) ? h('small', null, workflowText(item.reason)) : null))) : h('p', { className: 'av-wf-card-empty' }, tr('尚未提交验收项。', 'No acceptance items yet.'))),
-              h('section', { className: 'av-wf-card' },
+              h('section', { className: 'av-wf-card av-wf-checks-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('检查结果', 'Checks')), h('span', { className: `av-tag ${workflowResultClass(workflowVerificationResult) === 'passed' ? 'ok' : workflowResultClass(workflowVerificationResult) === 'failed' ? 'risk' : 'warn'}` }, workflowResultLabel(workflowVerificationResult))),
-                h('div', { className: 'av-wf-kv' },
+                workflowVerifierChecks.length ? h('div', { className: 'av-wf-check-list' }, workflowVerifierChecks.map((check, index) => {
+                  const result = check.result || check.status;
+                  return h('div', { key: check.id || index, className: `av-wf-check-row ${workflowResultClass(result)}` },
+                    h('i', null, workflowResultClass(result) === 'passed' ? '✓' : workflowResultClass(result) === 'failed' ? '×' : '•'),
+                    h('div', { className: 'av-wf-check-main' }, h('b', null, workflowText(check.name) || check.id || tr('检查项', 'Check')), check.note ? h('small', null, workflowText(check.note)) : null),
+                    h('em', null, workflowResultLabel(result)),
+                    h('code', null, `${check.exitCode == null ? '' : `exit ${check.exitCode} · `}${check.durationMs == null ? '' : `${check.durationMs} ms`}`.trim() || '—'));
+                })) : h('div', { className: 'av-wf-kv' },
                   h('span', null, tr('验收结论', 'Verdict')), h('b', null, workflowResultLabel(workflowVerificationResult)),
                   h('span', null, tr('保证方式', 'Assurance')), h('b', null, workflowVerification.assurance || '—'),
                   h('span', null, tr('完成时间', 'Completed')), h('b', null, workflowTime(workflowVerification.completedAt)),
                   h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
                 workflowVerification.markdown ? h('details', { className: 'av-wf-verification' },
-                  h('summary', null, h('span', null, tr('查看验收报告', 'Open verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
-                  h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : h('p', { className: 'av-wf-card-empty' }, tr('尚未生成验收报告。', 'No verification report yet.'))),
+                  h('summary', null, h('span', null, tr('查看完整验收报告', 'Open full verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
+                  h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : null),
               workflowDetailWarnings.length ? h('section', { className: 'av-wf-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
                 workflowDetailWarnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null);
