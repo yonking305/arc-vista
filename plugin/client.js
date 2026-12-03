@@ -496,6 +496,7 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-lifecycle { padding-bottom:6px; }
       .av-page .av-wf-stepper { display:flex; position:relative; margin:16px 10px 8px; }
       .av-page .av-wf-stepper::before { content:""; position:absolute; left:9%; right:9%; top:11px; height:1px; background:var(--av-line-2); }
+      .av-page .av-wf-stepper-fill { position:absolute; left:9%; top:11px; height:1px; background:var(--av-sage); }
       .av-page .av-wf-step { position:relative; z-index:1; display:flex; flex:1; flex-direction:column; align-items:center; gap:6px; min-width:0; }
       .av-page .av-wf-step i { display:grid; place-items:center; width:23px; height:23px; border:1px solid var(--av-line-2); border-radius:50%; background:var(--av-panel); color:var(--av-faint); font:8px var(--av-mono); font-style:normal; }
       .av-page .av-wf-step b { color:var(--av-faint); font:8px var(--av-mono); font-weight:400; }
@@ -3753,6 +3754,7 @@ window.__ModuleLoader__.load({
         ? [{ key: 'shape', label: tr('需求', 'Shape') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }]
         : [{ key: 'open', label: tr('需求', 'Open') }, { key: 'design', label: tr('设计', 'Design') }, { key: 'build', label: tr('开发', 'Build') }, { key: 'verify', label: tr('验收', 'Verify') }, { key: 'archive', label: tr('归档', 'Archive') }];
       const workflowPhaseIndex = Math.max(0, workflowStageList.findIndex((stage) => stage.key === (workflowCurrent?.phase === 'shape' ? 'shape' : workflowCurrent?.phase)));
+      const workflowStageProgress = workflowCurrent?.status === 'archived' ? 100 : workflowStageList.length > 1 ? Math.round((workflowPhaseIndex / (workflowStageList.length - 1)) * 100) : 0;
       const workflowAcceptanceTotal = workflowAcceptance(workflowCurrent).total || 0;
       const workflowAcceptancePassed = workflowAcceptance(workflowCurrent).passed || 0;
       const workflowAcceptancePercent = workflowAcceptanceTotal ? Math.round((workflowAcceptancePassed / workflowAcceptanceTotal) * 100) : 0;
@@ -3859,14 +3861,16 @@ window.__ModuleLoader__.load({
                 h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
               h('section', { className: 'av-wf-card av-wf-lifecycle' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', null, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
-                h('div', { className: 'av-wf-stepper' }, workflowStageList.map((stage, index) => {
+                h('div', { className: 'av-wf-stepper' },
+                  h('span', { className: 'av-wf-stepper-fill', style: { width: `${workflowStageProgress * 0.82}%` } }),
+                  workflowStageList.map((stage, index) => {
                   const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
                   const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
                   return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
                     h('i', null, done ? '✓' : String(index + 1)),
                     h('b', null, stage.label),
                     active ? h('em', null, workflowStage(workflowCurrent)) : null);
-                })),
+                  })),
                 h('div', { className: 'av-wf-life-foot' }, h('span', null, workflowCurrent.status === 'archived' ? tr('全部阶段完成', 'All stages complete') : tr('当前：', 'Now: ') + workflowStage(workflowCurrent)), h('em', null, `${workflowProgress(workflowCurrent)}%`))),
               h('section', { className: 'av-wf-card av-wf-accept-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('验收状态', 'Acceptance')), h('span', { className: `av-wf-accept-pill ${workflowAcceptancePercent === 100 ? 'done' : ''}` }, `${workflowAcceptancePercent}% ${workflowAcceptancePercent === 100 ? tr('已处理', 'Handled') : tr('进行中', 'In progress')}`)),
