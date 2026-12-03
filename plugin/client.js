@@ -639,6 +639,15 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-lifecycle .av-wf-step.active b { color:#2563eb; }
       .av-page .av-wf-loop-note { margin:10px 24px 0; padding-bottom:16px; color:#64748b; font:12px/1.5 var(--av-sans); text-align:center; }
       .av-page .av-wf-detail-head h3 { display:block; -webkit-line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:23px; }
+      .av-page .av-wf-detail-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:0 0 12px; }
+      .av-page .av-wf-title-block { flex:1 1 auto; min-width:0; }
+      .av-page .av-wf-detail-head h3 { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0; color:var(--av-ink); font:500 30px/1.15 var(--av-sans); letter-spacing:-.03em; }
+      .av-page .av-wf-head-meta { margin-top:6px; color:var(--av-faint); font:12px var(--av-sans); }
+      .av-page .av-wf-header-status { flex:0 0 auto; padding:5px 14px; border-radius:999px; font:600 12px var(--av-sans); letter-spacing:.01em; }
+      .av-page .av-wf-header-status.archive { background:#e8f5e9; color:#1b7a3a; }
+      .av-page .av-wf-header-status.active { background:rgba(37,99,235,.1); color:#2563eb; }
+      .av-page .av-wf-header-status.check { background:rgba(217,168,78,.14); color:#a06a12; }
+
       .av-page .av-wf-accept-head em { padding:2px 6px; border-radius:2px; background:rgba(174,194,116,.12); }
       .av-page .av-wf-accept-item.failed .av-wf-accept-head em { background:rgba(226,102,74,.14); }
       .av-page .av-wf-accept-item.blocked .av-wf-accept-head em { background:rgba(217,168,78,.14); }
@@ -3860,13 +3869,6 @@ window.__ModuleLoader__.load({
       const workflowGit = git?.isRepo ? git : null;
       const workflowVerificationResult = workflowVerification.verdict || workflowVerification.result || 'pending';
       const workflowArtifactRows = (workflowDetailArtifacts.length ? workflowDetailArtifacts : workflowSelected?.artifacts || []).filter((artifact) => artifact.exists);
-      const workflowCopy = async () => {
-        if (!workflowCurrent?.name) return;
-        try {
-          await navigator.clipboard.writeText(workflowCurrent.name);
-          setSyncMessage(tr('已复制 change 名称', 'Change name copied'));
-        } catch { /* clipboard unavailable */ }
-      };
       const workflowCard = (label, value, note, chip, tone, glyph) => h('div', { className: `av-wf-stat ${tone || ''}` },
         h('div', { className: 'av-wf-stat-top' }, h('span', null, label), h('i', null, glyph)),
         h('b', null, value),
@@ -3951,11 +3953,10 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取变更失败', 'Could not read change')), h('p', null, workflowDetailError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('重试', 'Retry')))
             : h(React.Fragment, null,
               h('div', { className: 'av-wf-detail-head' },
-                h('div', null,
-                  h('div', { className: 'av-wf-detail-kicker' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? 'ARCHIVE' : workflowCurrent.status === 'invalid' ? 'CHECK' : 'ACTIVE'}`),
-                  h('div', { className: 'av-wf-title-row' }, h('h3', null, workflowCurrent.title || workflowCurrent.name), h('button', { className: 'av-wf-copy', type: 'button', onClick: workflowCopy, title: tr('复制 change 名称', 'Copy change name') }, '⧉')),
-                  h('div', { className: 'av-wf-head-meta' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
-                h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
+                h('div', { className: 'av-wf-title-block' },
+                  h('h3', null, workflowCurrent.title || workflowCurrent.name),
+                  h('div', { className: 'av-wf-head-meta' }, `${workflowCurrent.workflow || 'native'} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
+                h('span', { className: `av-wf-header-status ${workflowCurrent.status === 'archived' ? 'archive' : workflowCurrent.status === 'invalid' ? 'check' : 'active'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
               h('section', { className: 'av-wf-card av-wf-lifecycle' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', { className: workflowCurrent.status === 'archived' ? 'av-wf-archive-pill' : 'av-wf-stage-pill' }, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
                 h('div', { className: 'av-wf-stepper' },
