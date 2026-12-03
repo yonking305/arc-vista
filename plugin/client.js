@@ -730,6 +730,7 @@ window.__ModuleLoader__.load({
       .av-page .av-code-block { margin:12px 0 0; padding:10px; border:1px solid var(--av-line); background:var(--av-bg-soft); color:var(--av-muted); font:8px/1.7 var(--av-mono); white-space:pre-wrap; }
       .av-page .av-overview { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
       .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 92px 84px 100px 42px 46px 54px minmax(138px,auto); }
+      .av-page .av-matrix .av-row > :nth-child(3) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .av-page .av-status-cell { display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap; }
       .av-page .av-status-cell em { color:var(--av-faint); font:7.5px var(--av-mono); font-style:normal; }
       .av-page .av-status-hint { color:var(--av-amber) !important; }
