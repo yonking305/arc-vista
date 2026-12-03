@@ -7,9 +7,12 @@ Node.js + Fastify + MySQL 的 ArcVista 平台 API 骨架。
 - `GET /api/health` 健康检查；
 - `GET /api/projects` 项目列表（含最新快照摘要）；
 - `GET /api/projects/:slug` 项目详情 + 在途需求；
+- `GET /api/projects/:slug/workflow` 项目工作流 change + 项目级月度指标；
+- `GET /api/workflow/changes?status=active|archived|all&project=<slug>&limit=100` 工作流 change 列表；
+- `GET /api/workflow/metrics?months=6` 平台级 SDD 月度指标（按 `Asia/Shanghai` 聚合）；
 - `GET /api/projects/:slug/snapshots` 快照列表；
 - `GET /api/projects/:slug/diff?from=#17&to=#18` 版本对比；
-- `POST /api/sync/ingest` 接收插件端项目 + 快照 + 需求元数据（可配 `SYNC_TOKEN` 校验 `x-arcvista-token`）；
+- `POST /api/sync/ingest` 接收插件端项目 + 快照 + 需求 + 可选工作流 change 元数据（可配 `SYNC_TOKEN` 校验 `x-arcvista-token`）；
 - `POST /api/projects/:slug/snapshots` 接收单个快照。
 
 ## 启动
@@ -26,12 +29,18 @@ pnpm dev          # http://127.0.0.1:8787
 
 ## 数据模型
 
-见 `db/schema.sql`：`projects` / `snapshots` / `requirements` / `plugin_catalog` / `project_plugins` / `sync_tokens`。
+见 `db/schema.sql`：`projects` / `snapshots` / `requirements` / `workflow_changes` / `plugin_catalog` / `project_plugins` / `sync_tokens`。
 
 已有数据库升级需求字段：
 
 ```bash
 mysql -u root -p < db/migrate-requirements-sdd.sql
+```
+
+已有数据库新增工作流 change 存储：
+
+```bash
+mysql -u root -p < db/migrate-workflow-changes.sql
 ```
 
 ## 测试

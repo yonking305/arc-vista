@@ -15,6 +15,8 @@ function fakeDb() {
       if (sql.includes('INSERT INTO projects')) return [{ insertId: 7 }];
       if (sql.includes('INSERT INTO snapshots')) return [{ insertId: 11 }];
       if (sql.includes('SELECT id FROM snapshots')) return [[{ id: 11 }]];
+      if (sql.includes('FROM workflow_changes')) return [[]];
+      if (sql.includes('INSERT INTO workflow_changes')) return [{ affectedRows: 1 }];
       return [{}];
     },
   };
@@ -62,6 +64,7 @@ test('POST /api/sync/ingest upserts project, snapshot and requirements', async (
     assert.ok(db.calls.some(([sql]) => sql.includes('INSERT INTO projects')));
     assert.ok(db.calls.some(([sql]) => sql.includes('INSERT INTO snapshots')));
     assert.ok(db.calls.some(([sql]) => sql.includes('INSERT INTO requirements')));
+    assert.ok(!db.calls.some(([sql]) => sql.includes('workflow_changes')), 'payloads without workflow leave workflow_changes untouched');
     assert.ok(db.calls.some(([sql]) => sql === 'commit'));
   } finally {
     await app.close();

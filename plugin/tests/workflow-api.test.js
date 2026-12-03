@@ -296,3 +296,81 @@ test('sync sends the live workflow summary without document contents', async (t)
   assert.ok(!JSON.stringify(received.workflow).includes('docs/comet'));
   assert.ok(!JSON.stringify(received.workflow).includes('Checkout SHALL work'));
 });
+
+test('sync snapshot payload carries only the sanitized workflow summary', async (t) => {
+  const root = await nativeFixture(t);
+  await mkdir(path.join(root, '.arcvista/snapshots'), { recursive: true });
+  const fullWorkflow = {
+    version: 1,
+    detected: true,
+    sources: ['native'],
+    counts: { active: 1, archived: 0 },
+    phases: {},
+    warnings: ['local warning'],
+    generatedAt: '2026-12-03T00:00:00.000Z',
+    changes: [{
+      key: 'wf_secret',
+      requirementId: 'WF-secret',
+      name: 'order',
+      title: 'Order',
+      summary: 'Ship checkout.',
+      workflow: 'native',
+      status: 'active',
+      phase: 'build',
+      owner: 'chen',
+      progress: 50,
+      acceptance: { total: 2, passed: 1, failed: 0, blocked: 0, pending: 1 },
+      artifacts: [{ key: 'brief', path: 'docs/comet/changes/order/brief.md' }],
+      sourcePath: 'docs/comet/changes/order',
+      sourceRoot: 'docs/comet',
+      warnings: ['broken state'],
+      workspace: '.worktrees/order',
+      children: [{ name: 'child' }],
+      verification: { result: 'pass' },
+      specs: [{ capability: 'order', path: 'docs/comet/changes/order/specs/order/spec.md' }],
+    }],
+    metrics: { active: 1 },
+  };
+  await writeFile(
+    path.join(root, '.arcvista/snapshots/v001.json'),
+    JSON.stringify({
+      version: '#1',
+      createdAt: '2026-12-03T00:00:00.000Z',
+      payload: { requirements: [], workflow: fullWorkflow },
+    }),
+  );
+  const base = await startApp(t, root);
+
+  let received = null;
+  const platform = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      received = JSON.parse(body);
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  await new Promise((resolve) => platform.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => platform.close(resolve)));
+
+  const response = await fetch(`${base}/api/projects/acme/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ platformUrl: `http://127.0.0.1:${platform.address().port}` }),
+  });
+  assert.equal(response.status, 200);
+
+  const snapshotWorkflow = received.snapshot.payload.workflow;
+  assert.ok(snapshotWorkflow, 'the snapshot payload keeps a workflow summary');
+  assert.equal(snapshotWorkflow.generatedAt, fullWorkflow.generatedAt);
+  assert.equal(snapshotWorkflow.metrics.active, 1);
+  const change = snapshotWorkflow.changes[0];
+  assert.equal(change.key, 'wf_secret');
+  assert.deepEqual(change.capabilities, ['order']);
+  for (const key of ['artifacts', 'sourcePath', 'sourceRoot', 'specs', 'warnings', 'workspace', 'children', 'verification', 'blockers']) {
+    assert.equal(Object.hasOwn(change, key), false, `${key} must not reach snapshot.payload.workflow`);
+  }
+  assert.ok(!JSON.stringify(received.snapshot.payload.workflow).includes('docs/comet'));
+  assert.ok(!JSON.stringify(received.snapshot.payload.workflow).includes('.worktrees'));
+});

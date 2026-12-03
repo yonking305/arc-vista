@@ -1035,6 +1035,9 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               ...snapshot,
               payload: {
                 ...snapshot.payload,
+                // Never leak local artifact paths, warnings, workspace/children
+                // or verification details through the snapshot payload.
+                workflow: workflowSyncSummary(snapshot.payload?.workflow),
                 readme: null,
                 git: snapshot.payload?.git?.isRepo ? {
                   isRepo: true,

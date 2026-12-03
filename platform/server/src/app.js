@@ -24,6 +24,290 @@ function dbDate(value) {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
+const workflowMonthFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+});
+
+const WORKFLOW_STATUSES = ['active', 'archived', 'all'];
+
+// dateStrings: true returns "YYYY-MM-DD HH:MM:SS"; ingest writes UTC wall time,
+// so parse those values as UTC to keep monthly aggregation timezone-stable.
+function toDate(value) {
+  if (value == null || value === '') return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const text = String(value);
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)
+    ? `${text.replace(' ', 'T')}Z`
+    : text;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function toIso(value) {
+  const date = toDate(value);
+  return date ? date.toISOString() : null;
+}
+
+function workflowMonthKey(value) {
+  const date = toDate(value);
+  return date ? workflowMonthFormatter.format(date) : null;
+}
+
+function shiftMonth(key, offset) {
+  const [year, month] = key.split('-').map(Number);
+  return workflowMonthFormatter.format(new Date(Date.UTC(year, month - 1 + offset, 1)));
+}
+
+function lastMonths(now, count) {
+  const current = workflowMonthKey(now);
+  if (!current) return [];
+  const keys = [];
+  for (let offset = count - 1; offset >= 0; offset -= 1) keys.push(shiftMonth(current, -offset));
+  return keys;
+}
+
+function roundTenth(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function percentChange(current, previous) {
+  return previous === 0 ? null : Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+function clampInt(value, min, max) {
+  const number = Math.trunc(Number(value));
+  if (!Number.isFinite(number)) return min;
+  return Math.min(max, Math.max(min, number));
+}
+
+function clipText(value, max) {
+  if (value == null) return null;
+  const text = String(value);
+  return text.length > max ? text.slice(0, max) : text;
+}
+
+function parseLimit(value, fallback, max) {
+  const number = Number.parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(number) || number <= 0) return fallback;
+  return Math.min(number, max);
+}
+
+function parseMonths(value) {
+  const number = Number.parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(number)) return 6;
+  return Math.min(24, Math.max(1, number));
+}
+
+function parseCapabilities(value) {
+  let parsed = value;
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed); } catch { parsed = []; }
+  }
+  return Array.isArray(parsed)
+    ? parsed.filter((item) => typeof item === 'string' && item)
+    : [];
+}
+
+function timeValue(value) {
+  const date = toDate(value);
+  return date ? date.getTime() : -Infinity;
+}
+
+const workflowSelect = `
+  SELECT wc.id, wc.project_id AS projectId, wc.change_key AS changeKey,
+         wc.requirement_id AS requirementId, wc.name, wc.title, wc.summary,
+         wc.workflow, wc.status, wc.phase, wc.owner_name AS owner,
+         wc.started_at AS startedAt, wc.target_at AS targetAt,
+         wc.estimated_finish_at AS estimatedFinishAt, wc.completed_at AS completedAt,
+         wc.last_activity_at AS lastActivityAt, wc.progress,
+         wc.acceptance_total AS acceptanceTotal, wc.acceptance_passed AS acceptancePassed,
+         wc.blocked_reason AS blockedReason, wc.capabilities,
+         wc.progress_source AS progressSource,
+         p.slug AS projectSlug, p.name AS projectName
+  FROM workflow_changes wc
+  JOIN projects p ON p.id = wc.project_id
+`;
+
+function normalizeWorkflowChange(row) {
+  const started = toDate(row.startedAt);
+  const completed = toDate(row.completedAt);
+  return {
+    key: row.changeKey,
+    requirementId: row.requirementId,
+    name: row.name,
+    title: row.title,
+    summary: row.summary ?? null,
+    workflow: row.workflow,
+    status: row.status,
+    phase: row.phase,
+    owner: row.owner ?? '',
+    startedAt: toIso(started),
+    targetAt: toIso(row.targetAt),
+    estimatedFinishAt: toIso(row.estimatedFinishAt),
+    completedAt: toIso(completed),
+    lastActivityAt: toIso(row.lastActivityAt),
+    progress: clampInt(row.progress, 0, 100),
+    acceptance: {
+      total: Math.max(0, Number(row.acceptanceTotal) || 0),
+      passed: Math.max(0, Number(row.acceptancePassed) || 0),
+    },
+    blockedReason: row.blockedReason ?? null,
+    capabilities: parseCapabilities(row.capabilities),
+    progressSource: row.progressSource ?? null,
+    project: { slug: row.projectSlug, name: row.projectName },
+    cycleDays: started && completed
+      ? roundTenth(Math.max(0, completed.getTime() - started.getTime()) / DAY)
+      : null,
+  };
+}
+
+function groupWorkflowMetrics(changes, current, keyOf, makeEntry) {
+  const groups = new Map();
+  for (const change of changes) {
+    const key = keyOf(change);
+    if (key == null) continue;
+    let entry = groups.get(key);
+    if (!entry) {
+      entry = makeEntry(key);
+      groups.set(key, entry);
+    }
+    if (change.status === 'active') entry.active += 1;
+    else if (change.status === 'archived') entry.archived += 1;
+    if (workflowMonthKey(change.startedAt) === current) entry.startedThisMonth += 1;
+    if (workflowMonthKey(change.completedAt) === current) entry.completedThisMonth += 1;
+  }
+  return [...groups.values()];
+}
+
+function buildWorkflowMetrics(changes, { now = new Date(), months = 6 } = {}) {
+  const at = toDate(now) || new Date();
+  const current = workflowMonthKey(at);
+  const previous = current ? shiftMonth(current, -1) : null;
+  const monthKeys = lastMonths(at, months);
+
+  const startedByMonth = new Map();
+  const completedByMonth = new Map();
+  for (const change of changes) {
+    const startedKey = workflowMonthKey(change.startedAt);
+    if (startedKey) startedByMonth.set(startedKey, (startedByMonth.get(startedKey) || 0) + 1);
+    const completedKey = workflowMonthKey(change.completedAt);
+    if (completedKey) completedByMonth.set(completedKey, (completedByMonth.get(completedKey) || 0) + 1);
+  }
+
+  const startedThisMonth = current ? startedByMonth.get(current) || 0 : 0;
+  const completedThisMonth = current ? completedByMonth.get(current) || 0 : 0;
+  const previousStarted = previous ? startedByMonth.get(previous) || 0 : 0;
+  const previousCompleted = previous ? completedByMonth.get(previous) || 0 : 0;
+
+  const active = changes.filter((change) => change.status === 'active');
+  const archived = changes.filter((change) => change.status === 'archived');
+
+  const cycles = archived
+    .map((change) => {
+      const start = toDate(change.startedAt);
+      const end = toDate(change.completedAt);
+      return start && end ? (end.getTime() - start.getTime()) / DAY : null;
+    })
+    .filter((value) => value != null && value >= 0);
+  const avgCycleDays = cycles.length
+    ? roundTenth(cycles.reduce((sum, value) => sum + value, 0) / cycles.length)
+    : null;
+  const sortedCycles = [...cycles].sort((left, right) => left - right);
+  const medianCycleDays = sortedCycles.length
+    ? roundTenth(sortedCycles.length % 2 === 1
+      ? sortedCycles[(sortedCycles.length - 1) / 2]
+      : (sortedCycles[sortedCycles.length / 2 - 1] + sortedCycles[sortedCycles.length / 2]) / 2)
+    : null;
+
+  const targeted = archived.filter((change) => change.targetAt && change.completedAt);
+  const onTimeRate = targeted.length
+    ? Math.round((targeted.filter((change) => new Date(change.completedAt) <= new Date(change.targetAt)).length / targeted.length) * 100)
+    : null;
+
+  const nowTime = at.getTime();
+  const blocked = active.filter((change) => Boolean(change.blockedReason)).length;
+  const overdue = active.filter((change) => {
+    const target = toDate(change.targetAt);
+    return target ? target.getTime() < nowTime : false;
+  }).length;
+
+  const byWorkflow = groupWorkflowMetrics(
+    changes,
+    current,
+    (change) => change.workflow || null,
+    (workflow) => ({ workflow, active: 0, archived: 0, startedThisMonth: 0, completedThisMonth: 0 }),
+  ).sort((left, right) => (right.active + right.archived) - (left.active + left.archived)
+    || left.workflow.localeCompare(right.workflow));
+
+  const byProject = groupWorkflowMetrics(
+    changes,
+    current,
+    (change) => change.project?.slug || null,
+    (slug) => ({
+      slug,
+      name: changes.find((change) => change.project?.slug === slug)?.project?.name ?? slug,
+      active: 0,
+      archived: 0,
+      startedThisMonth: 0,
+      completedThisMonth: 0,
+    }),
+  ).sort((left, right) => (right.active + right.archived) - (left.active + left.archived)
+    || left.slug.localeCompare(right.slug));
+
+  const byOwner = groupWorkflowMetrics(
+    changes,
+    current,
+    (change) => change.owner || null,
+    (owner) => ({ owner, active: 0, archived: 0, startedThisMonth: 0, completedThisMonth: 0 }),
+  ).sort((left, right) => (right.active + right.archived) - (left.active + left.archived)
+    || left.owner.localeCompare(right.owner));
+
+  const recentCompleted = archived
+    .filter((change) => change.completedAt)
+    .sort((left, right) => timeValue(right.completedAt) - timeValue(left.completedAt))
+    .slice(0, 10);
+
+  const activeChanges = [...active]
+    .sort((left, right) => timeValue(right.lastActivityAt) - timeValue(left.lastActivityAt)
+      || timeValue(right.startedAt) - timeValue(left.startedAt))
+    .slice(0, 50);
+
+  return {
+    summary: {
+      activeChanges: active.length,
+      activeProjects: new Set(active.map((change) => change.project?.slug).filter(Boolean)).size,
+      startedThisMonth,
+      completedThisMonth,
+      netThisMonth: startedThisMonth - completedThisMonth,
+      previousMonth: { started: previousStarted, completed: previousCompleted },
+      delta: {
+        started: startedThisMonth - previousStarted,
+        completed: completedThisMonth - previousCompleted,
+        startedPercent: percentChange(startedThisMonth, previousStarted),
+        completedPercent: percentChange(completedThisMonth, previousCompleted),
+      },
+      avgCycleDays,
+      medianCycleDays,
+      onTimeRate,
+      blocked,
+      overdue,
+    },
+    monthly: monthKeys.map((month) => ({
+      month,
+      label: `${Number(month.slice(5, 7))} 月`,
+      started: startedByMonth.get(month) || 0,
+      completed: completedByMonth.get(month) || 0,
+    })),
+    byWorkflow,
+    byProject,
+    byOwner,
+    recentCompleted,
+    activeChanges,
+  };
+}
+
 function normalizeRequirement(row) {
   const progress = Number(row.progress || 0);
   const started = row.startedAt ? new Date(row.startedAt) : null;
@@ -146,6 +430,65 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
     return { items: rows.map(normalizeRequirement) };
   });
 
+  app.get('/api/workflow/metrics', async (req) => {
+    const months = parseMonths(req.query?.months);
+    const [rows] = await db.query(`${workflowSelect} ORDER BY wc.started_at DESC, wc.id DESC LIMIT 5000`);
+    const changes = rows.map(normalizeWorkflowChange);
+    return {
+      generatedAt: new Date().toISOString(),
+      months,
+      ...buildWorkflowMetrics(changes, { months }),
+    };
+  });
+
+  app.get('/api/workflow/changes', async (req, reply) => {
+    const status = req.query?.status || 'all';
+    if (!WORKFLOW_STATUSES.includes(status)) {
+      return reply.code(400).send({ error: 'invalid_status' });
+    }
+    const limit = parseLimit(req.query?.limit, 100, 500);
+    const filters = [];
+    const params = [];
+    if (status !== 'all') {
+      filters.push('wc.status = ?');
+      params.push(status);
+    }
+    const projectSlug = typeof req.query?.project === 'string' ? req.query.project.trim() : '';
+    if (projectSlug) {
+      filters.push('p.slug = ?');
+      params.push(projectSlug);
+    }
+    params.push(limit);
+    const [rows] = await db.query(
+      `${workflowSelect}${filters.length ? ` WHERE ${filters.join(' AND ')}` : ''}
+       ORDER BY (wc.status = 'active') DESC, wc.last_activity_at DESC, wc.started_at DESC, wc.id DESC
+       LIMIT ?`,
+      params,
+    );
+    return { items: rows.map(normalizeWorkflowChange) };
+  });
+
+  app.get('/api/projects/:slug/workflow', async (req, reply) => {
+    const [projects] = await db.query(
+      'SELECT id, slug, name FROM projects WHERE slug = ? LIMIT 1',
+      [req.params.slug],
+    );
+    if (!projects.length) return reply.code(404).send({ error: 'project_not_found' });
+    const [rows] = await db.query(
+      `${workflowSelect}
+       WHERE wc.project_id = ?
+       ORDER BY (wc.status = 'active') DESC, wc.last_activity_at DESC, wc.started_at DESC, wc.id DESC
+       LIMIT 500`,
+      [projects[0].id],
+    );
+    const changes = rows.map(normalizeWorkflowChange);
+    return {
+      project: { id: projects[0].id, slug: projects[0].slug, name: projects[0].name },
+      changes,
+      metrics: buildWorkflowMetrics(changes, { months: 6 }),
+    };
+  });
+
   app.get('/api/plugins', async () => {
     const [rows] = await db.query(
       `SELECT c.id, c.name, c.version, c.category, c.description,
@@ -220,7 +563,7 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
     if (expected && req.headers['x-arcvista-token'] !== expected) {
       return reply.code(401).send({ error: 'invalid_sync_token' });
     }
-    const { project, snapshot, requirements = [] } = req.body || {};
+    const { project, snapshot, requirements = [], workflow = null } = req.body || {};
     if (!project?.slug || !snapshot?.version) {
       return reply.code(400).send({ error: 'project_slug_and_snapshot_version_required' });
     }
@@ -303,6 +646,74 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
           [item.id, projectId, item.title, item.stage || '分析', item.progress ?? 0, item.ownerName || item.owner || '',
             dbDate(item.startedAt), dbDate(item.targetAt), dbDate(item.estimatedFinishAt), item.blockedReason || null,
             item.source || 'comet', dbDate(item.lastActivityAt) || dbDate(item.updatedAt)],
+        );
+      }
+
+      for (const item of Array.isArray(workflow?.changes) ? workflow.changes : []) {
+        if (!item?.key) continue;
+        const changeKey = clipText(item.key, 200);
+        if (!changeKey) continue;
+        const name = clipText(item.name, 160) || changeKey;
+        const title = clipText(item.title, 240) || name;
+        const acceptance = item.acceptance || {};
+        const acceptanceTotal = Math.max(0, Math.trunc(Number(acceptance.total) || 0));
+        const acceptancePassed = Math.min(
+          acceptanceTotal,
+          Math.max(0, Math.trunc(Number(acceptance.passed) || 0)),
+        );
+        const capabilities = Array.isArray(item.capabilities)
+          ? item.capabilities.filter((value) => typeof value === 'string' && value)
+          : [];
+        await connection.query(
+          `INSERT INTO workflow_changes
+             (project_id, change_key, requirement_id, name, title, summary, workflow, status, phase,
+              owner_name, started_at, target_at, estimated_finish_at, completed_at, last_activity_at,
+              progress, acceptance_total, acceptance_passed, blocked_reason, capabilities, progress_source)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             requirement_id = VALUES(requirement_id),
+             name = VALUES(name),
+             title = VALUES(title),
+             summary = VALUES(summary),
+             workflow = VALUES(workflow),
+             status = VALUES(status),
+             phase = VALUES(phase),
+             owner_name = VALUES(owner_name),
+             started_at = VALUES(started_at),
+             target_at = VALUES(target_at),
+             estimated_finish_at = VALUES(estimated_finish_at),
+             completed_at = VALUES(completed_at),
+             last_activity_at = VALUES(last_activity_at),
+             progress = VALUES(progress),
+             acceptance_total = VALUES(acceptance_total),
+             acceptance_passed = VALUES(acceptance_passed),
+             blocked_reason = VALUES(blocked_reason),
+             capabilities = VALUES(capabilities),
+             progress_source = VALUES(progress_source),
+             updated_at = NOW()`,
+          [
+            projectId,
+            changeKey,
+            clipText(item.requirementId, 32) || changeKey,
+            name,
+            title,
+            clipText(item.summary, 500),
+            clipText(item.workflow, 32) || 'unknown',
+            String(item.status || '').toLowerCase() === 'archived' ? 'archived' : 'active',
+            clipText(item.phase, 32) || 'unknown',
+            clipText(item.owner, 64) || '',
+            dbDate(item.startedAt),
+            dbDate(item.targetAt),
+            dbDate(item.estimatedFinishAt),
+            dbDate(item.completedAt),
+            dbDate(item.lastActivityAt),
+            clampInt(item.progress, 0, 100),
+            acceptanceTotal,
+            acceptancePassed,
+            clipText(item.blockedReason, 500),
+            JSON.stringify(capabilities),
+            clipText(item.progressSource, 32),
+          ],
         );
       }
 
