@@ -710,6 +710,10 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-history-item.failed .av-wf-history-top em { color:var(--av-danger); }
       .av-page .av-wf-history-item p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:5px 0 0; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
       .av-page .av-wf-history-item small { display:block; margin-top:5px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-md img.av-md-zoomable { cursor:zoom-in; }
+      .av-page .av-wf-lightbox { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:32px; background:rgba(5,7,4,.82); backdrop-filter:blur(4px); }
+      .av-page .av-wf-lightbox > img { max-width:92vw; max-height:88vh; border:1px solid var(--av-line-2); background:var(--av-panel); box-shadow:0 30px 90px rgba(0,0,0,.5); cursor:default; }
+      .av-page .av-wf-lightbox-close { position:fixed; top:18px; right:20px; width:34px; height:34px; border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(0,0,0,.35); color:#fff; font-size:22px; line-height:1; cursor:pointer; }
       .av-page .av-wf-detail-head { background:var(--av-panel); border:1px solid var(--av-line); padding:16px 18px; }
       .av-page .av-wf-detail-head h3 { font-size:20px; line-height:1.3; }
       .av-page .av-wf-head-meta { margin-top:8px; font-size:13px; }
@@ -1939,14 +1943,35 @@ window.__ModuleLoader__.load({
       return slug || 'section';
     }
 
-    function mdInline(text, keyPrefix, assetsBase = '') {
+    function mdInline(text, keyPrefix, assetsBase = '', onImage = null) {
       return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]+\]\(#[^)\s]+\))/g).filter(Boolean).map((part, index) => {
         const image = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(part);
         if (image) {
+          const src = resolveMarkdownAsset(image[2], assetsBase);
+          const alt = image[1] || '';
+          if (onImage) {
+            return h('img', {
+              key: `${keyPrefix}-${index}`,
+              className: 'av-md-zoomable',
+              src,
+              alt,
+              loading: 'lazy',
+              role: 'button',
+              tabIndex: 0,
+              title: tr('点击放大', 'Click to enlarge'),
+              onClick: () => onImage(src, alt),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onImage(src, alt);
+                }
+              },
+            });
+          }
           return h('img', {
             key: `${keyPrefix}-${index}`,
-            src: resolveMarkdownAsset(image[2], assetsBase),
-            alt: image[1] || '',
+            src,
+            alt,
             loading: 'lazy',
           });
         }
@@ -1970,7 +1995,7 @@ window.__ModuleLoader__.load({
       return Array.isArray(cells) && cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
     }
 
-    function MarkdownLite({ text, assetsBase = '' }) {
+    function MarkdownLite({ text, assetsBase = '', onImage = null }) {
       const lines = String(text || '').split(/\r?\n/);
       const blocks = [];
       let list = null;
@@ -1996,7 +2021,7 @@ window.__ModuleLoader__.load({
         if (heading) {
           flushList();
           const level = heading[1].length;
-          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}`, id: `av-md-${mdSlug(heading[2])}` }, mdInline(heading[2], `h-${index}`, assetsBase)));
+          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}`, id: `av-md-${mdSlug(heading[2])}` }, mdInline(heading[2], `h-${index}`, assetsBase, onImage)));
           continue;
         }
         const headerCells = mdTableCells(line);
@@ -2013,11 +2038,11 @@ window.__ModuleLoader__.load({
               cursor += 1;
             }
             const head = h('thead', null, h('tr', null, headerCells.map((cell, cellIndex) => (
-              h('th', { key: `th-${cellIndex}` }, mdInline(cell, `th-${index}-${cellIndex}`, assetsBase))
+              h('th', { key: `th-${cellIndex}` }, mdInline(cell, `th-${index}-${cellIndex}`, assetsBase, onImage))
             ))));
             const body = h('tbody', null, rows.map((cells, rowIndex) => (
               h('tr', { key: `tr-${rowIndex}` }, headerCells.map((_, cellIndex) => (
-                h('td', { key: `td-${cellIndex}` }, mdInline(cells[cellIndex] ?? '', `td-${index}-${rowIndex}-${cellIndex}`, assetsBase))
+                h('td', { key: `td-${cellIndex}` }, mdInline(cells[cellIndex] ?? '', `td-${index}-${rowIndex}-${cellIndex}`, assetsBase, onImage))
               )))
             )));
             blocks.push(h('div', { className: 'av-md-table-wrap', key: `table-${index}` }, h('table', null, head, body)));
@@ -2030,11 +2055,11 @@ window.__ModuleLoader__.load({
         if (bullet || numbered) {
           const type = numbered ? 'ol' : 'ul';
           if (!list || list.type !== type) { flushList(); list = { type, items: [] }; }
-          list.items.push(h('li', { key: `li-${index}` }, mdInline((bullet || numbered)[1], `li-${index}`, assetsBase)));
+          list.items.push(h('li', { key: `li-${index}` }, mdInline((bullet || numbered)[1], `li-${index}`, assetsBase, onImage)));
           continue;
         }
         flushList();
-        blocks.push(h('p', { key: `p-${index}` }, mdInline(line, `p-${index}`, assetsBase)));
+        blocks.push(h('p', { key: `p-${index}` }, mdInline(line, `p-${index}`, assetsBase, onImage)));
       }
       flushList();
       if (code) blocks.push(h('pre', { key: 'code-final' }, code.join('\n')));
@@ -3062,6 +3087,7 @@ window.__ModuleLoader__.load({
       const [workflowLoaded, setWorkflowLoaded] = useState(false);
       const [workflowTick, setWorkflowTick] = useState(0);
       const [workflowDrawer, setWorkflowDrawer] = useState(null);
+      const [workflowImage, setWorkflowImage] = useState(null);
       const [workflowFilter, setWorkflowFilter] = useState('all');
       const [workflowSelectedId, setWorkflowSelectedId] = useState(null);
       const [workflowDetail, setWorkflowDetail] = useState(null);
@@ -3087,7 +3113,14 @@ window.__ModuleLoader__.load({
         setWorkflowLoading(tab === 'workflow');
         setWorkflowSelectedId(null);
         setWorkflowDetail(null);
+        setWorkflowImage(null);
       }, [project.id]);
+      useEffect(() => {
+        if (!workflowImage) return undefined;
+        const onKey = (event) => { if (event.key === 'Escape') setWorkflowImage(null); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+      }, [workflowImage]);
 
       const loadDetail = async (preferLatest = false) => {
         setLoading(true); setError('');
@@ -4012,7 +4045,7 @@ window.__ModuleLoader__.load({
                   h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
                 workflowVerification.markdown ? h('div', { className: 'av-wf-verification-report' },
                   h('div', { className: 'av-wf-report-label' }, h('span', null, tr('完整验收报告', 'Full verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
-                  h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : null),
+                  h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '', onImage: (src, alt) => setWorkflowImage({ src, alt }) })) : null),
               workflowDetailWarnings.length ? h('section', { className: 'av-wf-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
                 workflowDetailWarnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null);
@@ -4059,8 +4092,12 @@ window.__ModuleLoader__.load({
             : workflowDrawer.error ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取失败', 'Could not load')), h('p', null, workflowDrawer.error), workflowDrawer.mode === 'guide' ? h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('重试', 'Retry')) : null)
               : workflowDrawer.markdown ? h(React.Fragment, null,
                 workflowDrawer.truncated ? h('p', { className: 'av-wf-warning' }, tr('内容超过 256KB，已截断预览。', 'Preview truncated at 256KB.')) : null,
-                h(MarkdownLite, { text: workflowDrawer.markdown, assetsBase: workflowDrawer.assetsBase || '' }))
+                h(MarkdownLite, { text: workflowDrawer.markdown, assetsBase: workflowDrawer.assetsBase || '', onImage: (src, alt) => setWorkflowImage({ src, alt }) }))
                 : h('div', { className: 'av-wf-state empty' }, h('p', null, tr('没有可预览内容。', 'No preview available.')))))) : null;
+      const workflowLightboxEl = workflowImage ? h('div', { className: 'av-wf-lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': workflowImage.alt || tr('图片预览', 'Image preview'), onClick: () => setWorkflowImage(null) },
+        h('img', { src: workflowImage.src, alt: workflowImage.alt || '', onClick: (event) => event.stopPropagation() }),
+        h('button', { className: 'av-wf-lightbox-close', type: 'button', onClick: () => setWorkflowImage(null), 'aria-label': tr('关闭', 'Close') }, '×')) : null;
+
       const reportDate = reportView?.generatedAt ? new Date(reportView.generatedAt).toLocaleString('zh-CN') : '';
       const report = reportView?.report || null;
       const verdictClass = report?.verdict === '改善' ? 'good' : report?.verdict === '退化' ? 'bad' : report?.verdict === '需关注' ? 'warn' : '';
@@ -4152,7 +4189,7 @@ window.__ModuleLoader__.load({
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('modules') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
         h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, workflowDrawerEl);
+        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
