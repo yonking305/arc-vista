@@ -362,3 +362,24 @@ test('spec artifacts keep the correct project-relative path', async (t) => {
   assert.equal(spec.path, 'docs/openspec/changes/order/specs/pay/spec.md');
   assert.equal(spec.exists, true);
 });
+
+test('native keeps the shape phase, label and phase-weight progress', async (t) => {
+  const root = await nativeFixture();
+  await write(root, 'docs/comet/changes/order/comet-state.yaml', [
+    'schema: comet.native.v4',
+    'name: order',
+    'phase: shape',
+    'status: active',
+    'created_at: 2026-12-01T02:00:00.000Z',
+    '',
+  ].join('\n'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const catalog = await scanWorkflows(root, { now: NOW });
+  const change = catalog.changes[0];
+  assert.equal(change.phase, 'shape');
+  assert.equal(change.stageLabel, '需求收敛');
+  assert.equal(change.progress, 10);
+  assert.equal(change.progressSource, 'phase');
+  assert.equal(catalog.phases.shape, 1);
+  assert.equal(catalog.phases.open, 0);
+});

@@ -134,9 +134,9 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     : null;
   const status = archivedFlag ? 'archived' : stateInvalid ? 'invalid' : 'active';
 
-  let phase = normalizePhase(state.values.phase ?? state.values.stage);
+  let phase = normalizePhase(state.values.phase ?? state.values.stage, PHASE_ALIASES);
   if (!phase && archivedFlag) phase = 'archive';
-  if (!phase && state.values.status) phase = normalizePhase(state.values.status);
+  if (!phase && state.values.status) phase = normalizePhase(state.values.status, PHASE_ALIASES);
   phase = phase || 'unknown';
 
   const acceptance = acceptanceSummary(state.acceptance);
