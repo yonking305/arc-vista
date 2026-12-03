@@ -577,8 +577,32 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-rail-empty { color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-wf-drawer-sub { margin:5px 0 0; color:var(--av-faint); font:8px var(--av-mono); }
       @media (max-width:1200px) { .av-page .av-wf-grid { grid-template-columns:236px minmax(0,1fr) 260px; } .av-page .av-wf-stats { gap:7px; } }
-      @media (max-width:1020px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); } .av-page .av-wf-stats { grid-template-columns:repeat(3,1fr); } }
+      @media (max-width:900px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); } .av-page .av-wf-stats { grid-template-columns:repeat(3,1fr); } }
       @media (max-width:760px) { .av-page .av-wf-top { flex-direction:column; } .av-page .av-wf-stats { grid-template-columns:repeat(2,1fr); } .av-page .av-wf-grid { grid-template-columns:1fr; } .av-page .av-wf-list { max-height:320px; } .av-page .av-wf-rail { grid-template-columns:1fr; } .av-page .av-wf-two { grid-template-columns:1fr; } .av-page .av-wf-artifact-row { grid-template-columns:10px minmax(0,1fr) 14px; } .av-page .av-wf-artifact-row em { display:none; } }
+      .av-page .av-wf-detail-head h3 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; font-size:22px; line-height:1.18; }
+      .av-page .av-wf-card-head { padding:9px 12px; }
+      .av-page .av-wf-card-head b { font-size:14px; }
+      .av-page .av-wf-kv { padding:8px 12px; gap:5px 10px; }
+      .av-page .av-wf-stepper { margin:10px 8px 6px; }
+      .av-page .av-wf-step { gap:4px; }
+      .av-page .av-wf-step i { width:20px; height:20px; }
+      .av-page .av-wf-step-note { margin-bottom:7px; }
+      .av-page .av-wf-artifact-list { padding:2px 12px 6px; }
+      .av-page .av-wf-artifact-row { padding:6px 0; }
+      .av-page .av-wf-item { padding:9px 11px; }
+      .av-page .av-wf-item-top b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; line-height:1.35; }
+      .av-page .av-wf-accept-list { max-height:360px; overflow-y:auto; padding:4px 12px 8px; }
+      .av-page .av-wf-accept-item { padding:7px 9px; margin-top:5px; }
+      .av-page .av-wf-accept-item p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-top:4px; font-size:9.5px; line-height:1.5; }
+      .av-page .av-wf-accept-stats { margin:8px 12px 3px; }
+      .av-page .av-wf-accept-stats > div { padding:5px; }
+      .av-page .av-wf-accept-stats b { font-size:17px; }
+      .av-page .av-wf-accept-bar { margin:9px 12px 0; }
+      .av-page .av-wf-card-note { padding:0 12px 9px; }
+      .av-page .av-wf-verification .av-md { max-height:240px; }
+      .av-page .av-wf-list { max-height:calc(100vh - 360px); }
+      @media (max-width:1200px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 250px; } }
+      @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:210px minmax(0,1fr) 238px; } }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:none; }
