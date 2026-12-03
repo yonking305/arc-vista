@@ -273,3 +273,92 @@ test('statTarget preserves directory mtime for updatedAt', async (t) => {
   assert.equal(target.isDirectory, true);
   assert.equal(target.updatedAt, at.toISOString());
 });
+
+test('classic detail merges verification-table acceptance when state has none', async (t) => {
+  const { root } = await classicFixture({ tasks: null, state: 'phase: verify\nowner: chen\n' });
+  await write(root, 'docs/openspec/changes/order/verification.md', [
+    '# Verification',
+    '',
+    '| ID | Result |',
+    '| --- | --- |',
+    '| A1 | passed |',
+    '| A2 | pending |',
+    '',
+  ].join('\n'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const change = (await scanWorkflows(root, { now: NOW })).changes[0];
+  assert.equal(change.acceptance.total, 2);
+  const detail = await readWorkflowChange(root, change.id, { now: NOW });
+  assert.equal(detail.acceptance.length, 2);
+  assert.deepEqual(detail.acceptance.map((item) => [item.id, item.result]), [['A1', 'passed'], ['A2', 'pending']]);
+});
+
+test('classic progress has no phase-weight fallback without tasks or acceptance evidence', async (t) => {
+  const { root } = await classicFixture({ tasks: '# Tasks\n\n- API\n- UI\n' });
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const change = (await scanWorkflows(root, { now: NOW })).changes[0];
+  assert.equal(change.tasks.total, 0);
+  assert.equal(change.progress, 0);
+  assert.equal(change.progressSource, 'none');
+});
+
+test('prose-only verification does not fabricate verify progress', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-openspec-prose-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await write(root, 'openspec/changes/order/proposal.md', '# Order checkout\n\nCheckout.\n');
+  await write(root, 'openspec/changes/order/verification.md', '# Verification\n\nLooks fine, no table yet.\n');
+  const change = (await scanWorkflows(root, { now: NOW })).changes[0];
+  assert.equal(change.workflow, 'openspec');
+  assert.equal(change.progress, 0);
+  assert.equal(change.progressSource, 'none');
+  assert.equal(change.phase, 'open');
+});
+
+test('legacy scanComet location uses the root that contains each change', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-comet-root-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'docs/openspec/changes'), { recursive: true });
+  await write(root, 'openspec/changes/order/proposal.md', '# Order\n');
+  await write(root, 'openspec/changes/order/.openspec.yaml', 'phase: build\nowner: chen\n');
+  const comet = await scanComet(root);
+  assert.deepEqual(comet.locations, ['openspec/changes']);
+  assert.equal(comet.location, 'openspec/changes');
+});
+
+test('legacy counts keep total equal to active plus archived for invalid changes', async (t) => {
+  const root = await nativeFixture();
+  await rm(path.join(root, 'docs/comet/changes/order/comet-state.yaml'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const catalog = await scanWorkflows(root, { now: NOW });
+  assert.equal(catalog.changes[0].status, 'invalid');
+  const comet = await scanComet(root);
+  assert.equal(comet.counts.total, 1);
+  assert.equal(comet.counts.total, comet.counts.active + comet.counts.archived);
+  assert.equal(comet.counts.active, 1);
+});
+
+test('changes with the same name and no createdAt keep distinct stable keys', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-key-collision-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await write(root, 'docs/openspec/changes/order/proposal.md', '# Docs order\n');
+  await write(root, 'docs/openspec/changes/order/.openspec.yaml', 'phase: build\n');
+  await write(root, 'openspec/changes/order/proposal.md', '# Legacy order\n');
+  await write(root, 'openspec/changes/order/.openspec.yaml', 'phase: build\n');
+  const catalog = await scanWorkflows(root, { now: NOW, projectId: 'acme' });
+  assert.equal(catalog.changes.length, 2);
+  assert.equal(new Set(catalog.changes.map((change) => change.key)).size, 2);
+  assert.equal(new Set(catalog.changes.map((change) => change.id)).size, 2);
+  assert.equal(new Set(catalog.changes.map((change) => change.requirementId)).size, 2);
+});
+
+test('spec artifacts keep the correct project-relative path', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-spec-path-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await write(root, 'docs/openspec/changes/order/proposal.md', '# Order\n');
+  await write(root, 'docs/openspec/changes/order/.openspec.yaml', 'phase: build\n');
+  await write(root, 'docs/openspec/changes/order/specs/pay/spec.md', '# Pay\n\n### Requirement: Pay\n');
+  const change = (await scanWorkflows(root, { now: NOW })).changes[0];
+  const spec = change.artifacts.find((artifact) => artifact.key === 'spec:pay');
+  assert.equal(spec.path, 'docs/openspec/changes/order/specs/pay/spec.md');
+  assert.equal(spec.exists, true);
+});

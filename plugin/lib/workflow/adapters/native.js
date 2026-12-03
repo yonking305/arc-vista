@@ -1,13 +1,12 @@
 import path from 'node:path';
 import { parseNativeState } from '../state.js';
 import { requirementIdFor, stableChangeKey } from '../ids.js';
+import { acceptanceSummary, artifactFor, estimateFinish, normalizePhase, readOptionalText, readSpecs, relativeLabel, textValue } from '../document.js';
 import {
   firstParagraph,
   frontmatter,
-  headingTitle,
   latestIso,
   MAX_FILE_BYTES,
-  operationOf,
   paragraphAfterHeading,
   readDirectory,
   readProblemMessage,
@@ -56,10 +55,6 @@ const PHASE_LABELS = {
 
 const PHASE_PROGRESS = { shape: 10, build: 45, verify: 80, archive: 100 };
 
-function relativeLabel(projectRoot, absolute) {
-  return toPosix(path.relative(projectRoot, absolute));
-}
-
 function artifactRootFromConfig(text) {
   if (!text) return 'docs';
   const lines = String(text).split(/\r?\n/);
@@ -84,99 +79,8 @@ function normalizeArtifactRoot(value) {
   return cleaned;
 }
 
-function normalizePhase(value) {
-  return PHASE_ALIASES[String(value || '').toLowerCase()] || null;
-}
-
 function isArchivedValue(value) {
   return value === true || String(value || '').toLowerCase() === 'true';
-}
-
-function acceptanceSummary(items) {
-  const summary = { total: items.length, passed: 0, failed: 0, blocked: 0, pending: 0 };
-  for (const item of items) {
-    const result = String(item.result || '').toLowerCase();
-    if (['passed', 'pass', 'ok', 'done'].includes(result)) summary.passed += 1;
-    else if (['failed', 'fail', 'error'].includes(result)) summary.failed += 1;
-    else if (result === 'blocked') summary.blocked += 1;
-    else summary.pending += 1;
-  }
-  return summary;
-}
-
-function estimateFinish(createdAt, progress, now) {
-  if (!createdAt || !(progress > 0)) return null;
-  const start = Date.parse(createdAt);
-  if (!Number.isFinite(start)) return null;
-  const nowTime = (now instanceof Date ? now : new Date(now)).getTime();
-  if (!Number.isFinite(nowTime)) return null;
-  if (progress >= 100) return new Date(nowTime).toISOString();
-  const elapsed = nowTime - start;
-  if (elapsed <= 0) return null;
-  return new Date(start + (elapsed * 100) / progress).toISOString();
-}
-
-function textValue(value) {
-  return value == null ? null : String(value);
-}
-
-async function readOptionalText(projectRoot, absolute, warnings) {
-  const read = await readTextFile(projectRoot, absolute);
-  if (read.problem && read.problem !== 'missing') {
-    const message = readProblemMessage(read.problem, relativeLabel(projectRoot, absolute));
-    if (message) warnings.push(message);
-  }
-  return read.text;
-}
-
-async function artifactFor(projectRoot, changeDir, relative, meta, warnings) {
-  const absolute = path.join(changeDir, ...relative.split('/'));
-  const target = await statTarget(projectRoot, absolute);
-  if (target.problem && target.problem !== 'missing') {
-    const message = readProblemMessage(target.problem, relativeLabel(projectRoot, absolute));
-    if (message) warnings.push(message);
-  }
-  return {
-    key: meta.key,
-    label: meta.label,
-    path: relativeLabel(projectRoot, absolute),
-    type: meta.type,
-    exists: Boolean(target.isFile),
-    size: target.size,
-    updatedAt: target.updatedAt,
-    previewable: Boolean(meta.previewable),
-  };
-}
-
-async function readSpecs(projectRoot, changeDir, warnings) {
-  const specsDir = path.join(changeDir, 'specs');
-  const listing = await readDirectory(projectRoot, specsDir);
-  if (listing.problem && listing.problem !== 'missing') {
-    const message = readProblemMessage(listing.problem, relativeLabel(projectRoot, specsDir));
-    if (message) warnings.push(message);
-    return [];
-  }
-  const specs = [];
-  for (const capability of listing.directories) {
-    const absolute = path.join(specsDir, capability, 'spec.md');
-    const read = await readTextFile(projectRoot, absolute);
-    if (read.problem === 'missing') continue;
-    if (read.problem) {
-      const message = readProblemMessage(read.problem, relativeLabel(projectRoot, absolute));
-      if (message) warnings.push(message);
-      continue;
-    }
-    const text = read.text;
-    specs.push({
-      capability,
-      operation: operationOf(text),
-      title: requirementTitle(text) || headingTitle(text) || capability,
-      path: relativeLabel(projectRoot, absolute),
-      text,
-    });
-  }
-  specs.sort((left, right) => left.capability.localeCompare(right.capability));
-  return specs;
 }
 
 async function readChildren(projectRoot, changeDir, state, warnings) {
@@ -197,7 +101,7 @@ async function readChildren(projectRoot, changeDir, state, warnings) {
   }));
 }
 
-async function readNativeChange(projectRoot, changeDir, name, { archived, archiveDate, now, projectId }) {
+async function readNativeChange(projectRoot, changeDir, name, { archived, archiveDate, now, projectId, root }) {
   const sourcePath = relativeLabel(projectRoot, changeDir);
   const warnings = [];
 
@@ -282,7 +186,7 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
 
   const dirTarget = await statTarget(projectRoot, changeDir);
   const updatedAt = latestIso([...artifacts.map((artifact) => artifact.updatedAt), dirTarget.updatedAt, createdAt]);
-  const key = stableChangeKey({ workflow: WORKFLOW, name, createdAt });
+  const key = stableChangeKey({ workflow: WORKFLOW, name, createdAt, sourcePath });
 
   return {
     id: `${WORKFLOW}:${name}`,
@@ -315,6 +219,7 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     verification,
     children,
     sourcePath,
+    sourceRoot: root,
     requirementId: projectId ? requirementIdFor(projectId, key) : null,
     warnings,
   };
@@ -351,6 +256,7 @@ export async function scanNative(root, { now = new Date(), projectId = null } = 
       archiveDate: null,
       now,
       projectId,
+      root: relativeBase,
     }));
   }
 
@@ -369,6 +275,7 @@ export async function scanNative(root, { now = new Date(), projectId = null } = 
       archiveDate,
       now,
       projectId,
+      root: relativeBase,
     }));
   }
 

@@ -62,7 +62,9 @@ export function cometFromCatalog(catalog) {
   const sourceRoots = new Map((catalog.sources || []).map((source) => [source.workflow, source.root]));
   const locations = [];
   for (const change of catalog.changes || []) {
-    const root = sourceRoots.get(change.workflow);
+    // Prefer the root that actually produced this change; a workflow can scan
+    // several roots (docs/openspec vs openspec) and sources only records one.
+    const root = change.sourceRoot || sourceRoots.get(change.workflow);
     if (root && !locations.includes(root)) locations.push(root);
   }
 
@@ -78,6 +80,10 @@ export function cometFromCatalog(catalog) {
   }), { total: 0, done: 0, open: 0, progress: 0 });
   tasks.progress = tasks.total ? Math.round((tasks.done / tasks.total) * 100) : 0;
 
+  // Invalid changes are not archived; the legacy counts group them with active
+  // so total === active + archived for the old dashboard.
+  const archivedCount = changes.filter((change) => change.archived).length;
+
   return {
     detected: Boolean(catalog.detected),
     location: locations[0] || null,
@@ -85,9 +91,9 @@ export function cometFromCatalog(catalog) {
     locations,
     changes,
     counts: {
-      total: catalog.counts?.total ?? changes.length,
-      active: catalog.counts?.active ?? changes.filter((change) => !change.archived).length,
-      archived: catalog.counts?.archived ?? changes.filter((change) => change.archived).length,
+      total: changes.length,
+      active: changes.length - archivedCount,
+      archived: archivedCount,
     },
     phases,
     tasks,

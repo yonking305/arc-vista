@@ -1,7 +1,8 @@
 import { readNativeChangeDetail, scanNative } from './adapters/native.js';
-import { readDocumentChangeDetail, scanClassic } from './adapters/classic.js';
+import { scanClassic } from './adapters/classic.js';
 import { scanOpenSpec } from './adapters/openspec.js';
 import { scanGeneric } from './adapters/generic.js';
+import { readDocumentChangeDetail } from './document.js';
 import { buildWorkflowMetrics } from './metrics.js';
 
 // Lower priority wins when several adapters claim the same change directory.
