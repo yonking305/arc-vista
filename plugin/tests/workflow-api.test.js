@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ProjectRegistry } from '../lib/registry.js';
+import { createArcVistaHandler } from '../lib/http.js';
+
+const ASSETS_DIR = fileURLToPath(new URL('../docs/workflow-assets/', import.meta.url));
+
+const BRIEF = '# Outcome\n\nShip checkout.\n';
+const SPEC = '# Order\n\n## Requirements\n\n### Requirement: Checkout\n\nCheckout SHALL work for guests.\n';
+const VERIFICATION = '---\nresult: pass\n---\n\n# Verification\n\nAll acceptance examples passed.\n';
+
+function stateFixture() {
+  return [
+    'schema: comet.native.v4',
+    'name: order',
+    'phase: verify',
+    'status: active',
+    'state_version: 3',
+    'created_at: 2026-12-01T02:00:00.000Z',
+    'run_checkpoint: super secret checkpoint body',
+    'acceptance:',
+    '  - id: A1',
+    '    source: brief.md',
+    '    text: Checkout works.',
+    '    result: passed',
+    '',
+  ].join('\n');
+}
+
+async function nativeFixture(t, { brief = BRIEF, spec = SPEC } = {}) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-wf-api-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const base = path.join(root, 'docs/comet/changes/order');
+  await mkdir(path.join(base, 'specs/order'), { recursive: true });
+  await mkdir(path.join(root, '.comet'), { recursive: true });
+  await writeFile(
+    path.join(root, '.comet/config.yaml'),
+    'schema: comet.project.v1\nnative:\n  artifact_root: docs\n',
+  );
+  await writeFile(path.join(base, 'brief.md'), brief);
+  await writeFile(path.join(base, 'specs/order/spec.md'), spec);
+  await writeFile(path.join(base, 'specs/order/delta.yaml'), 'operation: add\n');
+  await writeFile(path.join(base, 'comet-state.yaml'), stateFixture());
+  await writeFile(path.join(base, 'verification.md'), VERIFICATION);
+  return root;
+}
+
+async function startApp(t, root) {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-wf-api-data-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const registry = new ProjectRegistry(dataDir);
+  await registry.add({ projectPath: root, name: 'acme' });
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => handler(req, res));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return `http://127.0.0.1:${server.address().port}/arcvista`;
+}
+
+test('workflow API returns live catalog, detail and guide', async (t) => {
+  const root = await nativeFixture(t);
+  const base = await startApp(t, root);
+
+  const catalogResponse = await fetch(`${base}/api/projects/acme/workflow`);
+  assert.equal(catalogResponse.status, 200);
+  const catalog = await catalogResponse.json();
+  assert.equal(catalog.ok, true);
+  assert.match(catalog.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(catalog.catalog.changes[0].name, 'order');
+  assert.equal(catalog.guide.available, true);
+
+  const changeId = catalog.catalog.changes[0].id;
+  const detailResponse = await fetch(`${base}/api/projects/acme/workflow/change?id=${encodeURIComponent(changeId)}`);
+  assert.equal(detailResponse.status, 200);
+  const detail = await detailResponse.json();
+  assert.equal(detail.ok, true);
+  assert.match(detail.artifacts.find((item) => item.key === 'brief').content, /Ship checkout/);
+  assert.match(detail.specs[0].content, /Checkout SHALL work/);
+  assert.match(detail.verification.markdown, /All acceptance examples passed/);
+  assert.equal(detail.verification.result, 'pass');
+
+  const guideResponse = await fetch(`${base}/api/projects/acme/workflow/guide`);
+  assert.equal(guideResponse.status, 200);
+  const guide = await guideResponse.json();
+  assert.match(guide.markdown, /SDD/);
+  assert.match(guide.markdown, /Native/);
+  assert.equal(guide.assetsBase, '/arcvista/api/projects/acme/workflow/assets');
+});
+
+test('workflow detail never exposes state content or run_checkpoint', async (t) => {
+  const root = await nativeFixture(t);
+  const base = await startApp(t, root);
+  const catalog = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
+  const { id } = catalog.catalog.changes[0];
+  const detail = await fetch(`${base}/api/projects/acme/workflow/change?id=${encodeURIComponent(id)}`).then((response) => response.json());
+
+  const stateArtifact = detail.artifacts.find((item) => item.key === 'state');
+  assert.ok(stateArtifact, 'state metadata stays available');
+  assert.equal(stateArtifact.content, null);
+  assert.equal(detail.values.run_checkpoint, undefined);
+  assert.ok(!JSON.stringify(detail).includes('super secret checkpoint body'));
+  for (const artifact of detail.artifacts) {
+    if (artifact.path.endsWith('comet-state.yaml')) assert.equal(artifact.content, null);
+  }
+});
+
+test('workflow detail truncates previews over 256KB', async (t) => {
+  const root = await nativeFixture(t, { brief: `# Outcome\n\n${'x'.repeat(256 * 1024 + 100)}` });
+  const base = await startApp(t, root);
+  const catalog = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
+  const { id } = catalog.catalog.changes[0];
+  const detail = await fetch(`${base}/api/projects/acme/workflow/change?id=${encodeURIComponent(id)}`).then((response) => response.json());
+  const brief = detail.artifacts.find((item) => item.key === 'brief');
+  assert.equal(brief.truncated, true);
+  assert.equal(brief.content.length, 256 * 1024);
+});
+
+test('workflow catalog is cached and refresh=1 bypasses the cache', async (t) => {
+  const root = await nativeFixture(t);
+  const base = await startApp(t, root);
+  const first = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
+  assert.equal(first.catalog.changes[0].title, 'Ship checkout.');
+
+  await writeFile(path.join(root, 'docs/comet/changes/order/brief.md'), '# Outcome\n\nRefund checkout.\n');
+  const cached = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
+  assert.equal(cached.catalog.changes[0].title, 'Ship checkout.');
+
+  const refreshed = await fetch(`${base}/api/projects/acme/workflow?refresh=1`).then((response) => response.json());
+  assert.equal(refreshed.catalog.changes[0].title, 'Refund checkout.');
+});
+
+test('workflow asset route only serves allowlisted files inside the assets directory', async (t) => {
+  const root = await nativeFixture(t);
+  const base = await startApp(t, root);
+  await mkdir(ASSETS_DIR, { recursive: true });
+
+  const traversal = await fetch(`${base}/api/projects/acme/workflow/assets/..%2f..%2fpackage.json`);
+  assert.equal(traversal.status, 404);
+  const wrongExtension = await fetch(`${base}/api/projects/acme/workflow/assets/notes.txt`);
+  assert.equal(wrongExtension.status, 404);
+
+  const outside = path.join(os.tmpdir(), `arcvista-asset-outside-${process.pid}.txt`);
+  const link = path.join(ASSETS_DIR, 'escape.svg');
+  await writeFile(outside, 'outside');
+  await symlink(outside, link);
+  t.after(async () => {
+    await unlink(link).catch(() => {});
+    await rm(outside, { force: true });
+  });
+  const escaped = await fetch(`${base}/api/projects/acme/workflow/assets/escape.svg`);
+  assert.equal(escaped.status, 404);
+
+  const asset = path.join(ASSETS_DIR, 'workflow-api-test.svg');
+  await writeFile(asset, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  t.after(() => rm(asset, { force: true }));
+  const served = await fetch(`${base}/api/projects/acme/workflow/assets/workflow-api-test.svg`);
+  assert.equal(served.status, 200);
+  assert.match(served.headers.get('content-type'), /^image\/svg\+xml/);
+  assert.match(await served.text(), /<svg/);
+});
+
+test('sync sends the live workflow summary without document contents', async (t) => {
+  const root = await nativeFixture(t);
+  await mkdir(path.join(root, '.arcvista/snapshots'), { recursive: true });
+  await writeFile(
+    path.join(root, '.arcvista/snapshots/v001.json'),
+    JSON.stringify({ version: '#1', createdAt: '2026-12-03T00:00:00.000Z', payload: { requirements: [] } }),
+  );
+  const base = await startApp(t, root);
+
+  let received = null;
+  const platform = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      received = JSON.parse(body);
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  await new Promise((resolve) => platform.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => platform.close(resolve)));
+
+  const response = await fetch(`${base}/api/projects/acme/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ platformUrl: `http://127.0.0.1:${platform.address().port}` }),
+  });
+  assert.equal(response.status, 200);
+  assert.match(received.workflow.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(received.workflow.changes[0].name, 'order');
+  assert.equal(received.workflow.changes[0].title, 'Ship checkout.');
+  assert.ok(received.workflow.metrics);
+  for (const artifact of received.workflow.changes[0].artifacts) {
+    assert.equal(artifact.content, undefined);
+  }
+  assert.ok(!JSON.stringify(received.workflow).includes('Checkout SHALL work'));
+});

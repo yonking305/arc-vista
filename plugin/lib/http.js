@@ -17,9 +17,71 @@ import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 import { gitInfo } from './git.js';
 import { generateCompareReport, listCompareReports, readCompareReport, saveCompareReport } from './compare-report.js';
 import { describeReadme } from './readme-description.js';
+import { scanWorkflows } from './workflow/index.js';
+import { readWorkflowDetail } from './workflow/detail.js';
+import { statTarget } from './workflow/fs.js';
 
 const JSON_LIMIT = 1_000_000;
 const REMOVABLE_ARTIFACT_DIRS = new Set(['.arcvista', '.comet', 'graphify-out']);
+const WORKFLOW_CACHE_MS = 15_000;
+const WORKFLOW_CACHE_LIMIT = 200;
+const WORKFLOW_GUIDE_FILE = fileURLToPath(new URL('../docs/workflow-guide.md', import.meta.url));
+const WORKFLOW_ASSETS_DIR = fileURLToPath(new URL('../docs/workflow-assets/', import.meta.url));
+const WORKFLOW_ASSET_TYPES = { svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp' };
+const WORKFLOW_ASSET_NAME = /^[a-z0-9._-]+\.(svg|png|webp)$/;
+const GUIDE_FALLBACK = [
+  '# SDD 与 Comet 工作流指南',
+  '',
+  '## SDD',
+  '',
+  '需求 → 规格 → 实现 → 验收 → 归档；每一步留下可追溯的产物。',
+  '',
+  '## Comet',
+  '',
+  '可恢复的长程任务工作流。ArcVista 只读渲染 Comet 与其他工作流的产物，不修改状态。',
+  '',
+  '## Native 与 Classic',
+  '',
+  'Native 使用 brief / spec / verification；Classic 与 OpenSpec 使用 proposal / design / tasks / delta spec。',
+  '',
+  '## 自定义工作流',
+  '',
+  '通过适配器与文件签名扩展，未知目录不会被误报为需求。',
+  '',
+].join('\n');
+
+const workflowCatalogCache = new Map();
+
+function pruneWorkflowCache(now = Date.now()) {
+  if (workflowCatalogCache.size <= WORKFLOW_CACHE_LIMIT) return;
+  for (const [key, entry] of workflowCatalogCache) {
+    if (now - entry.cachedAt >= WORKFLOW_CACHE_MS) workflowCatalogCache.delete(key);
+  }
+}
+
+async function workflowCatalog(project, { refresh = false } = {}) {
+  const key = path.resolve(project.path);
+  const cached = workflowCatalogCache.get(key);
+  if (!refresh && cached && Date.now() - cached.cachedAt < WORKFLOW_CACHE_MS) return cached.catalog;
+  const catalog = await scanWorkflows(project.path, { projectId: project.id });
+  workflowCatalogCache.set(key, { cachedAt: Date.now(), catalog });
+  pruneWorkflowCache();
+  return catalog;
+}
+
+async function readWorkflowGuide() {
+  try {
+    const info = await stat(WORKFLOW_GUIDE_FILE);
+    if (!info.isFile()) throw new Error('workflow guide is not a file');
+    return {
+      available: true,
+      markdown: await readFile(WORKFLOW_GUIDE_FILE, 'utf8'),
+      updatedAt: info.mtime.toISOString(),
+    };
+  } catch {
+    return { available: false, markdown: GUIDE_FALLBACK, updatedAt: null };
+  }
+}
 
 function openExternalUrl(url) {
   return new Promise((resolve) => {
@@ -117,7 +179,7 @@ function snapshotSummary(snapshot) {
   };
 }
 
-async function syncSnapshot({ project, snapshot, platformUrl, token }) {
+async function syncSnapshot({ project, snapshot, platformUrl, token, workflow = null }) {
   const base = String(platformUrl || process.env.ARCVISTA_PLATFORM_URL || '').replace(/\/+$/, '');
   if (!base) throw new Error('platformUrl is not configured');
   const controller = new AbortController();
@@ -129,7 +191,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token }) {
         'content-type': 'application/json',
         ...(token ? { 'x-arcvista-token': token } : {}),
       },
-      body: JSON.stringify({ project, snapshot, requirements: snapshot.payload?.requirements || [] }),
+      body: JSON.stringify({ project, snapshot, requirements: snapshot.payload?.requirements || [], workflow }),
       signal: controller.signal,
     });
     const text = await response.text();
@@ -808,6 +870,77 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        const isWorkflowRoute = segments[3] === 'workflow' && req.method === 'GET';
+
+        if (isWorkflowRoute && segments.length === 4) {
+          let catalog;
+          try {
+            catalog = await workflowCatalog(project, { refresh: url.searchParams.get('refresh') === '1' });
+          } catch (error) {
+            send(res, 500, { ok: false, error: 'workflow_scan_failed', message: String(error?.message || error) });
+            return;
+          }
+          const guide = await readWorkflowGuide();
+          send(res, 200, {
+            ok: true,
+            generatedAt: catalog.generatedAt,
+            catalog,
+            guide: { available: guide.available, updatedAt: guide.updatedAt },
+          });
+          return;
+        }
+
+        if (isWorkflowRoute && segments[4] === 'change' && segments.length === 5) {
+          const changeId = url.searchParams.get('id');
+          if (!changeId) {
+            send(res, 400, { ok: false, error: 'id_required', message: '缺少 change id' });
+            return;
+          }
+          const detail = await readWorkflowDetail(project.path, changeId, { projectId: project.id });
+          if (!detail) {
+            send(res, 404, { ok: false, error: 'workflow_change_not_found', message: '没有找到该 change' });
+            return;
+          }
+          send(res, 200, { ok: true, ...detail });
+          return;
+        }
+
+        if (isWorkflowRoute && segments[4] === 'guide' && segments.length === 5) {
+          const guide = await readWorkflowGuide();
+          send(res, 200, {
+            ok: true,
+            markdown: guide.markdown,
+            assetsBase: `/arcvista/api/projects/${encodeURIComponent(project.id)}/workflow/assets`,
+            available: guide.available,
+            updatedAt: guide.updatedAt,
+          });
+          return;
+        }
+
+        if (isWorkflowRoute && segments[4] === 'assets' && segments[5] && segments.length === 6) {
+          let file = '';
+          try { file = decodeURIComponent(segments[5]); } catch { /* invalid escape -> reject */ }
+          if (!WORKFLOW_ASSET_NAME.test(file)) {
+            send(res, 404, { ok: false, error: 'workflow_asset_not_found' });
+            return;
+          }
+          const target = path.join(WORKFLOW_ASSETS_DIR, file);
+          const info = await statTarget(WORKFLOW_ASSETS_DIR, target);
+          if (info.problem || !info.isFile) {
+            send(res, 404, { ok: false, error: 'workflow_asset_not_found' });
+            return;
+          }
+          const extension = path.extname(file).slice(1);
+          const content = await readFile(info.real);
+          res.writeHead(200, {
+            'content-type': WORKFLOW_ASSET_TYPES[extension] || 'application/octet-stream',
+            'cache-control': 'public, max-age=300',
+            'content-length': content.length,
+          });
+          res.end(content);
+          return;
+        }
+
         if (segments[3] === 'sync' && req.method === 'POST' && segments.length === 4) {
           const body = await readBody(req);
           const snapshots = await readSnapshots(project.path);
@@ -821,6 +954,19 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           if (!snapshot) {
             send(res, 404, { error: 'snapshot_not_found' });
             return;
+          }
+          const warnings = [];
+          let workflow = null;
+          try {
+            const catalog = await scanWorkflows(project.path, { projectId: project.id });
+            workflow = {
+              generatedAt: catalog.generatedAt,
+              changes: catalog.changes,
+              metrics: catalog.metrics,
+            };
+          } catch (error) {
+            workflow = snapshot.payload?.workflow || null;
+            warnings.push(`工作流扫描失败，已使用快照摘要：${String(error?.message || error)}`);
           }
           try {
             const safeProject = {
@@ -850,6 +996,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               snapshot: safeSnapshot,
               platformUrl: body.platformUrl,
               token: body.token || process.env.ARCVISTA_PLATFORM_TOKEN,
+              workflow,
             });
             if (registry) {
               await registry.update(project.id, {
@@ -857,9 +1004,9 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                 platformUrl: body.platformUrl || process.env.ARCVISTA_PLATFORM_URL || null,
               });
             }
-            send(res, 200, { ok: true, version: snapshot.version, platform: result });
+            send(res, 200, { ok: true, version: snapshot.version, platform: result, warnings });
           } catch (error) {
-            send(res, 502, { ok: false, error: 'sync_failed', message: String(error?.message || error) });
+            send(res, 502, { ok: false, error: 'sync_failed', message: String(error?.message || error), warnings });
           }
           return;
         }
