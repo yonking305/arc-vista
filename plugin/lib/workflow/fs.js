@@ -53,7 +53,9 @@ export async function statTarget(root, target) {
     isFile,
     isDirectory: Boolean(info?.isDirectory()) && !problem,
     size: isFile ? info.size : null,
-    updatedAt: isFile ? info.mtime.toISOString() : null,
+    // Keep directory mtime too: change/artifact freshness uses the owning
+    // directory when every document keeps an older mtime.
+    updatedAt: info && !problem ? info.mtime.toISOString() : null,
   };
 }
 

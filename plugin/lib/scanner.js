@@ -3,7 +3,8 @@ import path from 'node:path';
 import { gitInfo } from './git.js';
 import { loadGraphify } from './graphify.js';
 import { extractRequirements } from './requirements.js';
-import { scanComet } from './comet.js';
+import { cometFromCatalog } from './comet.js';
+import { scanWorkflows } from './workflow/index.js';
 import { walkProject } from './walk.js';
 import { fallbackName, humanize, parseControllerSource, translateName } from './endpoints.js';
 import { clamp, readTextSafe, unique } from './util.js';
@@ -436,7 +437,9 @@ export async function scanProject(root, options = {}) {
   const conventions = makeConventions(units, walk);
   const ddd = makeDdd(units, walk);
   const map = await buildMap(units, walk, root);
-  const requirements = await extractRequirements(root);
+  const workflow = await scanWorkflows(root, { projectId: options.projectId ?? null });
+  const comet = cometFromCatalog(workflow);
+  const requirements = await extractRequirements(root, { projectId: options.projectId ?? null, catalog: workflow });
   const codeGraph = await loadGraphify(root, units);
   if (codeGraph?.edges?.length) {
     map.structuralEdges = map.edges;
@@ -454,7 +457,6 @@ export async function scanProject(root, options = {}) {
       crossUnitEdges: codeGraph.edges.length,
     };
   }
-  const comet = await scanComet(root);
   const hasReadme = walk.files.some((file) => /^README\.(md|txt)$/i.test(file.name));
   const hasLockfile = walk.files.some((file) => /^(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock|go\.sum)$/.test(file.name));
   const hasTests = conventions.hasTests;
@@ -521,6 +523,7 @@ export async function scanProject(root, options = {}) {
     conventions,
     ddd,
     comet,
+    workflow,
     risks,
     health,
     coverage,

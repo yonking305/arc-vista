@@ -85,7 +85,25 @@ async function fixtureProject() {
     '}',
   ].join('\n'));
   await write('server/src/test/java/com/acme/order/OrderControllerTest.java', 'class OrderControllerTest {}');
-  await write('docs/comet/specs/order/spec.md', '# Order\n');
+  await write('docs/comet/changes/order/brief.md', '# Outcome\n\nShip order checkout for guest buyers.\n');
+  await write('docs/comet/changes/order/specs/order/spec.md', '# Order\n\n## Requirements\n\n### Requirement: Checkout\n\nCheckout SHALL work for guests.\n');
+  await write('docs/comet/changes/order/comet-state.yaml', [
+    'schema: comet.native.v4',
+    'name: order',
+    'phase: build',
+    'status: active',
+    'created_at: 2026-12-01T02:00:00.000Z',
+    'owner: chen',
+    'target_at: 2026-12-20T00:00:00.000Z',
+    'acceptance:',
+    '  - id: A1',
+    '    text: Checkout works for guests.',
+    '    result: passed',
+    '  - id: A2',
+    '    text: Confirmation shows delivery estimates.',
+    '    result: pending',
+    '',
+  ].join('\n'));
   await write('pnpm-lock.yaml', 'lockfileVersion: 9\n');
   await write('docker-compose.yml', 'services:\n  mysql:\n    image: mysql:8\n  redis:\n    image: redis:7\n  kafka:\n    image: kafka\n');
   return root;
@@ -163,7 +181,7 @@ test('serves the Graphify graph and report artifacts', async () => {
 test('scanner identifies units, endpoints and comet without source upload', async () => {
   const root = await fixtureProject();
   try {
-    const scan = await scanProject(root);
+    const scan = await scanProject(root, { projectId: 'acme' });
     assert.equal(scan.kind, '多项目组合');
     assert.equal(scan.units.filter((unit) => unit.type === 'backend').length, 2);
     assert.equal(scan.units.filter((unit) => unit.type === 'frontend').length, 1);
@@ -183,7 +201,12 @@ test('scanner identifies units, endpoints and comet without source upload', asyn
     assert.equal(scan.map.data.length, 3);
     assert.equal(scan.requirements.length, 1);
     assert.equal(scan.requirements[0].source, 'comet');
-    assert.match(scan.requirements[0].id, /^COMET-/);
+    assert.match(scan.requirements[0].id, /^WF-[0-9a-f]{29}$/);
+    assert.equal(scan.requirements[0].id, scan.workflow.changes[0].requirementId);
+    assert.equal(scan.requirements[0].stage, '开发');
+    assert.equal(scan.requirements[0].progress, 50);
+    assert.equal(scan.workflow.detected, true);
+    assert.equal(scan.workflow.changes[0].workflow, 'native');
     assert.ok(scan.map.edges.length >= 1);
     assert.ok(scan.health > 0 && scan.health <= 96);
     assert.ok(scan.counts.files >= 8);
@@ -228,6 +251,8 @@ test('analyzer writes .arcvista snapshot and registry entry', async () => {
     assert.equal(artifact.payload.architecture.status, 'ready');
     assert.ok(artifact.payload.architecture.artifact.endsWith('.arcvista/archify/v001/architecture.html'));
     assert.ok(artifact.payload.wiki.articles.length >= 4);
+    assert.equal(artifact.payload.workflow.changes[0].workflow, 'native');
+    assert.match(artifact.payload.workflow.changes[0].requirementId, /^WF-[0-9a-f]{29}$/);
     assert.ok(result.wiki.articles.some((article) => article.id === 'overview'));
     const overview = await readFile(path.join(root, '.arcvista', 'wiki', 'overview.md'), 'utf8');
     assert.match(overview, /系统概览/);
@@ -596,7 +621,7 @@ test('sync sends metadata without local paths or README content', async () => {
     assert.equal(received.snapshot.payload.readme, null);
     assert.equal(received.snapshot.payload.git, null);
     assert.equal(received.requirements.length, 1);
-    assert.match(received.requirements[0].id, /^COMET-/);
+    assert.match(received.requirements[0].id, /^WF-[0-9a-f]{29}$/);
   } finally {
     await new Promise((resolve) => platform.close(resolve));
     await new Promise((resolve) => server.close(resolve));

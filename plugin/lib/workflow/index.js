@@ -1,4 +1,7 @@
 import { readNativeChangeDetail, scanNative } from './adapters/native.js';
+import { readDocumentChangeDetail, scanClassic } from './adapters/classic.js';
+import { scanOpenSpec } from './adapters/openspec.js';
+import { scanGeneric } from './adapters/generic.js';
 import { buildWorkflowMetrics } from './metrics.js';
 
 // Lower priority wins when several adapters claim the same change directory.
@@ -6,7 +9,17 @@ export const ADAPTER_PRIORITY = { native: 0, classic: 1, openspec: 2, custom: 3 
 
 const ADAPTERS = [
   { workflow: 'native', priority: ADAPTER_PRIORITY.native, scan: scanNative },
+  { workflow: 'classic', priority: ADAPTER_PRIORITY.classic, scan: scanClassic },
+  { workflow: 'openspec', priority: ADAPTER_PRIORITY.openspec, scan: scanOpenSpec },
+  { workflow: 'custom', priority: ADAPTER_PRIORITY.custom, scan: scanGeneric },
 ];
+
+const DETAIL_READERS = {
+  native: readNativeChangeDetail,
+  classic: readDocumentChangeDetail,
+  openspec: readDocumentChangeDetail,
+  custom: readDocumentChangeDetail,
+};
 
 const STANDARD_PHASES = ['shape', 'open', 'design', 'build', 'verify', 'archive', 'unknown'];
 
@@ -24,14 +37,17 @@ function canonicalSource(change) {
 }
 
 /**
- * Dedupe rule: an active change beats an archived one, then the lower numeric
- * adapter priority wins (native > classic > openspec > custom), then the most
- * recently updated change wins.
+ * Dedupe rule: a non-archived change beats an archived one, then the lower
+ * numeric adapter priority wins (native > classic > openspec > custom), then
+ * the most recently updated change wins. `invalid` is not archived: keeping it
+ * preserves the higher-priority adapter's read warnings instead of letting a
+ * lower-priority generic read mask them.
  */
 function preferChange(current, candidate) {
-  const currentActive = current.change.status === 'active';
-  const candidateActive = candidate.change.status === 'active';
-  if (currentActive !== candidateActive) return currentActive ? current : candidate;
+  const archivedRank = (entry) => (entry.change.status === 'archived' ? 1 : 0);
+  if (archivedRank(current) !== archivedRank(candidate)) {
+    return archivedRank(current) < archivedRank(candidate) ? current : candidate;
+  }
   if (current.priority !== candidate.priority) return current.priority < candidate.priority ? current : candidate;
   const currentTime = recency(current.change) ?? Number.NEGATIVE_INFINITY;
   const candidateTime = recency(candidate.change) ?? Number.NEGATIVE_INFINITY;
@@ -126,11 +142,15 @@ export async function readWorkflowChange(root, changeId, { now = new Date(), pro
     verification: change.verification,
     warnings: [...(change.warnings || [])],
   };
-  if (change.workflow !== 'native') return base;
-  const detail = await readNativeChangeDetail(root, change);
+  const reader = DETAIL_READERS[change.workflow];
+  if (!reader) return base;
+  const detail = await reader(root, change);
   return {
     ...base,
     ...detail,
+    // The catalog merges children.yaml (name/dependsOn/covers) with the state
+    // status; keep that richer list instead of dropping back to state children.
+    children: change.children?.length ? change.children : detail.children,
     warnings: [...base.warnings, ...(detail.warnings || [])],
   };
 }
