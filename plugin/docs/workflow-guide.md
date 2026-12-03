@@ -142,17 +142,17 @@ delta spec 用来描述“这次变更对正式规格做了什么”：新增、
 
 页面分成四层：顶部标题与动作、五个 KPI、三栏工作区、右侧状态栏。“说明”按钮打开右侧指南；指南开头的目录可以直接跳到对应章节，图片和表格会随抽屉宽度自适应。
 
-![工作流页面结构示意：五个 KPI、左侧 Changes Explorer、中间生命周期/产物/验收、右侧任务与 Git](assets/workflow-page-map.svg)
+![工作流页面结构示意：五个 KPI、左侧 Changes Explorer、中间生命周期/验收/检查、右侧产物与运行状态](assets/workflow-page-map.svg)
 
 - **KPI**：活跃变更、已归档变更、正在执行、失败或阻塞、待验收项。活跃/归档是 change 状态；正在执行只统计 Build/Verify 阶段；失败或阻塞包含 `invalid` 和带阻塞的活跃 change；待验收项是所有未归档 change 的 `pending` 验收和。
-- **左侧 Changes Explorer**：活跃 / 已归档 / 全部三个筛选页签，显示变更数；每行是 workflow + 阶段、标题、状态、验收进度和更新时间。`invalid` change 会保留在“活跃”分组并标为“需检查”，不会被静默丢掉。
-- **中间详情**：选中 change 后直接显示，不需要再开抽屉。依次是标题与 `Archive/Active` 状态、生命周期阶段（Shape → Build → Verify → Archive，Classic/OpenSpec 为 Open → Design → Build → Verify → Archive）、关键产物、循环与恢复、变更范围、验收状态、检查结果、阻塞项。
+- **左侧 Changes Explorer**：全部 / 活跃 / 已归档三个筛选页签，默认“全部”，显示变更数；每行是 workflow + 阶段、标题、状态、验收进度和更新时间。`invalid` change 会保留在“活跃”分组并标为“需检查”，不会被静默丢掉。
+- **中间详情**：选中 change 后直接显示，不需要再开抽屉。依次是标题与 `Archive/Active` 状态、生命周期阶段（Shape → Build → Verify → Archive，Classic/OpenSpec 为 Open → Design → Build → Verify → Archive）、验收状态和检查结果。
 - **关键产物**：brief、spec、verification 等可点击打开产物预览抽屉；`comet-state.yaml` 只显示元数据，不渲染 `run_checkpoint`。
 - **验收状态**：显示 A1..An 的通过/失败/阻塞/待定、文本与原因；百分比按 `passed / total` 计算，归档 change 显示 100%。
-- **右侧状态栏**：任务状态（来源、阶段、执行者、验收结果）、当前阻塞、Git 摘要（分支、HEAD、未提交状态）。
+- **右侧状态栏**：关键产物、循环与恢复、变更范围、阻塞项、任务状态（来源、阶段、执行者、验收结果）、执行历史和 Git 摘要（分支、HEAD、未提交状态）。
 - **进度条**：Native 来自验收（或 Shape 阶段权重），Classic/OpenSpec 来自任务或验收，归档为 100%。
 
-![页面示意：左侧 Changes Explorer、中间 change 生命周期与验收、右侧任务/Git](assets/workflow-page-demo.svg)
+![页面示意：左侧 Changes Explorer、中间生命周期与验收、右侧产物与运行状态](assets/workflow-page-demo.svg)
 
 点击“关键产物”中的 brief/spec/verification 会打开右侧预览抽屉：
 

@@ -603,6 +603,18 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-list { max-height:calc(100vh - 360px); }
       @media (max-width:1200px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 250px; } }
       @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:210px minmax(0,1fr) 238px; } }
+      .av-page .av-wf-grid { grid-template-columns:260px minmax(0,1fr) 350px; }
+      .av-page .av-wf-life-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 12px 10px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-life-foot em { color:var(--av-sage); font-style:normal; }
+      .av-page .av-wf-history { padding:6px 12px 10px; }
+      .av-page .av-wf-history-row { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:6px; align-items:baseline; padding:5px 0; border-bottom:1px solid var(--av-line); color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-wf-history-row:last-child { border-bottom:0; }
+      .av-page .av-wf-history-row i { color:var(--av-rust); font-style:normal; font-size:7px; }
+      .av-page .av-wf-history-row b { color:var(--av-faint); font-weight:400; text-align:right; }
+      @media (max-width:1280px) { .av-page .av-wf-grid { grid-template-columns:240px minmax(0,1fr) 330px; } }
+      @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 310px; } }
+      @media (max-width:960px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr); } .av-page .av-wf-rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } }
+      @media (max-width:900px) { .av-page .av-wf-grid { grid-template-columns:1fr; } .av-page .av-wf-rail { grid-template-columns:1fr; } }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:none; }
@@ -2937,7 +2949,7 @@ window.__ModuleLoader__.load({
       const [workflowLoaded, setWorkflowLoaded] = useState(false);
       const [workflowTick, setWorkflowTick] = useState(0);
       const [workflowDrawer, setWorkflowDrawer] = useState(null);
-      const [workflowFilter, setWorkflowFilter] = useState('active');
+      const [workflowFilter, setWorkflowFilter] = useState('all');
       const [workflowSelectedId, setWorkflowSelectedId] = useState(null);
       const [workflowDetail, setWorkflowDetail] = useState(null);
       const [workflowDetailLoading, setWorkflowDetailLoading] = useState(false);
@@ -3759,7 +3771,7 @@ window.__ModuleLoader__.load({
         h('b', null, value),
         h('div', { className: 'av-wf-stat-foot' }, h('em', null, chip), h('small', null, note)));
       const workflowFilterCounts = { active: workflowNonArchived.length, archived: workflowArchived.length, all: workflowChanges.length };
-      const workflowFilterTabs = [['active', tr('活跃', 'Active')], ['archived', tr('已归档', 'Archived')], ['all', tr('全部', 'All')]].map(([key, label]) => h('button', {
+      const workflowFilterTabs = [['all', tr('全部', 'All')], ['active', tr('活跃', 'Active')], ['archived', tr('已归档', 'Archived')]].map(([key, label]) => h('button', {
         key,
         type: 'button',
         className: `av-wf-filter-tab ${workflowFilter === key ? 'on' : ''}`,
@@ -3778,6 +3790,114 @@ window.__ModuleLoader__.load({
       h('div', { className: 'av-wf-item-bar' }, h('i', { style: { width: `${workflowProgress(change)}%` } })),
       h('div', { className: 'av-wf-item-foot' }, h('span', null, `${workflowAcceptance(change).passed}/${workflowAcceptance(change).total} ${tr('验收', 'acceptance')}`), h('strong', null, `${workflowProgress(change)}%`)));
       const workflowEmpty = !workflowChanges.length;
+      const workflowArtifactsPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('关键产物', 'Key artifacts')), h('span', null, `${workflowArtifactRows.length} ${tr('项', 'items')}`)),
+        h('div', { className: 'av-wf-artifact-list' }, workflowArtifactRows.length ? workflowArtifactRows.map((artifact) => {
+          const detailed = workflowDetail?.artifacts?.find((item) => item.key === artifact.key);
+          const previewable = Boolean(detailed?.content);
+          return h('button', { key: artifact.key, className: `av-wf-artifact-row ${previewable ? '' : 'disabled'}`, type: 'button', disabled: !previewable, onClick: () => openWorkflowArtifact(artifact), title: previewable ? tr('预览产物', 'Preview artifact') : artifact.path },
+            h('span', { className: 'av-wf-artifact-dot' }),
+            h('b', null, artifact.label || artifact.key),
+            h('em', null, artifact.key === 'state' ? tr('工作流状态', 'Workflow state') : artifact.path.split('/').pop() || artifact.type || 'markdown'),
+            h('i', null, previewable ? '›' : '—'));
+        }) : h('p', { className: 'av-wf-card-empty' }, tr('当前变更没有关键产物。', 'No key artifacts.'))));
+      const workflowLoopPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('循环与恢复', 'Loop & recovery')), h('span', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('当前状态', 'Current'))),
+        h('div', { className: 'av-wf-kv' },
+          h('span', null, tr('当前阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent)),
+          h('span', null, tr('验收进度', 'Acceptance')), h('b', null, `${workflowAcceptance(workflowCurrent).passed}/${workflowAcceptance(workflowCurrent).total}`),
+          h('span', null, tr('创建时间', 'Created')), h('b', null, workflowTime(workflowCurrent?.createdAt)),
+          h('span', null, tr('最近更新', 'Updated')), h('b', null, workflowTime(workflowCurrent?.updatedAt)),
+          h('span', null, tr('预计结束', 'Expected')), h('b', null, workflowTime(workflowCurrent?.estimatedFinishAt || workflowCurrent?.targetAt))),
+        h('p', { className: 'av-wf-card-note' }, tr('归档只读；工作流状态和验收结果由 Comet Runtime 维护。', 'Archive is read-only; workflow state and acceptance are maintained by Comet Runtime.')));
+      const workflowScopePanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('变更范围', 'Scope')), h('span', null, `${workflowDetailSpecs.length} ${tr('个 capability', 'capabilities')}`)),
+        h('div', { className: 'av-wf-scope-stats' },
+          h('div', null, h('b', null, String(workflowSpecCounts.create + workflowSpecCounts.other)), h('span', null, tr('新增', 'Added'))),
+          h('div', null, h('b', null, String(workflowSpecCounts.modify)), h('span', null, tr('修改', 'Modified'))),
+          h('div', null, h('b', null, String(workflowSpecCounts.remove)), h('span', null, tr('删除', 'Removed')))),
+        h('div', { className: 'av-wf-capabilities' }, workflowDetailSpecs.length ? workflowDetailSpecs.map((spec) => h('span', { key: spec.capability }, spec.capability, h('em', null, spec.operation === 'create' ? tr('新增', 'New') : spec.operation === 'modify' ? tr('修改', 'Modify') : spec.operation === 'remove' ? tr('删除', 'Remove') : tr('关联', 'Linked')))) : h('p', { className: 'av-wf-card-empty' }, tr('没有关联规格。', 'No linked specs.'))));
+      const workflowBlockersPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('阻塞项', 'Blockers')), h('span', { className: workflowDetailBlockers.length ? 'warn' : 'ok' }, workflowDetailBlockers.length ? `${workflowDetailBlockers.length} ${tr('项', 'items')}` : tr('无', 'None'))),
+        workflowDetailBlockers.length ? workflowDetailBlockers.map((blocker, index) => h('p', { key: index, className: 'av-wf-rail-note' }, workflowText(blocker.reason) || blocker.owner || tr('阻塞项', 'Blocked item'))) : h('p', { className: 'av-wf-rail-empty' }, tr('当前没有阻止工作流推进的事项。', 'Nothing blocks this workflow.')));
+      const workflowTaskPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('任务状态', 'Task status')), h('span', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('业务检查点', 'Checkpoint'))),
+        h('div', { className: 'av-wf-kv' },
+          h('span', null, tr('任务来源', 'Source')), h('b', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('工作流产物', 'Workflow artifact')),
+          h('span', null, tr('执行阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent) || '—'),
+          h('span', null, tr('执行者', 'Executor')), h('b', null, workflowCurrent?.owner || tr('当前无执行者', 'No executor')),
+          h('span', null, tr('验收结果', 'Acceptance')), h('b', null, workflowResultLabel(workflowVerificationResult))));
+      const workflowHistoryRows = [
+        { label: tr('创建', 'Created'), value: workflowTime(workflowCurrent?.createdAt) },
+        { label: tr('最近更新', 'Updated'), value: workflowTime(workflowCurrent?.updatedAt) },
+        workflowCurrent?.completedAt ? { label: tr('归档', 'Archived'), value: workflowTime(workflowCurrent.completedAt) } : null,
+      ].filter(Boolean);
+      const workflowHistoryPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('执行历史', 'History')), h('span', null, `${workflowHistoryRows.length} ${tr('条', 'events')}`)),
+        h('div', { className: 'av-wf-history' }, workflowHistoryRows.map((row, index) => h('div', { key: index, className: 'av-wf-history-row' },
+          h('i', null, index === workflowHistoryRows.length - 1 ? '●' : '○'),
+          h('span', null, row.label),
+          h('b', null, row.value)))));
+      const workflowGitPanel = h('section', { className: 'av-wf-rail-card' },
+        h('div', { className: 'av-wf-rail-head' }, h('b', null, 'Git'), h('span', { className: workflowGit?.dirty ? 'warn' : 'ok' }, workflowGit?.dirty ? tr('有未提交', 'Dirty') : tr('干净', 'Clean'))),
+        h('div', { className: 'av-wf-kv' },
+          h('span', null, tr('分支', 'Branch')), h('b', null, workflowGit?.branch || '—'),
+          h('span', null, 'HEAD'), h('b', { title: workflowGit?.commit || '' }, workflowGit?.commit ? workflowGit.commit.slice(0, 8) : '—'),
+          h('span', null, tr('未提交', 'Dirty')), h('b', null, workflowGit?.dirty ? tr('是', 'Yes') : tr('否', 'No'))));
+      const workflowDetailView = !workflowCurrent
+        ? h('div', { className: 'av-wf-state empty' }, h('b', null, tr('选择一个变更', 'Select a change')), h('p', null, tr('从左侧 Changes Explorer 选择变更查看生命周期、产物和验收。', 'Pick a change from Changes Explorer to inspect lifecycle, artifacts and acceptance.')))
+        : workflowDetailLoading && !workflowDetail
+          ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取变更详情', 'Reading change detail')))
+          : workflowDetailError
+            ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取变更失败', 'Could not read change')), h('p', null, workflowDetailError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('重试', 'Retry')))
+            : h(React.Fragment, null,
+              h('div', { className: 'av-wf-detail-head' },
+                h('div', null,
+                  h('div', { className: 'av-wf-detail-kicker' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? 'ARCHIVE' : workflowCurrent.status === 'invalid' ? 'CHECK' : 'ACTIVE'}`),
+                  h('div', { className: 'av-wf-title-row' }, h('h3', null, workflowCurrent.title || workflowCurrent.name), h('button', { className: 'av-wf-copy', type: 'button', onClick: workflowCopy, title: tr('复制 change 名称', 'Copy change name') }, '⧉')),
+                  h('div', { className: 'av-wf-head-meta' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
+                h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
+              h('section', { className: 'av-wf-card av-wf-lifecycle' },
+                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', null, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
+                h('div', { className: 'av-wf-stepper' }, workflowStageList.map((stage, index) => {
+                  const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
+                  const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
+                  return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
+                    h('i', null, done ? '✓' : String(index + 1)),
+                    h('b', null, stage.label),
+                    active ? h('em', null, workflowStage(workflowCurrent)) : null);
+                })),
+                h('div', { className: 'av-wf-life-foot' }, h('span', null, workflowCurrent.status === 'archived' ? tr('全部阶段完成', 'All stages complete') : tr('当前：', 'Now: ') + workflowStage(workflowCurrent)), h('em', null, `${workflowProgress(workflowCurrent)}%`))),
+              h('section', { className: 'av-wf-card av-wf-accept-card' },
+                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('验收状态', 'Acceptance')), h('span', { className: `av-wf-accept-pill ${workflowAcceptancePercent === 100 ? 'done' : ''}` }, `${workflowAcceptancePercent}% ${workflowAcceptancePercent === 100 ? tr('已处理', 'Handled') : tr('进行中', 'In progress')}`)),
+                h('div', { className: 'av-wf-accept-bar' }, h('i', { style: { width: `${workflowAcceptancePercent}%` } })),
+                h('div', { className: 'av-wf-accept-stats' },
+                  h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).passed || 0)), h('span', null, tr('通过', 'Passed'))),
+                  h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).failed || 0)), h('span', null, tr('失败', 'Failed'))),
+                  h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).blocked || 0)), h('span', null, tr('阻塞', 'Blocked'))),
+                  h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).pending || 0)), h('span', null, tr('待验证', 'Pending')))),
+                workflowDetailAcceptance.length ? h('div', { className: 'av-wf-accept-list' }, workflowDetailAcceptance.map((item) => h('article', { key: item.id, className: `av-wf-accept-item ${workflowResultClass(item.result)}` },
+                  h('div', { className: 'av-wf-accept-head' }, h('b', null, item.id), h('span', null, item.source || 'brief.md'), h('em', null, workflowResultLabel(item.result))),
+                  h('p', null, workflowText(item.text) || '—'),
+                  workflowText(item.reason) ? h('small', null, workflowText(item.reason)) : null))) : h('p', { className: 'av-wf-card-empty' }, tr('尚未提交验收项。', 'No acceptance items yet.'))),
+              h('section', { className: 'av-wf-card' },
+                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('检查结果', 'Checks')), h('span', { className: `av-tag ${workflowResultClass(workflowVerificationResult) === 'passed' ? 'ok' : workflowResultClass(workflowVerificationResult) === 'failed' ? 'risk' : 'warn'}` }, workflowResultLabel(workflowVerificationResult))),
+                h('div', { className: 'av-wf-kv' },
+                  h('span', null, tr('验收结论', 'Verdict')), h('b', null, workflowResultLabel(workflowVerificationResult)),
+                  h('span', null, tr('保证方式', 'Assurance')), h('b', null, workflowVerification.assurance || '—'),
+                  h('span', null, tr('完成时间', 'Completed')), h('b', null, workflowTime(workflowVerification.completedAt)),
+                  h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
+                workflowVerification.markdown ? h('details', { className: 'av-wf-verification' },
+                  h('summary', null, h('span', null, tr('查看验收报告', 'Open verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
+                  h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : h('p', { className: 'av-wf-card-empty' }, tr('尚未生成验收报告。', 'No verification report yet.'))),
+              workflowDetailWarnings.length ? h('section', { className: 'av-wf-card' },
+                h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
+                workflowDetailWarnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null);
+      const workflowExplorer = h('aside', { className: 'av-wf-explorer' },
+        h('div', { className: 'av-wf-explorer-head' }, h('b', null, 'Changes Explorer'), h('span', null, workflowFilterCounts.all)),
+        h('div', { className: 'av-wf-filter' }, workflowFilterTabs),
+        h('div', { className: 'av-wf-list' }, workflowScoped.length ? workflowScoped.map(workflowItem) : h('div', { className: 'av-wf-list-empty' }, tr('这个分组没有变更。', 'No changes in this filter.'))));
+      const workflowRail = h('aside', { className: 'av-wf-rail' }, workflowArtifactsPanel, workflowLoopPanel, workflowScopePanel, workflowBlockersPanel, workflowTaskPanel, workflowHistoryPanel, workflowGitPanel);
       const workflowShell = h('div', { className: 'av-wf-shell' },
         h('div', { className: 'av-wf-top' },
           h('div', null,
@@ -3801,106 +3921,7 @@ window.__ModuleLoader__.load({
                 workflowCard(tr('正在执行', 'Executing'), workflowExecuting, tr('开发 / 验收阶段', 'Build / Verify phase'), workflowExecuting ? tr('执行中', 'Running') : tr('空闲', 'Idle'), 'amber', '◉'),
                 workflowCard(tr('失败或阻塞', 'Failed or blocked'), workflowFailed, tr('需检查的变更', 'Changes needing attention'), workflowFailed ? tr('需关注', 'Attention') : tr('健康', 'Healthy'), workflowFailed ? 'danger' : 'sage', '⚠'),
                 workflowCard(tr('待验收项', 'Pending acceptance'), workflowPending, tr('全部活跃变更', 'All non-archived changes'), workflowPending ? tr('待处理', 'Pending') : tr('已处理', 'Handled'), 'violet', '◇')),
-              h('div', { className: 'av-wf-grid' },
-                h('aside', { className: 'av-wf-explorer' },
-                  h('div', { className: 'av-wf-explorer-head' }, h('b', null, 'Changes Explorer'), h('span', null, workflowFilterCounts.all)),
-                  h('div', { className: 'av-wf-filter' }, workflowFilterTabs),
-                  h('div', { className: 'av-wf-list' }, workflowScoped.length ? workflowScoped.map(workflowItem) : h('div', { className: 'av-wf-list-empty' }, tr('这个分组没有变更。', 'No changes in this filter.')))),
-                h('main', { className: 'av-wf-detail' },
-                  !workflowCurrent ? h('div', { className: 'av-wf-state empty' }, h('b', null, tr('选择一个变更', 'Select a change')), h('p', null, tr('从左侧 Changes Explorer 选择变更查看生命周期、产物和验收。', 'Pick a change from Changes Explorer to inspect lifecycle, artifacts and acceptance.')))
-                    : workflowDetailLoading && !workflowDetail ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取变更详情', 'Reading change detail')))
-                      : workflowDetailError ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取变更失败', 'Could not read change')), h('p', null, workflowDetailError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowSelectedId(null) }, tr('返回', 'Back')))
-                        : h(React.Fragment, null,
-                          h('div', { className: 'av-wf-detail-head' },
-                            h('div', null,
-                              h('div', { className: 'av-wf-detail-kicker' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? 'ARCHIVE' : workflowCurrent.status === 'invalid' ? 'CHECK' : 'ACTIVE'}`),
-                              h('div', { className: 'av-wf-title-row' }, h('h3', null, workflowCurrent.title || workflowCurrent.name), h('button', { className: 'av-wf-copy', type: 'button', onClick: workflowCopy, title: tr('复制 change 名称', 'Copy change name') }, '⧉')),
-                              h('div', { className: 'av-wf-head-meta' }, `${workflowLabel(workflowCurrent)} · ${workflowCurrent.status === 'archived' ? `${tr('归档于', 'Archived')} ${workflowDate(workflowCurrent.completedAt)}` : `${tr('创建于', 'Created')} ${workflowDate(workflowCurrent.createdAt)}`} · ${tr('当前格式', 'Current format')}`)),
-                            h('span', { className: `av-tag ${workflowCurrent.status === 'archived' ? '' : workflowCurrent.status === 'invalid' ? 'warn' : 'ok'}` }, workflowCurrent.status === 'archived' ? 'Archive' : workflowCurrent.status === 'invalid' ? tr('需检查', 'Check') : workflowPhaseLabels[workflowCurrent.phase] || workflowCurrent.phase)),
-                          h('section', { className: 'av-wf-card av-wf-lifecycle' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('生命周期阶段', 'Lifecycle')), h('span', null, workflowCurrent.status === 'archived' ? tr('已归档', 'Archived') : tr('进行中', 'Active'))),
-                            h('div', { className: 'av-wf-stepper' }, workflowStageList.map((stage, index) => {
-                              const done = workflowCurrent.status === 'archived' || index < workflowPhaseIndex;
-                              const active = workflowCurrent.status !== 'archived' && index === workflowPhaseIndex;
-                              return h('div', { key: stage.key, className: `av-wf-step ${done ? 'done' : ''} ${active ? 'active' : ''}` },
-                                h('i', null, done ? '✓' : String(index + 1)),
-                                h('b', null, stage.label),
-                                active ? h('em', null, workflowStage(workflowCurrent)) : null);
-                            })),
-                            h('p', { className: 'av-wf-step-note' }, workflowCurrent.status === 'archived' ? tr('已归档：全部阶段完成', 'Archived: all stages complete') : `${workflowStage(workflowCurrent)} · ${workflowProgress(workflowCurrent)}%`)),
-                          h('section', { className: 'av-wf-card' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('关键产物', 'Key artifacts')), h('span', null, `${workflowArtifactRows.length} ${tr('项', 'items')}`)),
-                            h('div', { className: 'av-wf-artifact-list' }, workflowArtifactRows.length ? workflowArtifactRows.map((artifact) => {
-                              const detailed = workflowDetail?.artifacts?.find((item) => item.key === artifact.key);
-                              const previewable = Boolean(detailed?.content);
-                              return h('button', { key: artifact.key, className: `av-wf-artifact-row ${previewable ? '' : 'disabled'}`, type: 'button', disabled: !previewable, onClick: () => openWorkflowArtifact(artifact), title: previewable ? tr('预览产物', 'Preview artifact') : artifact.path },
-                                h('span', { className: 'av-wf-artifact-dot' }),
-                                h('b', null, artifact.label || artifact.key),
-                                h('em', null, artifact.key === 'state' ? tr('工作流状态', 'Workflow state') : artifact.path.split('/').pop() || artifact.type || 'markdown'),
-                                h('i', null, previewable ? '›' : '—'));
-                            }) : h('p', { className: 'av-wf-card-empty' }, tr('当前变更没有关键产物。', 'No key artifacts.')))),
-                          h('div', { className: 'av-wf-two' },
-                            h('section', { className: 'av-wf-card' },
-                              h('div', { className: 'av-wf-card-head' }, h('b', null, tr('循环与恢复', 'Loop & recovery')), h('span', null, workflowCurrent.status === 'archived' ? tr('归档只读', 'Archive read-only') : tr('当前状态', 'Current'))),
-                              h('div', { className: 'av-wf-kv' },
-                                h('span', null, tr('当前阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent)),
-                                h('span', null, tr('验收进度', 'Acceptance')), h('b', null, `${workflowAcceptance(workflowCurrent).passed}/${workflowAcceptance(workflowCurrent).total}`),
-                                h('span', null, tr('创建时间', 'Created')), h('b', null, workflowTime(workflowCurrent.createdAt)),
-                                h('span', null, tr('最近更新', 'Updated')), h('b', null, workflowTime(workflowCurrent.updatedAt)),
-                                h('span', null, tr('预计结束', 'Expected')), h('b', null, workflowTime(workflowCurrent.estimatedFinishAt || workflowCurrent.targetAt))),
-                              h('p', { className: 'av-wf-card-note' }, tr('归档只读；工作流状态和验收结果由 Comet Runtime 维护。', 'Archive is read-only; workflow state and acceptance are maintained by Comet Runtime.'))),
-                            h('section', { className: 'av-wf-card' },
-                              h('div', { className: 'av-wf-card-head' }, h('b', null, tr('变更范围', 'Scope')), h('span', null, `${workflowDetailSpecs.length} ${tr('个 capability', 'capabilities')}`)),
-                              h('div', { className: 'av-wf-scope-stats' },
-                                h('div', null, h('b', null, String(workflowSpecCounts.create + workflowSpecCounts.other)), h('span', null, tr('新增', 'Added'))),
-                                h('div', null, h('b', null, String(workflowSpecCounts.modify)), h('span', null, tr('修改', 'Modified'))),
-                                h('div', null, h('b', null, String(workflowSpecCounts.remove)), h('span', null, tr('删除', 'Removed')))),
-                              h('div', { className: 'av-wf-capabilities' }, workflowDetailSpecs.length ? workflowDetailSpecs.map((spec) => h('span', { key: spec.capability }, spec.capability, h('em', null, spec.operation === 'create' ? tr('新增', 'New') : spec.operation === 'modify' ? tr('修改', 'Modify') : spec.operation === 'remove' ? tr('删除', 'Remove') : tr('关联', 'Linked')))) : h('p', { className: 'av-wf-card-empty' }, tr('没有关联规格。', 'No linked specs.')))),
-                          h('section', { className: 'av-wf-card av-wf-accept-card' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('验收状态', 'Acceptance')), h('span', { className: `av-wf-accept-pill ${workflowAcceptancePercent === 100 ? 'done' : ''}` }, `${workflowAcceptancePercent}% ${workflowAcceptancePercent === 100 ? tr('已处理', 'Handled') : tr('进行中', 'In progress')}`)),
-                            h('div', { className: 'av-wf-accept-bar' }, h('i', { style: { width: `${workflowAcceptancePercent}%` } })),
-                            h('div', { className: 'av-wf-accept-stats' },
-                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).passed || 0)), h('span', null, tr('通过', 'Passed'))),
-                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).failed || 0)), h('span', null, tr('失败', 'Failed'))),
-                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).blocked || 0)), h('span', null, tr('阻塞', 'Blocked'))),
-                              h('div', null, h('b', null, String(workflowAcceptance(workflowCurrent).pending || 0)), h('span', null, tr('待验证', 'Pending')))),
-                            workflowDetailAcceptance.length ? h('div', { className: 'av-wf-accept-list' }, workflowDetailAcceptance.map((item) => h('article', { key: item.id, className: `av-wf-accept-item ${workflowResultClass(item.result)}` },
-                              h('div', { className: 'av-wf-accept-head' }, h('b', null, item.id), h('span', null, item.source || 'brief.md'), h('em', null, workflowResultLabel(item.result))),
-                              h('p', null, workflowText(item.text) || '—'),
-                              workflowText(item.reason) ? h('small', null, workflowText(item.reason)) : null))) : h('p', { className: 'av-wf-card-empty' }, tr('尚未提交验收项。', 'No acceptance items yet.'))),
-                          h('section', { className: 'av-wf-card' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('检查结果', 'Checks')), h('span', { className: `av-tag ${workflowResultClass(workflowVerificationResult) === 'passed' ? 'ok' : workflowResultClass(workflowVerificationResult) === 'failed' ? 'risk' : 'warn'}` }, workflowResultLabel(workflowVerificationResult))),
-                            h('div', { className: 'av-wf-kv' },
-                              h('span', null, tr('验收结论', 'Verdict')), h('b', null, workflowResultLabel(workflowVerificationResult)),
-                              h('span', null, tr('保证方式', 'Assurance')), h('b', null, workflowVerification.assurance || '—'),
-                              h('span', null, tr('完成时间', 'Completed')), h('b', null, workflowTime(workflowVerification.completedAt)),
-                              h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
-                            workflowVerification.markdown ? h('details', { className: 'av-wf-verification' },
-                              h('summary', null, h('span', null, tr('查看验收报告', 'Open verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
-                              h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : h('p', { className: 'av-wf-card-empty' }, tr('尚未生成验收报告。', 'No verification report yet.'))),
-                          h('section', { className: 'av-wf-card' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('阻塞项', 'Blockers')), h('span', null, workflowDetailBlockers.length ? `${workflowDetailBlockers.length} ${tr('项', 'items')}` : tr('无', 'None'))),
-                            workflowDetailBlockers.length ? workflowDetailBlockers.map((blocker, index) => h('p', { key: index, className: 'av-wf-blocker' }, workflowText(blocker.reason) || blocker.owner || tr('阻塞项', 'Blocked item'))) : h('p', { className: 'av-wf-card-empty' }, tr('当前没有持久化阻塞项。', 'No persisted blockers.'))),
-                          (workflowDetailWarnings || []).length ? h('section', { className: 'av-wf-card' },
-                            h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
-                            workflowDetailWarnings.map((warning, index) => h('p', { key: index, className: 'av-wf-warning' }, warning))) : null)),
-                h('aside', { className: 'av-wf-rail' },
-                  h('section', { className: 'av-wf-rail-card' },
-                    h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('任务状态', 'Task status')), h('span', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('业务检查点', 'Checkpoint'))),
-                    h('div', { className: 'av-wf-rail-kv' },
-                      h('span', null, tr('任务来源', 'Source')), h('b', null, workflowCurrent?.status === 'archived' ? tr('归档只读', 'Archive') : tr('工作流产物', 'Workflow artifact')),
-                      h('span', null, tr('执行阶段', 'Stage')), h('b', null, workflowStage(workflowCurrent) || '—'),
-                      h('span', null, tr('执行者', 'Executor')), h('b', null, workflowCurrent?.owner || tr('当前无执行者', 'No executor')),
-                      h('span', null, tr('验收结果', 'Acceptance')), h('b', null, workflowResultLabel(workflowVerificationResult)))),
-                  h('section', { className: 'av-wf-rail-card' },
-                    h('div', { className: 'av-wf-rail-head' }, h('b', null, tr('当前阻塞', 'Blockers')), h('span', { className: workflowDetailBlockers.length ? 'warn' : 'ok' }, workflowDetailBlockers.length ? `${workflowDetailBlockers.length}` : tr('无', 'None'))),
-                    workflowDetailBlockers.length ? workflowDetailBlockers.map((blocker, index) => h('p', { key: index, className: 'av-wf-rail-note' }, workflowText(blocker.reason) || blocker.owner || tr('阻塞项', 'Blocked item'))) : h('p', { className: 'av-wf-rail-empty' }, tr('当前没有阻止工作流推进的事项。', 'Nothing blocks this workflow.'))),
-                  h('section', { className: 'av-wf-rail-card' },
-                    h('div', { className: 'av-wf-rail-head' }, h('b', null, 'Git'), h('span', null, workflowGit?.dirty ? tr('有未提交', 'Dirty') : tr('干净', 'Clean'))),
-                    h('div', { className: 'av-wf-rail-kv' },
-                      h('span', null, tr('分支', 'Branch')), h('b', null, workflowGit?.branch || '—'),
-                      h('span', null, 'HEAD'), h('b', { title: workflowGit?.commit || '' }, workflowGit?.commit ? workflowGit.commit.slice(0, 8) : '—'),
-                      h('span', null, tr('未提交', 'Dirty')), h('b', null, workflowGit?.dirty ? tr('是', 'Yes') : tr('否', 'No')))))))));
+              h('div', { className: 'av-wf-grid' }, workflowExplorer, h('main', { className: 'av-wf-detail' }, workflowDetailView), workflowRail)));
       const workflowDrawerEl = workflowDrawer ? h('div', {
         className: 'av-wf-drawer-scrim',
         onClick: (event) => { if (event.target === event.currentTarget) closeWorkflowDrawer(); },

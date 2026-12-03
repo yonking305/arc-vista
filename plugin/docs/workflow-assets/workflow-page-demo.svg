@@ -1,103 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc"><title id="title">工作流页面示意：Native + Classic 混合项目</title><desc id="desc">五个 KPI、Changes Explorer、生命周期与验收、右侧任务/Git；数据为示例。</desc><rect width="960" height="540" fill="#0c0e0a"/><rect x="18" y="18" width="924" height="504" fill="none" stroke="#2c3326" rx="0"/><text x="36" y="42" fill="#c96f4a" font-size="9" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400" letter-spacing="1.8">WORKFLOW · DEMO</text><text x="36" y="72" fill="#ece7d9" font-size="23" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">工作流页面示意：Native + Classic 混合项目</text><text x="36" y="91" fill="#9a9a8c" font-size="11" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">五个 KPI、Changes Explorer、生命周期与验收、右侧任务/Git；数据为示例。</text><line x1="36" y1="104" x2="924" y2="104" stroke="#2c3326"/>
-<rect x="30" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="40" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">活跃变更</text>
-<text x="40" y="161" fill="#ece7d9" font-size="25" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">2</text>
-<text x="40" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native / Classic</text>
-<rect x="212" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="222" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">已归档变更</text>
-<text x="222" y="161" fill="#ece7d9" font-size="25" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">6</text>
-<text x="222" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">历史归档</text>
-<rect x="394" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="404" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">正在执行</text>
-<text x="404" y="161" fill="#ece7d9" font-size="25" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">1</text>
-<text x="404" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Build / Verify</text>
-<rect x="576" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="586" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">失败或阻塞</text>
-<text x="586" y="161" fill="#ece7d9" font-size="25" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">0</text>
-<text x="586" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需检查</text>
-<rect x="758" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="768" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">待验收项</text>
-<text x="768" y="161" fill="#ece7d9" font-size="25" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">5</text>
-<text x="768" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">全部活跃变更</text>
-<rect x="30" y="194" width="238" height="300" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="44" y="216" fill="#ece7d9" font-size="15" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">Changes Explorer</text>
-<text x="254" y="216" fill="#c96f4a" font-size="8" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">8</text>
-<line x1="30" y1="226" x2="268" y2="226" stroke="#2c3326"/>
-<rect x="30" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="68" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">活跃</text>
-<rect x="109" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="147" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">已归档</text>
-<rect x="188" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="226" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">全部</text>
-<rect x="38" y="258" width="222" height="40" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="46" y="273" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">frontend-admin-p1</text>
-<text x="46" y="286" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native · Shape</text>
-<text x="252" y="273" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">0/2</text>
-<text x="252" y="286" fill="#6f7565" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">6h</text>
-<rect x="46" y="292" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/>
-<rect x="46" y="292" width="40" height="2" fill="#aec274" stroke="none" rx="0"/>
-<rect x="38" y="306" width="222" height="40" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="46" y="321" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">order-checkout</text>
-<text x="46" y="334" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native · Verify</text>
-<text x="252" y="321" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">4/6</text>
-<text x="252" y="334" fill="#6f7565" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">1d</text>
-<rect x="46" y="340" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/>
-<rect x="46" y="340" width="100" height="2" fill="#aec274" stroke="none" rx="0"/>
-<rect x="38" y="354" width="222" height="40" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="46" y="369" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">payment-finance</text>
-<text x="46" y="382" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Classic · Build</text>
-<text x="252" y="369" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">7/9</text>
-<text x="252" y="382" fill="#6f7565" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">2d</text>
-<rect x="46" y="388" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/>
-<rect x="46" y="388" width="100" height="2" fill="#aec274" stroke="none" rx="0"/>
-<text x="44" y="480" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">点行切换中间详情；归档行只读</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc"><title id="title">工作流页面示意：Native + Classic 混合项目</title><desc id="desc">五个 KPI、Changes Explorer、生命周期/验收/检查、右侧产物与运行状态；数据为示例。</desc><rect width="960" height="540" fill="#0c0e0a"/><rect x="18" y="18" width="924" height="504" fill="none" stroke="#2c3326" rx="0"/><text x="36" y="42" fill="#c96f4a" font-size="9" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400" letter-spacing="1.8">WORKFLOW · DEMO</text><text x="36" y="72" fill="#ece7d9" font-size="23" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">工作流页面示意：Native + Classic 混合项目</text><text x="36" y="91" fill="#9a9a8c" font-size="11" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">五个 KPI、Changes Explorer、生命周期/验收/检查、右侧产物与运行状态；数据为示例。</text><line x1="36" y1="104" x2="924" y2="104" stroke="#2c3326"/>
+<rect x="30" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/><text x="40" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">活跃变更</text><text x="40" y="161" fill="#ece7d9" font-size="24" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">2</text><text x="40" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native / Classic</text><rect x="212" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/><text x="222" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">已归档变更</text><text x="222" y="161" fill="#ece7d9" font-size="24" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">6</text><text x="222" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">历史归档</text><rect x="394" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/><text x="404" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">正在执行</text><text x="404" y="161" fill="#ece7d9" font-size="24" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">1</text><text x="404" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Build / Verify</text><rect x="576" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/><text x="586" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">失败或阻塞</text><text x="586" y="161" fill="#ece7d9" font-size="24" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">0</text><text x="586" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需检查</text><rect x="758" y="116" width="172" height="64" fill="#131710" stroke="#2c3326" rx="0"/><text x="768" y="134" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">待验收项</text><text x="768" y="161" fill="#ece7d9" font-size="24" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">5</text><text x="768" y="174" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">全部活跃变更</text>
+<rect x="30" y="194" width="238" height="300" fill="#131710" stroke="#2c3326" rx="0"/><text x="44" y="216" fill="#ece7d9" font-size="15" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">Changes Explorer</text><text x="254" y="216" fill="#c96f4a" font-size="8" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">7</text><line x1="30" y1="226" x2="268" y2="226" stroke="#2c3326"/><rect x="30" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/><text x="68" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">全部</text><rect x="109" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/><text x="147" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">活跃</text><rect x="188" y="226" width="76" height="24" fill="#171c14" stroke="#2c3326" rx="0"/><text x="226" y="242" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">已归档</text><rect x="38" y="258" width="222" height="40" fill="#1b2118" stroke="#2c3326" rx="0"/><text x="46" y="273" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">frontend-admin-p1</text><text x="46" y="286" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native · Shape</text><text x="252" y="273" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">0/2</text><rect x="46" y="292" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/><rect x="46" y="292" width="120" height="2" fill="#aec274" stroke="none" rx="0"/><rect x="38" y="306" width="222" height="40" fill="#171c14" stroke="#2c3326" rx="0"/><text x="46" y="321" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">order-checkout</text><text x="46" y="334" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Native · Verify</text><text x="252" y="321" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">4/6</text><rect x="46" y="340" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/><rect x="46" y="340" width="90" height="2" fill="#aec274" stroke="none" rx="0"/><rect x="38" y="354" width="222" height="40" fill="#171c14" stroke="#2c3326" rx="0"/><text x="46" y="369" fill="#ece7d9" font-size="9" text-anchor="start" font-family="'PingFang SC','Hiragino Sans GB',sans-serif" font-weight="400">payment-finance</text><text x="46" y="382" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Classic · Build</text><text x="252" y="369" fill="#9a9a8c" font-size="7" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">7/9</text><rect x="46" y="388" width="150" height="2" fill="#2c3326" stroke="none" rx="0"/><rect x="46" y="388" width="90" height="2" fill="#aec274" stroke="none" rx="0"/>
 <rect x="280" y="194" width="392" height="300" fill="#131710" stroke="#2c3326" rx="0"/>
-<text x="296" y="216" fill="#ece7d9" font-size="16" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">frontend-admin-core-p1</text>
+<text x="296" y="216" fill="#ece7d9" font-size="15" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">frontend-admin-core-p1</text>
 <rect x="594" y="204" width="60" height="18" fill="#171c14" stroke="#2c3326" rx="0"/>
 <text x="624" y="216" fill="#d9a84e" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Active</text>
 <text x="296" y="234" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">native · 创建于 2026-12-03 · Shape</text>
 <line x1="280" y1="244" x2="672" y2="244" stroke="#2c3326"/>
-<text x="296" y="262" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">生命周期阶段  需求收敛 · 0%</text>
+<text x="296" y="262" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">生命周期阶段</text>
+<text x="648" y="262" fill="#d9a84e" font-size="8" text-anchor="end" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需求收敛 · 0%</text>
 <circle cx="330" cy="286" r="11" fill="#c96f4a" stroke="#c96f4a"/>
 <text x="330" y="290" fill="#0c0e0a" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">●</text>
-<text x="330" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Shape</text>
+<text x="330" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">需求</text>
 <circle cx="415" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="415" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">2</text>
-<text x="415" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Build</text>
+<text x="415" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">开发</text>
 <circle cx="500" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="500" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">3</text>
-<text x="500" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Verify</text>
+<text x="500" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">验收</text>
 <circle cx="585" cy="286" r="11" fill="#171c14" stroke="#2c3326"/>
 <text x="585" y="290" fill="#6f7565" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">4</text>
-<text x="585" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Archive</text>
+<text x="585" y="310" fill="#9a9a8c" font-size="8" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">归档</text>
 <line x1="341" y1="286" x2="596" y2="286" stroke="#2c3326"/>
-<text x="296" y="332" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">关键产物  3/4</text>
-<circle cx="302" cy="345" r="2" fill="#c96f4a"/>
-<text x="310" y="348" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">comet-state.yaml · 工作流状态</text>
-<circle cx="302" cy="365" r="2" fill="#c96f4a"/>
-<text x="310" y="368" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">brief · 需求简报</text>
-<circle cx="302" cy="385" r="2" fill="#c96f4a"/>
-<text x="310" y="388" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">spec-arcvista-smoke · Spec</text>
-<circle cx="302" cy="405" r="2" fill="#2c3326"/>
-<text x="310" y="408" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">verification · 未生成</text>
-<rect x="296" y="438" width="176" height="42" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="306" y="454" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">循环与恢复</text>
-<text x="306" y="469" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">Shape · 2 项待验收</text>
-<rect x="484" y="438" width="174" height="42" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="494" y="454" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">变更范围  1 capability</text>
-<text x="494" y="469" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">arcvista-smoke · 关联</text>
-<rect x="684" y="194" width="246" height="300" fill="#131710" stroke="#2c3326" rx="0"/>
-<rect x="696" y="208" width="222" height="84" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="706" y="225" fill="#ece7d9" font-size="12" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">任务状态</text>
-<text x="706" y="243" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">任务来源  工作流产物</text>
-<text x="706" y="256" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">执行阶段  Shape</text>
-<text x="706" y="269" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">执行者  未指定</text>
-<rect x="696" y="304" width="222" height="84" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="706" y="321" fill="#ece7d9" font-size="12" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">当前阻塞</text>
-<text x="706" y="339" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">无阻塞</text>
-<rect x="696" y="400" width="222" height="84" fill="#171c14" stroke="#2c3326" rx="0"/>
-<text x="706" y="417" fill="#ece7d9" font-size="12" text-anchor="start" font-family="Georgia,'Songti SC',serif" font-weight="400">Git 摘要</text>
-<text x="706" y="435" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">分支  main</text>
-<text x="706" y="448" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">HEAD  4b0581f</text>
-<text x="706" y="461" fill="#9a9a8c" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">未提交  是</text>
+<text x="296" y="332" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">验收状态  0% 进行中</text>
+<rect x="296" y="342" width="360" height="4" fill="#2c3326" stroke="none" rx="0"/>
+<text x="296" y="362" fill="#6f7565" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">2 项待验收，尚未提交 Builder 结果</text>
+<rect x="296" y="374" width="84" height="32" fill="#171c14" stroke="#2c3326" rx="0"/>
+<text x="338" y="388" fill="#ece7d9" font-size="14" text-anchor="middle" font-family="Georgia,'Songti SC',serif" font-weight="400">0</text>
+<text x="338" y="400" fill="#6f7565" font-size="7" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">通过</text>
+<rect x="386" y="374" width="84" height="32" fill="#171c14" stroke="#2c3326" rx="0"/>
+<text x="428" y="388" fill="#ece7d9" font-size="14" text-anchor="middle" font-family="Georgia,'Songti SC',serif" font-weight="400">0</text>
+<text x="428" y="400" fill="#6f7565" font-size="7" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">失败</text>
+<rect x="476" y="374" width="84" height="32" fill="#171c14" stroke="#2c3326" rx="0"/>
+<text x="518" y="388" fill="#ece7d9" font-size="14" text-anchor="middle" font-family="Georgia,'Songti SC',serif" font-weight="400">0</text>
+<text x="518" y="400" fill="#6f7565" font-size="7" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">阻塞</text>
+<rect x="566" y="374" width="84" height="32" fill="#171c14" stroke="#2c3326" rx="0"/>
+<text x="608" y="388" fill="#ece7d9" font-size="14" text-anchor="middle" font-family="Georgia,'Songti SC',serif" font-weight="400">2</text>
+<text x="608" y="400" fill="#6f7565" font-size="7" text-anchor="middle" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">待验证</text>
+<text x="296" y="426" fill="#9a9a8c" font-size="8" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">检查结果</text>
+<rect x="296" y="434" width="360" height="40" fill="#171c14" stroke="#2c3326" rx="0"/>
+<text x="306" y="450" fill="#6f7565" font-size="7" text-anchor="start" font-family="'SF Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="400">尚未生成验收报告</text>
+<rect x="684" y="194" width="246" height="300" fill="#131710"/>
+<rect x="696" y="204" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="217" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">关键产物</text>
+<text x="706" y="228" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">3 项 · brief / spec</text>
+<rect x="696" y="240" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="253" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">循环与恢复</text>
+<text x="706" y="264" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">Shape · 验收 0/2</text>
+<rect x="696" y="276" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="289" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">变更范围</text>
+<text x="706" y="300" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">1 capability · 关联</text>
+<rect x="696" y="312" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="325" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">阻塞项</text>
+<text x="706" y="336" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">无</text>
+<rect x="696" y="348" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="361" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">任务状态</text>
+<text x="706" y="372" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">工作流产物 · 未指定</text>
+<rect x="696" y="384" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="397" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">执行历史</text>
+<text x="706" y="408" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">创建 12/3 · 更新 12/3</text>
+<rect x="696" y="420" width="222" height="30" fill="#171c14" stroke="#2c3326"/>
+<text x="706" y="433" fill="#ece7d9" font-size="9" font-family="Georgia,'Songti SC',serif">Git</text>
+<text x="706" y="444" fill="#9a9a8c" font-size="7" font-family="'SF Mono',ui-monospace,Menlo,monospace">main · 4b0581f · 未提交 是</text>
 </svg>
