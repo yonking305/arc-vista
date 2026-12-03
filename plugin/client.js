@@ -601,6 +601,12 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-accept-bar { margin:9px 12px 0; }
       .av-page .av-wf-card-note { padding:0 12px 9px; }
       .av-page .av-wf-verification .av-md { max-height:240px; }
+      .av-page .av-wf-verification-report { border-top:1px solid var(--av-line); padding:10px 14px 16px; }
+      .av-page .av-wf-report-label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-wf-report-label em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-wf-verification-report .av-md { color:var(--av-muted); font-size:10.5px; line-height:1.7; }
+      .av-page .av-wf-verification-report .av-md h1, .av-page .av-wf-verification-report .av-md h2, .av-page .av-wf-verification-report .av-md h3, .av-page .av-wf-verification-report .av-md h4 { color:var(--av-ink-2); font-family:var(--av-serif); font-weight:400; }
+
       .av-page .av-wf-list { max-height:calc(100vh - 360px); }
       @media (max-width:1200px) { .av-page .av-wf-grid { grid-template-columns:220px minmax(0,1fr) 250px; } }
       @media (max-width:1080px) { .av-page .av-wf-grid { grid-template-columns:210px minmax(0,1fr) 238px; } }
@@ -3968,8 +3974,8 @@ window.__ModuleLoader__.load({
                   h('span', null, tr('保证方式', 'Assurance')), h('b', null, workflowVerification.assurance || '—'),
                   h('span', null, tr('完成时间', 'Completed')), h('b', null, workflowTime(workflowVerification.completedAt)),
                   h('span', null, tr('摘要', 'Summary')), h('b', null, workflowText(workflowVerification.summary) || '—')),
-                workflowVerification.markdown ? h('details', { className: 'av-wf-verification' },
-                  h('summary', null, h('span', null, tr('查看完整验收报告', 'Open full verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
+                workflowVerification.markdown ? h('div', { className: 'av-wf-verification-report' },
+                  h('div', { className: 'av-wf-report-label' }, h('span', null, tr('完整验收报告', 'Full verification report')), h('em', null, `${workflowVerification.markdown.length} ${tr('字符', 'chars')}`)),
                   h(MarkdownLite, { text: workflowVerification.markdown, assetsBase: '' })) : null),
               workflowDetailWarnings.length ? h('section', { className: 'av-wf-card' },
                 h('div', { className: 'av-wf-card-head' }, h('b', null, tr('读取提示', 'Warnings')), h('span', null, `${workflowDetailWarnings.length}`)),
