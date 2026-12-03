@@ -26,6 +26,35 @@ function splitPair(text) {
   return { key: match[1], rest: (match[2] || '').trim() };
 }
 
+function splitFlowItems(text) {
+  const items = [];
+  let current = '';
+  let quote = null;
+  let depth = 0;
+  for (const char of text) {
+    if (quote) {
+      current += char;
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      current += char;
+      continue;
+    }
+    if (char === '[' || char === '{') depth += 1;
+    if (char === ']' || char === '}') depth -= 1;
+    if (char === ',' && depth === 0) {
+      items.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  if (current.trim()) items.push(current.trim());
+  return items;
+}
+
 function parseScalar(raw) {
   const value = stripComment(raw).trim();
   if (value === '') return null;
@@ -59,14 +88,69 @@ function isSequenceEntry(text) {
   return text === '-' || text.startsWith('- ');
 }
 
-function readBlockScalar(lines, index, parentIndent) {
-  const collected = [];
+/**
+ * Join 80-column folding continuations the way YAML resolves flow scalars:
+ * a line break becomes a single space, unless the line ends with a backslash
+ * (double-quoted explicit line continuation), which removes the break.
+ */
+function joinFolded(fragments) {
+  let result = '';
+  for (const fragment of fragments) {
+    if (fragment === '') continue;
+    if (result === '') {
+      result = fragment;
+      continue;
+    }
+    if (result.endsWith('\\')) result = `${result.slice(0, -1)}${fragment}`;
+    else result = `${result} ${fragment}`;
+  }
+  return result;
+}
+
+/**
+ * Read folded continuation lines for an already-started scalar. Continuation
+ * lines are indented deeper than the key that owns the scalar; a scalar cannot
+ * own a nested mapping or sequence, so every deeper line here is text.
+ */
+function readContinuation(lines, index, keyIndent) {
+  const fragments = [];
   let cursor = index;
-  while (cursor < lines.length && lines[cursor].indent > parentIndent) {
-    collected.push(lines[cursor].text);
+  while (cursor < lines.length && lines[cursor].indent > keyIndent) {
+    fragments.push(lines[cursor].text);
     cursor += 1;
   }
-  return [collected.join('\n').trim(), cursor];
+  return [fragments, cursor];
+}
+
+/**
+ * Block scalars keep line structure: `|` keeps every newline, `>` folds single
+ * newlines to spaces and keeps blank-line paragraph breaks.
+ */
+function readBlockScalar(lines, index, parentIndent, indicator) {
+  const collected = [];
+  let cursor = index;
+  let previousLine = null;
+  while (cursor < lines.length && lines[cursor].indent > parentIndent) {
+    const entry = lines[cursor];
+    if (previousLine != null && entry.line > previousLine + 1) collected.push(null);
+    collected.push(entry.text);
+    previousLine = entry.line;
+    cursor += 1;
+  }
+  const literal = String(indicator).startsWith('|');
+  const groups = [];
+  let current = [];
+  for (const part of [...collected, null]) {
+    if (part == null) {
+      if (current.length) {
+        groups.push(current.join(literal ? '\n' : ' '));
+        current = [];
+      }
+      continue;
+    }
+    current.push(part);
+  }
+  return [groups.join(literal ? '\n\n' : '\n'), cursor];
 }
 
 function parseNode(lines, index, indent) {
@@ -93,9 +177,11 @@ function parseMapping(lines, index, indent) {
       if (next && next.indent > indent) [result[pair.key], cursor] = parseNode(lines, cursor, next.indent);
       else result[pair.key] = null;
     } else if (BLOCK_SCALAR_PATTERN.test(pair.rest)) {
-      [result[pair.key], cursor] = readBlockScalar(lines, cursor, indent);
+      [result[pair.key], cursor] = readBlockScalar(lines, cursor, indent, pair.rest);
     } else {
-      result[pair.key] = parseScalar(pair.rest);
+      const [fragments, nextCursor] = readContinuation(lines, cursor, indent);
+      result[pair.key] = parseScalar(joinFolded([pair.rest, ...fragments]));
+      cursor = nextCursor;
     }
   }
   return [result, cursor];
@@ -122,7 +208,9 @@ function parseSequence(lines, index, indent) {
     }
     const pair = splitPair(body);
     if (!pair) {
-      items.push(parseScalar(body));
+      const [fragments, nextCursor] = readContinuation(lines, cursor, indent);
+      items.push(parseScalar(joinFolded([body, ...fragments])));
+      cursor = nextCursor;
       continue;
     }
     const itemIndent = indent + 2;
@@ -132,9 +220,11 @@ function parseSequence(lines, index, indent) {
       if (next && next.indent > itemIndent) [item[pair.key], cursor] = parseNode(lines, cursor, next.indent);
       else item[pair.key] = null;
     } else if (BLOCK_SCALAR_PATTERN.test(pair.rest)) {
-      [item[pair.key], cursor] = readBlockScalar(lines, cursor, itemIndent);
+      [item[pair.key], cursor] = readBlockScalar(lines, cursor, itemIndent, pair.rest);
     } else {
-      item[pair.key] = parseScalar(pair.rest);
+      const [fragments, nextCursor] = readContinuation(lines, cursor, itemIndent);
+      item[pair.key] = parseScalar(joinFolded([pair.rest, ...fragments]));
+      cursor = nextCursor;
     }
     const continuation = lines[cursor];
     if (continuation && continuation.indent === itemIndent && !isSequenceEntry(continuation.text)) {
@@ -172,6 +262,9 @@ function textOf(value) {
 function toList(value) {
   if (value == null) return [];
   if (Array.isArray(value)) return value.map(textOf).filter(Boolean);
+  if (typeof value === 'string' && value.trim().startsWith('[') && value.trim().endsWith(']')) {
+    return splitFlowItems(value.trim().slice(1, -1)).map(textOf).filter(Boolean);
+  }
   const single = textOf(value);
   return single ? [single] : [];
 }
@@ -206,6 +299,27 @@ function normalizeChild(item) {
   };
 }
 
+function normalizeWorkspace(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return {
+    isolation: scalarText(value.isolation),
+    change_branch: scalarText(value.change_branch),
+    target_branch: scalarText(value.target_branch),
+    finish: scalarText(value.finish),
+  };
+}
+
+function normalizeVerification(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return {
+    result: scalarText(value.result),
+    verdict: scalarText(value.verdict),
+    assurance: scalarText(value.assurance),
+    summary: textOf(value.summary),
+    completed_at: scalarText(value.completed_at),
+  };
+}
+
 export function parseNativeState(text) {
   const source = typeof text === 'string' ? text : '';
   if (source.trim() === '') return { values: {}, acceptance: [], blockers: [], children: [], warnings: ['comet-state.yaml is empty'] };
@@ -223,10 +337,15 @@ export function parseNativeState(text) {
   }
   const values = {};
   for (const [key, value] of Object.entries(raw)) {
+    if (key === 'workspace') {
+      values.workspace = normalizeWorkspace(value);
+      continue;
+    }
+    if (key === 'verification') {
+      values.verification = normalizeVerification(value);
+      continue;
+    }
     if (value === null || typeof value !== 'object') values[key] = value;
-  }
-  if (raw.workspace && typeof raw.workspace === 'object' && !Array.isArray(raw.workspace)) {
-    values.workspace = scalarText(raw.workspace.path) ?? scalarText(raw.workspace.name) ?? null;
   }
   if (raw.blocked_reason && typeof raw.blocked_reason === 'object') {
     values.blocked_reason = textOf(raw.blocked_reason);

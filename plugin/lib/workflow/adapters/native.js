@@ -1,11 +1,26 @@
-import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseNativeState } from '../state.js';
 import { requirementIdFor, stableChangeKey } from '../ids.js';
+import {
+  firstParagraph,
+  frontmatter,
+  headingTitle,
+  latestIso,
+  MAX_FILE_BYTES,
+  operationOf,
+  paragraphAfterHeading,
+  readDirectory,
+  readProblemMessage,
+  readTextFile,
+  requirementTitle,
+  statTarget,
+  toIso,
+  toPosix,
+  truncate,
+} from '../fs.js';
 
 const WORKFLOW = 'native';
 const WORKFLOW_LABEL = 'Native';
-const MAX_FILE_BYTES = 512 * 1024;
 
 const PHASE_ALIASES = {
   shape: 'shape',
@@ -40,166 +55,33 @@ const PHASE_LABELS = {
 };
 
 const PHASE_PROGRESS = { shape: 10, build: 45, verify: 80, archive: 100 };
-const realRootCache = new Map();
 
-async function realRootOf(root) {
-  const key = path.resolve(root);
-  if (!realRootCache.has(key)) realRootCache.set(key, realpath(key).catch(() => key));
-  return realRootCache.get(key);
+function relativeLabel(projectRoot, absolute) {
+  return toPosix(path.relative(projectRoot, absolute));
 }
 
-function isInside(parent, candidate) {
-  const relative = path.relative(parent, candidate);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-}
-
-async function resolveReadable(root, file) {
-  const base = path.resolve(root);
-  const absolute = path.resolve(file);
-  if (!isInside(base, absolute)) return null;
-  const [real, realRoot] = await Promise.all([realpath(absolute).catch(() => null), realRootOf(root)]);
-  if (!real || !realRoot || !isInside(realRoot, real)) return null;
-  return real;
-}
-
-async function statInside(root, file) {
-  const real = await resolveReadable(root, file);
-  if (!real) return null;
-  return stat(real).catch(() => null);
-}
-
-async function statFile(root, file) {
-  const info = await statInside(root, file);
-  return info?.isFile() ? info : null;
-}
-
-async function statDirectory(root, file) {
-  const info = await statInside(root, file);
-  return info?.isDirectory() ? info : null;
-}
-
-async function readTextInside(root, file) {
-  const info = await statFile(root, file);
-  if (!info || info.size > MAX_FILE_BYTES) return null;
-  const real = await resolveReadable(root, file);
-  if (!real) return null;
-  return readFile(real, 'utf8').catch(() => null);
-}
-
-async function listDirectories(root, directory) {
-  if (!(await statDirectory(root, directory))) return [];
-  const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
-  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-}
-
-function toPosix(value) {
-  return String(value || '').split(path.sep).join('/');
-}
-
-function cleanMarkdown(text) {
-  return String(text || '')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[*_~`>]/g, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function truncate(value, limit) {
-  const text = String(value || '').trim();
-  return text ? text.slice(0, limit) : null;
-}
-
-function paragraphAfterHeading(text, names) {
-  const lines = String(text || '').split(/\r?\n/);
-  const pattern = new RegExp(`^#{1,4}\\s*(?:${names.join('|')})\\s*:?\\s*$`, 'i');
-  for (let index = 0; index < lines.length; index += 1) {
-    if (!pattern.test(lines[index].trim())) continue;
-    const paragraph = [];
-    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
-      const line = lines[cursor].trim();
-      if (/^#{1,6}\s/.test(line)) break;
-      if (line === '') {
-        if (paragraph.length) break;
-        continue;
-      }
-      if (line.startsWith('|') || /^[-*+]\s/.test(line) || /^\d+\.\s/.test(line) || /^-{3,}$/.test(line)) continue;
-      paragraph.push(line);
-    }
-    if (paragraph.length) return cleanMarkdown(paragraph.join(' '));
-  }
-  return null;
-}
-
-function firstParagraph(text) {
-  const lines = String(text || '').replace(/^---[\s\S]*?\n---\s*\n/, '').split(/\r?\n/);
-  const paragraph = [];
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (line === '') {
-      if (paragraph.length) break;
-      continue;
-    }
-    if (/^#{1,6}\s/.test(line) || line.startsWith('|') || /^-{3,}$/.test(line) || line.startsWith('```')) {
-      if (paragraph.length) break;
-      continue;
-    }
-    if (/^[-*+]\s/.test(line) || /^\d+\.\s/.test(line)) {
-      if (paragraph.length) break;
-      continue;
-    }
-    paragraph.push(line);
-  }
-  return paragraph.length ? cleanMarkdown(paragraph.join(' ')) : null;
-}
-
-function requirementTitle(text) {
-  const match = /^#{1,6}\s+Requirement\s*:\s*(.+)$/im.exec(String(text || ''));
-  return match ? cleanMarkdown(match[1]) : null;
-}
-
-function headingTitle(text) {
-  const match = /^#\s+(.+)$/m.exec(String(text || ''));
-  return match ? cleanMarkdown(match[1]) : null;
-}
-
-function frontmatter(text) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(String(text || ''));
-  if (!match) return {};
-  const result = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const pair = /^([A-Za-z0-9_.-]+)\s*:\s*(.+)$/.exec(line.trim());
-    if (pair) result[pair[1]] = pair[2].replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '');
-  }
-  return result;
-}
-
-function operationOf(text) {
-  const meta = frontmatter(text);
-  return meta.operation || null;
-}
-
-function toIso(value) {
-  if (value == null || value === '') return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-function latestIso(values) {
-  let best = null;
-  let bestTime = Number.NEGATIVE_INFINITY;
-  for (const value of values) {
-    const iso = toIso(value);
-    if (!iso) continue;
-    const time = Date.parse(iso);
-    if (time > bestTime) {
-      bestTime = time;
-      best = iso;
+function artifactRootFromConfig(text) {
+  if (!text) return 'docs';
+  const lines = String(text).split(/\r?\n/);
+  let insideNative = false;
+  for (const line of lines) {
+    if (/^[A-Za-z0-9_.-]+\s*:/.test(line)) insideNative = /^native\s*:/.test(line);
+    if (!insideNative) continue;
+    const match = /^\s+artifact_root\s*:\s*(.+)$/.exec(line);
+    if (match) {
+      const value = match[1].replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '');
+      if (value) return value;
     }
   }
-  return best;
+  return 'docs';
+}
+
+function normalizeArtifactRoot(value) {
+  const cleaned = String(value || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+  if (!cleaned || path.posix.isAbsolute(cleaned)) return null;
+  const segments = cleaned.split('/');
+  if (segments.some((segment) => segment === '' || segment === '.' || segment === '..')) return null;
+  return cleaned;
 }
 
 function normalizePhase(value) {
@@ -234,61 +116,62 @@ function estimateFinish(createdAt, progress, now) {
   return new Date(start + (elapsed * 100) / progress).toISOString();
 }
 
-function artifactRootFromConfig(text) {
-  if (!text) return 'docs';
-  const lines = String(text).split(/\r?\n/);
-  let insideNative = false;
-  for (const line of lines) {
-    if (/^[A-Za-z0-9_.-]+\s*:/.test(line)) insideNative = /^native\s*:/.test(line);
-    if (!insideNative) continue;
-    const match = /^\s+artifact_root\s*:\s*(.+)$/.exec(line);
-    if (match) {
-      const value = match[1].replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '');
-      if (value) return value;
-    }
+function textValue(value) {
+  return value == null ? null : String(value);
+}
+
+async function readOptionalText(projectRoot, absolute, warnings) {
+  const read = await readTextFile(projectRoot, absolute);
+  if (read.problem && read.problem !== 'missing') {
+    const message = readProblemMessage(read.problem, relativeLabel(projectRoot, absolute));
+    if (message) warnings.push(message);
   }
-  return 'docs';
+  return read.text;
 }
 
-function normalizeArtifactRoot(value) {
-  const cleaned = String(value || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
-  if (!cleaned || path.posix.isAbsolute(cleaned)) return null;
-  const segments = cleaned.split('/');
-  if (segments.some((segment) => segment === '' || segment === '.' || segment === '..')) return null;
-  return cleaned;
-}
-
-async function artifactFor(projectRoot, changeDir, relative, meta) {
+async function artifactFor(projectRoot, changeDir, relative, meta, warnings) {
   const absolute = path.join(changeDir, ...relative.split('/'));
-  const info = await statFile(projectRoot, absolute);
+  const target = await statTarget(projectRoot, absolute);
+  if (target.problem && target.problem !== 'missing') {
+    const message = readProblemMessage(target.problem, relativeLabel(projectRoot, absolute));
+    if (message) warnings.push(message);
+  }
   return {
     key: meta.key,
     label: meta.label,
-    path: toPosix(path.relative(projectRoot, absolute)),
+    path: relativeLabel(projectRoot, absolute),
     type: meta.type,
-    exists: Boolean(info),
-    size: info?.size ?? null,
-    updatedAt: info?.mtime?.toISOString() ?? null,
+    exists: Boolean(target.isFile),
+    size: target.size,
+    updatedAt: target.updatedAt,
     previewable: Boolean(meta.previewable),
   };
 }
 
-async function readSpecs(projectRoot, changeDir) {
+async function readSpecs(projectRoot, changeDir, warnings) {
   const specsDir = path.join(changeDir, 'specs');
-  if (!(await statDirectory(projectRoot, specsDir))) return [];
-  const entries = await readdir(specsDir, { withFileTypes: true }).catch(() => []);
+  const listing = await readDirectory(projectRoot, specsDir);
+  if (listing.problem && listing.problem !== 'missing') {
+    const message = readProblemMessage(listing.problem, relativeLabel(projectRoot, specsDir));
+    if (message) warnings.push(message);
+    return [];
+  }
   const specs = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const absolute = path.join(specsDir, entry.name, 'spec.md');
-    const info = await statFile(projectRoot, absolute);
-    if (!info) continue;
-    const text = await readTextInside(projectRoot, absolute);
+  for (const capability of listing.directories) {
+    const absolute = path.join(specsDir, capability, 'spec.md');
+    const read = await readTextFile(projectRoot, absolute);
+    if (read.problem === 'missing') continue;
+    if (read.problem) {
+      const message = readProblemMessage(read.problem, relativeLabel(projectRoot, absolute));
+      if (message) warnings.push(message);
+      continue;
+    }
+    const text = read.text;
     specs.push({
-      capability: entry.name,
+      capability,
       operation: operationOf(text),
-      title: requirementTitle(text) || headingTitle(text) || entry.name,
-      path: toPosix(path.relative(projectRoot, absolute)),
+      title: requirementTitle(text) || headingTitle(text) || capability,
+      path: relativeLabel(projectRoot, absolute),
       text,
     });
   }
@@ -296,22 +179,54 @@ async function readSpecs(projectRoot, changeDir) {
   return specs;
 }
 
-async function readNativeChange(projectRoot, changeDir, name, { archived, archiveDate, now, projectId }) {
-  const sourcePath = toPosix(path.relative(projectRoot, changeDir));
-  const stateText = await readTextInside(projectRoot, path.join(changeDir, 'comet-state.yaml'));
-  const state = parseNativeState(stateText);
-  const warnings = state.warnings.map((warning) => `${sourcePath}: ${warning}`);
-  const stateInvalid = state.warnings.length > 0;
-  const brief = await readTextInside(projectRoot, path.join(changeDir, 'brief.md'));
-  const verificationText = await readTextInside(projectRoot, path.join(changeDir, 'verification.md'));
-  const verificationMeta = frontmatter(verificationText);
-  const specs = await readSpecs(projectRoot, changeDir);
+async function readChildren(projectRoot, changeDir, state, warnings) {
+  const absolute = path.join(changeDir, 'children.yaml');
+  const read = await readTextFile(projectRoot, absolute);
+  if (read.problem === 'missing') return state.children;
+  if (read.problem) {
+    const message = readProblemMessage(read.problem, relativeLabel(projectRoot, absolute));
+    if (message) warnings.push(message);
+    return state.children;
+  }
+  const parsed = parseNativeState(read.text);
+  for (const warning of parsed.warnings) warnings.push(`${relativeLabel(projectRoot, absolute)}: ${warning}`);
+  if (parsed.warnings.length) return state.children;
+  return parsed.children.map((child) => ({
+    ...child,
+    status: state.children.find((candidate) => candidate.name === child.name)?.status ?? null,
+  }));
+}
 
+async function readNativeChange(projectRoot, changeDir, name, { archived, archiveDate, now, projectId }) {
+  const sourcePath = relativeLabel(projectRoot, changeDir);
+  const warnings = [];
+
+  const stateTarget = path.join(changeDir, 'comet-state.yaml');
+  const stateRead = await readTextFile(projectRoot, stateTarget);
+  if (stateRead.problem) {
+    const message = readProblemMessage(stateRead.problem, `${sourcePath}/comet-state.yaml`);
+    if (message) warnings.push(message);
+  }
+  const state = stateRead.text == null
+    ? { values: {}, acceptance: [], blockers: [], children: [], warnings: [] }
+    : parseNativeState(stateRead.text);
+  const stateInvalid = Boolean(stateRead.problem) || state.warnings.length > 0;
+  for (const warning of state.warnings) warnings.push(`${sourcePath}: ${warning}`);
+
+  const brief = await readOptionalText(projectRoot, path.join(changeDir, 'brief.md'), warnings);
+  const verificationText = await readOptionalText(projectRoot, path.join(changeDir, 'verification.md'), warnings);
+  const verificationMeta = frontmatter(verificationText);
+  const specs = await readSpecs(projectRoot, changeDir, warnings);
+  const children = await readChildren(projectRoot, changeDir, state, warnings);
+
+  const verificationState = state.values.verification && typeof state.values.verification === 'object'
+    ? state.values.verification
+    : null;
   const createdAt = toIso(state.values.created_at ?? state.values.createdAt);
   const archivedFlag = Boolean(archived || isArchivedValue(state.values.archived) || ['archived', 'archive', 'done', 'complete', 'completed'].includes(String(state.values.status || '').toLowerCase()));
   const archiveDateIso = archiveDate ? `${archiveDate}T00:00:00.000Z` : null;
   const archivedAt = archivedFlag
-    ? archiveDateIso || latestIso([state.values.archived_at, state.values.completed_at, verificationMeta.completed_at])
+    ? archiveDateIso || latestIso([state.values.archived_at, state.values.completed_at, verificationState?.completed_at, verificationMeta.completed_at])
     : null;
   const status = archivedFlag ? 'archived' : stateInvalid ? 'invalid' : 'active';
 
@@ -341,32 +256,32 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
 
   const targetAt = toIso(state.values.target_at ?? state.values.target_date);
   const completedAt = archivedFlag ? archivedAt : null;
-  const verificationResult = state.values.verification_result ?? verificationMeta.result ?? null;
-  const verification = verificationText || verificationResult
+  const verificationResult = verificationState?.result ?? state.values.verification_result ?? verificationMeta.result ?? null;
+  const hasVerificationState = Boolean(verificationState && Object.values(verificationState).some((value) => value != null));
+  const verification = verificationText || verificationResult || hasVerificationState
     ? {
         result: verificationResult == null ? null : String(verificationResult),
-        verdict: state.values.verification_verdict ?? verificationMeta.verdict ?? null,
-        assurance: state.values.assurance ?? verificationMeta.assurance ?? null,
-        summary: state.values.verification_summary ?? verificationMeta.summary ?? null,
-        completedAt: toIso(state.values.verification_completed_at) ?? toIso(verificationMeta.completed_at) ?? completedAt,
+        verdict: verificationState?.verdict ?? verificationMeta.verdict ?? null,
+        assurance: verificationState?.assurance ?? verificationMeta.assurance ?? null,
+        summary: verificationState?.summary ?? verificationMeta.summary ?? null,
+        completedAt: toIso(verificationState?.completed_at) ?? toIso(verificationMeta.completed_at) ?? completedAt,
       }
     : null;
 
   const artifacts = await Promise.all([
-    artifactFor(projectRoot, changeDir, 'brief.md', { key: 'brief', label: '需求简报', type: 'markdown', previewable: true }),
+    artifactFor(projectRoot, changeDir, 'brief.md', { key: 'brief', label: '需求简报', type: 'markdown', previewable: true }, warnings),
     ...specs.map((spec) => artifactFor(projectRoot, changeDir, `specs/${spec.capability}/spec.md`, {
       key: `spec:${spec.capability}`,
       label: `规格 · ${spec.capability}`,
       type: 'markdown',
       previewable: true,
-    })),
-    artifactFor(projectRoot, changeDir, 'verification.md', { key: 'verification', label: '验收报告', type: 'markdown', previewable: true }),
-    artifactFor(projectRoot, changeDir, 'comet-state.yaml', { key: 'state', label: '工作流状态', type: 'yaml', previewable: false }),
+    }, warnings)),
+    artifactFor(projectRoot, changeDir, 'verification.md', { key: 'verification', label: '验收报告', type: 'markdown', previewable: true }, warnings),
+    artifactFor(projectRoot, changeDir, 'comet-state.yaml', { key: 'state', label: '工作流状态', type: 'yaml', previewable: false }, warnings),
   ]);
 
-  const dirInfo = await statDirectory(projectRoot, changeDir);
-  const updatedAt = latestIso([...artifacts.map((artifact) => artifact.updatedAt), dirInfo?.mtime?.toISOString(), createdAt]);
-
+  const dirTarget = await statTarget(projectRoot, changeDir);
+  const updatedAt = latestIso([...artifacts.map((artifact) => artifact.updatedAt), dirTarget.updatedAt, createdAt]);
   const key = stableChangeKey({ workflow: WORKFLOW, name, createdAt });
 
   return {
@@ -385,20 +300,20 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
     createdAt,
     updatedAt,
     completedAt,
-    owner: state.values.owner == null
-      ? (state.values.assignee == null ? null : String(state.values.assignee))
-      : String(state.values.owner),
+    owner: textValue(state.values.owner ?? state.values.assignee),
+    workspace: state.values.workspace ?? null,
     targetAt,
     estimatedFinishAt: status === 'archived' ? null : targetAt || estimateFinish(createdAt, progress, now),
     progress,
     progressSource,
     acceptance,
-    tasks: { total: 0, done: 0, open: 0, progress: 0 },
+    tasks: null,
     specs: specs.map(({ text, ...spec }) => spec),
     artifacts,
     blockers: state.blockers,
+    blockedReason: textValue(state.values.blocked_reason),
     verification,
-    children: state.children,
+    children,
     sourcePath,
     requirementId: projectId ? requirementIdFor(projectId, key) : null,
     warnings,
@@ -408,19 +323,29 @@ async function readNativeChange(projectRoot, changeDir, name, { archived, archiv
 export async function scanNative(root, { now = new Date(), projectId = null } = {}) {
   const projectRoot = path.resolve(root);
   const warnings = [];
-  const configText = await readTextInside(projectRoot, path.join(projectRoot, '.comet', 'config.yaml'));
-  const configuredRoot = artifactRootFromConfig(configText);
-  const artifactRoot = normalizeArtifactRoot(configuredRoot);
-  if (!artifactRoot) {
-    warnings.push(`invalid native artifact_root "${configuredRoot}", falling back to docs`);
+
+  const configPath = path.join(projectRoot, '.comet', 'config.yaml');
+  const configRead = await readTextFile(projectRoot, configPath, { maxBytes: MAX_FILE_BYTES });
+  if (configRead.problem && configRead.problem !== 'missing') {
+    const message = readProblemMessage(configRead.problem, '.comet/config.yaml');
+    if (message) warnings.push(message);
   }
+  const configuredRoot = artifactRootFromConfig(configRead.text);
+  const artifactRoot = normalizeArtifactRoot(configuredRoot);
+  if (!artifactRoot) warnings.push(`invalid native artifact_root "${configuredRoot}", falling back to docs`);
   const relativeBase = `${artifactRoot || 'docs'}/comet`;
   const baseDir = path.join(projectRoot, ...(artifactRoot || 'docs').split('/'), 'comet');
-  const detected = Boolean(await statDirectory(projectRoot, baseDir));
+  const baseTarget = await statTarget(projectRoot, baseDir);
+  const detected = Boolean(baseTarget.isDirectory);
   const changes = [];
 
   const activeRoot = path.join(baseDir, 'changes');
-  for (const name of await listDirectories(projectRoot, activeRoot)) {
+  const activeListing = await readDirectory(projectRoot, activeRoot);
+  if (activeListing.problem && activeListing.problem !== 'missing') {
+    const message = readProblemMessage(activeListing.problem, relativeLabel(projectRoot, activeRoot));
+    if (message) warnings.push(message);
+  }
+  for (const name of activeListing.directories) {
     changes.push(await readNativeChange(projectRoot, path.join(activeRoot, name), name, {
       archived: false,
       archiveDate: null,
@@ -430,7 +355,12 @@ export async function scanNative(root, { now = new Date(), projectId = null } = 
   }
 
   const archiveRoot = path.join(baseDir, 'archive');
-  for (const entryName of await listDirectories(projectRoot, archiveRoot)) {
+  const archiveListing = await readDirectory(projectRoot, archiveRoot);
+  if (archiveListing.problem && archiveListing.problem !== 'missing') {
+    const message = readProblemMessage(archiveListing.problem, relativeLabel(projectRoot, archiveRoot));
+    if (message) warnings.push(message);
+  }
+  for (const entryName of archiveListing.directories) {
     const match = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(entryName);
     const name = match ? match[2] : entryName;
     const archiveDate = match ? match[1] : null;
@@ -449,13 +379,20 @@ export async function readNativeChangeDetail(root, change) {
   const projectRoot = path.resolve(root);
   if (!change || !change.sourcePath) return { acceptance: [], blockers: [], children: [], values: {}, warnings: ['change has no source path'] };
   const changeDir = path.join(projectRoot, ...String(change.sourcePath).split('/'));
-  const stateText = await readTextInside(projectRoot, path.join(changeDir, 'comet-state.yaml'));
-  const state = parseNativeState(stateText);
+  const stateRead = await readTextFile(projectRoot, path.join(changeDir, 'comet-state.yaml'));
+  const state = stateRead.text == null
+    ? { values: {}, acceptance: [], blockers: [], children: [], warnings: [] }
+    : parseNativeState(stateRead.text);
+  const warnings = [...state.warnings];
+  if (stateRead.problem) {
+    const message = readProblemMessage(stateRead.problem, `${change.sourcePath}/comet-state.yaml`);
+    if (message) warnings.unshift(message);
+  }
   return {
     values: state.values,
     acceptance: state.acceptance,
     blockers: state.blockers,
     children: state.children,
-    warnings: state.warnings,
+    warnings,
   };
 }

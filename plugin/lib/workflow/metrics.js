@@ -121,7 +121,9 @@ export function buildWorkflowMetrics(changes, now = new Date()) {
     ? Math.round((targeted.filter((entry) => entry.completed.getTime() <= entry.target.getTime()).length / targeted.length) * 100)
     : null;
 
-  const blocked = list.filter((change) => change.status === 'active' && Array.isArray(change.blockers) && change.blockers.length > 0).length;
+  const blocked = list.filter((change) => change.status === 'active' && (
+    (Array.isArray(change.blockers) && change.blockers.length > 0) || Boolean(change.blockedReason)
+  )).length;
   const overdue = list.filter((change) => {
     if (change.status !== 'active') return false;
     const target = toDate(change.targetAt);

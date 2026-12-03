@@ -1,8 +1,11 @@
 import { readNativeChangeDetail, scanNative } from './adapters/native.js';
 import { buildWorkflowMetrics } from './metrics.js';
 
+// Lower priority wins when several adapters claim the same change directory.
+export const ADAPTER_PRIORITY = { native: 0, classic: 1, openspec: 2, custom: 3 };
+
 const ADAPTERS = [
-  { workflow: 'native', scan: scanNative },
+  { workflow: 'native', priority: ADAPTER_PRIORITY.native, scan: scanNative },
 ];
 
 const STANDARD_PHASES = ['shape', 'open', 'design', 'build', 'verify', 'archive', 'unknown'];
@@ -12,12 +15,26 @@ function recency(change) {
   return Number.isNaN(time) ? null : time;
 }
 
+function canonicalSource(change) {
+  const source = String(change.sourcePath || '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/\/+$/, '');
+  return source ? `source:${source}` : `name:${change.workflow}:${change.name}`;
+}
+
+/**
+ * Dedupe rule: an active change beats an archived one, then the lower numeric
+ * adapter priority wins (native > classic > openspec > custom), then the most
+ * recently updated change wins.
+ */
 function preferChange(current, candidate) {
-  const currentActive = current.status === 'active';
-  const candidateActive = candidate.status === 'active';
+  const currentActive = current.change.status === 'active';
+  const candidateActive = candidate.change.status === 'active';
   if (currentActive !== candidateActive) return currentActive ? current : candidate;
-  const currentTime = recency(current) ?? Number.NEGATIVE_INFINITY;
-  const candidateTime = recency(candidate) ?? Number.NEGATIVE_INFINITY;
+  if (current.priority !== candidate.priority) return current.priority < candidate.priority ? current : candidate;
+  const currentTime = recency(current.change) ?? Number.NEGATIVE_INFINITY;
+  const candidateTime = recency(candidate.change) ?? Number.NEGATIVE_INFINITY;
   return candidateTime > currentTime ? candidate : current;
 }
 
@@ -56,10 +73,10 @@ export async function scanWorkflows(root, { now = new Date(), projectId = null }
       sources.push({ workflow: adapter.workflow, root: result.root, detected: Boolean(result.detected) });
       warnings.push(...(result.warnings || []));
       for (const change of result.changes || []) {
-        const dedupeKey = `${change.workflow}:${change.name}`;
+        const dedupeKey = canonicalSource(change);
+        const candidate = { change, priority: adapter.priority };
         const existing = merged.get(dedupeKey);
-        merged.set(dedupeKey, existing ? preferChange(existing, change) : change);
-        for (const warning of change.warnings || []) warnings.push(warning);
+        merged.set(dedupeKey, existing ? preferChange(existing, candidate) : candidate);
       }
     } catch (error) {
       sources.push({ workflow: adapter.workflow, root: null, detected: false });
@@ -67,7 +84,8 @@ export async function scanWorkflows(root, { now = new Date(), projectId = null }
     }
   }
 
-  const changes = [...merged.values()].sort(compareChanges);
+  const changes = [...merged.values()].map((entry) => entry.change).sort(compareChanges);
+  for (const change of changes) warnings.push(...(change.warnings || []));
   assignUniqueIds(changes);
 
   const phases = {};
@@ -82,7 +100,7 @@ export async function scanWorkflows(root, { now = new Date(), projectId = null }
 
   return {
     version: 1,
-    detected: changes.length > 0 || sources.some((source) => source.detected),
+    detected: changes.length > 0,
     sources,
     changes,
     counts,
