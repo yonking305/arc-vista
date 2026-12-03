@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="nat-title nat-desc">
+  <title id="nat-title">Native 产物地图：活跃 change、归档与正式规格，以及文件所有权</title>
+  <desc id="nat-desc">docs/comet/changes 下每个 change 包含 brief、specs、comet-state、verification 和可选的 children；archive 保存已结项 change，specs 保存正式规格。brief、spec、verification 由 Agent 可写，state、children、archive 由 Runtime 维护。Native 没有 tasks.md。</desc>
+  <rect width="960" height="540" fill="#0c0e0a"/>
+  <rect x="18" y="18" width="924" height="504" fill="none" stroke="#232a1e"/>
+
+  <text x="42" y="44" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2">NATIVE · ARTIFACTS</text>
+  <text x="42" y="76" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="26">Native 产物地图与所有权</text>
+  <text x="42" y="98" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">活跃 change 在 changes/，结项记录在 archive/，正式规格在 specs/。三者不是一回事。</text>
+  <line x1="42" y1="112" x2="918" y2="112" stroke="#2c3326"/>
+
+  <!-- Tree panel -->
+  <rect x="32" y="118" width="610" height="392" fill="#131710" stroke="#2c3326"/>
+  <text x="52" y="146" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="16">活跃 change 目录</text>
+  <text x="52" y="168" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10">artifact_root 默认 docs</text>
+
+  <circle cx="462" cy="142" r="3" fill="#aec274"/>
+  <text x="470" y="146" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">Agent 可写</text>
+  <circle cx="548" cy="142" r="3" fill="#c96f4a"/>
+  <text x="556" y="146" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">Runtime 维护</text>
+
+  <rect x="44" y="188" width="576" height="250" fill="#171c13" stroke="#2c3326"/>
+  <rect x="44" y="188" width="3" height="250" fill="#aec274"/>
+
+  <g font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="14">
+    <text x="60" y="216" fill="#ece7d9">docs/comet/</text>
+    <text x="60" y="244" fill="#9a9a8c">├─ changes/&lt;change&gt;/</text>
+    <text x="60" y="272" fill="#aec274">│  ├─ brief.md</text>
+    <text x="60" y="300" fill="#aec274">│  ├─ specs/&lt;cap&gt;/spec.md</text>
+    <text x="60" y="328" fill="#c96f4a">│  ├─ comet-state.yaml</text>
+    <text x="60" y="356" fill="#aec274">│  ├─ verification.md</text>
+    <text x="60" y="384" fill="#c96f4a">│  └─ children.yaml</text>
+    <text x="60" y="418" fill="#c96f4a">├─ archive/YYYY-MM-DD-&lt;change&gt;/</text>
+    <text x="60" y="466" fill="#aec274">└─ specs/&lt;cap&gt;/spec.md</text>
+  </g>
+
+  <g font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">
+    <rect x="470" y="259" width="96" height="18" fill="#171c13" stroke="#aec274" stroke-opacity="0.6"/>
+    <text x="518" y="272" fill="#aec274" text-anchor="middle">Agent 可写</text>
+    <rect x="470" y="287" width="96" height="18" fill="#171c13" stroke="#aec274" stroke-opacity="0.6"/>
+    <text x="518" y="300" fill="#aec274" text-anchor="middle">Agent 可写</text>
+    <rect x="466" y="315" width="104" height="18" fill="#171c13" stroke="#c96f4a" stroke-opacity="0.7"/>
+    <text x="518" y="328" fill="#c96f4a" text-anchor="middle">Runtime 维护</text>
+    <rect x="470" y="343" width="96" height="18" fill="#171c13" stroke="#aec274" stroke-opacity="0.6"/>
+    <text x="518" y="356" fill="#aec274" text-anchor="middle">Agent 可写</text>
+    <rect x="466" y="371" width="104" height="18" fill="#171c13" stroke="#c96f4a" stroke-opacity="0.7"/>
+    <text x="518" y="384" fill="#c96f4a" text-anchor="middle">Runtime 维护</text>
+    <rect x="466" y="405" width="104" height="18" fill="#171c13" stroke="#c96f4a" stroke-opacity="0.7"/>
+    <text x="518" y="418" fill="#c96f4a" text-anchor="middle">Runtime 维护</text>
+    <rect x="466" y="453" width="104" height="18" fill="#171c13" stroke="#c96f4a" stroke-opacity="0.7"/>
+    <text x="518" y="466" fill="#c96f4a" text-anchor="middle">归档流程</text>
+  </g>
+
+  <line x1="60" y1="480" x2="604" y2="480" stroke="#2c3326"/>
+  <text x="60" y="496" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">state 只给元数据，不返回正文与 run_checkpoint</text>
+
+  <!-- Right notes -->
+  <rect x="656" y="118" width="272" height="392" fill="#131710" stroke="#c96f4a" stroke-opacity="0.45"/>
+  <text x="678" y="146" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.4">WHAT TO KNOW</text>
+  <text x="678" y="176" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="19">Native 没有 tasks.md</text>
+  <text x="678" y="198" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">进度由验收项表达，不要手写任务</text>
+  <text x="678" y="216" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">清单来“补齐”完成度。</text>
+  <line x1="678" y1="232" x2="906" y2="232" stroke="#2c3326"/>
+
+  <text x="678" y="258" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">01 · 进度</text>
+  <text x="678" y="278" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">有验收项时按 passed / total；</text>
+  <text x="678" y="296" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">没有时按阶段权重估算。</text>
+
+  <text x="678" y="322" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">02 · 阶段权重</text>
+  <text x="678" y="342" fill="#ece7d9" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="11">Shape 10 · Build 45</text>
+  <text x="678" y="360" fill="#ece7d9" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="11">Verify 80 · Archive 100</text>
+
+  <text x="678" y="386" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">03 · 状态文件</text>
+  <text x="678" y="406" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">comet-state.yaml 是恢复依据，</text>
+  <text x="678" y="424" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">手改会与下次恢复冲突。</text>
+
+  <text x="678" y="450" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">04 · 结项日期</text>
+  <text x="678" y="470" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">archive 目录日期优先，否则用</text>
+  <text x="678" y="488" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12">verification 的完成时间。</text>
+
+  <text x="42" y="516" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">ARC VISTA · SDD WORKFLOW GUIDE · 03</text>
+</svg>

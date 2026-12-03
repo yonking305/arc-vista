@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="ost-title ost-desc">
+  <title id="ost-title">总体结构：Comet 产物经适配器进入工作流页面，并以元数据同步到平台</title>
+  <desc id="ost-desc">从 docs/comet、openspec、.comet 产物出发，经过 Native、Classic、OpenSpec 和通用适配器，一路提供实时工作流页面，一路生成快照摘要，同步到 workflow_changes 与月度聚合 API，最终进入领导看板。工作流页面只读，平台只收元数据。</desc>
+  <defs>
+    <marker id="ost-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#aec274"/>
+    </marker>
+    <marker id="ost-arrow-rust" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c96f4a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="540" fill="#0c0e0a"/>
+  <rect x="18" y="18" width="924" height="504" fill="none" stroke="#232a1e"/>
+
+  <text x="42" y="44" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2">WORKFLOW · ARCHITECTURE</text>
+  <text x="42" y="76" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="26">总体结构：从 Comet 产物到领导看板</text>
+  <text x="42" y="98" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">插件端实时读取项目产物；快照只保存轻量摘要，供离线浏览与平台同步。</text>
+  <line x1="42" y1="112" x2="918" y2="112" stroke="#2c3326"/>
+
+  <!-- Source -->
+  <rect x="250" y="126" width="460" height="58" fill="#131710" stroke="#3a4430"/>
+  <rect x="250" y="126" width="5" height="58" fill="#c96f4a"/>
+  <text x="272" y="151" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">Comet 产物</text>
+  <text x="272" y="173" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="13">docs/comet  ·  openspec  ·  .comet</text>
+  <text x="688" y="151" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="end">SOURCE</text>
+
+  <line x1="480" y1="184" x2="480" y2="202" stroke="#aec274" stroke-width="1.4" marker-end="url(#ost-arrow)"/>
+
+  <!-- Adapter -->
+  <rect x="220" y="208" width="520" height="62" fill="#131710" stroke="#aec274" stroke-opacity="0.55"/>
+  <text x="242" y="234" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">插件端 workflow 适配器</text>
+  <text x="242" y="256" fill="#9a9a8c" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">Native  /  Classic  /  OpenSpec  /  通用</text>
+  <rect x="628" y="221" width="96" height="20" fill="#1b2116" stroke="#c96f4a" stroke-opacity="0.5"/>
+  <text x="676" y="235" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="middle" letter-spacing="1">READ-ONLY</text>
+  <text x="676" y="254" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="middle">不写回产物</text>
+
+  <!-- Split -->
+  <path d="M480 270 V284 H255 V300" fill="none" stroke="#aec274" stroke-width="1.4" marker-end="url(#ost-arrow)"/>
+  <path d="M480 270 V284 H705 V300" fill="none" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#ost-arrow-rust)"/>
+
+  <!-- Left lane -->
+  <text x="60" y="296" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.4">实时 · LIVE</text>
+  <rect x="60" y="304" width="390" height="36" fill="#1a2015" stroke="#3a4430"/>
+  <text x="80" y="327" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">实时 API · 直接读项目产物</text>
+  <line x1="255" y1="340" x2="255" y2="354" stroke="#aec274" stroke-width="1.4" marker-end="url(#ost-arrow)"/>
+
+  <rect x="60" y="360" width="390" height="104" fill="#131710" stroke="#aec274" stroke-opacity="0.55"/>
+  <text x="80" y="386" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="19">工作流页面</text>
+  <text x="80" y="410" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">状态 · 详情 · 产物预览 · 说明抽屉</text>
+  <text x="80" y="431" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">KPI · 阶段条 · 归档 · 同步入口</text>
+  <text x="80" y="452" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10">实时读取，不依赖快照时间</text>
+
+  <!-- Right lane -->
+  <text x="510" y="296" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.4">摘要 · SNAPSHOT</text>
+  <rect x="510" y="304" width="390" height="36" fill="#1d1915" stroke="#3a4430"/>
+  <text x="530" y="327" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">快照摘要 · 只保留元数据</text>
+  <line x1="705" y1="340" x2="705" y2="354" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#ost-arrow-rust)"/>
+
+  <rect x="510" y="360" width="390" height="38" fill="#131710" stroke="#3a4430"/>
+  <text x="530" y="384" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">同步到平台 · 项目 / change / 时间 / 进度</text>
+  <line x1="705" y1="398" x2="705" y2="412" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#ost-arrow-rust)"/>
+
+  <rect x="510" y="418" width="390" height="38" fill="#131710" stroke="#3a4430"/>
+  <text x="530" y="442" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">workflow_changes + 月度聚合 API</text>
+  <line x1="705" y1="456" x2="705" y2="470" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#ost-arrow-rust)"/>
+
+  <rect x="510" y="476" width="390" height="32" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.5"/>
+  <text x="530" y="497" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14">领导看板：总览 / SDD 交付</text>
+
+  <text x="60" y="497" fill="#9a9a8c" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10">只读：不创建 / 不推进 / 不归档</text>
+  <text x="42" y="518" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">ARC VISTA · SDD WORKFLOW GUIDE · 01</text>
+</svg>

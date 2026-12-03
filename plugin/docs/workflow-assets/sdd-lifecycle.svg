@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="life-title life-desc">
+  <title id="life-title">SDD 生命周期：需求、规格、实现、验收、归档，归档后开启下一个 change</title>
+  <desc id="life-desc">五个阶段依次推进，每个阶段标注参与者和文件产物；归档后回到需求，开始下一个 change，历史 change 保留在归档目录。</desc>
+  <defs>
+    <marker id="life-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#aec274"/>
+    </marker>
+    <marker id="life-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c96f4a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="540" fill="#0c0e0a"/>
+  <rect x="18" y="18" width="924" height="504" fill="none" stroke="#232a1e"/>
+
+  <text x="42" y="44" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2">SDD · LIFECYCLE</text>
+  <text x="42" y="76" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="26">一条需求的可追溯链路</text>
+  <text x="42" y="98" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">每个阶段留下文件产物，而不是只留在对话里。跨天、跨会话、跨人接手时仍然可核对。</text>
+  <line x1="42" y1="112" x2="918" y2="112" stroke="#2c3326"/>
+
+  <!-- Stage 1 -->
+  <rect x="30" y="126" width="172" height="204" fill="#131710" stroke="#aec274" stroke-opacity="0.55"/>
+  <rect x="30" y="126" width="172" height="3" fill="#aec274"/>
+  <text x="46" y="154" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">01 · DEMAND</text>
+  <text x="46" y="186" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="21">需求</text>
+  <text x="46" y="208" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">用户 + Agent 收敛目标</text>
+  <line x1="46" y1="220" x2="186" y2="220" stroke="#2c3326"/>
+  <text x="46" y="240" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">产物</text>
+  <text x="46" y="262" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">brief.md</text>
+  <text x="46" y="282" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">proposal.md</text>
+  <text x="46" y="312" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">为什么做</text>
+
+  <line x1="202" y1="228" x2="214" y2="228" stroke="#aec274" stroke-width="1.4" marker-end="url(#life-arrow)"/>
+
+  <!-- Stage 2 -->
+  <rect x="216" y="126" width="172" height="204" fill="#131710" stroke="#2c3326"/>
+  <text x="232" y="154" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">02 · SPEC</text>
+  <text x="232" y="186" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="21">规格</text>
+  <text x="232" y="208" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">Agent 写，用户确认口径</text>
+  <line x1="232" y1="220" x2="372" y2="220" stroke="#2c3326"/>
+  <text x="232" y="240" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">产物</text>
+  <text x="232" y="262" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">specs/&lt;cap&gt;/spec.md</text>
+  <text x="232" y="282" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">delta.yaml</text>
+  <text x="232" y="312" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">做到什么算完成</text>
+
+  <line x1="388" y1="228" x2="400" y2="228" stroke="#aec274" stroke-width="1.4" marker-end="url(#life-arrow)"/>
+
+  <!-- Stage 3 -->
+  <rect x="402" y="126" width="172" height="204" fill="#131710" stroke="#2c3326"/>
+  <text x="418" y="154" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">03 · BUILD</text>
+  <text x="418" y="186" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="21">实现</text>
+  <text x="418" y="208" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">Agent 按规格实施</text>
+  <line x1="418" y1="220" x2="558" y2="220" stroke="#2c3326"/>
+  <text x="418" y="240" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">产物</text>
+  <text x="418" y="262" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">code changes</text>
+  <text x="418" y="282" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">tasks.md (Classic)</text>
+  <text x="418" y="312" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">Native 没有任务清单</text>
+
+  <line x1="574" y1="228" x2="586" y2="228" stroke="#aec274" stroke-width="1.4" marker-end="url(#life-arrow)"/>
+
+  <!-- Stage 4 -->
+  <rect x="588" y="126" width="172" height="204" fill="#131710" stroke="#2c3326"/>
+  <text x="604" y="154" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">04 · VERIFY</text>
+  <text x="604" y="186" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="21">验收</text>
+  <text x="604" y="208" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">Agent 检查，用户确认</text>
+  <line x1="604" y1="220" x2="744" y2="220" stroke="#2c3326"/>
+  <text x="604" y="240" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">产物</text>
+  <text x="604" y="262" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">verification.md</text>
+  <text x="604" y="282" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">A1 … An</text>
+  <text x="604" y="312" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">失败项回到实现</text>
+
+  <line x1="760" y1="228" x2="772" y2="228" stroke="#aec274" stroke-width="1.4" marker-end="url(#life-arrow)"/>
+
+  <!-- Stage 5 -->
+  <rect x="774" y="126" width="172" height="204" fill="#131710" stroke="#c96f4a" stroke-opacity="0.6"/>
+  <rect x="774" y="126" width="172" height="3" fill="#c96f4a"/>
+  <text x="790" y="154" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">05 · ARCHIVE</text>
+  <text x="790" y="186" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="21">归档</text>
+  <text x="790" y="208" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">Runtime 收尾并保留记录</text>
+  <line x1="790" y1="220" x2="930" y2="220" stroke="#2c3326"/>
+  <text x="790" y="240" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">产物</text>
+  <text x="790" y="262" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">archive/YYYY-MM-DD-*</text>
+  <text x="790" y="282" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12">正式 specs/</text>
+  <text x="790" y="312" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">周期与结果入指标</text>
+
+  <!-- Loop back -->
+  <path d="M860 330 V404 H116 V334" fill="none" stroke="#c96f4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#life-loop)"/>
+  <rect x="326" y="388" width="324" height="30" fill="#0c0e0a" stroke="#3a2a20"/>
+  <text x="488" y="408" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">归档后开启下一个 change，历史记录不消失</text>
+
+  <!-- Chips -->
+  <rect x="42" y="444" width="270" height="38" fill="#131710" stroke="#2c3326"/>
+  <text x="58" y="468" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">需求可追溯：为什么做</text>
+  <rect x="330" y="444" width="270" height="38" fill="#131710" stroke="#2c3326"/>
+  <text x="346" y="468" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">验收可核对：做到什么算完成</text>
+  <rect x="618" y="444" width="300" height="38" fill="#131710" stroke="#2c3326"/>
+  <text x="634" y="468" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">归档可复盘：结项日期与周期</text>
+
+  <text x="42" y="516" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">ARC VISTA · SDD WORKFLOW GUIDE · 02</text>
+</svg>

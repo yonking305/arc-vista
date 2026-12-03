@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="sync-title sync-desc">
+  <title id="sync-title">平台同步链路：项目与 change 摘要写入 workflow_changes，经月度聚合进入领导看板</title>
+  <desc id="sync-desc">项目下的 change 以稳定 key 和 requirementId 同步到 workflow_changes 表，按 project_id 与 change_key 幂等 upsert；月度聚合 API 计算启动、结项、周期、按期率；领导看板只展示元数据，不接收源码与文档正文。</desc>
+  <defs>
+    <marker id="sync-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c96f4a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="540" fill="#0c0e0a"/>
+  <rect x="18" y="18" width="924" height="504" fill="none" stroke="#232a1e"/>
+
+  <text x="42" y="44" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="2.2">PLATFORM · SYNC</text>
+  <text x="42" y="76" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="26">同步到平台：元数据链路</text>
+  <text x="42" y="98" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="13">项目与 change 摘要写入 workflow_changes，月度聚合后进入领导看板；源码和正文不出本地。</text>
+  <line x1="42" y1="112" x2="918" y2="112" stroke="#2c3326"/>
+
+  <!-- Chain cards -->
+  <rect x="30" y="126" width="168" height="166" fill="#131710" stroke="#2c3326"/>
+  <text x="46" y="150" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">01 · PROJECT</text>
+  <text x="46" y="180" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">项目</text>
+  <text x="46" y="204" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="11">projects</text>
+  <text x="46" y="230" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">名称 / slug</text>
+  <text x="46" y="250" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">产品归属</text>
+  <text x="46" y="274" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">project_id</text>
+
+  <line x1="200" y1="209" x2="210" y2="209" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#sync-arrow)"/>
+
+  <rect x="212" y="126" width="168" height="166" fill="#131710" stroke="#2c3326"/>
+  <text x="228" y="150" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">02 · CHANGE</text>
+  <text x="228" y="180" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">change</text>
+  <text x="228" y="204" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="11">active / archived</text>
+  <text x="228" y="230" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">稳定 key</text>
+  <text x="228" y="250" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">requirementId</text>
+  <text x="228" y="274" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">wf_…</text>
+
+  <line x1="382" y1="209" x2="392" y2="209" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#sync-arrow)"/>
+
+  <rect x="394" y="126" width="168" height="166" fill="#131710" stroke="#c96f4a" stroke-opacity="0.55"/>
+  <text x="410" y="150" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">03 · UPSERT</text>
+  <text x="410" y="180" fill="#ece7d9" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="15">workflow_changes</text>
+  <text x="410" y="204" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10">(project_id, change_key)</text>
+  <text x="410" y="230" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">阶段 / 负责人</text>
+  <text x="410" y="250" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">时间 / 进度</text>
+  <text x="410" y="274" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">metadata only</text>
+
+  <line x1="564" y1="209" x2="574" y2="209" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#sync-arrow)"/>
+
+  <rect x="576" y="126" width="168" height="166" fill="#131710" stroke="#2c3326"/>
+  <text x="592" y="150" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">04 · METRICS</text>
+  <text x="592" y="180" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">月度聚合 API</text>
+  <text x="592" y="204" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">/api/workflow/metrics</text>
+  <text x="592" y="230" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">近 6 个月</text>
+  <text x="592" y="250" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">周期 / 按期</text>
+  <text x="592" y="274" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">Asia/Shanghai</text>
+
+  <line x1="746" y1="209" x2="756" y2="209" stroke="#c96f4a" stroke-width="1.4" marker-end="url(#sync-arrow)"/>
+
+  <rect x="758" y="126" width="168" height="166" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.6"/>
+  <text x="774" y="150" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">05 · DASHBOARD</text>
+  <text x="774" y="180" fill="#ece7d9" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="17">领导看板</text>
+  <text x="774" y="204" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">总览 · SDD 交付</text>
+  <text x="774" y="224" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">项目详情 Tab</text>
+  <text x="774" y="250" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">负责人 / 风险</text>
+  <text x="774" y="274" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">no source code</text>
+
+  <!-- Bottom panels -->
+  <rect x="30" y="312" width="440" height="192" fill="#131710" stroke="#2c3326"/>
+  <text x="50" y="338" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">同步的字段</text>
+  <g font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="11" fill="#ece7d9">
+    <text x="50" y="362">key · requirementId</text>
+    <text x="50" y="384">title · summary · workflow</text>
+    <text x="50" y="406">status · phase · owner</text>
+    <text x="50" y="428">startedAt · targetAt · completedAt</text>
+    <text x="50" y="450">progress · progressSource</text>
+    <text x="50" y="472">acceptance · tasks · blockedReason</text>
+    <text x="50" y="494">capabilities · lastActivityAt</text>
+  </g>
+
+  <rect x="490" y="312" width="436" height="192" fill="#131710" stroke="#c96f4a" stroke-opacity="0.45"/>
+  <text x="510" y="338" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.2">不上传</text>
+  <g font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="12" fill="#ece7d9">
+    <text x="510" y="362">源码 · brief / spec 正文</text>
+    <text x="510" y="384">产物路径 · warnings</text>
+    <text x="510" y="406">workspace · children · 验收摘要</text>
+  </g>
+  <line x1="510" y1="420" x2="906" y2="420" stroke="#2c3326"/>
+  <text x="510" y="442" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">按 (project_id, change_key) 幂等 upsert；</text>
+  <text x="510" y="462" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">同步失败时保留上一份成功数据，</text>
+  <text x="510" y="482" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11">工作流页面的实时数据不受影响。</text>
+
+  <text x="42" y="516" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" letter-spacing="1">ARC VISTA · SDD WORKFLOW GUIDE · 05</text>
+</svg>

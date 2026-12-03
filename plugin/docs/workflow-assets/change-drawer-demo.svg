@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="drawer-title drawer-desc">
+  <title id="drawer-title">页面示意：change 详情抽屉，包含概览、A1 到 An 验收、关联与产物预览</title>
+  <desc id="drawer-desc">工作流页面的右侧详情抽屉示意。概览展示工作流、阶段、负责人、验收进度、启动与目标日期、平台引用；验收区列出 A1 到 A4 的通过与失败；关联区展示 capability、children 和 blocker；产物区用 tab 预览需求简报、规格和验收报告。数据为示例。</desc>
+  <rect width="960" height="540" fill="#0c0e0a"/>
+  <rect x="18" y="18" width="924" height="504" fill="none" stroke="#232a1e"/>
+
+  <!-- Dimmed page behind the drawer -->
+  <rect x="18" y="18" width="118" height="504" fill="#0a0c08"/>
+  <g opacity="0.45">
+    <rect x="30" y="40" width="60" height="6" fill="#c96f4a"/>
+    <rect x="30" y="56" width="86" height="10" fill="#ece7d9"/>
+    <rect x="30" y="86" width="92" height="34" fill="#131710" stroke="#2c3326"/>
+    <rect x="30" y="128" width="92" height="22" fill="#131710" stroke="#2c3326"/>
+    <rect x="30" y="156" width="92" height="34" fill="#131710" stroke="#2c3326"/>
+    <rect x="30" y="196" width="92" height="34" fill="#131710" stroke="#2c3326"/>
+    <rect x="30" y="236" width="92" height="34" fill="#131710" stroke="#2c3326"/>
+  </g>
+  <rect x="136" y="18" width="10" height="504" fill="#050604" opacity="0.6"/>
+
+  <!-- Drawer -->
+  <rect x="146" y="18" width="796" height="504" fill="#0c0e0a" stroke="#2c3326"/>
+  <rect x="146" y="18" width="3" height="504" fill="#c96f4a"/>
+
+  <text x="170" y="46" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.6">CHANGE · DETAIL</text>
+  <text x="170" y="76" fill="#ece7d9" font-family="Georgia, 'Songti SC', serif" font-size="23">结算对账导出</text>
+  <text x="170" y="94" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8">更新 2026-12-03 14:20 · 页面示意</text>
+  <rect x="884" y="36" width="22" height="22" fill="#131710" stroke="#3a4430"/>
+  <text x="895" y="51" fill="#9a9a8c" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="12" text-anchor="middle">×</text>
+  <line x1="170" y1="104" x2="918" y2="104" stroke="#2c3326"/>
+
+  <!-- 1 Overview -->
+  <circle cx="156" cy="122" r="8" fill="#c96f4a"/>
+  <text x="156" y="125" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="middle">1</text>
+  <text x="172" y="126" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">概览</text>
+
+  <g font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif">
+    <text x="172" y="148" fill="#6f7565" font-size="8">工作流 / 阶段</text>
+    <text x="172" y="162" fill="#ece7d9" font-size="12">Native · 验收</text>
+    <text x="434" y="148" fill="#6f7565" font-size="8">负责人</text>
+    <text x="434" y="162" fill="#ece7d9" font-size="12">陈</text>
+    <text x="620" y="148" fill="#6f7565" font-size="8">验收进度</text>
+    <text x="620" y="162" fill="#ece7d9" font-size="12">7 / 8 · 88%</text>
+    <text x="790" y="148" fill="#6f7565" font-size="8">状态</text>
+    <text x="790" y="162" fill="#aec274" font-size="12">进行中</text>
+
+    <text x="172" y="184" fill="#6f7565" font-size="8">启动</text>
+    <text x="172" y="198" fill="#ece7d9" font-size="12">2026-11-18</text>
+    <text x="434" y="184" fill="#6f7565" font-size="8">目标 / 预计</text>
+    <text x="434" y="198" fill="#ece7d9" font-size="12">2026-12-05 · 估算</text>
+  </g>
+  <line x1="170" y1="212" x2="918" y2="212" stroke="#2c3326"/>
+
+  <!-- 2 Acceptance -->
+  <circle cx="156" cy="230" r="8" fill="#c96f4a"/>
+  <text x="156" y="233" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="middle">2</text>
+  <text x="172" y="234" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">验收 A1–An</text>
+  <text x="918" y="234" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="end">7 通过 · 1 失败</text>
+
+  <g font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10">
+    <text x="172" y="254" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">A1</text>
+    <text x="216" y="254" fill="#ece7d9">导出任务可创建并进入队列</text>
+    <rect x="836" y="243" width="60" height="15" fill="#1b2116" stroke="#aec274" stroke-opacity="0.6"/>
+    <text x="866" y="254" fill="#aec274" font-size="8" text-anchor="middle">通过</text>
+
+    <text x="172" y="276" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">A2</text>
+    <text x="216" y="276" fill="#ece7d9">对账差异 &gt; 0 时给出可核对明细</text>
+    <rect x="836" y="265" width="60" height="15" fill="#1b2116" stroke="#aec274" stroke-opacity="0.6"/>
+    <text x="866" y="276" fill="#aec274" font-size="8" text-anchor="middle">通过</text>
+
+    <text x="172" y="298" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">A3</text>
+    <text x="216" y="298" fill="#ece7d9">百万行导出 5 分钟内完成</text>
+    <rect x="836" y="287" width="60" height="15" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.7"/>
+    <text x="866" y="298" fill="#c96f4a" font-size="8" text-anchor="middle">失败 · 待优化</text>
+
+    <text x="172" y="320" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">A4</text>
+    <text x="216" y="320" fill="#ece7d9">失败任务可重试且不重复扣减</text>
+    <rect x="836" y="309" width="60" height="15" fill="#1b2116" stroke="#6f7565"/>
+    <text x="866" y="320" fill="#9a9a8c" font-size="8" text-anchor="middle">待定</text>
+  </g>
+  <text x="216" y="336" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9">A4 依赖订单中心重试接口联调</text>
+  <line x1="170" y1="346" x2="918" y2="346" stroke="#2c3326"/>
+
+  <!-- 3 Relations -->
+  <circle cx="156" cy="364" r="8" fill="#c96f4a"/>
+  <text x="156" y="367" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="middle">3</text>
+  <text x="172" y="368" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">关联</text>
+
+  <rect x="216" y="357" width="94" height="18" fill="#171c13" stroke="#2c3326"/>
+  <text x="263" y="370" fill="#aec274" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" text-anchor="middle">billing.export</text>
+  <rect x="318" y="357" width="82" height="18" fill="#171c13" stroke="#2c3326"/>
+  <text x="359" y="370" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9" text-anchor="middle">children 1</text>
+  <rect x="408" y="357" width="116" height="18" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.6"/>
+  <text x="466" y="370" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9" text-anchor="middle">blocker · A3 性能</text>
+  <line x1="170" y1="388" x2="918" y2="388" stroke="#2c3326"/>
+
+  <!-- 4 Artifacts -->
+  <circle cx="156" cy="406" r="8" fill="#c96f4a"/>
+  <text x="156" y="409" fill="#0c0e0a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="middle">4</text>
+  <text x="172" y="410" fill="#c96f4a" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1">产物预览</text>
+  <text x="918" y="410" fill="#6f7565" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="8" text-anchor="end">state 只显示元数据</text>
+
+  <rect x="216" y="398" width="66" height="18" fill="#1d1915" stroke="#c96f4a" stroke-opacity="0.6"/>
+  <text x="249" y="411" fill="#c96f4a" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9" text-anchor="middle">需求简报</text>
+  <rect x="290" y="398" width="42" height="18" fill="#171c13" stroke="#2c3326"/>
+  <text x="311" y="411" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9" text-anchor="middle">规格</text>
+  <rect x="340" y="398" width="60" height="18" fill="#171c13" stroke="#2c3326"/>
+  <text x="370" y="411" fill="#9a9a8c" font-family="'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9" text-anchor="middle">验收报告</text>
+
+  <rect x="216" y="424" width="702" height="70" fill="#131710" stroke="#2c3326"/>
+  <g font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="9" fill="#9a9a8c">
+    <text x="230" y="442" fill="#ece7d9">## Outcome</text>
+    <text x="230" y="460">财务月末可以一次性导出结算对账数据</text>
+    <text x="230" y="476">差异大于 0 时必须给出可核对的明细</text>
+  </g>
+
+  <text x="170" y="514" fill="#5f6556" font-family="'SF Mono', ui-monospace, Menlo, monospace" font-size="7" letter-spacing="1">页面示意 · 抽屉宽度 min(680px, 94vw) · ARC VISTA · 08</text>
+</svg>

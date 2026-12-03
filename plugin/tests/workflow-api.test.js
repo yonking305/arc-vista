@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, stat, symlink, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -92,6 +92,33 @@ test('workflow API returns live catalog, detail and guide', async (t) => {
   assert.match(guide.markdown, /SDD/);
   assert.match(guide.markdown, /Native/);
   assert.equal(guide.assetsBase, '/arcvista/api/projects/acme/workflow/assets');
+});
+
+test('workflow guide embeds diagrams and every referenced asset exists', async (t) => {
+  const root = await nativeFixture(t);
+  const base = await startApp(t, root);
+  const guide = await fetch(`${base}/api/projects/acme/workflow/guide`).then((response) => response.json());
+  assert.equal(guide.available, true);
+
+  const references = [...guide.markdown.matchAll(/!\[([^\]]*)\]\((assets\/[^)\s]+)\)/g)];
+  assert.ok(references.length >= 8, `expected at least 8 diagrams, got ${references.length}`);
+  assert.ok(references.every((match) => match[1].trim().length > 0), 'every diagram needs alt text');
+  assert.match(guide.markdown, /\| --- \| --- \|/, 'the guide uses pipe tables');
+
+  for (const reference of new Set(references.map((match) => match[2]))) {
+    const file = reference.slice('assets/'.length);
+    const target = path.join(ASSETS_DIR, file);
+    const info = await stat(target).catch(() => null);
+    assert.ok(info?.isFile(), `${file} must exist under docs/workflow-assets`);
+    const svg = await readFile(target, 'utf8');
+    assert.match(svg, /<svg[\s>]/, `${file} must be a self-contained SVG`);
+    assert.match(svg, /viewBox="0 0 (960 540|1200 720)"/, `${file} needs a supported viewBox`);
+
+    const served = await fetch(`${base}/api/projects/acme/workflow/assets/${encodeURIComponent(file)}`);
+    assert.equal(served.status, 200, `${file} must be served by the asset route`);
+    assert.match(served.headers.get('content-type') || '', /^image\/svg\+xml/);
+    assert.match(await served.text(), /<svg[\s>]/);
+  }
 });
 
 test('workflow detail never exposes state content or parsed state values', async (t) => {

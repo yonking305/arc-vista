@@ -1,40 +1,243 @@
 # SDD 与 Comet 工作流指南
 
-## SDD 是什么
+这份说明面向第一次打开工作流页面的研发、Tech Lead 和项目负责人：先讲清 SDD 与 Comet 的关系，再说明 Native / Classic / OpenSpec / 自定义工作流怎么选、怎么走，最后解释页面、详情抽屉和平台同步。
 
-SDD（规格驱动开发）把一次需求拆成可追溯的链路：需求 → 规格 → 实现 → 验收 → 归档。每一步都留下文件产物，因此即使任务跨天、跨会话，也能回答“为什么做、做到哪、谁验收”。
+**只读约定**：ArcVista 只扫描并渲染项目里的工作流产物。它不会创建、推进、确认或归档 change，也不会修改 `comet-state.yaml`、`verification.md` 等文件。所有推进动作仍在 Comet / OpenSpec 中完成。
 
-## Comet 是什么
+## 一页看懂
 
-Comet 是可恢复的长程任务工作流：它把阶段、验收项和恢复点写进变更目录，让 Agent 在中断后继续工作。ArcVista 只读渲染这些产物，不会修改 Comet 状态，也不会返回状态文件正文或 `run_checkpoint` 内容。
+SDD（Spec-Driven Development，规格驱动开发）把一句需求拆成可追溯的链路：
+
+**需求 → 规格 → 实现 → 验收 → 归档**
+
+每个阶段都留下文件，而不是只留在对话里。这样跨天、跨会话、跨人接手时，都能回答三个问题：为什么做、做到哪、谁确认过。
+
+Comet 是承载这条链路的可恢复工作流。它把阶段、验收项、阻塞和恢复点写进 change 目录，让 Agent 中断后能接着做；Native 和 Classic 是它两种不同的编排方式。
+
+ArcVista 是这条链路的只读控制台：扫描 `docs/comet`、`openspec`、`.comet`，把 change、阶段、验收、结项和“需要检查”的异常渲染成页面；同步到平台时只发送元数据，不发送源码。
+
+![SDD 生命周期：需求、规格、实现、验收、归档，以及下一轮 change](assets/sdd-lifecycle.svg)
+
+## 怎么选工作流
+
+| 工作流 | 适合什么 | 入口 | 典型产物 |
+| --- | --- | --- | --- |
+| Native | 单 Agent 的中长任务，目标清楚、验收项能逐条列出；不想维护任务清单 | `/comet`（默认路由）或 `/comet-native` | `brief.md`、`specs/<cap>/spec.md`、`verification.md`、`comet-state.yaml` |
+| Classic | 需要先评审需求和技术设计，再拆分任务实施 | `/comet-classic`，并确认 `.comet/config.yaml` 的 `workflows` 含 `classic` | `proposal.md`、`design.md`、`tasks.md`、`verification.md`、`comet-state.yaml` |
+| OpenSpec | 团队已经在用 OpenSpec；同一套 delta spec 要合并进正式规格 | 项目先 `openspec init`，在 DSH 用 `/opsx-propose`、`/opsx-apply`、`/opsx-archive` | `proposal.md`、`design.md`、`tasks.md`、`specs/<cap>/spec.md` 或 `delta.yaml` |
+| 自定义 | 已有自己的目录约定，或想沿用旧流程 | 代码级适配器，无界面配置 | 目录内至少有 2 个签名文件，如 `brief.md`、`tasks.md`、`verification.md` |
+
+几个容易混淆的点：
+
+- `.comet/config.yaml` 的 `default_workflow` 只决定 `/comet` 默认进入哪一种；能不能用某条工作流，看 `workflows` 列表。
+- Native 的产物根由 `native.artifact_root` 决定，默认 `docs`，所以活跃目录是 `docs/comet/changes/<change>/`。
+- OpenSpec 同时兼容 `openspec/changes` 和 `docs/openspec/changes`；Classic 也用这套目录布局，靠状态文件区分。
+- 同一个目录被多个适配器命中时，按 `native > classic > openspec > custom` 去重；只含零散文档的普通目录不会被误报成需求。
+
+## 总体结构图
+
+```text
+Comet 产物（docs/comet、openspec、.comet）
+        │
+        ▼
+插件端 workflow 适配器（Native / Classic / OpenSpec / 通用）
+        │
+        ├─ 实时 API → 工作流页面（状态、详情、产物预览、说明抽屉）
+        │
+        └─ 快照摘要 → 同步到平台
+                          │
+                          ▼
+                   workflow_changes + 月度聚合 API
+                          │
+                          ▼
+                   领导看板（总览 / SDD 交付）
+```
+
+![总体结构：Comet 产物经适配器进入实时工作流页面，另以元数据同步到平台领导看板](assets/overall-structure.svg)
+
+这条链路有三条边界：
+
+1. **产物是事实来源**：页面实时读取 change 目录，不依赖上一次快照的时间。
+2. **快照是轻量摘要**：为离线浏览和平台同步准备，不复制正文。
+3. **平台只收元数据**：项目、change、阶段、负责人、时间、进度、验收统计，没有任何源码和文档正文。
 
 ## Native 全流程
 
-Native 适合单 Agent 长任务，阶段为 Shape → Build → Verify → Archive。核心产物是 `brief.md`、`specs/<capability>/spec.md`、`verification.md` 和由 Runtime 维护的 `comet-state.yaml`。
+Native 的主线是 `Shape → Build → Verify → Archive`。它没有 `tasks.md`，一次 change 的完成度由验收项表达，而不是任务勾选。
+
+| 阶段 | 谁做什么 | 产物 | 用户确认 |
+| --- | --- | --- | --- |
+| Shape（需求收敛） | Agent 和你把目标、范围、验收口径写成简报和规格；Runtime 记录阶段与验收项 | `brief.md`、`specs/<cap>/spec.md`、`comet-state.yaml` | 开工前确认目标；Shape 结束确认验收项 |
+| Build（实现） | Agent 按规格实施；Runtime 在每次推进时更新状态 | 代码改动、状态文件 | 中途可暂停、恢复，不需要逐步确认 |
+| Verify（验收） | Agent 逐条对照验收项检查并写报告，失败项回到 Build | `verification.md` | 确认每个验收项的通过或失败 |
+| Archive（归档） | Comet 把目录移到归档区，保留完成记录 | `archive/YYYY-MM-DD-<change>/` | `archive_confirmation: automatic` 时通过后自动归档；`required` 时需你确认 |
+
+进度怎么算：
+
+- 只要存在验收项，就按 `passed / total` 计算。
+- 还没有验收项时按阶段权重显示：Shape 10、Build 45、Verify 80、Archive 100。这是“走到哪一步”的估算，不是完成度。
+- 归档后固定 100%，结项日期优先取归档目录日期。
+
+![Native 产物地图：brief、spec、verification 由 Agent 写，comet-state 与 children 由 Runtime 维护](assets/native-artifacts.svg)
 
 ## Classic / OpenSpec 全流程
 
-Classic 与 OpenSpec 适合需要先评审设计与规格的变更，阶段为 Open → Design → Build → Verify → Archive。它们使用 `proposal.md`、`design.md`、`tasks.md`、`specs/<capability>/spec.md`（或 delta spec）和 `verification.md`。
+Classic 与 OpenSpec 的主线是 `Open → Design → Build → Verify → Archive`，比 Native 多了“先写提案、再做设计、拆任务”的前置评审。
 
-## 自定义工作流
+| 阶段 | 谁做什么 | 产物 | 用户确认 |
+| --- | --- | --- | --- |
+| Open（需求） | Agent 和你整理背景、目标、范围与验收口径 | `proposal.md` | 确认需求与范围 |
+| Design（设计） | Agent 写技术方案、接口与取舍 | `design.md` | 确认设计 |
+| Build（实现） | Agent 拆 `tasks.md` 并逐项实施 | `tasks.md`、代码改动 | 按任务节奏推进 |
+| Verify（验收） | Agent 对照任务与验收项检查 | `verification.md` | 确认验收结果 |
+| Archive（归档） | 归档 change，并由 OpenSpec/Comet 的归档流程把 delta spec 合并进正式规格 | `archive/`、`specs/<cap>/spec.md` | 归档前确认 |
 
-没有匹配内置签名的目录不会被误报成需求。自定义工作流通过适配器声明根目录、文件签名与阶段映射，可复用同一套目录、详情和指标接口。
+进度怎么算：
 
-## 产物地图
+- 优先看 `tasks.md` 的 `- [ ]` / `- [x]` 完成率。
+- 没有任务项时退回验收通过率；两者都没有就是 0，不猜测。
+- 阶段也只在有真实证据时才推断：有验收结果算 Verify，有任务项算 Build，有设计文档算 Design，否则算 Open。
 
-活跃变更位于各工作流的 `changes/` 目录，归档变更位于 `archive/YYYY-MM-DD-*`。正式规格可能位于 `specs/` 或 OpenSpec 的 `openspec/specs/`。Agent 可以写需求、设计和验收文档；`comet-state.yaml` 等状态文件由 Runtime 维护，不要手改。
+delta spec 用来描述“这次变更对正式规格做了什么”：新增、修改或删除哪条 requirement。它可以在 `specs/<cap>/spec.md`，也可能是 `specs/<cap>/delta.yaml`。合并发生在归档流程里，ArcVista 只把 capability 名作为关联标签展示。
 
-## 工作流页面怎么读
+![Classic 与 OpenSpec 产物地图：proposal、design、tasks、delta spec 与 verification，状态文件由 Runtime 维护](assets/classic-artifacts.svg)
 
-页面顶部是 KPI（进行中、本月启动、本月结项、验收通过率、阻塞）和阶段条；左侧是变更列表，右侧是近 6 个月节奏、最近结项和工作流分布。点击变更打开详情抽屉，可查看验收项、关联和产物预览。
+## 产物地图与所有权
+
+| 路径 | 内容 | 谁维护 | ArcVista 怎么用 |
+| --- | --- | --- | --- |
+| `docs/comet/changes/<change>/brief.md` | 目标、范围、验收口径 | Agent 可写 | 作为标题、摘要和需求简报预览 |
+| `docs/comet/changes/<change>/specs/<cap>/spec.md` | 本次 change 的规格 | Agent 可写 | 规格预览、capability 关联 |
+| `docs/comet/changes/<change>/verification.md` | 验收过程与结果 | Agent 可写 | 验收报告预览，失败项用于定位问题 |
+| `docs/comet/changes/<change>/comet-state.yaml` | 阶段、状态、负责人、验收、阻塞、恢复点 | Runtime 维护 | 只解析元数据，不返回正文和恢复点 |
+| `docs/comet/changes/<change>/children.yaml` | Supervisor 子任务关系 | Runtime 维护 | 关联信息，不渲染正文 |
+| `docs/comet/archive/YYYY-MM-DD-<change>/` | 已结项 change | Runtime 维护 | 已归档列表、结项日期、周期 |
+| `docs/comet/specs/<cap>/spec.md` | 已发布的正式规格 | 归档流程 | 作为关联标签，不当作进行中的 change |
+| `docs/openspec/changes/<change>/proposal.md`、`design.md`、`tasks.md` | 提案、设计、任务 | Agent 可写 | 文档预览与任务进度 |
+| `docs/openspec/changes/<change>/verification.md` | 验收报告 | Agent 可写 | 验收统计与预览 |
+| `openspec/specs/<cap>/spec.md` | OpenSpec 正式规格 | 归档流程 | 作为关联标签 |
+
+三条规则：
+
+- **活跃、归档、正式规格是三件事**。活跃 change 在 `changes/`，已结项在 `archive/`，正式 spec 是可被引用的稳定能力，不是“正在做的需求”。
+- **归档不等于 git commit**。归档只是工作流生命周期结束；代码有没有提交、有没有发布，仍由 Git 和发布流程决定。
+- **不要手改状态和验收**。`comet-state.yaml` 是 Runtime 的恢复依据，`verification.md` 是验收依据；手改会与下一次恢复冲突。
+
+## 页面怎么读
+
+页面从上到下分成五块：标题与动作、KPI、阶段条、change 列表、右侧节奏。
+
+![工作流页面结构示意：KPI、阶段条、进行中列表、右侧节奏与说明入口](assets/workflow-page-map.svg)
+
+- **KPI**：进行中、本月启动、本月结项、验收通过率、阻塞。每项还带一条辅助信息：启动/结项显示环比，通过率显示变更数，阻塞显示逾期数；没有数据用 `—`，真实为零用 `0`。
+- **阶段条**：需求、设计、开发、验收、归档的 change 数。只有 Native 时通常只有四段；出现 Classic / OpenSpec 或设计阶段时才补“设计”，不伪造 0 值。
+- **change 列表**：按“需要检查 / 进行中 / 已归档”分组。每行显示工作流标签、阶段、标题、负责人、验收进度、更新时间和已有产物；已归档默认折叠，点开看结项日期与周期。
+- **右侧**：近 6 个月的启动/结项柱状图、最近结项、工作流分布，以及打开这份说明的入口。
+- **每行的进度条**：Native 来自验收（或 Shape 阶段权重），Classic/OpenSpec 来自任务或验收，归档为 100%。
+
+![页面示意：带 Native 与 Classic 示例 change 的工作流页面，KPI、阶段条与右侧节奏](assets/workflow-page-demo.svg)
+
+点击任意一行会从右侧打开详情抽屉：
+
+![页面示意：change 详情抽屉，包含概览、A1 到 An 验收、关联与产物预览](assets/change-drawer-demo.svg)
+
+- **概览**：workflow、阶段、负责人、进度、创建/预计结束、结项、周期、摘要。
+- **验收**：A1 到 An 的通过、失败、阻塞、待定，以及失败原因。
+- **关联**：capabilities/specs、Supervisor children、blockers。
+- **产物**：brief、spec、verification 等以折叠块展开预览；`comet-state.yaml` 只有元数据，不展示正文和恢复点。
 
 ## 同步到平台
 
-点击“同步到平台”后，ArcVista 只同步 change 的稳定 key、需求 ID、标题、摘要、工作流、状态、阶段、负责人、启动/目标/结项/最近活动时间、进度、验收与任务统计、阻塞原因和 capability 名；不会上传源码、完整 brief/spec 正文、产物路径、warnings、workspace、children 或验收摘要。平台保留上一份成功数据，失败时页面数据不受影响。
+点击“同步到平台”时，ArcVista 会把当前 change 摘要放进同步 payload；平台按 `(project_id, change_key)` upsert，不会重复建需求。
 
-## 常见误区
+![平台同步：项目与 change 摘要写入 workflow_changes，经月度聚合 API 进入领导看板](assets/platform-sync.svg)
 
-- Native 没有 `tasks.md`，进度主要来自验收项，不是任务清单。
-- Archive 表示工作流归档，不等同于 git commit 或发布。
-- 不要手改状态文件和验收结果，否则下次恢复会与产物冲突。
-- 同名 change 依靠稳定 key 与来源路径区分，移动目录不会改变身份。
+同步的字段：
+
+| 字段 | 例子 | 用途 |
+| --- | --- | --- |
+| `key` | `wf_3f2a...` | 跨同步稳定标识，归档后不变 |
+| `requirementId` | `WF-...` | 平台展示的需求引用，32 位 |
+| `title` / `summary` | 需求标题与一段摘要 | 列表与详情展示 |
+| `workflow` / `status` / `phase` | native / active / verify | 筛选、阶段统计 |
+| `owner` | 负责人 | 负责人维度 |
+| `startedAt` / `targetAt` / `completedAt` / `lastActivityAt` | 时间 | 月度与周期指标 |
+| `progress` / `progressSource` | 88 / acceptance | 进度展示 |
+| `acceptance` / `tasks` | passed/total、done/total | 验收与任务统计 |
+| `blockedReason` | 阻塞原因 | 风险列表 |
+| `capabilities` | capability 名 | 关联标签 |
+
+不同步：源码、`brief.md` / `spec.md` 正文、产物路径、warnings、workspace、children、验收摘要。平台拿不到也存不下源码。
+
+领导看到的是：
+
+- **总览的“SDD 交付节奏”**：本月启动、本月结项、净增、平均周期、阻塞/超期，近 6 个月柱状图，最近结项和风险需求。
+- **SDD 交付页**：项目、需求、工作流、负责人、启动、预计结束、进度、阶段、交付状态、结项时间；已结项行显示周期天数。
+- **项目详情的工作流 Tab**：change 列表、阶段、验收、产物名称；不展示正文。
+
+月度指标定义：
+
+| 指标 | 定义 |
+| --- | --- |
+| 进行中 | `status = active` 的 change |
+| 结项 | `status = archived` 的 change |
+| 本月启动 | `startedAt` 落在本月的 change |
+| 本月结项 | `completedAt` 落在本月的 change |
+| 本月净增 | 本月启动 − 本月结项，可为负 |
+| 平均/中位周期 | 同时有启动和结项时间的已归档 change |
+| 按期完成率 | 有 `targetAt` 的结项中 `completedAt <= targetAt` 的比例 |
+| 超期 | 进行中且 `targetAt < 当前时间` |
+| 阻塞 | 进行中且有阻塞原因或阻塞验收项 |
+| 工作流分布 | 按 native / classic / openspec / custom 分组的启动与结项 |
+| 验收通过率 | 所有 change 的验收通过数 / 验收项总数 |
+
+“本月”和月度柱状图按 `Asia/Shanghai` 计算。同步失败时，平台保留上一份成功数据，工作流页面的实时数据不受影响。
+
+## 常见问题与最佳实践
+
+- **Native 没有 `tasks.md`**。不要为了“看起来完整”手写任务清单；验收项才是 Native 的完成度来源。
+- **不要手改 `comet-state.yaml` 或 `verification.md`**。阶段、验收结果和恢复点由 Runtime / 验收流程维护；要改就回到对应工作流里改。
+- **验收 ID 要稳定**。A1、A2 这些编号是页面、验收报告和阻塞项的共同引用；中途重排会让历史记录对不上。
+- **“预计结束”是估算**。有 `targetAt` 时直接显示目标日期；否则按启动时间和当前进度线性外推，只在进度大于 0 时给出，所以它会随进度变化，不是承诺日期。
+- **同名 change 不会串**。`key` 由工作流、名称和创建时间一起决定；重建同名 change 会得到新 key，归档保留原创建时间，所以归档前后身份不变。没有创建时间时改用来源路径区分，移动目录可能得到新 key。
+- **新建和归档都在 Comet / OpenSpec 里做**。ArcVista 没有“新建”“推进”“归档”按钮；操作完成后刷新页面或点刷新即可看到变化。
+- **归档不等于发布**。它只表示工作流的生命周期结束。
+- **“需要检查”不是删除**。它表示状态文件读不出来或解析不安全；条目会保留，点开详情看 warnings，再决定修文件还是重新初始化。
+- **多工作流可以共存**。同一个项目里 Native、Classic、OpenSpec 的 change 会一起展示，阶段条也会自动补“设计”。
+- **平台同步失败不清空页面**。先检查平台地址和网络，再重试；实时数据仍以项目产物为准。
+
+## 自定义工作流扩展
+
+如果团队已有自己的目录约定，可以新增代码级适配器，不需要改页面和 API。适配器复用统一的文档扫描器 `scanDocumentWorkflow`，主要声明四件事：
+
+| 配置 | 作用 |
+| --- | --- |
+| `workflow` / `workflowLabel` | 页面标签与统计分组，例如 `custom` / 自定义 |
+| `roots` | 候选根目录列表，例如 `docs/comet/changes`、`openspec/changes` |
+| `claim(projectRoot, changeDir)` | 判断一个目录是否属于该工作流；默认看签名文件数量 |
+| `artifacts` | 可预览的文档列表：文件、key、显示名 |
+
+```js
+scanDocumentWorkflow(root, options, {
+  workflow: 'custom',
+  workflowLabel: '自定义',
+  roots: ['.comet/changes', 'docs/comet/changes', 'openspec/changes', 'docs/openspec/changes'],
+  artifacts: [
+    { file: 'brief.md', key: 'brief', label: '需求简报' },
+    { file: 'proposal.md', key: 'proposal', label: '变更提案' },
+    { file: 'tasks.md', key: 'tasks', label: '任务清单' },
+    { file: 'verification.md', key: 'verification', label: '验收报告' },
+  ],
+  includeBrief: true,
+  claim: async (projectRoot, changeDir) => (await signatureCount(projectRoot, changeDir)) >= 2,
+});
+```
+
+边界：
+
+- 自定义工作流是**代码级扩展**，本阶段不提供“用户自定义目录/阶段映射”的配置界面。
+- 不要求安装 Comet；只要能解析出阶段、验收或任务，就能进入同一套列表、详情和指标。
+- 解析不出来的字段留空，不猜测；目录不满足签名条件就不上报，避免把普通文档目录当成需求。
+- 新增适配器后，同步到平台的 `workflow` 字段会带上新类型，平台按同一张表聚合。
+
+ArcVista 的职责始终是“读懂并展示”，不是“驱动流程”。把工作流跑好，页面自然准确。

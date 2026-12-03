@@ -1025,6 +1025,13 @@ window.__ModuleLoader__.load({
       .av-page .av-md code { color:var(--av-rust); font:10px var(--av-mono); }
       .av-page .av-md strong { color:var(--av-ink-2); font-weight:500; }
       .av-page .av-md pre { overflow:auto; padding:9px; border:1px solid var(--av-line); background:var(--av-bg-soft); font:10px/1.6 var(--av-mono); }
+      .av-page .av-md img { display:block; width:100%; max-width:100%; height:auto; margin:10px 0 14px; border:1px solid var(--av-line-2); background:var(--av-bg-soft); }
+      .av-page .av-md .av-md-table-wrap { margin:10px 0 14px; overflow-x:auto; }
+      .av-page .av-md table { width:100%; border-collapse:collapse; font-size:10.5px; line-height:1.55; }
+      .av-page .av-md th, .av-page .av-md td { padding:5px 7px; border:1px solid var(--av-line); text-align:left; vertical-align:top; }
+      .av-page .av-md th { color:var(--av-rust); background:var(--av-panel); font:8px var(--av-mono); font-weight:400; letter-spacing:.06em; }
+      .av-page .av-md td { color:var(--av-muted); }
+      .av-page .av-md th code, .av-page .av-md td code { font-size:9px; }
       .av-page .av-graphify-empty { padding:28px 16px; color:var(--av-faint); font:9px var(--av-mono); text-align:center; }
       .av-page .av-codegraph-graph { padding:12px 14px 8px; border-bottom:1px solid var(--av-line); background:var(--av-panel); }
       .av-page .av-codegraph-graph-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
@@ -1613,15 +1620,46 @@ window.__ModuleLoader__.load({
         graph.truncated ? h('p', { className: 'av-graphify-truncated' }, tr(`图为按度数截取的 ${model.nodes.length} 个节点（全量 ${graph.total?.nodes} 个），搜索仅覆盖截取范围。`, `Showing a degree-sampled ${model.nodes.length} nodes of ${graph.total?.nodes}; search covers the sample.`)) : null);
     }
 
-    function mdInline(text, keyPrefix) {
-      return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
+    // Guide diagrams live next to the markdown and are served by the workflow
+    // asset route. Only the guide-relative `assets/...` prefix is rewritten;
+    // absolute paths and http(s) URLs stay untouched so an external image never
+    // turns into a broken local one.
+    function resolveMarkdownAsset(url, assetsBase) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(raw)) return raw;
+      if (!raw.startsWith('assets/') || !assetsBase) return raw;
+      return `${String(assetsBase).replace(/\/+$/, '')}/${raw.slice('assets/'.length)}`;
+    }
+
+    function mdInline(text, keyPrefix, assetsBase = '') {
+      return String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|!\[[^\]]*\]\([^)\s]+\))/g).filter(Boolean).map((part, index) => {
+        const image = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(part);
+        if (image) {
+          return h('img', {
+            key: `${keyPrefix}-${index}`,
+            src: resolveMarkdownAsset(image[2], assetsBase),
+            alt: image[1] || '',
+            loading: 'lazy',
+          });
+        }
         if (part.startsWith('**') && part.endsWith('**')) return h('strong', { key: `${keyPrefix}-${index}` }, part.slice(2, -2));
         if (part.startsWith('`') && part.endsWith('`')) return h('code', { key: `${keyPrefix}-${index}` }, part.slice(1, -1));
         return part;
       });
     }
 
-    function MarkdownLite({ text }) {
+    function mdTableCells(line) {
+      const trimmed = String(line || '').trim();
+      if (!trimmed.startsWith('|')) return null;
+      return trimmed.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+    }
+
+    function mdTableSeparator(cells) {
+      return Array.isArray(cells) && cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+    }
+
+    function MarkdownLite({ text, assetsBase = '' }) {
       const lines = String(text || '').split(/\r?\n/);
       const blocks = [];
       let list = null;
@@ -1647,19 +1685,45 @@ window.__ModuleLoader__.load({
         if (heading) {
           flushList();
           const level = heading[1].length;
-          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}` }, mdInline(heading[2], `h-${index}`)));
+          blocks.push(h(`h${Math.min(4, level + 1)}`, { key: `h-${index}` }, mdInline(heading[2], `h-${index}`, assetsBase)));
           continue;
+        }
+        const headerCells = mdTableCells(line);
+        if (headerCells) {
+          const separator = index + 1 < lines.length ? mdTableCells(lines[index + 1]) : null;
+          if (mdTableSeparator(separator) && separator.length === headerCells.length) {
+            flushList();
+            const rows = [];
+            let cursor = index + 2;
+            while (cursor < lines.length) {
+              const cells = mdTableCells(lines[cursor]);
+              if (!cells) break;
+              rows.push(cells);
+              cursor += 1;
+            }
+            const head = h('thead', null, h('tr', null, headerCells.map((cell, cellIndex) => (
+              h('th', { key: `th-${cellIndex}` }, mdInline(cell, `th-${index}-${cellIndex}`, assetsBase))
+            ))));
+            const body = h('tbody', null, rows.map((cells, rowIndex) => (
+              h('tr', { key: `tr-${rowIndex}` }, headerCells.map((_, cellIndex) => (
+                h('td', { key: `td-${cellIndex}` }, mdInline(cells[cellIndex] ?? '', `td-${index}-${rowIndex}-${cellIndex}`, assetsBase))
+              )))
+            )));
+            blocks.push(h('div', { className: 'av-md-table-wrap', key: `table-${index}` }, h('table', null, head, body)));
+            index = cursor - 1;
+            continue;
+          }
         }
         const bullet = line.match(/^[-*]\s+(.*)$/);
         const numbered = line.match(/^\d+\.\s+(.*)$/);
         if (bullet || numbered) {
           const type = numbered ? 'ol' : 'ul';
           if (!list || list.type !== type) { flushList(); list = { type, items: [] }; }
-          list.items.push(h('li', { key: `li-${index}` }, mdInline((bullet || numbered)[1], `li-${index}`)));
+          list.items.push(h('li', { key: `li-${index}` }, mdInline((bullet || numbered)[1], `li-${index}`, assetsBase)));
           continue;
         }
         flushList();
-        blocks.push(h('p', { key: `p-${index}` }, mdInline(line, `p-${index}`)));
+        blocks.push(h('p', { key: `p-${index}` }, mdInline(line, `p-${index}`, assetsBase)));
       }
       flushList();
       if (code) blocks.push(h('pre', { key: 'code-final' }, code.join('\n')));
