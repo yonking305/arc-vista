@@ -3988,7 +3988,6 @@ window.__ModuleLoader__.load({
       const workflowShell = h('div', { className: 'av-wf-shell' },
         h('div', { className: 'av-wf-top' },
           h('div', null,
-            h('div', { className: 'av-kicker' }, 'WORKFLOW · SDD CONTROL'),
             h('h2', null, tr('SDD 工作流', 'SDD workflow')),
             h('p', null, tr('把需求、规格、验收和归档放在同一条可追溯链路上。ArcVista 只读取项目产物，不启动 Comet Dashboard。', 'Requirements, specs, acceptance and archive on one traceable path. ArcVista reads project artifacts in place.'))),
           h('div', { className: 'av-wf-actions' },
