@@ -1,6 +1,6 @@
 {
   "name": "dsh-arcvista",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "type": "module",
   "description": "ArcVista 观界 — DSH 插件端：本地项目导入、只读扫描、可选模型增强、.arcvista 快照与平台同步",
