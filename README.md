@@ -184,11 +184,44 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 #### 10. 工作流
 
-「工作流」实时扫描项目里的 Native / Classic / OpenSpec / 自定义工作流产物（`docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes`、`.comet/changes`），展示进行中 / 已归档、验收进度、阶段、负责人、预计结束与结项；`docs/comet/specs` 下的正式 capability 不再被当成 change。页面右上角「说明」打开 SDD/Comet 指南抽屉，包含流程图、页面示意和平台同步说明。
+「工作流」是只读的 SDD / Comet 面板：实时扫描项目里的 Native、Classic、OpenSpec 和自定义工作流产物，不需要打开 Comet Dashboard，也不会创建、推进或归档 change。
+
+扫描位置：
+
+- Native：`docs/comet/changes`、`docs/comet/archive`
+- Classic / OpenSpec：`openspec/changes`、`docs/openspec/changes`
+- 自定义 / 旧布局：`.comet/changes`
+
+`docs/comet/specs` 是归档后的正式 capability，不再被当作 change 列表扫描。数据来自 `comet-state.yaml`、`brief.md`、change 内的 `specs/<capability>/spec.md` 和 `verification.md`；状态文件只展示元数据，不渲染 `run_checkpoint`。
+
+**怎么用**
+
+1. 打开项目，点击「工作流」。页面默认进入 **全部**，也可以切换「活跃 / 已归档」。
+2. 顶部 5 个 KPI：活跃变更、已归档变更、正在执行、失败或阻塞、待验收项；KPI 下方是当前筛选到的 change 数量。
+3. 左侧 **Changes Explorer** 列出 change：工作流、阶段、标题、验收进度、更新时间。选中一行后，中间区域直接切换详情，不需要再点开弹窗。
+4. 中间区域依次显示：
+   - change 标题、`native / classic / openSpec` 与归档信息；
+   - 生命周期阶段（Native：Shape → Build → Verify → Archive；Classic/OpenSpec：Open → Design → Build → Verify → Archive）；
+   - 验收状态：通过 / 失败 / 阻塞 / 待验证，以及 A1..An 的文本、来源和原因；
+   - 检查结果：结构化检查项（通过/失败、exit code、耗时、说明）；完整验收报告直接内联展示，不需要再点折叠项。
+5. 右侧状态栏依次显示：关键产物、循环与恢复、变更范围、阻塞项、任务状态、执行历史、Git 摘要。点击「关键产物」中的 brief/spec/verification 打开右侧预览；`comet-state.yaml` 只有元数据。
+6. 「执行历史」读取 `comet-state.yaml` 的 `history`，展示每轮的通过/失败、未解决验收项、摘要和完成时间。
+7. 点击右上角「说明」打开 SDD/Comet 指南：包含 SDD 理论、四种工作流怎么选、完整生命周期、产物地图、页面读法、平台同步、常见误区和自定义适配器。指南里的流程图/页面示意支持点击放大。
+8. 「同步到平台」会把 change 摘要写入平台的 `workflow_changes`，平台按 `(project_id, change_key)` 幂等更新；源码、完整 brief/spec、产物路径、workspace、children 和验收摘要不会上传。
+
+**页面示意**
+
+![工作流页结构示意](plugin/docs/workflow-assets/workflow-page-map.svg)
+
+*图 13 · Changes Explorer、中间生命周期/验收/检查、右侧产物与运行状态。*
 
 ![工作流页示意](plugin/docs/workflow-assets/workflow-page-demo.svg)
 
-*图 13 · 旧版工作流界面截图（待更新为 Changes Explorer 布局）。*
+*图 13a · 混合 Native / Classic 的页面示意：五 KPI、生命周期、验收与右侧详情栏。*
+
+![产物预览抽屉示意](plugin/docs/workflow-assets/change-drawer-demo.svg)
+
+*图 13b · 点击关键产物后的 Markdown 预览；指南图片同样支持点击放大。*
 
 #### 11. 设置
 
@@ -283,7 +316,7 @@ arc-vista/
 
 **已验证**
 
-- `pnpm test`：插件 112 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API）；
+- `pnpm test`：插件 117 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；
@@ -400,7 +433,7 @@ ArcVista 代码图谱页读取 `graph.json` 原生渲染可搜索、按社区过
 
 确定性的 Wiki 生成器会产出系统概览、接口地图、领域边界、架构风险、交付工作流、前端单元与服务说明，写入 `.arcvista/wiki/` 并随快照同步。开启模型增强后，核心条目由 DSH 模型改写；模型不可用或输出不合法时回退确定性内容。
 
-插件实时扫描 `docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes` 与 `.comet/changes`，按 Native / Classic / OpenSpec / 自定义适配器解析 change、阶段、负责人、验收、预计结束与归档；`docs/comet/specs` 是归档后的正式规格，不再作为 change 列表扫描。工作流页内置 SDD/Comet 说明抽屉；同步到平台后按 `(project_id, change_key)` 幂等写入 `workflow_changes`，平台在本月 / 近 6 个月维度聚合启动、结项、周期、按期率与阻塞超期。
+插件实时扫描 `docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes` 与 `.comet/changes`，按 Native / Classic / OpenSpec / 自定义适配器解析 change、阶段、负责人、验收、预计结束与归档；`docs/comet/specs` 是归档后的正式规格，不再作为 change 列表扫描。工作流页把 lifecycle、验收、结构化检查、完整验收报告、执行历史、产物和 Git 摘要组织成三栏视图，并内置 SDD/Comet 说明抽屉（图片可点击放大）；同步到平台后按 `(project_id, change_key)` 幂等写入 `workflow_changes`，平台在本月 / 近 6 个月维度聚合启动、结项、周期、按期率与阻塞超期。
 
 ### 平台同步与 DSH 运行时桥
 
