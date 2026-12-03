@@ -715,6 +715,24 @@ window.__ModuleLoader__.load({
       .av-page .av-wf-history-item.failed .av-wf-history-top em { color:var(--av-danger); }
       .av-page .av-wf-history-item p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:5px 0 0; color:var(--av-muted); font-size:9.5px; line-height:1.55; }
       .av-page .av-wf-history-item small { display:block; margin-top:5px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-wf-detail-head { background:var(--av-panel); border:1px solid var(--av-line); padding:16px 18px; }
+      .av-page .av-wf-detail-head h3 { font-size:24px; line-height:1.25; }
+      .av-page .av-wf-head-meta { margin-top:8px; font-size:13px; }
+      .av-page .av-wf-header-status { padding:5px 13px; font-size:11px; }
+      .av-page .av-wf-lifecycle .av-wf-card-head { padding:14px 18px; }
+      .av-page .av-wf-lifecycle .av-wf-card-head b { font:600 17px var(--av-sans); }
+      .av-page .av-wf-archive-pill { padding:5px 12px; background:var(--av-panel-2); color:var(--av-muted); font:11px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-stepper { margin:18px 28px 6px; }
+      .av-page .av-wf-lifecycle .av-wf-stepper::before { left:11%; right:11%; top:16px; height:2px; background:var(--av-line-2); }
+      .av-page .av-wf-lifecycle .av-wf-stepper-fill { left:11%; top:16px; height:2px; background:var(--av-rust); }
+      .av-page .av-wf-lifecycle .av-wf-step { gap:8px; }
+      .av-page .av-wf-lifecycle .av-wf-step i { width:34px; height:34px; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-faint); font:600 12px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-step b { color:var(--av-faint); font:500 11px var(--av-sans); }
+      .av-page .av-wf-lifecycle .av-wf-step.done i { border-color:var(--av-ink-2); background:var(--av-ink-2); color:var(--av-panel); }
+      .av-page .av-wf-lifecycle .av-wf-step.done b { color:var(--av-ink-2); }
+      .av-page .av-wf-lifecycle .av-wf-step.active i { border-color:var(--av-rust); background:var(--av-rust-soft); color:var(--av-rust); box-shadow:0 0 0 4px var(--av-rust-soft); }
+      .av-page .av-wf-lifecycle .av-wf-step.active b { color:var(--av-rust); }
+      .av-page .av-wf-loop-note { margin:8px 24px 14px; padding-bottom:0; color:var(--av-faint); font:11px/1.5 var(--av-sans); }
       /* Archify artifact renderer: the authored atlas, re-skinned in the ArcVista drawer */
       .av-page .av-af { border:1px solid var(--av-line); border-radius:2px; background:var(--av-panel); overflow:hidden; }
       .av-page .av-af-head { display:none; }
@@ -3839,7 +3857,7 @@ window.__ModuleLoader__.load({
       const workflowLastHistory = workflowHistory[workflowHistory.length - 1] || null;
       const workflowLoopStatus = workflowCurrent?.status === 'archived' ? tr('已完成', 'Completed') : tr('进行中', 'In progress');
       const workflowLoopNote = workflowCurrent?.workflow === 'native'
-        ? `Build ↔ Verify Loop · ${workflowLoopStatus}${workflowLastHistory ? ` · ${tr(`第 ${workflowLastHistory.iteration ?? '—'} 轮 / 第 ${workflowLastHistory.attempt ?? '—'} 次`, `Round ${workflowLastHistory.iteration ?? '—'} / Attempt ${workflowLastHistory.attempt ?? '—'}`)}` : ''}`
+        ? `Build ↔ Verify Loop · ${workflowLoopStatus}`
         : `${workflowStageList.map((stage) => stage.label).join(' → ')} · ${workflowLoopStatus}`;
       const workflowVerifierChecks = (workflowVerification.checks || []).length
         ? workflowVerification.checks
