@@ -149,6 +149,22 @@ Supervisor
 - Archify（随包 skill）
 - Graphify（内置代码图谱运行时）
 
+### 体积
+
+当前随包资源以本地 `du -sh` / `du -shL` 实测（解压后）：
+
+| 组件 | 目录 | 大小 | 主要占用 |
+|---|---|---:|---|
+| Graphify 运行时 | `subplugins/graphify/` | **89 MB** | `runtime/node_modules`，其中 `tree-sitter-wasms` 约 49 MB |
+| Archify Skill | `skills/archify/` | **17 MB** | `examples/` 约 12 MB，另有模板、渲染器与 locale |
+| Comet | `node_modules/comet-dsh-plugin/` | **23 MB** | Host 守卫、Client UI、`server/` 与 `rules/` |
+| Superpowers | `node_modules/dsh-superpowers/` | **1.5 MB** | 技能与启动提示词 |
+| OpenSpec | `node_modules/dsh-openspec-opsx/` | **424 KB** | 技能与 `/opsx-*` 命令 |
+| Schemastery | `node_modules/@deepseek-ai/schemastery/` | **132 KB** | 配置 schema 依赖 |
+| **合计** | 以上随包资源 | **约 131 MB** | Graphify 与 Comet 占绝大部分 |
+
+插件目录本身（不含 `node_modules`）约 **106 MB**；再加上 bundled dependencies，随包资源约 **131 MB**。npm 打包后 tarball 约 **43.3 MB**（解压约 216 MB）。Graphify 运行时和 Archify 示例是体积主要来源；如果发布时上传失败，优先考虑拆分运行时或排除 `skills/archify/examples/`，而不是减少核心代码。
+
 这几个依赖包和 Archify 的技能看起来都能放进 `skills/`，但实际类型不同：
 
 | 包 | 实际类型 | 为什么不能只放 `skills/` |
