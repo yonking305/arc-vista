@@ -6,7 +6,7 @@ SDD（规格驱动开发）把一次需求拆成可追溯的链路：需求 → 
 
 ## Comet 是什么
 
-Comet 是可恢复的长程任务工作流：它把阶段、验收项和恢复点写进变更目录，让 Agent 在中断后继续工作。ArcVista 只读渲染这些产物，不会修改 Comet 状态，也不会读取 `run_checkpoint` 正文。
+Comet 是可恢复的长程任务工作流：它把阶段、验收项和恢复点写进变更目录，让 Agent 在中断后继续工作。ArcVista 只读渲染这些产物，不会修改 Comet 状态，也不会返回状态文件正文或 `run_checkpoint` 内容。
 
 ## Native 全流程
 
@@ -30,7 +30,7 @@ Classic 与 OpenSpec 适合需要先评审设计与规格的变更，阶段为 O
 
 ## 同步到平台
 
-点击“同步到平台”后，ArcVista 只同步标题、摘要、状态、进度、时间、负责人、capability 名和验收统计；不会上传源码或完整 brief/spec 正文。平台保留上一份成功数据，失败时页面数据不受影响。
+点击“同步到平台”后，ArcVista 只同步 change 的稳定 key、需求 ID、标题、摘要、工作流、状态、阶段、负责人、启动/目标/结项/最近活动时间、进度、验收与任务统计、阻塞原因和 capability 名；不会上传源码、完整 brief/spec 正文、产物路径、warnings、workspace、children 或验收摘要。平台保留上一份成功数据，失败时页面数据不受影响。
 
 ## 常见误区
 

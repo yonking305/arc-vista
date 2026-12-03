@@ -78,17 +78,6 @@ function warnRead(warnings, read, label) {
   if (message) warnings.push(message);
 }
 
-function scrubValues(value, depth = 0) {
-  if (depth > 20 || value == null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map((item) => scrubValues(item, depth + 1));
-  const result = {};
-  for (const [key, inner] of Object.entries(value)) {
-    if (key === 'run_checkpoint') continue;
-    result[key] = scrubValues(inner, depth + 1);
-  }
-  return result;
-}
-
 async function buildSpecs(projectRoot, sourcePath, catalogSpecs, limit, warnings) {
   const capabilities = new Map();
   for (const spec of catalogSpecs || []) {
@@ -141,8 +130,9 @@ async function buildSpecs(projectRoot, sourcePath, catalogSpecs, limit, warnings
 /**
  * Read one workflow change plus previewable document contents. Paths come from
  * the catalog and are resolved with containment checks; only brief, spec,
- * delta.yaml and verification markdown are read. comet-state.yaml stays
- * metadata-only and nested `run_checkpoint` values are removed.
+ * delta.yaml and verification markdown are read. Parsed state values are never
+ * returned: comet-state.yaml stays metadata-only and state scalars such as
+ * run_checkpoint, handoff_context or notes never reach the API.
  */
 export async function readWorkflowDetail(root, changeId, { now = new Date(), projectId = null, maxBytes = DETAIL_MAX_BYTES } = {}) {
   const projectRoot = path.resolve(root);
@@ -181,7 +171,6 @@ export async function readWorkflowDetail(root, changeId, { now = new Date(), pro
     artifacts,
     specs,
     verification,
-    values: scrubValues(detail.values),
     warnings,
   };
 }

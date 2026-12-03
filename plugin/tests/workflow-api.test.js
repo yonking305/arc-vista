@@ -22,7 +22,9 @@ function stateFixture() {
     'status: active',
     'state_version: 3',
     'created_at: 2026-12-01T02:00:00.000Z',
+    'owner: chen',
     'run_checkpoint: super secret checkpoint body',
+    'notes: secret notes body',
     'acceptance:',
     '  - id: A1',
     '    source: brief.md',
@@ -92,7 +94,7 @@ test('workflow API returns live catalog, detail and guide', async (t) => {
   assert.equal(guide.assetsBase, '/arcvista/api/projects/acme/workflow/assets');
 });
 
-test('workflow detail never exposes state content or run_checkpoint', async (t) => {
+test('workflow detail never exposes state content or parsed state values', async (t) => {
   const root = await nativeFixture(t);
   const base = await startApp(t, root);
   const catalog = await fetch(`${base}/api/projects/acme/workflow`).then((response) => response.json());
@@ -102,8 +104,10 @@ test('workflow detail never exposes state content or run_checkpoint', async (t) 
   const stateArtifact = detail.artifacts.find((item) => item.key === 'state');
   assert.ok(stateArtifact, 'state metadata stays available');
   assert.equal(stateArtifact.content, null);
-  assert.equal(detail.values.run_checkpoint, undefined);
+  assert.equal(Object.hasOwn(detail, 'values'), false);
+  assert.equal(detail.values, undefined);
   assert.ok(!JSON.stringify(detail).includes('super secret checkpoint body'));
+  assert.ok(!JSON.stringify(detail).includes('secret notes body'));
   for (const artifact of detail.artifacts) {
     if (artifact.path.endsWith('comet-state.yaml')) assert.equal(artifact.content, null);
   }
@@ -193,11 +197,50 @@ test('sync sends the live workflow summary without document contents', async (t)
   });
   assert.equal(response.status, 200);
   assert.match(received.workflow.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
-  assert.equal(received.workflow.changes[0].name, 'order');
-  assert.equal(received.workflow.changes[0].title, 'Ship checkout.');
   assert.ok(received.workflow.metrics);
-  for (const artifact of received.workflow.changes[0].artifacts) {
-    assert.equal(artifact.content, undefined);
+  const change = received.workflow.changes[0];
+  assert.deepEqual(Object.keys(change).sort(), [
+    'acceptance',
+    'archivedAt',
+    'blockedReason',
+    'capabilities',
+    'completedAt',
+    'estimatedFinishAt',
+    'key',
+    'lastActivityAt',
+    'name',
+    'owner',
+    'phase',
+    'progress',
+    'progressSource',
+    'requirementId',
+    'startedAt',
+    'status',
+    'summary',
+    'targetAt',
+    'tasks',
+    'title',
+    'workflow',
+  ].sort());
+  assert.match(change.key, /^wf_[0-9a-f]{24}$/);
+  assert.match(change.requirementId, /^WF-[0-9a-f]{29}$/);
+  assert.equal(change.name, 'order');
+  assert.equal(change.title, 'Ship checkout.');
+  assert.equal(change.summary, 'Ship checkout.');
+  assert.equal(change.workflow, 'native');
+  assert.equal(change.status, 'active');
+  assert.equal(change.phase, 'verify');
+  assert.equal(change.owner, 'chen');
+  assert.equal(change.startedAt, '2026-12-01T02:00:00.000Z');
+  assert.ok(change.lastActivityAt);
+  assert.equal(change.progress, 100);
+  assert.equal(change.progressSource, 'acceptance');
+  assert.deepEqual(change.acceptance, { total: 1, passed: 1, failed: 0, blocked: 0, pending: 0 });
+  assert.equal(change.tasks, null);
+  assert.deepEqual(change.capabilities, ['order']);
+  for (const key of ['artifacts', 'sourcePath', 'sourceRoot', 'specs', 'warnings', 'workspace', 'children', 'verification', 'blockers']) {
+    assert.equal(change[key], undefined, `${key} must not be synced`);
   }
+  assert.ok(!JSON.stringify(received.workflow).includes('docs/comet'));
   assert.ok(!JSON.stringify(received.workflow).includes('Checkout SHALL work'));
 });

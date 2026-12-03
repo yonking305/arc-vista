@@ -179,6 +179,64 @@ function snapshotSummary(snapshot) {
   };
 }
 
+function workflowCapabilities(change) {
+  const values = Array.isArray(change.capabilities)
+    ? change.capabilities
+    : (change.specs || []).map((spec) => spec?.capability);
+  return [...new Set(values.filter((value) => typeof value === 'string' && value))];
+}
+
+// The platform only receives workflow metadata, never local artifact paths,
+// warnings, workspace/children details or verification summaries.
+function syncWorkflowChange(change) {
+  const acceptance = change.acceptance || {};
+  const tasks = change.tasks || null;
+  const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  return {
+    key: change.key ?? null,
+    requirementId: change.requirementId ?? null,
+    name: change.name ?? null,
+    title: change.title ?? null,
+    summary: change.summary ?? null,
+    workflow: change.workflow ?? null,
+    status: change.status ?? 'active',
+    phase: change.phase ?? 'unknown',
+    owner: change.owner ?? null,
+    startedAt: change.createdAt ?? change.startedAt ?? null,
+    targetAt: change.targetAt ?? null,
+    estimatedFinishAt: change.estimatedFinishAt ?? null,
+    completedAt: change.completedAt ?? null,
+    archivedAt: change.archivedAt ?? null,
+    lastActivityAt: change.updatedAt ?? change.lastActivityAt ?? change.createdAt ?? null,
+    progress: count(change.progress),
+    progressSource: change.progressSource ?? null,
+    acceptance: {
+      total: count(acceptance.total),
+      passed: count(acceptance.passed),
+      failed: count(acceptance.failed),
+      blocked: count(acceptance.blocked),
+      pending: count(acceptance.pending),
+    },
+    tasks: tasks ? {
+      total: count(tasks.total),
+      done: count(tasks.done),
+      open: count(tasks.open),
+      progress: tasks.progress == null ? null : count(tasks.progress),
+    } : null,
+    blockedReason: change.blockedReason ?? null,
+    capabilities: workflowCapabilities(change),
+  };
+}
+
+function workflowSyncSummary(source) {
+  if (!source || typeof source !== 'object') return null;
+  return {
+    generatedAt: source.generatedAt ?? null,
+    changes: Array.isArray(source.changes) ? source.changes.map(syncWorkflowChange) : [],
+    metrics: source.metrics ?? null,
+  };
+}
+
 async function syncSnapshot({ project, snapshot, platformUrl, token, workflow = null }) {
   const base = String(platformUrl || process.env.ARCVISTA_PLATFORM_URL || '').replace(/\/+$/, '');
   if (!base) throw new Error('platformUrl is not configured');
@@ -959,13 +1017,9 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           let workflow = null;
           try {
             const catalog = await scanWorkflows(project.path, { projectId: project.id });
-            workflow = {
-              generatedAt: catalog.generatedAt,
-              changes: catalog.changes,
-              metrics: catalog.metrics,
-            };
+            workflow = workflowSyncSummary(catalog);
           } catch (error) {
-            workflow = snapshot.payload?.workflow || null;
+            workflow = workflowSyncSummary(snapshot.payload?.workflow);
             warnings.push(`工作流扫描失败，已使用快照摘要：${String(error?.message || error)}`);
           }
           try {
