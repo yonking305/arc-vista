@@ -70,8 +70,15 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
         if (!agentTools?.register) throw new Error('scoped Agent 没有 tools 服务，无法注册 react_probe。');
+        let globalNames = [];
+        try {
+          globalNames = (agentTools.schemas?.() || []).map((schema) => schema.name).filter((name) => name !== 'react_probe' && name !== 'run_code');
+        } catch { globalNames = []; }
         if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === 'react_probe' ? undefined : 'ArcVista ReAct 自检只允许调用 react_probe');
         agentTools.register(tool);
+        if (globalNames.length && typeof agentTools.restrict === 'function') {
+          try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still protects the probe */ }
+        }
         toolRegistered = true;
         try { toolVisible = Boolean(agentTools.schemas?.().some((schema) => schema.name === 'react_probe')); } catch { /* diagnostics only */ }
       },

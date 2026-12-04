@@ -224,6 +224,23 @@ async function markReactUnavailable(ctx, error, kind) {
   });
 }
 
+function configureAgentTools(agentTools, tool, toolName) {
+  if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
+  let globalNames = [];
+  try {
+    globalNames = (agentTools.schemas?.() || []).map((schema) => schema.name).filter((name) => name !== toolName && name !== 'run_code');
+  } catch {
+    globalNames = [];
+  }
+  if (typeof agentTools.guard === 'function') {
+    agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
+  }
+  agentTools.register(tool);
+  if (globalNames.length && typeof agentTools.restrict === 'function') {
+    try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still blocks non-ArcVista calls */ }
+  }
+}
+
 async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository }) {
   if (process.env.ARCVISTA_REACT === '0') return { handled: false };
   const runtime = typeof llm?.react === 'function' ? llm.react() : null;
@@ -318,9 +335,7 @@ async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { contex
       },
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
-        if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
-        if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
-        agentTools.register(tool);
+        configureAgentTools(agentTools, tool, toolName);
       },
     });
   } catch (error) {
@@ -622,9 +637,7 @@ async function runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, 
       },
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
-        if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 下钻工具。');
-        if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
-        agentTools.register(tool);
+        configureAgentTools(agentTools, tool, toolName);
       },
     });
   } catch (error) {
