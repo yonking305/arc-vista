@@ -39,6 +39,7 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
   let attempts = 0;
   let handle = null;
   let timeoutTimer = null;
+  let requestFailure = null;
   const tool = {
     name: 'react_probe',
     description: 'Echo a short probe value back to confirm that the ReAct tool loop works.',
@@ -69,16 +70,17 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       },
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
+        if (typeof agentCtx?.on === 'function') agentCtx.on('agent/request-error', (payload, next) => { requestFailure = payload?.failure || payload?.error || null; return next(); });
         if (!agentTools?.register) throw new Error('scoped Agent 没有 tools 服务，无法注册 react_probe。');
         let globalNames = [];
         try {
           globalNames = (agentTools.schemas?.() || []).map((schema) => schema.name).filter((name) => name !== 'react_probe' && name !== 'run_code');
         } catch { globalNames = []; }
         if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === 'react_probe' ? undefined : 'ArcVista ReAct 自检只允许调用 react_probe');
-        agentTools.register(tool);
         if (globalNames.length && typeof agentTools.restrict === 'function') {
           try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still protects the probe */ }
         }
+        agentTools.register(tool);
         toolRegistered = true;
         try { toolVisible = Boolean(agentTools.schemas?.().some((schema) => schema.name === 'react_probe')); } catch { /* diagnostics only */ }
       },
@@ -122,12 +124,15 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       });
       await waitForIdle();
     }
+    const failureText = requestFailure ? JSON.stringify(requestFailure).slice(0, 600) : '';
     return {
       ok: toolCalled,
-      code: toolCalled ? 'ok' : 'tool_not_called',
+      code: toolCalled ? 'ok' : requestFailure ? 'agent_request_failed' : 'tool_not_called',
       message: toolCalled
         ? `ReAct 可用：Agent 已创建，模型调用了 react_probe（${Date.now() - started}ms）。`
-        : `Agent 已创建但没有调用 react_probe${toolVisible ? '（工具已注册且可见）' : '（工具没有出现在 Agent 的工具列表里）'}；模型可能没有走工具循环。`,
+        : requestFailure
+          ? `Agent 请求失败：${failureText || '未知模型请求错误'}`
+          : `Agent 已创建但没有调用 react_probe；模型可能没有走工具循环。`,
       services: { agents: true, tools: true },
       agentCreated: true,
       toolRegistered,

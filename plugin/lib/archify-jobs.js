@@ -235,10 +235,10 @@ function configureAgentTools(agentTools, tool, toolName) {
   if (typeof agentTools.guard === 'function') {
     agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
   }
-  agentTools.register(tool);
   if (globalNames.length && typeof agentTools.restrict === 'function') {
     try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still blocks non-ArcVista calls */ }
   }
+  agentTools.register(tool);
 }
 
 async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository }) {
@@ -411,12 +411,22 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       context,
       customPrompt: ctx.options?.customPrompt || '',
     });
-    const reactResult = await runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository });
+    let reactResult = null;
+    try {
+      reactResult = await runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository });
+    } catch (error) {
+      reactResult = { failed: true, error: String(error?.message || error) };
+    }
     if (reactResult?.handled) return;
     const fallbackWarning = reactResult?.unavailable
       ? `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${reactResult.error || 'agent service unavailable'}`
-      : null;
-    if (fallbackWarning) await markReactUnavailable(ctx, reactResult.error, 'architecture');
+      : reactResult?.failed
+        ? `DSH ReAct 未完成，已回退到一次性模型流程：${reactResult.error || 'agent did not finish'}`
+        : null;
+    if (fallbackWarning) {
+      ctx.status.warning = fallbackWarning;
+      if (reactResult?.unavailable) await markReactUnavailable(ctx, reactResult.error, 'architecture');
+    }
     const promptChars = (prompt?.system?.length || 0) + (prompt?.user?.length || 0);
     await beginStage(ctx, 'model', 'DSH 模型分析', 18, {
       note: 'DSH 模型按 Archify schema 生成候选 JSON；模型只产出 candidate，不直接画图。',
@@ -725,12 +735,22 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     const repository = await repositoryMeta(ctx.project, snapshot);
     const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId, nodePath);
     const prompt = await buildDrilldownPrompt({ project: ctx.project, context, customPrompt: ctx.options?.customPrompt || '' });
-    const reactResult = await runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository, nodeId, nodePath, paths });
+    let reactResult = null;
+    try {
+      reactResult = await runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository, nodeId, nodePath, paths });
+    } catch (error) {
+      reactResult = { failed: true, error: String(error?.message || error) };
+    }
     if (reactResult?.handled) return reactResult.status;
     const fallbackWarning = reactResult?.unavailable
       ? `真正的 DSH ReAct 不可用，已回退到一次性下钻流程：${reactResult.error || 'agent service unavailable'}`
-      : null;
-    if (fallbackWarning) await markReactUnavailable(ctx, reactResult.error, 'drilldown');
+      : reactResult?.failed
+        ? `DSH ReAct 下钻未完成，已回退到一次性流程：${reactResult.error || 'agent did not finish'}`
+        : null;
+    if (fallbackWarning) {
+      ctx.status.warning = fallbackWarning;
+      if (reactResult?.unavailable) await markReactUnavailable(ctx, reactResult.error, 'drilldown');
+    }
     await beginStage(ctx, 'model', 'DSH 模型分析下钻节点', 20);
     let draft = await draftArchitecture({
       llm,
