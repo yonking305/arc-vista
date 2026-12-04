@@ -140,7 +140,7 @@ async function main() {
     const digest = createHash('sha256').update(result).digest('hex');
     const stats = await stat(output);
     console.log(`已生成：${output}`);
-    console.log(`大小：${stats.size} bytes`);
+    console.log(`大小：${(stats.size / (1024 * 1024)).toFixed(2)} MB`);
     console.log(`头信息：${HEADER.toString('hex').match(/../g).join(' ')}`);
     console.log(`SHA-256：${digest}`);
   } finally {
