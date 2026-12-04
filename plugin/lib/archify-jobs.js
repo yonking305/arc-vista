@@ -383,9 +383,10 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     });
     const reactResult = await runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository });
     if (reactResult?.handled) return;
-    if (reactResult?.unavailable) {
-      ctx.status.warning = `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${reactResult.error || 'agent service unavailable'}`;
-    }
+    const fallbackWarning = reactResult?.unavailable
+      ? `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${reactResult.error || 'agent service unavailable'}`
+      : null;
+    if (fallbackWarning) ctx.status.warning = fallbackWarning;
     const promptChars = (prompt?.system?.length || 0) + (prompt?.user?.length || 0);
     await beginStage(ctx, 'model', 'DSH 模型分析', 18, {
       note: 'DSH 模型按 Archify schema 生成候选 JSON；模型只产出 candidate，不直接画图。',
@@ -405,7 +406,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     await save(ctx, {
       attempts: ctx.status.attempts,
       model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
-      warning: draft.ok ? null : draft.error,
+      warning: draft.ok ? fallbackWarning : draft.error,
     });
     const draftStats = candidateStats(draft.candidate);
     await endStage(ctx, draft.ok, draft.ok ? null : draft.error, draft.ok
@@ -497,7 +498,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       throw new Error(`Archify 渲染失败：${render.error || '布局校验未通过'}${timedOut ? '；模型修复总时长已用完' : ''}`);
     }
 
-    await finishReady(ctx, { candidate, render, source: 'archify+model', warning: render.warning || null });
+    await finishReady(ctx, { candidate, render, source: 'archify+model', warning: fallbackWarning || render.warning || null });
   } catch (error) {
     await failJob(ctx, String(error?.message || error).slice(0, 800));
   }
