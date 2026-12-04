@@ -34,7 +34,9 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
   }
 
   let toolRegistered = false;
+  let toolVisible = false;
   let toolCalled = false;
+  let attempts = 0;
   let handle = null;
   let timeoutTimer = null;
   const tool = {
@@ -71,6 +73,7 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
         if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === 'react_probe' ? undefined : 'ArcVista ReAct 自检只允许调用 react_probe');
         agentTools.register(tool);
         toolRegistered = true;
+        try { toolVisible = Boolean(agentTools.schemas?.().some((schema) => schema.name === 'react_probe')); } catch { /* diagnostics only */ }
       },
     });
   } catch (error) {
@@ -81,31 +84,49 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       services: { agents: true, tools: Boolean(runtime.tools) },
       agentCreated: false,
       toolRegistered,
+      toolVisible,
+      attempts,
       durationMs: Date.now() - started,
     };
   }
 
-  try {
-    await handle.agent.followup({
-      content: [{ type: 'text', text: '这是一次 ReAct 自检。请调用 react_probe 工具，value 传 "ok"，然后停止，不要输出别的。' }],
-      source: { kind: 'arcvista' },
-    });
+  const deadline = Date.now() + (Math.max(1000, Number(timeoutMs) || 45_000));
+  const waitForIdle = async () => {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
     await Promise.race([
       handle.agent.whenIdle(),
       new Promise((_, reject) => {
-        timeoutTimer = setTimeout(() => reject(new Error('ReAct 自检超时')), Math.max(1000, Number(timeoutMs) || 45_000));
+        timeoutTimer = setTimeout(() => reject(new Error('ReAct 自检超时')), Math.max(1000, deadline - Date.now()));
       }),
     ]);
+  };
+  try {
+    attempts += 1;
+    await handle.agent.followup({
+      content: [{ type: 'text', text: '这是一次 ReAct 自检。你必须使用工具调用，而不是自然语言回答：调用 react_probe，参数 {"value":"ok"}，然后停止。' }],
+      source: { kind: 'arcvista' },
+    });
+    await waitForIdle();
+    if (!toolCalled) {
+      attempts += 1;
+      await handle.agent.followup({
+        content: [{ type: 'text', text: '你刚才没有调用工具。现在必须调用 react_probe，value 传 "ok"；不要解释，不要输出文本，直接发 tool call。' }],
+        source: { kind: 'arcvista' },
+      });
+      await waitForIdle();
+    }
     return {
       ok: toolCalled,
       code: toolCalled ? 'ok' : 'tool_not_called',
       message: toolCalled
         ? `ReAct 可用：Agent 已创建，模型调用了 react_probe（${Date.now() - started}ms）。`
-        : 'Agent 已创建但没有调用 react_probe；模型可能没有走工具循环。',
+        : `Agent 已创建但没有调用 react_probe${toolVisible ? '（工具已注册且可见）' : '（工具没有出现在 Agent 的工具列表里）'}；模型可能没有走工具循环。`,
       services: { agents: true, tools: true },
       agentCreated: true,
       toolRegistered,
+      toolVisible,
       toolCalled,
+      attempts,
       model: `${selection.provider} / ${selection.model}`,
       durationMs: Date.now() - started,
     };
