@@ -164,6 +164,19 @@ ArcVista 插件端的模块包括：
 - 插件缺失、版本不兼容或入口缺失时，必须明确报错并引导安装，不静默降级；
 - 项目内产物（`.arcvista/`、`graphify-out/`、Comet change 等）只能作为输入，解析和渲染能力必须来自生态圈插件。
 
+### 系统画像的 DSH ReAct
+
+系统画像的初始架构生成优先使用真正的 DSH ReAct：
+
+- 每个架构任务创建一个 scoped DSH Agent；
+- Agent 只暴露 `archify_render_candidate` 工具；
+- 模型自己决定何时调用 Archify、如何根据 schema/布局/路由/几何诊断修改 candidate；
+- 工具由插件做 candidate 清理、强制分层布局，再调用 Archify；
+- 最多 6 次工具调用，受架构模型总时长约束；
+- 工具成功后才写最终 `architecture.html`；
+- Agent 服务不可用时回退到一次性模型流程；
+- 设置 `ARCVISTA_REACT=0` 可关闭 ReAct，强制使用回退流程。
+
 ### 当前依赖表
 
 | 模块 | 当前实际使用 | 生态圈插件 | 现状 |

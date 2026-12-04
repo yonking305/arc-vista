@@ -16,6 +16,14 @@ export function createLlmBridge(ctx) {
   const resolveLlm = () => {
     try { return typeof ctx.get === 'function' ? ctx.get('llm') : undefined; } catch { return undefined; }
   };
+  const resolveService = (name) => {
+    try {
+      if (typeof ctx.get === 'function') return ctx.get(name);
+      return ctx[name];
+    } catch {
+      return undefined;
+    }
+  };
   const resolveModelService = () => {
     try { return typeof ctx.get === 'function' ? ctx.get('agentDefaultModel') : undefined; } catch { return undefined; }
   };
@@ -448,5 +456,11 @@ export function createLlmBridge(ctx) {
     };
   }
 
-  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
+  const react = () => {
+    const agents = resolveService('agents');
+    const tools = resolveService('tools');
+    return agents && typeof agents.create === 'function' ? { agents, tools } : null;
+  };
+
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, react, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
 }

@@ -209,6 +209,146 @@ function candidateStats(candidate) {
   };
 }
 
+async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository }) {
+  if (process.env.ARCVISTA_REACT === '0') return { handled: false };
+  const runtime = typeof llm?.react === 'function' ? llm.react() : null;
+  if (!runtime?.agents || typeof runtime.agents.create !== 'function') return { handled: false };
+
+  const maxCalls = 6;
+  const budgetMs = Math.max(60_000, Number(ctx.options?.modelTimeoutMs) || 900_000);
+  const deadline = Date.now() + budgetMs;
+  let calls = 0;
+  let lastSuccess = null;
+  let lastError = '';
+  let handle = null;
+  let timeoutTimer = null;
+
+  const toolName = 'archify_render_candidate';
+  const tool = {
+    name: toolName,
+    description: 'Validate and render one complete Archify architecture candidate. Returns compact schema/layout diagnostics; call again with a revised candidate until ok=true, then stop.',
+    parameters: {
+      type: 'object',
+      properties: {
+        candidate: { type: 'object', description: 'A complete Archify architecture candidate JSON object.' },
+      },
+      required: ['candidate'],
+      additionalProperties: false,
+    },
+    output: {
+      schema: { type: 'object' },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value).slice(0, 6000) }],
+    },
+    async execute(args) {
+      calls += 1;
+      if (calls > maxCalls) return { ok: false, error: 'tool_call_budget_exhausted', message: `最多调用 ${maxCalls} 次 ${toolName}` };
+      if (Date.now() >= deadline) return { ok: false, error: 'react_timeout', message: 'ReAct 总时长已用完' };
+      if (lastSuccess) return { ok: true, alreadyReady: true, message: '当前 candidate 已经渲染成功，不需要再调用工具。' };
+      const raw = args?.candidate;
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.components)) {
+        return { ok: false, error: 'candidate_invalid', message: 'candidate 必须包含 components 数组。' };
+      }
+      let copy;
+      try {
+        copy = JSON.parse(JSON.stringify(raw));
+      } catch {
+        return { ok: false, error: 'candidate_unserializable', message: 'candidate 必须是可序列化 JSON。' };
+      }
+      const candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(copy, ctx.project, repository), ctx.project), { force: true });
+      if (!candidate?.components?.length) return { ok: false, error: 'candidate_empty', message: 'candidate.components 为空。' };
+      const stats = candidateStats(candidate);
+      await beginStage(ctx, `react-${calls}`, `Archify 渲染与校验（ReAct ${calls}）`, Math.min(94, 22 + calls * 8), {
+        note: '模型调用 Archify 工具；插件清理 candidate、强制分层布局并运行 Archify 校验。',
+        input: `${stats.components} 组件 / ${stats.connections} 关系 / ${stats.cards} 卡片 · 剩余 ${Math.max(0, Math.round((deadline - Date.now()) / 1000))}s`,
+      });
+      let render;
+      try {
+        render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
+      } catch (error) {
+        lastError = String(error?.message || error);
+        await endStage(ctx, false, lastError, { output: `Archify 调用异常：${lastError}` });
+        return { ok: false, error: lastError };
+      }
+      if (render.ok) {
+        lastSuccess = { candidate, render };
+        await endStage(ctx, true, null, { output: `渲染通过 · ${render.componentCount} 组件 / ${render.connectionCount} 关系 · architecture.html 已生成` });
+        return { ok: true, componentCount: render.componentCount, connectionCount: render.connectionCount, mode: render.mode || (stats.sources ? 'finalize' : 'deliver') };
+      }
+      lastError = render.error || 'Archify 校验未通过';
+      await endStage(ctx, false, lastError, { output: `校验未通过，未生成 HTML：${lastError}` });
+      return { ok: false, error: lastError, components: stats.components, connections: stats.connections };
+    },
+  };
+
+  const reactPrompt = [
+    prompt.system,
+    prompt.user,
+    '# ReAct 工具使用',
+    `你有且只有一个工具：${toolName}。`,
+    '每次修改 candidate 后必须调用它，让 Archify 做 schema、布局、路由和几何校验。',
+    '不要直接输出 candidate JSON 作为最终答案；工具返回 ok=true 后停止调用，并简要说明已完成。',
+    '工具返回诊断时，只修改相关节点/连接/标签；保留事实、来源和关系方向。',
+    `最多 ${maxCalls} 次工具调用，总时长约 ${Math.round(budgetMs / 1000)} 秒。`,
+  ].join('\n\n');
+
+  const promptChars = reactPrompt.length;
+  try {
+    handle = await runtime.agents.create({
+      sessionId: `arcvista-arch-${String(ctx.project.id).replace(/[^a-zA-Z0-9_-]/g, '-')}-${String(ctx.version).replace(/[^a-zA-Z0-9_-]/g, '-')}-${Date.now()}`,
+      agentOptions: {
+        provider: selection.provider,
+        model: selection.model,
+        ...(selection.reasoningEffort ? { reasoningEffort: selection.reasoningEffort } : {}),
+        maxTokens: Math.min(Number(ctx.options?.maxTokens) || 262_144, 65_536),
+      },
+      setup(agentCtx) {
+        const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
+        if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
+        if (typeof agentTools.restrict === 'function') agentTools.restrict({ allow: [toolName] });
+        agentTools.register(tool);
+      },
+    });
+  } catch (error) {
+    return { handled: false, unavailable: true, error: String(error?.message || error) };
+  }
+
+  await beginStage(ctx, 'model', 'DSH Agent 分析（ReAct）', 18, {
+    note: 'DSH Agent 自己决定何时调用 Archify 工具、如何根据诊断修改 candidate；插件只提供受控工具和总时长上限。',
+    input: `${selection.provider} / ${selection.model} · prompt ${promptChars} 字符 · 工具 ${toolName} · 最多 ${maxCalls} 次 · 预算 ${Math.round(budgetMs / 1000)}s`,
+  });
+
+  try {
+    await handle.agent.followup({ content: [{ type: 'text', text: reactPrompt }], source: { kind: 'arcvista' } });
+    await Promise.race([
+      handle.agent.whenIdle(),
+      new Promise((_, reject) => {
+        timeoutTimer = setTimeout(() => reject(new Error('ReAct 总时长已用完')), Math.max(1000, deadline - Date.now()));
+      }),
+    ]);
+    if (lastSuccess) {
+      await beginStage(ctx, 'react-done', 'ReAct 完成', 96, {
+        note: 'Agent 已调用 Archify 并得到可渲染结果；插件收尾并写入版本状态。',
+        input: `${calls} 次工具调用 · ${lastSuccess.render.componentCount} 组件 / ${lastSuccess.render.connectionCount} 关系`,
+      });
+      await endStage(ctx, true, null, { output: 'candidate 已通过 Archify 校验，architecture.html 已生成。' });
+      await finishReady(ctx, { candidate: lastSuccess.candidate, render: lastSuccess.render, source: 'archify+react' });
+      return { handled: true };
+    }
+    const message = lastError || 'DSH Agent 没有返回可渲染的 candidate（可能没有调用 Archify 工具）。';
+    await endStage(ctx, false, message, { output: `${calls} 次工具调用，未得到 ok=true。` });
+    throw new Error(`ReAct 未完成：${message}`);
+  } catch (error) {
+    const message = String(error?.message || error);
+    if (/总时长已用完/.test(message)) {
+      try { await handle.agent.cancel({ kind: 'user' }); } catch { /* best effort */ }
+    }
+    throw error;
+  } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+    await handle.dispose().catch(() => {});
+  }
+}
+
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   let candidate = null;
   let render = null;
@@ -235,11 +375,17 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       throw new Error('DSH 没有选中的默认模型，且本次没有显式指定模型。请在 ArcVista 设置的“模型”里选择一个模型。');
     }
 
+    const repository = await repositoryMeta(ctx.project, snapshot);
     const prompt = await buildArchitecturePrompt({
       project: ctx.project,
       context,
       customPrompt: ctx.options?.customPrompt || '',
     });
+    const reactResult = await runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository });
+    if (reactResult?.handled) return;
+    if (reactResult?.unavailable) {
+      ctx.status.warning = `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${reactResult.error || 'agent service unavailable'}`;
+    }
     const promptChars = (prompt?.system?.length || 0) + (prompt?.user?.length || 0);
     await beginStage(ctx, 'model', 'DSH 模型分析', 18, {
       note: 'DSH 模型按 Archify schema 生成候选 JSON；模型只产出 candidate，不直接画图。',
@@ -268,7 +414,6 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     if (!draft.ok) throw new Error(`模型调用失败：${draft.error || '没有返回 candidate'}`);
 
     candidate = draft.candidate;
-    const repository = await repositoryMeta(ctx.project, snapshot);
     candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project), { force: true });
     if (!candidate?.components?.length) throw new Error('模型返回的 candidate.components 为空。');
 

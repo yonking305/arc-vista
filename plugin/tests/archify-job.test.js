@@ -71,6 +71,48 @@ async function fixtureProject() {
   return { root, snapshot };
 }
 
+test('runs the architecture job through a DSH ReAct agent and tools', async () => {
+  const { root, snapshot } = await fixtureProject();
+  try {
+    const project = { id: 'job-react', name: 'acme', path: root, stack: [] };
+    let toolDefinition = null;
+    const agents = {
+      async create({ setup }) {
+        const agentCtx = { tools: { register: (definition) => { toolDefinition = definition; return () => {}; }, restrict: () => {} } };
+        await setup(agentCtx, {});
+        return {
+          agent: {
+            async followup() {
+              const result = await toolDefinition.execute({ candidate: candidateFixture() }, {});
+              assert.equal(result.ok, true);
+            },
+            async whenIdle() {},
+            async cancel() {},
+          },
+          async dispose() {},
+        };
+      },
+    };
+    const llm = { ...fakeLlm({ candidate: candidateFixture() }), react: () => ({ agents, tools: { register() {} } }) };
+    const job = await startArchitectureJob({
+      project,
+      snapshot,
+      llm,
+      modelSelection: { provider: 'test', model: 'fake-model' },
+      options: { version: '#1' },
+    });
+    await job.promise;
+    const artifact = await readArchifyArtifact(project, '#1');
+    assert.equal(artifact.available, true);
+    assert.equal(artifact.status, 'ready');
+    assert.equal(artifact.source, 'archify+react');
+    assert.ok(artifact.stages.some((stage) => stage.key === 'react-1' && stage.details?.output));
+    assert.ok(artifact.stages.some((stage) => stage.key === 'react-done'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('runs the model architecture job with stage timing and status', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
