@@ -12,7 +12,7 @@
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
@@ -102,6 +102,16 @@ async function main() {
     const args = ['-r', '-q', zipPath, '.', '-x', ...excludes];
     try {
       await execFileAsync('zip', args, { cwd: ROOT, maxBuffer: 1024 * 1024 * 32 });
+      // Generated subplugin packages are intentionally ignored by Git and
+      // otherwise excluded by the global *.tgz rule. Add the deployed plugin
+      // directory explicitly so the handoff package is self-contained.
+      const pluginsDir = path.join(ROOT, 'platform', 'web', 'public', 'plugins');
+      try {
+        await access(pluginsDir);
+        await execFileAsync('zip', ['-r', '-q', zipPath, 'platform/web/public/plugins'], { cwd: ROOT, maxBuffer: 1024 * 1024 * 32 });
+      } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
+      }
     } catch (error) {
       throw new Error(
         `zip 打包失败：${error?.message || error}\n` +

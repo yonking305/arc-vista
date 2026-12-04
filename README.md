@@ -47,7 +47,9 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 
 VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」：
 
+- 先执行 `pnpm build:subplugins`，生成 `platform/web/public/plugins/` 下的子插件 tgz 和清单；
 - 通过系统 `zip` 把仓库根目录打包，排除 `.git`、`node_modules`、`dist`、`build`、`coverage`、缓存、日志、`.env` 等常见产物；
+- `platform/web/public/plugins/` 会在第二遍显式加入 zip，避免被全局 `*.tgz` 规则排除；
 - 在 zip 前写入 4 字节头 `74 78 74 0A`（ASCII `txt\n`），输出为 `.txt`；
 - 默认输出 `.build/arcvista-<时间戳>.txt`，可用 `npm run package:txt -- --output=<路径>` 或 `ARCVISTA_PACKAGE_OUTPUT` 指定；
 - 生成物默认被 `.gitignore` 忽略。

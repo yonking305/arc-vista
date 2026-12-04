@@ -14,7 +14,7 @@
     "build:web": "pnpm --filter @arcvista/platform-web build",
     "check": "pnpm --filter dsh-arcvista check && pnpm --filter @arcvista/platform-server check",
     "test": "pnpm -r --if-present test",
-    "package:txt": "node scripts/package-project.mjs",
+    "package:txt": "pnpm build:subplugins && node scripts/package-project.mjs",
     "build:subplugins": "pnpm --filter dsh-arcvista build:subplugins"
   }
 }
