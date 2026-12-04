@@ -175,7 +175,7 @@ ArcVista 插件端的模块包括：
 - 最多 6 次工具调用，受架构模型总时长约束；
 - 工具成功后才写最终 `architecture.html`；
 - Agent 服务不可用时回退到一次性模型流程；
-- 设置 `ARCVISTA_REACT=0` 可关闭 ReAct，强制使用回退流程。
+- 设置 `ARCVISTA_REACT=0` 可关闭 ReAct，强制使用回退流程。设置 → 分析与模型提供「测试 ReAct」：它会创建一个 scoped Agent，注册 `react_probe`，让模型实际调用一次，并返回 Agent 创建、工具注册、工具调用和耗时结果。
 
 ### 当前依赖表
 
