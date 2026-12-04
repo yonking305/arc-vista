@@ -56,27 +56,27 @@ export function applyLayeredLayout(components) {
   let rowY = 60;
   const clientRows = Math.max(1, Math.ceil(layered.clients.length / 6));
   layered.clients.forEach((item, index) => {
-    item.pos = [60 + (index % 6) * 230, rowY + Math.floor(index / 6) * 120];
+    item.pos = [60 + (index % 6) * 300, rowY + Math.floor(index / 6) * 120];
     item.size = [180, 60];
   });
   rowY += clientRows * 120 + 60;
   if (layered.gateway) {
     layered.gateway.pos = [60, rowY];
-    layered.gateway.size = [Math.max(600, Math.min(6, layered.clients.length) * 230), 70];
+    layered.gateway.size = [Math.max(600, Math.min(6, layered.clients.length) * 300), 70];
     rowY += 130;
   }
   layered.services.forEach((item, index) => {
-    item.pos = [60 + (index % 4) * 230, rowY + Math.floor(index / 4) * 140];
+    item.pos = [60 + (index % 4) * 300, rowY + Math.floor(index / 4) * 140];
     item.size = [180, 60];
   });
   if (layered.services.length) rowY += Math.ceil(layered.services.length / 4) * 140 + 20;
   layered.libraries.forEach((item, index) => {
-    item.pos = [60 + (index % 4) * 230, rowY];
+    item.pos = [60 + (index % 4) * 300, rowY];
     item.size = [180, 60];
   });
   if (layered.libraries.length) rowY += 120;
   layered.data.forEach((item, index) => {
-    item.pos = [60 + (index % 4) * 230, rowY];
+    item.pos = [60 + (index % 4) * 300, rowY];
     item.size = [180, 60];
   });
   const assigned = new Set([
@@ -87,7 +87,7 @@ export function applyLayeredLayout(components) {
   if (rest.length) {
     rowY += 120;
     rest.forEach((item, index) => {
-      item.pos = [60 + (index % 4) * 230, rowY + Math.floor(index / 4) * 120];
+      item.pos = [60 + (index % 4) * 300, rowY + Math.floor(index / 4) * 120];
       item.size = [180, 60];
     });
   }

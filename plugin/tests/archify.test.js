@@ -8,7 +8,7 @@ import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
 import { drilldownArtifactPaths, listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
 import { buildArchitecturePrompt } from '../lib/archify-prompt.js';
-import { generateArchitectureArtifact, sanitizeCandidate } from '../lib/portrait.js';
+import { applyLayeredLayout, generateArchitectureArtifact, sanitizeCandidate } from '../lib/portrait.js';
 
 async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
   const started = Date.now();
@@ -136,6 +136,13 @@ test('generates a versioned architecture artifact with status and candidate', as
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('layered fallback leaves enough horizontal room for route labels', () => {
+  const components = Array.from({ length: 4 }, (_, index) => ({ id: `service-${index}`, type: 'backend', label: `service-${index}`, size: [180, 60] }));
+  applyLayeredLayout(components);
+  assert.ok(components[1].pos[0] - components[0].pos[0] >= 180 + 84);
+  assert.equal(components[0].pos[1], components[1].pos[1]);
 });
 
 test('includes the Archify schema in the model prompt', async () => {
