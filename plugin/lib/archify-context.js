@@ -191,6 +191,16 @@ function codeGraphBlock(codeGraph, units = []) {
   return lines.join('\n');
 }
 
+function limitContext(text, maxChars, label = 'context') {
+  const limit = Math.max(4000, Number(maxChars) || 60_000);
+  if (text.length <= limit) return { text, truncated: false, characters: text.length };
+  return {
+    text: `${text.slice(0, limit)}\n\n[${label} 已按 ${limit} 字符上限截断，避免模型上下文超限]`,
+    truncated: true,
+    characters: text.length,
+  };
+}
+
 export async function buildArchitectureContext({ project, snapshot, options = {} }) {
   const payload = snapshot?.payload || {};
   const modules = payload.modules || [];
@@ -237,8 +247,9 @@ export async function buildArchitectureContext({ project, snapshot, options = {}
     sections.push(`# 关键源码片段\n${sources.map((source) => `=== ${source.path} ===\n${numbered(source.text)}`).join('\n\n')}`);
   }
   sections.push('# 可用证据路径\n以下路径是本次允许引用的源码文件；不要编造其它文件：\n' + [...allPaths].slice(0, 220).join('\n'));
+  const limited = limitContext(sections.join('\n\n'), options.maxContextChars || 60_000, 'architecture context');
   return {
-    text: sections.join('\n\n'),
+    text: limited.text,
     paths: [...allPaths],
     stats: {
       modules: modules.length,
@@ -246,6 +257,8 @@ export async function buildArchitectureContext({ project, snapshot, options = {}
       configs: configs.length,
       sources: sources.length,
       files: allPaths.size,
+      characters: limited.characters,
+      truncated: limited.truncated,
     },
   };
 }
@@ -291,12 +304,13 @@ export async function buildDrilldownContext({ project, snapshot, artifact, nodeI
     `模块总数：${(payload.modules || []).length}；接口总数：${(payload.endpoints || []).length}`,
     `项目摘要：${payload.summary || snapshot?.summary || '(无)'}`,
   ].join('\n')}`);
+  const limited = limitContext(sections.join('\n\n'), options.maxContextChars || 45_000, 'drilldown context');
   return {
-    text: sections.join('\n\n'),
+    text: limited.text,
     paths: [...new Set([...files, ...configs.map((item) => item.path), ...sources.map((item) => item.path)])],
     node,
     module,
     endpoints,
-    stats: { files: files.length, configs: configs.length, sources: sources.length, endpoints: endpoints.length },
+    stats: { files: files.length, configs: configs.length, sources: sources.length, endpoints: endpoints.length, characters: limited.characters, truncated: limited.truncated },
   };
 }

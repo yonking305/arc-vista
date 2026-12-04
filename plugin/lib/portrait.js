@@ -215,7 +215,7 @@ function cleanSources(list, project, repository) {
   if (!repository || !Array.isArray(list)) return [];
   const result = [];
   const counts = new Map();
-  for (const source of list.slice(0, 6)) {
+  for (const source of list.slice(0, 3)) {
     const rel = String(source?.path || '').replace(/\\/g, '/');
     if (!rel) continue;
     const absolute = path.join(project.path, rel);
@@ -236,7 +236,7 @@ function cleanSources(list, project, repository) {
       path: rel,
       ...(line !== null ? { line } : {}),
       ...(endLine !== null ? { end_line: endLine } : {}),
-      ...(source.label ? { label: String(source.label).slice(0, 80) } : {}),
+      ...(source.label ? { label: String(source.label).slice(0, 48) } : {}),
     });
   }
   return result;

@@ -338,7 +338,7 @@ arc-vista/
 
 **已验证**
 
-- `pnpm test`：插件 121 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
+- `pnpm test`：插件 122 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；
@@ -430,7 +430,7 @@ npm publish
 
 ### 快照与系统架构
 
-一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：读取已安装的 Archify skill / schema、扫描事实、关键配置与模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`。
+一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：读取已安装的 Archify skill / schema、扫描事实、关键配置与模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`。模型候选会限制单条来源标签为 48 字符，架构上下文默认截断到 60k 字符（下钻 45k）；渲染失败后的自动修复只重发 candidate 与校验错误，不再附带完整项目上下文，避免触发模型上下文上限。
 
 任务状态写入 `.arcvista/archify/vNNN/status.json`，记录 `queued / running / ready / failed / interrupted`、阶段、进度、耗时、模型、尝试次数与错误，并同步到快照 `payload.architecture`。模型调用、输出校验或渲染失败直接标记失败并保留原因，不降级到扫描图。节点下钻沿用同一管线，生成子架构与详情；下钻原地图层替换，面包屑可逐级返回并支持递归。手动生成弹窗可选择模型、上下文范围与自定义提示词。
 

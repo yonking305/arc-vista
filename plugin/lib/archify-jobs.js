@@ -263,19 +263,22 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     while (!render.ok && repairs < 2) {
       repairs += 1;
       await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
-      const extra = [
-        `上一次 Archify 渲染失败：${render.error}`,
-        '请只输出修正后的完整 JSON（candidate）。保留事实与来源；不要引用任何已有图。删除所有 fromSide/toSide/route/via，让 Archify 自动路由；组件保持 12-18、关系 18-28，基础设施合并为平台节点，按客户端/网关/服务/平台分层摆放 pos/size，减少非主干连接，不要删掉关键服务。',
-        '上一版 candidate：',
-        JSON.stringify(candidate).slice(0, 14_000),
-      ].join('\n');
+      const repairPrompt = {
+        system: '你是 Archify 架构图布局修复器。只输出修正后的 architecture candidate JSON，不要解释。',
+        user: [
+          `Archify 校验失败：${render.error}`,
+          '只修复布局/字段问题，保留组件事实与来源，不引用任何已有图。',
+          '删除 fromSide/toSide/route/via；组件保持 12-18 个、关系 18-28 条；基础设施合并为平台节点；按客户端/网关/服务/平台分层设置 pos/size；减少非主干连接，不要删除关键服务。',
+          '上一版 candidate：',
+          JSON.stringify(candidate).slice(0, 16_000),
+        ].join('\n'),
+      };
       const repaired = await draftArchitecture({
         llm,
         modelSelection: selection,
-        prompt,
-        extra,
+        prompt: repairPrompt,
         timeoutMs: ctx.options?.modelTimeoutMs || 900_000,
-        maxTokens: ctx.options?.maxTokens || 262_144,
+        maxTokens: Math.min(ctx.options?.maxTokens || 32_768, 32_768),
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });
@@ -356,19 +359,22 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     while (!render.ok && repairs < 2) {
       repairs += 1;
       await beginStage(ctx, `repair-${repairs}`, `模型修复下钻布局（${repairs}/2）`, 82 + repairs * 3);
-      const extra = [
-        `上一次 Archify 渲染失败：${render.error}`,
-        '请只输出修正后的完整 JSON（candidate + detail）。保留事实与来源，优先减少重叠、修正字段。',
-        '上一版 candidate：',
-        JSON.stringify(candidate).slice(0, 10_000),
-      ].join('\n');
+      const repairPrompt = {
+        system: '你是 Archify 子架构布局修复器。只输出修正后的 candidate JSON，不要解释。',
+        user: [
+          `Archify 校验失败：${render.error}`,
+          '只修复布局/字段问题，保留事实与来源；优先减少重叠。',
+          '删除 fromSide/toSide/route/via；组件保持 8-14 个；按分层设置 pos/size。',
+          '上一版 candidate：',
+          JSON.stringify(candidate).slice(0, 12_000),
+        ].join('\n'),
+      };
       const repaired = await draftArchitecture({
         llm,
         modelSelection: selection,
-        prompt,
-        extra,
+        prompt: repairPrompt,
         timeoutMs: ctx.options?.modelTimeoutMs || 900_000,
-        maxTokens: ctx.options?.maxTokens || 262_144,
+        maxTokens: Math.min(ctx.options?.maxTokens || 24_576, 24_576),
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });

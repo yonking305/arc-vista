@@ -7,7 +7,7 @@ import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
 import { drilldownArtifactPaths, listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
-import { generateArchitectureArtifact } from '../lib/portrait.js';
+import { generateArchitectureArtifact, sanitizeCandidate } from '../lib/portrait.js';
 
 async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
   const started = Date.now();
@@ -132,6 +132,23 @@ test('generates a versioned architecture artifact with status and candidate', as
     const candidate = JSON.parse(await readFile(path.join(root, '.arcvista', 'archify', 'v001', 'candidate.json'), 'utf8'));
     assert.equal(candidate.components.length, 3);
     assert.deepEqual(candidate.cards.map((card) => card.title), ['项目', '规模', '依赖', '风险']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('truncates long source labels before Archify validation', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-source-label-'));
+  try {
+    await writeFile(path.join(root, 'index.js'), 'export const value = 1;\n');
+    const candidate = {
+      schema_version: 1,
+      diagram_type: 'architecture',
+      components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: 'index.js', label: 'x'.repeat(80) }] }],
+      connections: [],
+    };
+    const sanitized = sanitizeCandidate(candidate, { path: root }, { provider: 'github', revision: 'a'.repeat(40), url: 'https://github.com/a/b' });
+    assert.equal(sanitized.components[0].sources[0].label.length, 48);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
