@@ -199,7 +199,7 @@ platform/web/public/plugins/
 └── graphify/<version>/graphify-<version>.tgz
 ```
 
-Vite 会把 `public/plugins` 复制到 `dist/plugins`，随平台前端一起部署。生成物被 `platform/web/public/plugins/.gitignore` 忽略，部署流水线必须在构建前执行该命令。
+Vite 会把 `public/plugins` 复制到 `dist/plugins`，随平台前端一起部署。ArcVista 设置里的「前端地址」要指向这个部署地址；「服务器地址」仍是平台后端。生成物被 `platform/web/public/plugins/.gitignore` 忽略，部署流水线必须在构建前执行该命令。
 
 首次进入生态圈时，ArcVista 会检查本地版本；缺失或旧版本会显示「安装 / 更新」。Host 下载后校验 SHA-256，再解压到 `~/.dsh/arcvista/packages/`；Comet 等交给 DSH plugin manager，Archify/Graphify 作为本地资源注册。
 
@@ -244,8 +244,8 @@ GET  /arcvista/api/dsh/bundles/:name/versions
 POST /arcvista/api/dsh/bundles/:name/enabled  { enabled }
 POST /arcvista/api/dsh/bundles/:name/update   { version }
 POST /arcvista/api/dsh/bundles/install        { spec }  # 需 allowlist
-GET  /arcvista/api/subplugins?platformUrl=...  # 本地状态 + 平台清单
-POST /arcvista/api/subplugins/install           { ids, platformUrl }
+GET  /arcvista/api/subplugins?packageUrl=...   # 本地状态 + 前端 plugins/ 清单
+POST /arcvista/api/subplugins/install           { ids, packageUrl }
 GET  /arcvista/api/subplugins/install/:jobId    # 安装进度
 GET  /arcvista/api/directory?path=...
 GET  /arcvista/api/capabilities

@@ -226,7 +226,7 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 #### 11. 设置
 
-设置页集中管理远程同步、平台地址与健康探测、DSH 模型、架构输出上限 / 超时、主题、语言和 Git 提交。同步只发送元数据；平台离线时同步按钮禁用。
+设置页集中管理远程同步、服务器地址 / 前端地址与健康探测、DSH 模型、架构输出上限 / 超时、主题、语言和 Git 提交。同步只发送元数据；平台离线时同步按钮禁用。
 
 ![设置](docs/screenshots/plugin-settings.png)
 
@@ -342,7 +342,8 @@ arc-vista/
 面板直接读取插件本地数据，不跳转外部管理端。外部 React 管理端仍可独立访问：
 
 ```js
-localStorage.setItem("arcvista.platformUrl", "https://your-arcvista.example.com")
+localStorage.setItem("arcvista.platformUrl", "https://api.arcvista.example.com")
+localStorage.setItem("arcvista.webUrl", "https://arcvista.example.com")
 ```
 
 ## 快速开始
@@ -438,7 +439,7 @@ ArcVista 代码图谱页读取 `graph.json` 原生渲染可搜索、按社区过
 
 ### 平台同步与 DSH 运行时桥
 
-同步只发送项目摘要、快照指标、SDD 需求、工作流 change 摘要与模块 / 接口 / 风险等元数据，不发送源码与 README 原文。`workflow` 顶层摘要与出站快照里的 `snapshot.payload.workflow` 都经 `workflowSyncSummary` 清洗，只含 `generatedAt`、`changes`、`metrics`。远程同步在设置中开启，平台地址需以 `http://` 或 `https://` 开头；开启后每 10 秒探测平台 `/api/health`。
+同步只发送项目摘要、快照指标、SDD 需求、工作流 change 摘要与模块 / 接口 / 风险等元数据，不发送源码与 README 原文。`workflow` 顶层摘要与出站快照里的 `snapshot.payload.workflow` 都经 `workflowSyncSummary` 清洗，只含 `generatedAt`、`changes`、`metrics`。远程同步在设置中开启，服务器地址需以 `http://` 或 `https://` 开头；开启后每 10 秒探测平台 `/api/health`。
 
 插件通过 `ctx.get("pluginManager")` 暴露真实 bundle 操作。安装新包默认拒绝，需配置：
 

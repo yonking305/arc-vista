@@ -22,7 +22,7 @@ cd platform/web
 pnpm build              # dist/plugins 随前端一起部署
 ```
 
-生成物已被 `public/plugins/.gitignore` 忽略，部署流水线需在构建前执行 `pnpm build:subplugins`。
+生成物已被 `public/plugins/.gitignore` 忽略，部署流水线需在构建前执行 `pnpm build:subplugins`。ArcVista 设置里的「前端地址」指向该部署地址；子插件清单为 `<前端地址>/plugins/manifest.json`。
 
 ## 运行
 

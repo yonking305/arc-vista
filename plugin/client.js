@@ -4280,6 +4280,7 @@ window.__ModuleLoader__.load({
         })(),
       }));
       const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
+      const [webUrl, setWebUrl] = useState(() => window.localStorage.getItem('arcvista.webUrl') || 'http://127.0.0.1:5173');
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
 
       useEffect(() => {
@@ -4373,24 +4374,25 @@ window.__ModuleLoader__.load({
       }, [anyAnalyzing]);
       const loadSubplugins = async () => {
         try {
-          const response = await fetch(`/arcvista/api/subplugins?platformUrl=${encodeURIComponent(platformUrl.trim())}`);
+          const response = await fetch(`/arcvista/api/subplugins?packageUrl=${encodeURIComponent(webUrl.trim())}`);
           const data = await response.json().catch(() => null);
           if (!response.ok) throw new Error(data?.message || data?.error || '读取子插件失败');
           setSubplugins(data?.items || []);
-          setSubpluginPlatform(data?.platform || { url: platformUrl, online: false, error: null });
+          setSubpluginPlatform(data?.platform || { url: webUrl, online: false, error: null });
         } catch (failure) {
           setSubpluginError(String(failure?.message || failure));
         } finally {
           setSubpluginsLoaded(true);
         }
       };
-      useEffect(() => { loadSubplugins(); }, [refreshToken, platformUrl]);
+      useEffect(() => { loadSubplugins(); }, [refreshToken, webUrl]);
       useEffect(() => {
         if (!subpluginsLoaded || subpluginsOnboarded) return;
         if (!subplugins.some((plugin) => !plugin.installed)) return;
         setSelected(null); setSettingsOpen(false); setPluginsOpen(true);
       }, [subpluginsLoaded, subpluginsOnboarded, subplugins]);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
+      useEffect(() => { window.localStorage.setItem('arcvista.webUrl', webUrl); }, [webUrl]);
       useEffect(() => { window.localStorage.setItem('arcvista.themeMode', themeMode); }, [themeMode]);
       useEffect(() => { window.localStorage.setItem('arcvista.lang', lang); }, [lang]);
       useEffect(() => { window.localStorage.setItem('arcvista.syncEnabled', syncEnabled ? '1' : '0'); }, [syncEnabled]);
@@ -4695,7 +4697,8 @@ window.__ModuleLoader__.load({
       const languageOptions = [['zh', '中文'], ['en', 'English']];
       const syncPanel = panel(tr('远程同步', 'Remote sync'), syncReady ? 'ON' : 'OFF', [
         settingRow(tr('启用远程同步', 'Enable remote sync'), tr('关闭时，系统详情页不显示同步按钮。', 'When off, the sync action is hidden in project detail.'), toggle(syncEnabled, () => setSyncEnabled(!syncEnabled))),
-        settingRow(tr('平台地址', 'Platform URL'), tr('用于同步元数据，也用于下载子插件安装包；填 platform/web 的部署地址（或其同源入口）。', 'Used for metadata sync and subplugin package downloads; enter the platform/web deployment URL (or its same-origin entry).'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:5173' })),
+        settingRow(tr('服务器地址', 'Server URL'), tr('插件把脱敏后的项目元数据推送到这个平台后端。', 'Project metadata is pushed to this platform backend.'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
+        settingRow(tr('前端地址', 'Web URL'), tr('platform/web 的部署地址；子插件安装包从这里的 /plugins/ 下载。', 'The platform/web deployment URL; subplugin packages download from its /plugins/ path.'), h('input', { className: 'av-api-input', type: 'url', value: webUrl, onChange: (event) => setWebUrl(event.target.value), placeholder: 'http://127.0.0.1:5173' })),
         settingRow(tr('同步范围', 'Sync scope'), tr('项目摘要、快照、SDD 需求与插件状态；不含源码。', 'Project summary, snapshots, SDD requirements and plugin state; never source code.'), h('span', { className: 'av-sr-val' }, tr('仅元数据', 'Metadata only'))),
         settingRow(tr('健康探测', 'Health probe'), tr('每 10 秒请求平台 /api/health，检测服务是否在线。', 'Requests platform /api/health every 10 seconds.'), h('div', { className: 'av-health' },
           h('span', { className: `av-health-dot ${platformHealth.status}` }, platformHealth.status === 'online' ? tr('服务正常', 'Online') : platformHealth.status === 'offline' ? tr('连接失败', 'Offline') : platformHealth.status === 'checking' ? tr('检测中', 'Checking') : tr('未开启', 'Idle')),
@@ -4757,7 +4760,7 @@ window.__ModuleLoader__.load({
           const response = await fetch('/arcvista/api/subplugins/install', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ ids: targets, platformUrl: platformUrl.trim() }),
+            body: JSON.stringify({ ids: targets, packageUrl: webUrl.trim() }),
           });
           const data = await response.json().catch(() => null);
           if (!response.ok) throw new Error(data?.message || data?.error || '安装启动失败');
@@ -4839,7 +4842,7 @@ window.__ModuleLoader__.load({
             !subpluginsOnboarded ? h('button', { className: 'av-btn', type: 'button', onClick: dismissSubplugins }, tr('跳过后再说','Skip for now')) : null)),
         (!subpluginPlatform?.online || subpluginError) ? h('div', { className: 'av-plugin-onboard' },
           h('b', null, subpluginPlatform?.online ? tr('安装服务异常','Install service unavailable') : tr('平台暂不可用，无法下载子插件','Platform unavailable; cannot download subplugins')),
-          h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置平台地址，并确认平台前端已部署 plugins/ 目录。','Configure the platform URL and make sure plugins/ is deployed.'))) : null,
+          h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置前端地址，并确认 platform/web 已部署 plugins/ 目录。','Configure the Web URL and make sure platform/web deploys plugins/.'))) : null,
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },

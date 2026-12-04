@@ -308,7 +308,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
         try {
-          send(res, 200, await subplugins.status(url.searchParams.get('platformUrl') || ''));
+          send(res, 200, await subplugins.status(url.searchParams.get('packageUrl') || url.searchParams.get('platformUrl') || ''));
         } catch (error) {
           send(res, 500, { error: 'subplugin_status_failed', message: String(error?.message || error) });
         }
@@ -322,7 +322,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
         const body = await readBody(req);
         try {
-          const result = await subplugins.install(body.ids, body.platformUrl || '');
+          const result = await subplugins.install(body.ids, body.packageUrl || body.platformUrl || '');
           send(res, 202, { ok: true, ...result });
         } catch (error) {
           send(res, error?.statusCode || 400, { error: 'subplugin_install_failed', message: String(error?.message || error) });
