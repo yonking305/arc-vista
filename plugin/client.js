@@ -3421,7 +3421,7 @@ window.__ModuleLoader__.load({
         if (detail?.analysisStatus === 'running') { setError(tr('项目正在分析中，请等待当前分析完成。','This project is already being analyzed.')); return; }
         setBusy(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: Boolean(options?.commit), modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options?.useModel), commit: false, modelSelection, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs }) });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
           setDetail((current) => ({ ...(current || project), analysisStatus: 'running', analysisProgress: data.progress || 5, analysisStage: data.stage || '准备扫描', analysisError: null }));
@@ -4351,7 +4351,7 @@ window.__ModuleLoader__.load({
       const [nativeBusy, setNativeBusy] = useState(false);
       const [options, setOptions] = useState(() => ({
         useModel: window.localStorage.getItem('arcvista.useModel') !== '0',
-        commit: window.localStorage.getItem('arcvista.commit') === '1',
+        commit: false,
         modelMaxTokens: (() => {
           const stored = Number(window.localStorage.getItem('arcvista.modelMaxTokens')) || Number(window.localStorage.getItem('arcvista.architectureMaxTokens'));
           return stored && stored !== 32768 ? stored : 262144;
@@ -4641,7 +4641,7 @@ window.__ModuleLoader__.load({
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/analyze?background=1`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }),
+            body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: false, modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }),
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '分析启动失败');
@@ -4687,7 +4687,7 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
-          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: Boolean(options.commit), modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }) });
+          const analyzed = await fetch(`/arcvista/api/projects/${encodeURIComponent(data.project.id)}/analyze?background=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ background: true, useModel: Boolean(options.useModel), commit: false, modelSelection, maxTokens: options.modelMaxTokens, modelTimeoutMs: options.modelTimeoutMs }) });
           const result = await analyzed.json();
           if (!analyzed.ok) throw new Error(result.message || result.error || '分析启动失败');
           setPath('');
@@ -4857,7 +4857,6 @@ window.__ModuleLoader__.load({
         settingRow(tr('ReAct 自检', 'ReAct self-test'), tr('创建 scoped DSH Agent，注册 react_probe 工具，让模型实际调用一次。会发起一次模型请求。', 'Creates a scoped DSH Agent, registers a react_probe tool and makes the model call it once. This sends one model request.'), h('div', { className: 'av-url-row' }, h('button', { className: 'av-btn sm', type: 'button', disabled: reactTest.status === 'running', onClick: testReact }, reactTest.status === 'running' ? tr('测试中…','Testing…') : tr('测试 ReAct','Test ReAct')), h('span', { className: `av-url-status ${reactTest.status === 'ok' ? 'ok' : reactTest.status === 'error' ? 'error' : ''}` }, reactTest.message))),
         settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
         settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
-        settingRow(tr('分析后生成 Git 提交', 'Commit after analysis'), tr('在项目里生成一个 chore 提交，记录本次快照。', 'Create a chore commit recording this snapshot.'), toggle(options.commit, () => setOptions((current) => ({ ...current, commit: !current.commit })))),
       ]);
       const interfacePanel = panel(tr('界面', 'Interface'), 'LOCAL', [
         settingRow(tr('主题', 'Theme'), tr('三套表面与跟随系统。', 'Three surfaces plus system mode.'), h('div', { className: 'av-segment' }, themeOptions.map(([value, label]) => h('button', { key: value, type: 'button', className: themeMode === value ? 'on' : '', onClick: () => setThemeMode(value) }, label)))),
