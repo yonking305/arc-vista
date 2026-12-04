@@ -4854,7 +4854,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'av-plugin-kind' }, plugin.kind === 'dsh-bundle' ? 'DSH bundle' : tr('本地资源','Local asset')),
             plugin.availableVersion && plugin.availableVersion !== plugin.version ? h('em', null, `${tr('平台版本','Platform')} v${plugin.availableVersion}`) : null),
           h('p', null, plugin.description),
-          job ? h('div', { className: 'av-plugin-job' },
+          job && job.status !== 'done' ? h('div', { className: 'av-plugin-job' },
             h('div', { className: 'av-plugin-job-row' }, h('span', null, job.stage || job.status), h('em', null, `${Math.round(Number(job.progress) || 0)}%`)),
             h('div', { className: 'av-progress' }, h('i', { style: { width: `${Math.round(Number(job.progress) || 0)}%` } })),
             job.error ? h('small', { className: 'av-plugin-error' }, job.error) : null) : null,
