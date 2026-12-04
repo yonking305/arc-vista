@@ -242,6 +242,48 @@ export function createLlmBridge(ctx) {
     }
   }
 
+  async function check(options = {}) {
+    const llm = resolveLlm();
+    const current = await resolveSelection(options.modelSelection);
+    if (!llm || !current) {
+      return { ok: false, provider: current?.provider || null, model: current?.model || null, error: 'model_unavailable', message: '当前没有可用的 DSH 模型。' };
+    }
+    const started = Date.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), Math.min(Number(options.timeoutMs) || 30_000, 90_000));
+    let text = '';
+    let finished = false;
+    try {
+      const stream = llm.stream({
+        provider: current.provider,
+        model: current.model,
+        reasoningEffort: current.reasoningEffort,
+        system: '你是 ArcVista 的模型健康检查。只回复 OK。',
+        messages: [{ role: 'user', content: [{ type: 'text', text: '只回复 OK。' }] }],
+        temperature: 0,
+        maxTokens: 64,
+        signal: controller.signal,
+      });
+      for await (const chunk of stream) {
+        if (chunk.type === 'text-delta') text += chunk.text;
+        if (chunk.type === 'finish') {
+          finished = true;
+          if (chunk.reason?.kind === 'error' || chunk.reason?.kind === 'aborted') {
+            const failure = chunk.reason.failure;
+            throw new Error(failure?.message || failure?.code || 'model call failed');
+          }
+          if (chunk.reason?.kind !== 'stop') throw new Error(`model finished with ${chunk.reason?.kind || 'unknown'}`);
+        }
+      }
+      if (!finished) throw new Error('model stream ended without finish');
+      return { ok: true, provider: current.provider, model: current.model, latencyMs: Date.now() - started, text: text.slice(0, 120) };
+    } catch (error) {
+      return { ok: false, provider: current.provider, model: current.model, latencyMs: Date.now() - started, error: 'model_check_failed', message: String(error?.message || error).slice(0, 500) };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async function listModels() {
     const llm = resolveLlm();
     if (!llm) return { available: false, current: null, providers: [] };
@@ -406,5 +448,5 @@ export function createLlmBridge(ctx) {
     };
   }
 
-  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
 }

@@ -1593,6 +1593,15 @@ window.__ModuleLoader__.load({
       .av-page .av-search kbd { padding:1px 4px; border:1px solid var(--av-line-2); border-radius:2px; color:var(--av-faint); font:9px var(--av-mono); white-space:nowrap; }
       .av-page .av-sync-pill { display:flex; align-items:center; gap:6px; height:30px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:20px; color:var(--av-muted); font:10px var(--av-mono); white-space:nowrap; }
       .av-page .av-sync-pill i { width:6px; height:6px; border-radius:50%; background:var(--av-sage); }
+      .av-page .av-model-pill { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:20px; background:transparent; color:var(--av-muted); font:9px var(--av-mono); white-space:nowrap; cursor:pointer; }
+      .av-page .av-model-pill i { width:6px; height:6px; border-radius:50%; background:var(--av-faint); }
+      .av-page .av-model-pill:hover { color:var(--av-ink); border-color:var(--av-line-3); }
+      .av-page .av-model-pill.checking i { background:var(--av-amber); }
+      .av-page .av-model-pill.ok { color:var(--av-sage); border-color:color-mix(in srgb,var(--av-sage) 40%,transparent); }
+      .av-page .av-model-pill.ok i { background:var(--av-sage); }
+      .av-page .av-model-pill.error { color:var(--av-danger); border-color:color-mix(in srgb,var(--av-danger) 40%,transparent); }
+      .av-page .av-model-pill.error i { background:var(--av-danger); }
+      .av-page .av-model-pill:disabled { opacity:.7; cursor:default; }
       .av-page .av-add-btn { height:34px; }
       .av-page .av-action-group { display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--av-line-2); border-radius:4px; background:var(--av-panel); }
       .av-page .av-tool-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; height:28px; padding:0 8px; border:0; border-radius:2px; background:transparent; color:var(--av-muted); font:10px var(--av-mono); cursor:pointer; white-space:nowrap; }
@@ -2176,7 +2185,7 @@ window.__ModuleLoader__.load({
             h('small', null, time(item))))));
     }
 
-    function TopBar({ projectName, subpage, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, onOpenBrowser, syncAt, theme, syncEnabled, health }) {
+    function TopBar({ projectName, subpage, query, onQuery, onAdd, onSettings, onPlugins, onRefresh, onOpenBrowser, syncAt, theme, syncEnabled, health, modelCheck, onCheckModel }) {
       const inputRef = useRef(null);
       useEffect(() => {
         const onKey = (event) => {
@@ -2200,6 +2209,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-top-actions' },
           h('label', { className: 'av-search' }, h('span', null, '⌕'), h('input', { ref: inputRef, value: query, onChange: (event) => onQuery(event.target.value), placeholder: tr('搜索项目、规范、需求', 'Search projects, conventions, requirements'), 'aria-label': '搜索项目' }), h('kbd', null, '⌘ K')),
           h('span', { className: `av-sync-pill ${syncEnabled ? (health?.status === 'offline' ? 'down' : health?.status === 'checking' ? 'checking' : '') : 'off'}` }, h('i', null), !syncEnabled ? tr('关闭','Off') : health?.status === 'offline' ? tr('离线','Offline') : health?.status === 'checking' ? tr('检测中…','Checking…') : syncAt ? `${tr('已同步','Synced')} · ${relativeTime(syncAt)}` : tr('在线','Online')),
+          onCheckModel ? h('button', { className: `av-model-pill ${modelCheck?.status || 'idle'}`, type: 'button', onClick: onCheckModel, disabled: modelCheck?.status === 'checking', title: modelCheck?.message || tr('检查当前 DSH 模型是否可用','Check the current DSH model') }, h('i'), modelCheck?.status === 'checking' ? tr('检测中…','Checking…') : modelCheck?.status === 'ok' ? tr('模型可用','Model ready') : modelCheck?.status === 'error' ? tr('模型异常','Model error') : tr('模型检测','Check model')) : null,
           h('button', { className: 'av-btn primary av-add-btn', type: 'button', onClick: onAdd }, `+ ${tr('添加项目','Add project')}`),
           h('div', { className: 'av-action-group' },
             h('button', { className: 'av-tool-btn icon-only av-open-browser', type: 'button', onClick: onOpenBrowser, title: tr('在浏览器打开 ArcVista','Open ArcVista in browser'), 'aria-label': tr('在浏览器打开 ArcVista','Open ArcVista in browser') }, h(ChromeMark, { size: 14 })),
@@ -4276,6 +4286,7 @@ window.__ModuleLoader__.load({
       const [syncEnabled, setSyncEnabled] = useState(() => window.localStorage.getItem('arcvista.syncEnabled') === '1');
       const [platformHealth, setPlatformHealth] = useState({ status: 'idle' });
       const [modelCatalog, setModelCatalog] = useState({ available: false, current: null, providers: [] });
+      const [modelCheck, setModelCheck] = useState({ status: 'idle', message: '' });
       const [modelSelection, setModelSelection] = useState(() => {
         try { return JSON.parse(window.localStorage.getItem('arcvista.modelSelection') || 'null'); } catch { return null; }
       });
@@ -4350,6 +4361,22 @@ window.__ModuleLoader__.load({
           if (!response.ok && data?.url) window.open(data.url, '_blank', 'noopener,noreferrer');
         } catch {
           // The host logs the failure; keep the topbar action non-blocking.
+        }
+      };
+      const checkModel = async () => {
+        setModelCheck({ status: 'checking', message: '' });
+        try {
+          const response = await fetch('/arcvista/api/models/check', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ modelSelection }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data?.ok) throw new Error(data?.message || data?.error || '模型检测失败');
+          const label = [data.provider, data.model].filter(Boolean).join(' / ');
+          setModelCheck({ status: 'ok', message: `${label}${data.latencyMs ? ` · ${data.latencyMs}ms` : ''}` });
+        } catch (failure) {
+          setModelCheck({ status: 'error', message: String(failure?.message || failure) });
         }
       };
       const refreshCurrent = () => {
@@ -4915,7 +4942,7 @@ window.__ModuleLoader__.load({
               }, active ? tr('安装中…','Installing…') : installLabel(plugin)) : null)));
       }) : h('div', { className: 'av-empty' }, tr('读取子插件状态…','Loading subplugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }),
         h('div', { className: 'av-kicker' }, 'ECOSYSTEM · RUNTIMES'),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('核心包保持轻量；工作流、规格、图表与 Graphify 引擎从当前平台按需下载安装。', 'The core stays small; workflows, specs, diagrams and the Graphify engine are downloaded from the platform on demand.'))),
           h('div', { className: 'av-plugin-head-actions' },
@@ -4932,7 +4959,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }),
         h('div', { className: 'av-kicker' }, 'SETTINGS · LOCAL'),
         h('div', { className: `av-heading av-settings-head ${settingsSaved ? 'saved' : ''}` },
           h('div', null, h('h1', null, tr('设置，都在这台机器上。', 'Settings, all on this machine.')), h('p', null, tr('模型走 DSH 当前选择；分析产物跟着项目 Git；平台只接收同步的元数据，源码不出本机。', 'The model follows your DSH selection; artifacts follow project Git; the platform only receives synced metadata.'))),
@@ -4944,7 +4971,7 @@ window.__ModuleLoader__.load({
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, platformHealth, refreshToken })), addDialog, folderModal);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, platformHealth, refreshToken })), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
@@ -4992,7 +5019,7 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'av-empty' }, query ? tr('没有匹配的项目，换个关键词。','No matching projects. Try another keyword.') : tr('还没有项目。选择文件夹开始。','No projects yet. Choose a folder to begin.'));
 
       return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
-        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
+        h(TopBar, { projectName: 'LOCAL', query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }),
         h('div', { className: 'av-kicker' }, tr('LOCAL PROJECTS · 系统接入','LOCAL PROJECTS · SYSTEMS')),
         h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('所有项目，一眼看清。','Every project, at a glance.')), h('p', null, tr('项目与源码留在本机；选一个项目进入系统画像、接口、规范、Wiki 与工作流。代码不出本机，平台只接收元数据。','Projects and source stay on this machine. Open a project for its portrait, API, conventions, Wiki and workflow. Code never leaves the machine; the platform only receives metadata.')))),
         h('div', { className: 'av-stats' },

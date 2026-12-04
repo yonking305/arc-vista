@@ -367,6 +367,23 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         send(res, 200, await llm.listModels());
         return;
       }
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'models' && segments[2] === 'check' && segments.length === 3) {
+        if (typeof llm?.check !== 'function') {
+          send(res, 501, { ok: false, error: 'model_check_unavailable', message: '模型检查服务不可用' });
+          return;
+        }
+        const body = await readBody(req);
+        try {
+          send(res, 200, await llm.check({
+            modelSelection: body.modelSelection || null,
+            timeoutMs: body.timeoutMs || undefined,
+          }));
+        } catch (error) {
+          send(res, 502, { ok: false, error: 'model_check_failed', message: String(error?.message || error) });
+        }
+        return;
+      }
+
 
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'dsh' && segments[2] === 'bundles' && segments.length === 3) {
         if (!dsh?.available()) {
