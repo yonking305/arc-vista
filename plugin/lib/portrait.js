@@ -319,6 +319,8 @@ export function sanitizeCandidate(candidate, project, repository) {
     delete candidate.cards;
   }
   if (!candidate.meta || typeof candidate.meta !== 'object') candidate.meta = {};
+  const metaKeys = ['title', 'locale', 'translations', 'subtitle', 'output', 'animation', 'visual_preset', 'quality_profile', 'engineering_profile', 'repository', 'views', 'legend', 'viewBox'];
+  candidate.meta = Object.fromEntries(metaKeys.filter((key) => candidate.meta[key] !== undefined).map((key) => [key, candidate.meta[key]]));
   if (candidate.components.some((component) => component.sources?.length) && validRepository) {
     candidate.meta.repository = validRepository;
   } else if (candidate.meta.repository) {

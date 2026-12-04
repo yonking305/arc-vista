@@ -192,6 +192,13 @@ async function failJob(ctx, error) {
   if (ctx.kind === 'architecture') await syncSnapshot(ctx, { ...status, htmlPath: null });
 }
 
+function isSchemaFailure(message) {
+  const text = String(message || '');
+  return /schema validation failed/i.test(text)
+    || /additional properties|allowed values/i.test(text)
+    || /\/(?:meta|cards|components|connections|boundaries|legend|views)\b[^\n]*(?:must|required|invalid)/i.test(text);
+}
+
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   let candidate = null;
   let render = null;
@@ -243,6 +250,10 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     await beginStage(ctx, 'render', 'Archify 渲染与校验', 78);
     render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
     await endStage(ctx, render.ok, render.error);
+
+    if (!render.ok && isSchemaFailure(render.error)) {
+      throw new Error(`Archify schema 校验失败，已停止布局重试：${render.error}`);
+    }
 
     if (!render.ok) {
       await beginStage(ctx, 'autoroute', 'Archify 自动重排布局', 82);

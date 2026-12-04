@@ -146,6 +146,7 @@ test('truncates long source labels before Archify validation', async () => {
       diagram_type: 'architecture',
       components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: 'index.js', label: 'x'.repeat(80) }] }],
       connections: [],
+      meta: { title: 'App', output: 'architecture.html', owner: 'someone', internalNote: 'drop me' },
       cards: [
         { dot: 'blue', title: '入口', items: ['a'], unexpected: true },
         { dot: 'red', title: '风险', items: ['b'] },
@@ -156,6 +157,8 @@ test('truncates long source labels before Archify validation', async () => {
     assert.equal(sanitized.cards[0].dot, 'cyan');
     assert.equal(sanitized.cards[1].dot, 'rose');
     assert.deepEqual(Object.keys(sanitized.cards[0]).sort(), ['dot', 'items', 'title']);
+    assert.equal(sanitized.meta.owner, undefined);
+    assert.equal(sanitized.meta.internalNote, undefined);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
