@@ -28,11 +28,21 @@ export async function pickNativeDirectory(prompt = '选择 ArcVista 项目目录
   if (process.platform === 'win32') {
     const script = [
       'Add-Type -AssemblyName System.Windows.Forms',
+      // A hidden top-most owner keeps the folder dialog in front of Electron.
+      '$owner = New-Object System.Windows.Forms.Form',
+      '$owner.TopMost = $true',
+      '$owner.ShowInTaskbar = $false',
+      '$owner.Opacity = 0',
+      '$owner.StartPosition = \'CenterScreen\'',
+      '$owner.Show()',
       '$d = New-Object System.Windows.Forms.FolderBrowserDialog',
       `$d.Description = '${prompt.replaceAll("'", "''")}'`,
-      "if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }",
+      '$d.ShowNewFolderButton = $true',
+      '$result = $d.ShowDialog($owner)',
+      "if ($result -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }",
+      '$owner.Close()',
     ].join('; ');
-    const result = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]);
+    const result = await run('powershell.exe', ['-NoProfile', '-Sta', '-Command', script]);
     if (result.error) return { path: null, cancelled: false, available: true, error: result.stderr || result.error.message };
     return { path: result.stdout || null, cancelled: !result.stdout, available: true, error: null };
   }

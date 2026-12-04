@@ -158,9 +158,9 @@ window.__ModuleLoader__.load({
         --av-ink:#ece7d9; --av-ink-2:#c8c3b2; --av-muted:#8a8b77; --av-faint:#5d6252;
         --av-line:#242a20; --av-line-2:#323a2c; --av-line-3:#485240;
         --av-rust:#e26c3d; --av-rust-soft:#2a1912; --av-on-rust:#150f09; --av-sage:#aec274; --av-amber:#d9a84e; --av-danger:#e2664a;
-        --av-serif:"Fraunces","Noto Serif SC","Songti SC",serif;
-        --av-sans:"IBM Plex Sans","Noto Sans SC","PingFang SC",sans-serif;
-        --av-mono:"IBM Plex Mono","SFMono-Regular",Menlo,monospace;
+        --av-serif:"Fraunces","Noto Serif SC","Songti SC","Georgia",serif;
+        --av-sans:"IBM Plex Sans","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+        --av-mono:"IBM Plex Mono","Cascadia Mono","SFMono-Regular","Consolas",monospace;
         --av-af-paper:#0e120c; --av-af-dot:rgba(200,210,180,.10);
         --av-af-mask:#11160f; --av-af-lane-fill:#151b12; --av-af-lane-stroke:#273120; --av-af-arrow:#6f7a63;
         --av-af-text:#ece7d9; --av-af-text-muted:#a9a48f; --av-af-text-dim:#7d7968;
@@ -4225,8 +4225,7 @@ window.__ModuleLoader__.load({
         tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
-    const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
-    const PageStyle = () => [h('style', { key: 'av-css' }, css), h('link', { key: 'av-font', rel: 'stylesheet', href: FONT_HREF })];
+    const PageStyle = () => h('style', { key: 'av-css' }, css);
 
     function ArcVistaMain() {
       const [projects, setProjects] = useState([]);
@@ -4466,7 +4465,7 @@ window.__ModuleLoader__.load({
         descriptionTouched.current = false;
         setPath(selectedPath);
         setAddDetection(detection || null);
-        setDraftName(detection?.name || selectedPath.split('/').filter(Boolean).pop() || '');
+        setDraftName(detection?.name || selectedPath.split(/[\\/]/).filter(Boolean).pop() || '');
         setDraftDescription(detection?.description || '');
         setDescriptionNote('');
         setDescriptionBusy(true);
@@ -4895,8 +4894,13 @@ window.__ModuleLoader__.load({
             missingPlugins.length ? h('button', { className: 'av-btn primary', type: 'button', disabled: !canInstall, onClick: () => installSubplugins(missingPlugins.map((plugin) => plugin.id)) }, installRunning ? tr('安装中…','Installing…') : tr(`安装全部推荐（${missingPlugins.length}）`,`Install recommended (${missingPlugins.length})`)) : null,
             !subpluginsOnboarded ? h('button', { className: 'av-btn', type: 'button', onClick: dismissSubplugins }, tr('跳过后再说','Skip for now')) : null)),
         (!subpluginPlatform?.online || subpluginError) ? h('div', { className: 'av-plugin-onboard' },
-          h('b', null, subpluginPlatform?.online ? tr('安装服务异常','Install service unavailable') : tr('平台暂不可用，无法下载子插件','Platform unavailable; cannot download subplugins')),
-          h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置前端地址，并确认 platform/web 已部署 plugins/ 目录。','Configure the Web URL and make sure platform/web deploys plugins/.'))) : null,
+          h('b', null, subpluginPlatform?.online
+            ? tr('安装服务异常','Install service unavailable')
+            : platformHealth?.status === 'online'
+              ? tr('后端在线，但前端安装包地址不可用','Backend is online, but the platform-web package URL is unavailable')
+              : tr('前端地址暂不可用，无法下载子插件','The package URL is unavailable; subplugins cannot be downloaded')),
+          h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置前端地址，并确认 platform/web 已部署 plugins/ 目录。','Configure the Web URL and make sure platform/web deploys plugins/.')),
+          h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setSettingsOpen(true); setPluginsOpen(false); } }, tr('检查前端地址','Check Web URL'))) : null,
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
@@ -4984,11 +4988,7 @@ window.__ModuleLoader__.load({
         const style = document.createElement('style');
         style.textContent = css;
         document.head.appendChild(style);
-        const font = document.createElement('link');
-        font.rel = 'stylesheet';
-        font.href = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap';
-        document.head.appendChild(font);
-        ctx.effect(() => () => { style.remove(); font.remove(); });
+        ctx.effect(() => () => { style.remove(); });
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: 'arcvista', order: 20, label: 'ArcVista' }, ArcVistaIcon));
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'arcvista' }, ArcVistaMain));
       },

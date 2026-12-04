@@ -1106,6 +1106,24 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
 
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory' && segments[2] === 'native') {
         try {
+          // Prefer the host directory picker. In DSH this is the native
+          // platform dialog and avoids spawning a hidden PowerShell window.
+          if (picker?.kind === 'native' && typeof picker.pick === 'function') {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 120_000);
+            const selected = await picker.pick(controller.signal);
+            clearTimeout(timer);
+            if (!selected) {
+              send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+              return;
+            }
+            send(res, 200, { kind: 'native', path: selected });
+            return;
+          }
+          if (picker?.kind === 'browse') {
+            send(res, 409, { error: 'native_picker', message: '使用 DSH 界面选择目录' });
+            return;
+          }
           const result = await pickNativeDirectory();
           if (!result.available) {
             send(res, 501, { error: 'native_picker_unavailable', message: result.error || '当前操作系统没有可用的原生目录选择器' });
