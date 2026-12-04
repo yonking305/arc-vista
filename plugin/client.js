@@ -4829,7 +4829,7 @@ window.__ModuleLoader__.load({
           value: String(options.modelMaxTokens || 262144),
           onChange: (event) => setOptions((current) => ({ ...current, modelMaxTokens: Number(event.target.value) || 262144 })),
         }, [[8192, '8k'], [16384, '16k'], [32768, '32k'], [65536, '64k'], [131072, '128k'], [262144, '256k'], [393216, '384k']].map(([value, label]) => h('option', { key: value, value: String(value) }, `${label} tokens`)))),
-        settingRow(tr('模型调用超时', 'Model call timeout'), tr('所有分析业务单次模型调用的等待上限，默认 15 分钟；超时直接报错，不降级。', 'Maximum wait for every analysis model call; default 15 minutes, and timeout fails directly without fallback.'), h('select', {
+        settingRow(tr('模型调用超时', 'Model call timeout'), tr('摘要/Wiki/README 的单次等待上限；系统画像把该值作为模型分析与自动修复的总预算，默认 15 分钟。超时直接报错，不降级。', 'Per-call limit for summaries/Wiki/README; architecture uses it as the total budget for model analysis and automatic repair. Timeout fails directly without fallback.'), h('select', {
           className: 'av-select',
           value: String(options.modelTimeoutMs || 900000),
           onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 900000 })),

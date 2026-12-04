@@ -212,6 +212,9 @@ function candidateStats(candidate) {
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   let candidate = null;
   let render = null;
+  const modelBudgetMs = Math.max(60_000, Number(ctx.options?.modelTimeoutMs) || 900_000);
+  const repairDeadline = Date.now() + modelBudgetMs;
+  const maxRepairs = 4;
   try {
     await beginStage(ctx, 'context', '收集架构上下文', 6, {
       note: '读取快照与项目文件，生成模型可用的事实包；这一步不调用模型。',
@@ -246,7 +249,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       llm,
       modelSelection: selection,
       prompt,
-      timeoutMs: ctx.options?.modelTimeoutMs || 900_000,
+      timeoutMs: Math.max(30_000, Math.min(modelBudgetMs, repairDeadline - Date.now())),
       maxTokens: ctx.options?.maxTokens || 262_144,
     });
     ctx.status.attempts = (ctx.status.attempts || 0) + 1;
@@ -305,12 +308,14 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
 
     const renderFailure = render.error;
     let repairs = 0;
-    while (!render.ok && repairs < 2) {
+    while (!render.ok && repairs < maxRepairs) {
+      const remainingMs = repairDeadline - Date.now();
+      if (remainingMs < 15_000) break;
       repairs += 1;
       const beforeRepair = candidateStats(candidate);
-      await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4, {
+      await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/${maxRepairs}）`, Math.min(94, 80 + repairs * 3), {
         note: '把校验错误和当前 candidate 发给 DSH 模型，只让它修布局/字段，不再附带完整项目上下文。',
-        input: `第 ${repairs} 次修复 · ${beforeRepair.components} 组件 / ${beforeRepair.connections} 关系 · 错误：${render.error}`,
+        input: `第 ${repairs} 次修复 · ${beforeRepair.components} 组件 / ${beforeRepair.connections} 关系 · 剩余 ${Math.round(remainingMs / 1000)}s · 错误：${render.error}`,
       });
       const repairPrompt = {
         system: '你是 Archify 架构图布局修复器。只输出修正后的 architecture candidate JSON，不要解释。',
@@ -326,7 +331,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
         llm,
         modelSelection: selection,
         prompt: repairPrompt,
-        timeoutMs: ctx.options?.modelTimeoutMs || 900_000,
+        timeoutMs: Math.max(10_000, Math.min(remainingMs, 300_000)),
         maxTokens: Math.min(ctx.options?.maxTokens || 32_768, 32_768),
       });
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
@@ -342,7 +347,10 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
         output: `模型返回 ${afterRepair.components} 组件 / ${afterRepair.connections} 关系（修复前 ${beforeRepair.components}/${beforeRepair.connections}）· 重新渲染${render.ok ? '通过' : `失败：${render.error}`}`,
       });
     }
-    if (!render.ok) throw new Error(`Archify 渲染失败：${render.error || '布局校验未通过'}`);
+    if (!render.ok) {
+      const timedOut = Date.now() >= repairDeadline - 15_000;
+      throw new Error(`Archify 渲染失败：${render.error || '布局校验未通过'}${timedOut ? '；模型修复总时长已用完' : ''}`);
+    }
 
     await finishReady(ctx, { candidate, render, source: 'archify+model', warning: render.warning || null });
   } catch (error) {
