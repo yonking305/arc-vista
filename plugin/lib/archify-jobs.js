@@ -224,7 +224,7 @@ async function markReactUnavailable(ctx, error, kind) {
   });
 }
 
-function configureAgentTools(agentTools, tool, toolName) {
+function configureAgentTools(agentTools, tool, toolName, systemText = '', systemPrompt = null) {
   if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
   let globalNames = [];
   try {
@@ -234,6 +234,9 @@ function configureAgentTools(agentTools, tool, toolName) {
   }
   if (typeof agentTools.guard === 'function') {
     agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
+  }
+  if (systemText && systemPrompt?.section) {
+    systemPrompt.section({ name: 'arcvista-react-authoring', order: 500, text: systemText });
   }
   if (globalNames.length && typeof agentTools.restrict === 'function') {
     try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still blocks non-ArcVista calls */ }
@@ -313,7 +316,6 @@ async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { contex
   };
 
   const reactPrompt = [
-    prompt.system,
     prompt.user,
     '# ReAct 工具使用',
     `你有且只有一个工具：${toolName}。`,
@@ -335,7 +337,8 @@ async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { contex
       },
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
-        configureAgentTools(agentTools, tool, toolName);
+        const systemPrompt = agentCtx.systemPrompt || (typeof agentCtx.get === 'function' ? agentCtx.get('systemPrompt') : null);
+        configureAgentTools(agentTools, tool, toolName, prompt.system, systemPrompt);
       },
     });
   } catch (error) {
@@ -626,7 +629,6 @@ async function runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, 
   };
 
   const reactPrompt = [
-    prompt.system,
     prompt.user,
     '# ReAct 工具使用',
     `你有且只有一个工具：${toolName}。`,
@@ -647,7 +649,8 @@ async function runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, 
       },
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
-        configureAgentTools(agentTools, tool, toolName);
+        const systemPrompt = agentCtx.systemPrompt || (typeof agentCtx.get === 'function' ? agentCtx.get('systemPrompt') : null);
+        configureAgentTools(agentTools, tool, toolName, prompt.system, systemPrompt);
       },
     });
   } catch (error) {
