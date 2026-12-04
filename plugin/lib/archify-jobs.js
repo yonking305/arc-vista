@@ -112,7 +112,7 @@ async function syncSnapshot(ctx, patch = {}) {
   }).catch(() => {});
 }
 
-async function beginStage(ctx, key, label, progress) {
+async function beginStage(ctx, key, label, progress, details = null) {
   const stages = ctx.status.stages || [];
   const last = stages[stages.length - 1];
   if (last && !last.finishedAt) {
@@ -120,12 +120,12 @@ async function beginStage(ctx, key, label, progress) {
     last.durationMs = durationMs(last.startedAt);
     last.status = last.status || 'ok';
   }
-  stages.push({ key, label, startedAt: now(), finishedAt: null, durationMs: null, status: 'running' });
+  stages.push({ key, label, startedAt: now(), finishedAt: null, durationMs: null, status: 'running', ...(details ? { details } : {}) });
   await save(ctx, { status: 'running', stages, stage: key, stageLabel: label, progress });
   if (ctx.kind === 'architecture') await syncSnapshot(ctx);
 }
 
-async function endStage(ctx, ok = true, error = null) {
+async function endStage(ctx, ok = true, error = null, details = null) {
   const stages = ctx.status.stages || [];
   const last = stages[stages.length - 1];
   if (last) {
@@ -133,6 +133,7 @@ async function endStage(ctx, ok = true, error = null) {
     last.durationMs = durationMs(last.startedAt);
     last.status = ok ? 'ok' : 'failed';
     if (error) last.error = String(error).slice(0, 400);
+    if (details) last.details = { ...(last.details || {}), ...details };
   }
   await save(ctx, { stages });
 }
@@ -199,14 +200,28 @@ function isSchemaFailure(message) {
     || /\/(?:meta|cards|components|connections|boundaries|legend|views)\b[^\n]*(?:must|required|invalid)/i.test(text);
 }
 
+function candidateStats(candidate) {
+  return {
+    components: Array.isArray(candidate?.components) ? candidate.components.length : 0,
+    connections: Array.isArray(candidate?.connections) ? candidate.connections.length : 0,
+    cards: Array.isArray(candidate?.cards) ? candidate.cards.length : 0,
+    sources: Array.isArray(candidate?.components) ? candidate.components.reduce((count, item) => count + (item.sources?.length || 0), 0) : 0,
+  };
+}
+
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   let candidate = null;
   let render = null;
   try {
-    await beginStage(ctx, 'context', '收集架构上下文', 6);
+    await beginStage(ctx, 'context', '收集架构上下文', 6, {
+      note: '读取快照与项目文件，生成模型可用的事实包；这一步不调用模型。',
+      input: `快照 ${ctx.version} · 模块 ${snapshot?.payload?.modules?.length || 0} · 接口 ${snapshot?.payload?.endpoints?.length || 0} · 模式 ${ctx.options?.contextMode === 'sources' ? '扫描事实 + 源码片段' : '扫描事实'}`,
+    });
     const context = await buildArchitectureContext({ project: ctx.project, snapshot, options: ctx.options || {} });
     await save(ctx, { context: context.stats });
-    await endStage(ctx);
+    await endStage(ctx, true, null, {
+      output: `事实包 ${context.stats.characters || 0} 字符${context.stats.truncated ? '（已按上限截断）' : ''} · 文件路径 ${context.stats.files} · 配置 ${context.stats.configs} · 源码片段 ${context.stats.sources} · 证据路径 ${context.paths.length}`,
+    });
 
     const selection = ctx.selection || await resolveSelection(llm, modelSelection);
     await save(ctx, { model: modelMeta(selection) });
@@ -222,7 +237,11 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       context,
       customPrompt: ctx.options?.customPrompt || '',
     });
-    await beginStage(ctx, 'model', 'DSH 模型分析', 18);
+    const promptChars = (prompt?.system?.length || 0) + (prompt?.user?.length || 0);
+    await beginStage(ctx, 'model', 'DSH 模型分析', 18, {
+      note: 'DSH 模型按 Archify schema 生成候选 JSON；模型只产出 candidate，不直接画图。',
+      input: `${selection.provider} / ${selection.model} · prompt ${promptChars} 字符 · maxTokens ${ctx.options?.maxTokens || 262_144} · 超时 ${Math.round((ctx.options?.modelTimeoutMs || 900_000) / 1000)}s`,
+    });
     const draft = await draftArchitecture({
       llm,
       modelSelection: selection,
@@ -239,7 +258,10 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       model: { ...(modelMeta(selection) || {}), durationMs: draft.meta?.durationMs ?? null, status: draft.meta?.status || null },
       warning: draft.ok ? null : draft.error,
     });
-    await endStage(ctx, draft.ok, draft.ok ? null : draft.error);
+    const draftStats = candidateStats(draft.candidate);
+    await endStage(ctx, draft.ok, draft.ok ? null : draft.error, draft.ok
+      ? { output: `candidate ${draftStats.components} 组件 / ${draftStats.connections} 关系 / ${draftStats.cards} 卡片 · 模型输出 ${draft.meta?.chars || 0} 字符 · ${draft.meta?.durationMs || 0}ms` }
+      : { output: `未返回可用 candidate：${draft.error || '未知错误'}${draft.meta?.chars ? ` · 模型输出 ${draft.meta.chars} 字符` : ''}` });
     if (!draft.ok) throw new Error(`模型调用失败：${draft.error || '没有返回 candidate'}`);
 
     candidate = draft.candidate;
@@ -247,16 +269,26 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project));
     if (!candidate?.components?.length) throw new Error('模型返回的 candidate.components 为空。');
 
-    await beginStage(ctx, 'render', 'Archify 渲染与校验', 78);
+    const renderInput = candidateStats(candidate);
+    const renderMode = renderInput.sources ? 'finalize' : 'deliver';
+    await beginStage(ctx, 'render', 'Archify 渲染与校验', 78, {
+      note: 'Archify 先做 schema 校验，再做布局、连线路由和几何校验；全部通过才写出 architecture.html。',
+      input: `candidate ${renderInput.components} 组件 / ${renderInput.connections} 关系 / ${renderInput.cards} 卡片 · 来源 ${renderInput.sources} · ${renderMode} · quality ${QUALITY}`,
+    });
     render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
-    await endStage(ctx, render.ok, render.error);
+    await endStage(ctx, render.ok, render.error, render.ok
+      ? { output: `schema / 布局 / 路由 / 几何校验通过 · 已生成 architecture.html · ${render.componentCount} 组件 / ${render.connectionCount} 关系` }
+      : { output: `校验未通过，未生成 HTML：${render.error}` });
 
     if (!render.ok && isSchemaFailure(render.error)) {
       throw new Error(`Archify schema 校验失败，已停止布局重试：${render.error}`);
     }
 
     if (!render.ok) {
-      await beginStage(ctx, 'autoroute', 'Archify 自动重排布局', 82);
+      await beginStage(ctx, 'autoroute', 'Archify 自动重排布局', 82, {
+        note: '不调用模型。删除模型手工写的连线路由，按客户端/网关/服务/外部/数据分层重新计算 pos/size，再交给 Archify 自动路由。',
+        input: `渲染错误：${render.error} · candidate ${candidateStats(candidate).components} 组件 / ${candidateStats(candidate).connections} 关系`,
+      });
       for (const connection of candidate.connections || []) {
         delete connection.fromSide;
         delete connection.toSide;
@@ -266,14 +298,20 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       }
       applyLayeredLayout(candidate.components);
       render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
-      await endStage(ctx, render.ok, render.error);
+      await endStage(ctx, render.ok, render.error, {
+        output: `已按 6/4 列分层重排 ${candidateStats(candidate).components} 个组件并清空手工路由 · 重新渲染${render.ok ? '通过' : `仍失败：${render.error}`}`,
+      });
     }
 
     const renderFailure = render.error;
     let repairs = 0;
     while (!render.ok && repairs < 2) {
       repairs += 1;
-      await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4);
+      const beforeRepair = candidateStats(candidate);
+      await beginStage(ctx, `repair-${repairs}`, `模型修复布局（${repairs}/2）`, 80 + repairs * 4, {
+        note: '把校验错误和当前 candidate 发给 DSH 模型，只让它修布局/字段，不再附带完整项目上下文。',
+        input: `第 ${repairs} 次修复 · ${beforeRepair.components} 组件 / ${beforeRepair.connections} 关系 · 错误：${render.error}`,
+      });
       const repairPrompt = {
         system: '你是 Archify 架构图布局修复器。只输出修正后的 architecture candidate JSON，不要解释。',
         user: [
@@ -294,12 +332,15 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       ctx.status.attempts = (ctx.status.attempts || 0) + 1;
       await save(ctx, { attempts: ctx.status.attempts });
       if (!repaired.ok) {
-        await endStage(ctx, false, repaired.error);
+        await endStage(ctx, false, repaired.error, { output: `模型没有返回可用 candidate：${repaired.error || '未知错误'}` });
         throw new Error(`Archify 渲染失败：${renderFailure}；模型修复失败：${repaired.error || '没有返回 candidate'}`);
       }
       candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
+      const afterRepair = candidateStats(candidate);
       render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
-      await endStage(ctx, render.ok, render.error);
+      await endStage(ctx, render.ok, render.error, {
+        output: `模型返回 ${afterRepair.components} 组件 / ${afterRepair.connections} 关系（修复前 ${beforeRepair.components}/${beforeRepair.connections}）· 重新渲染${render.ok ? '通过' : `失败：${render.error}`}`,
+      });
     }
     if (!render.ok) throw new Error(`Archify 渲染失败：${render.error || '布局校验未通过'}`);
 

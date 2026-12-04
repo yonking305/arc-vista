@@ -960,6 +960,27 @@ window.__ModuleLoader__.load({
       .av-page .av-af-stage.ok { color:var(--av-sage); border-color:rgba(174,194,116,.3); }
       .av-page .av-af-stage.running { color:var(--av-amber); border-color:rgba(217,168,78,.35); }
       .av-page .av-af-stage.failed { color:var(--av-danger); border-color:rgba(226,102,74,.35); }
+      .av-page .av-af-process { margin-top:10px; border:1px solid var(--av-line-2); border-radius:2px; background:rgba(0,0,0,.08); }
+      .av-page .av-af-process.compact { margin:0; border:0; border-top:1px solid var(--av-line); background:transparent; }
+      .av-page .av-af-process summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; color:var(--av-ink-2); font:9px var(--av-mono); letter-spacing:.08em; cursor:pointer; list-style:none; }
+      .av-page .av-af-process summary::-webkit-details-marker { display:none; }
+      .av-page .av-af-process summary b { color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-af-process summary span { color:var(--av-faint); }
+      .av-page .av-af-process-list { border-top:1px solid var(--av-line); }
+      .av-page .av-af-process-step { padding:8px 10px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-af-process-step:last-child { border-bottom:0; }
+      .av-page .av-af-process-head { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--av-ink-2); font:9px var(--av-mono); }
+      .av-page .av-af-process-head em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-af-process-step.ok .av-af-process-head > span { color:var(--av-sage); }
+      .av-page .av-af-process-step.failed .av-af-process-head > span { color:var(--av-danger); }
+      .av-page .av-af-process-step.running .av-af-process-head > span { color:var(--av-amber); }
+      .av-page .av-af-process-note { margin:4px 0; color:var(--av-faint); font-size:9px; line-height:1.5; }
+      .av-page .av-af-process-io { display:grid; grid-template-columns:28px minmax(0,1fr); gap:5px; margin:3px 0 0; color:var(--av-muted); font-size:9px; line-height:1.5; }
+      .av-page .av-af-process-io b { color:var(--av-faint); font:8px var(--av-mono); font-weight:400; padding-top:1px; }
+      .av-page .av-af-process-io span { overflow-wrap:anywhere; }
+      .av-page .av-af-process-io.output span { color:var(--av-ink-2); }
+      .av-page .av-af-process-step code { display:block; margin-top:4px; color:var(--av-danger); font:9px/1.5 var(--av-mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+      .av-page .av-af-process.compact summary { padding-top:9px; padding-bottom:9px; }
       .av-page .av-arch-dialog { width:min(640px,100%); max-height:86vh; overflow:auto; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); box-shadow:0 30px 90px rgba(0,0,0,.5); }
       .av-page .av-arch-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:18px 20px 14px; border-bottom:1px solid var(--av-line); }
       .av-page .av-arch-dialog-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); letter-spacing:-.02em; }
@@ -2324,7 +2345,9 @@ window.__ModuleLoader__.load({
       }
       const fix = text.match(/Suggested fix:\s*([^\n]+)/i)?.[1]?.trim();
       if (fix) advice.push(`${tr('Archify 的几何定位：', 'Archify geometry fix: ')}${fix}${tr('。重新生成时让模型按此调整标签位置。', ' Ask the model to apply it on regeneration.')}`);
-      if (/overlap|label|layout|布局|重叠|越界/i.test(text)) {
+      if (/schema validation|additional properties|allowed values|must be equal|must NOT have|\/meta|\/cards|\/components/i.test(text)) {
+        advice.push(tr('这是候选 JSON 的 schema 字段问题，不是画布布局问题；插件的清理层应已处理常见字段。若仍出现，请重启 DSH 后重新生成，并把错误发回。', 'This is a candidate JSON schema issue, not a canvas layout issue. The sanitizer should handle common fields; restart DSH and regenerate, and report the error if it persists.'));
+      } else if (/overlap|label|layout|布局|重叠|越界/i.test(text)) {
         advice.push(tr('这是布局 / 标签冲突：换一个模型重新生成，或在自定义提示词中要求合并基础设施节点、减少非主干连接并避免标签重叠。', 'This is a layout / label collision: regenerate with another model, or ask the custom prompt to merge infrastructure nodes, reduce non-trunk edges and avoid label overlaps.'));
         advice.push(tr('手动生成时可以把这条错误贴进「自定义提示词」，让模型优先修复该几何冲突。', 'Paste this error into the custom prompt so the model prioritizes that geometry conflict.'));
       }
@@ -2346,6 +2369,23 @@ window.__ModuleLoader__.load({
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) return '—';
       return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function ArchifyProcess({ stages, defaultOpen = false, compact = false }) {
+      if (!Array.isArray(stages) || !stages.length) return null;
+      return h('details', { className: `av-af-process ${compact ? 'compact' : ''}`, open: defaultOpen || undefined },
+        h('summary', null, h('b', null, tr('生成过程', 'Generation process')), h('span', null, `${stages.length} ${tr('步', 'steps')}`)),
+        h('div', { className: 'av-af-process-list' }, stages.map((stage, index) => {
+          const details = stage.details || {};
+          return h('div', { key: `${stage.key || index}-${index}`, className: `av-af-process-step ${stage.status || 'running'}` },
+            h('div', { className: 'av-af-process-head' },
+              h('span', null, `${stage.status === 'ok' ? '✓' : stage.status === 'failed' ? '×' : '•'} ${stage.label || stage.key}`),
+              stage.durationMs ? h('em', null, afDuration(stage.durationMs)) : null),
+            details.note ? h('p', { className: 'av-af-process-note' }, details.note) : null,
+            details.input ? h('div', { className: 'av-af-process-io' }, h('b', null, tr('输入', 'In')), h('span', null, details.input)) : null,
+            details.output ? h('div', { className: 'av-af-process-io output' }, h('b', null, tr('输出', 'Out')), h('span', null, details.output)) : null,
+            stage.error ? h('code', null, stage.error) : null);
+        })));
     }
 
     function ArchifyArtifactView({ artifact, projectId, maxTokens, modelTimeoutMs, onRegenerate, busy = false }) {
@@ -2771,6 +2811,8 @@ window.__ModuleLoader__.load({
           h('ul', null, card.items.map((item, index) => h('li', { key: index }, item)))))
           : h('p', { className: 'av-af-none', style: { padding: '0 13px 12px' } }, tr('产物没有附带要点卡片。','No notes cards in this artifact.')));
 
+      const processBlock = h(ArchifyProcess, { stages: artifact.stages || [], compact: true });
+
       const nodeIndex = h('div', null,
         h('div', { className: 'av-af-rail-head' }, tr('节点索引','Node index'), h('span', null, `${visibleNodes.length}/${nodes.length}`)),
         h('div', { className: 'av-af-index' }, visibleNodes.map((node) => h('button', {
@@ -2869,7 +2911,7 @@ window.__ModuleLoader__.load({
             h('span', null, pathSummary),
             h('button', { type: 'button', onClick: () => { setPathFrom(''); setPathTo(''); } }, tr('清除','Clear'))) : null,
           h('div', { className: 'av-af-hint' }, tr('拖拽平移 · 点击节点查看来源','Drag to pan · click a node for sources'))),
-          h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, nodeIndex)),
+          h('aside', { className: 'av-af-rail' }, selectedNode ? passport : cardsBlock, processBlock, nodeIndex)),
         h('div', { className: 'av-af-foot' },
           h('span', null, `${nodes.length} ${tr('个节点','nodes')} · ${connections.length} ${tr('条关系','relationships')} · ${artifact.evidence?.referenceCount || 0} ${tr('处源码引用','source refs')}${artifact.generatedAt ? ` · ${tr('产物','Artifact')} ${afMoment(artifact.generatedAt)}` : ''}${artifact.durationMs ? ` · ${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}` : ''}${drillSummary.ready ? ` · ${drillSummary.ready} ${tr('个已下钻','drilled')}` : ''}${drillSummary.running ? ` · ${drillSummary.running} ${tr('个分析中','analyzing')}` : ''}${drillSummary.failed ? ` · ${drillSummary.failed} ${tr('个下钻中断','drilldown interrupted')}` : ''}`),
           h('div', { className: 'av-af-foot-right' },
@@ -3670,6 +3712,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'av-progress' }, h('i', { style: { width: `${archifyProgress}%` } })),
               h('div', { className: 'av-af-meta-line' }, `${archifyForVersion?.stageLabel || tr('准备中', 'Preparing')} · ${tr('已用', 'Elapsed')} ${afDuration(archifyElapsed)} · ${archifyModelLabel}${archifyForVersion?.attempts ? ` · ${tr('第', 'Attempt')} ${archifyForVersion.attempts} ${tr('次模型调用', 'model call')}` : ''}`),
               archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
+              archifyStages.length ? h(ArchifyProcess, { stages: archifyStages, defaultOpen: true }) : null,
               h('p', { className: 'av-af-state-note' }, tr('任务在本地 Host 后台运行，离开页面不会中断。生成完成后这里会自动加载。', 'Runs in the local host; leaving this page does not interrupt it. The diagram loads here when ready.')))
             : archifyStatus === 'failed' || archifyStatus === 'interrupted'
               ? h('div', { className: 'av-af-state' },
@@ -3680,6 +3723,7 @@ window.__ModuleLoader__.load({
                   h('strong', null, tr('修复建议', 'Repair suggestions')),
                   h('ul', null, archifyFailureAdvice.map((item, index) => h('li', { key: index }, item)))) : null,
                 archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
+                archifyStages.length ? h(ArchifyProcess, { stages: archifyStages, defaultOpen: true }) : null,
                 h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
                 h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('重新生成', 'Regenerate')))
               : h('div', { className: 'av-af-state' },

@@ -152,7 +152,7 @@ test('truncates long source labels before Archify validation', async () => {
     const candidate = {
       schema_version: 1,
       diagram_type: 'architecture',
-      components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: 'index.js', label: 'x'.repeat(80) }] }],
+      components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: '../outside.js', label: 'outside' }, { path: 'index.js', label: 'x'.repeat(80) }] }],
       connections: [],
       meta: { title: 'App', output: 'architecture.html', owner: 'someone', internalNote: 'drop me' },
       cards: [
@@ -161,6 +161,7 @@ test('truncates long source labels before Archify validation', async () => {
       ],
     };
     const sanitized = sanitizeCandidate(candidate, { path: root }, { provider: 'github', revision: 'a'.repeat(40), url: 'https://github.com/a/b' });
+    assert.equal(sanitized.components[0].sources.length, 1);
     assert.equal(sanitized.components[0].sources[0].label.length, 48);
     assert.equal(sanitized.cards[0].dot, 'cyan');
     assert.equal(sanitized.cards[1].dot, 'rose');
@@ -270,6 +271,9 @@ test('HTTP API reads the artifact bound to a snapshot version', async () => {
       const generatedReady = await waitForArchitecture(base, 'acme', '#2');
       assert.equal(generatedReady.available, true);
       assert.equal(generatedReady.status, 'ready');
+      assert.ok(generatedReady.stages.some((stage) => stage.key === 'context' && stage.details?.input && stage.details?.output));
+      assert.ok(generatedReady.stages.some((stage) => stage.key === 'model' && /candidate/.test(stage.details?.output || '')));
+      assert.ok(generatedReady.stages.some((stage) => stage.key === 'render' && /architecture\.html/.test(stage.details?.output || '')));
       const secondSnapshot = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v002.json'), 'utf8'));
       assert.equal(secondSnapshot.payload.architecture.status, 'ready');
     } finally {

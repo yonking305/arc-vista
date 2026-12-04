@@ -216,9 +216,11 @@ function cleanSources(list, project, repository) {
   const result = [];
   const counts = new Map();
   for (const source of list.slice(0, 3)) {
-    const rel = String(source?.path || '').replace(/\\/g, '/');
-    if (!rel) continue;
-    const absolute = path.join(project.path, rel);
+    const rel = String(source?.path || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!rel || path.isAbsolute(rel) || rel.split('/').includes('..') || /(^|\/)\.git(\/|$)/.test(rel)) continue;
+    const projectRoot = path.resolve(project.path);
+    const absolute = path.resolve(projectRoot, rel);
+    if (absolute !== projectRoot && !absolute.startsWith(`${projectRoot}${path.sep}`)) continue;
     if (!existsSync(absolute)) continue;
     if (!counts.has(absolute)) counts.set(absolute, sourceLineCount(absolute));
     const lineCount = counts.get(absolute);
