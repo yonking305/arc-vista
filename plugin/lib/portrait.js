@@ -272,6 +272,33 @@ function normalizeCardDot(value) {
   return CARD_DOT_ALIASES[text] || 'slate';
 }
 
+function textCells(value) {
+  let cells = 0;
+  for (const char of String(value || '')) {
+    const code = char.codePointAt(0);
+    cells += code > 0x2e7f ? 2 : 1;
+  }
+  return cells;
+}
+
+function shortenConnectionLabel(value, maxCells = 16) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!text || textCells(text) <= maxCells) return text;
+  const http = text.match(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE)\s+(.+)$/i);
+  if (http) {
+    const segments = http[2].split('/').filter(Boolean);
+    const tail = segments.slice(-1)[0] || '';
+    const compact = `${http[1].toUpperCase()} /…/${tail}`;
+    if (textCells(compact) <= maxCells) return compact;
+  }
+  let out = '';
+  for (const char of text) {
+    if (textCells(`${out}${char}…`) > maxCells) break;
+    out += char;
+  }
+  return `${out.trimEnd()}…`;
+}
+
 function normalizeConnectionVariant(value) {
   const text = String(value || '').toLowerCase().trim();
   if (CONNECTION_VARIANTS.has(text)) return text;
@@ -304,12 +331,20 @@ export function sanitizeCandidate(candidate, project, repository) {
   });
   const ids = new Set(candidate.components.map((component) => component.id));
   if (Array.isArray(candidate.connections)) {
-    candidate.connections = candidate.connections.map((connection) => ({
-      ...connection,
-      from: idMap.get(String(connection?.from || '')) || String(connection?.from || ''),
-      to: idMap.get(String(connection?.to || '')) || String(connection?.to || ''),
-      variant: normalizeConnectionVariant(connection?.variant),
-    })).filter((connection) => ids.has(connection.from) && ids.has(connection.to) && connection.from !== connection.to);
+    candidate.connections = candidate.connections.map((connection) => {
+      const next = {
+        ...connection,
+        from: idMap.get(String(connection?.from || '')) || String(connection?.from || ''),
+        to: idMap.get(String(connection?.to || '')) || String(connection?.to || ''),
+        variant: normalizeConnectionVariant(connection?.variant),
+      };
+      if (typeof next.label === 'string') {
+        const label = shortenConnectionLabel(next.label);
+        if (label) next.label = label;
+        else delete next.label;
+      }
+      return next;
+    }).filter((connection) => ids.has(connection.from) && ids.has(connection.to) && connection.from !== connection.to);
   }
   if (Array.isArray(candidate.cards)) {
     candidate.cards = candidate.cards.filter((card) => card && typeof card === 'object').map((card) => ({

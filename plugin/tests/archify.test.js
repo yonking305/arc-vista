@@ -159,8 +159,11 @@ test('truncates long source labels before Archify validation', async () => {
     const candidate = {
       schema_version: 1,
       diagram_type: 'architecture',
-      components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: '../outside.js', label: 'outside' }, { path: 'index.js', label: 'x'.repeat(80) }] }],
-      connections: [],
+      components: [
+        { id: 'app', type: 'backend', label: 'App', sources: [{ path: '../outside.js', label: 'outside' }, { path: 'index.js', label: 'x'.repeat(80) }] },
+        { id: 'api', type: 'backend', label: 'API' },
+      ],
+      connections: [{ from: 'app', to: 'api', label: 'GET /api/internal/users/{userId}/addresses/{addressId}' }],
       meta: { title: 'App', output: 'architecture.html', owner: 'someone', internalNote: 'drop me' },
       cards: [
         { dot: 'blue', title: '入口', items: ['a'], unexpected: true },
@@ -175,6 +178,7 @@ test('truncates long source labels before Archify validation', async () => {
     assert.deepEqual(Object.keys(sanitized.cards[0]).sort(), ['dot', 'items', 'title']);
     assert.equal(sanitized.meta.owner, undefined);
     assert.equal(sanitized.meta.internalNote, undefined);
+    assert.ok(sanitized.connections[0].label.length <= 16);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
