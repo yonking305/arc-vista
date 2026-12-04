@@ -1106,6 +1106,12 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
       .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
+      .av-page .av-plugin-onboard-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; }
+      .av-page .av-url-row { display:flex; align-items:center; gap:7px; min-width:0; }
+      .av-page .av-url-row .av-api-input { min-width:0; flex:1; }
+      .av-page .av-url-status { color:var(--av-faint); font:8px var(--av-mono); white-space:nowrap; }
+      .av-page .av-url-status.ok { color:var(--av-sage); }
+      .av-page .av-url-status.error { color:var(--av-danger); white-space:normal; }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
       .av-page .av-plugin-version { margin-top:10px; }
@@ -1515,6 +1521,12 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
       .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
+      .av-page .av-plugin-onboard-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; }
+      .av-page .av-url-row { display:flex; align-items:center; gap:7px; min-width:0; }
+      .av-page .av-url-row .av-api-input { min-width:0; flex:1; }
+      .av-page .av-url-status { color:var(--av-faint); font:8px var(--av-mono); white-space:nowrap; }
+      .av-page .av-url-status.ok { color:var(--av-sage); }
+      .av-page .av-url-status.error { color:var(--av-danger); white-space:normal; }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
       .av-page .av-plugin-version { margin-top:10px; }
@@ -4247,6 +4259,7 @@ window.__ModuleLoader__.load({
       const [subpluginJob, setSubpluginJob] = useState(null);
       const [uninstalling, setUninstalling] = useState('');
       const [subpluginError, setSubpluginError] = useState('');
+      const [frontendCheck, setFrontendCheck] = useState({ status: 'idle', message: '' });
       const [subpluginsOnboarded, setSubpluginsOnboarded] = useState(() => window.localStorage.getItem('arcvista.subpluginsOnboarded') === '1');
       const [copiedPlugin, setCopiedPlugin] = useState('');
       const [folderBusy, setFolderBusy] = useState(false);
@@ -4396,6 +4409,21 @@ window.__ModuleLoader__.load({
           setSubpluginError(String(failure?.message || failure));
         } finally {
           setSubpluginsLoaded(true);
+        }
+      };
+      const checkFrontend = async () => {
+        setFrontendCheck({ status: 'checking', message: '' });
+        try {
+          const response = await fetch(`/arcvista/api/subplugins?packageUrl=${encodeURIComponent(webUrl.trim())}`);
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '检测失败');
+          if (!data?.platform?.online) throw new Error(data?.platform?.error || data?.error || '清单不可用');
+          setSubplugins(data.items || []);
+          setSubpluginPlatform(data.platform);
+          const count = (data.items || []).filter((plugin) => plugin.downloadable).length;
+          setFrontendCheck({ status: 'ok', message: `清单可用 · ${count} 个组件` });
+        } catch (failure) {
+          setFrontendCheck({ status: 'error', message: String(failure?.message || failure) });
         }
       };
       useEffect(() => { loadSubplugins(); }, [refreshToken, webUrl]);
@@ -4711,12 +4739,12 @@ window.__ModuleLoader__.load({
       const syncPanel = panel(tr('远程同步', 'Remote sync'), syncReady ? 'ON' : 'OFF', [
         settingRow(tr('启用远程同步', 'Enable remote sync'), tr('关闭时，系统详情页不显示同步按钮。', 'When off, the sync action is hidden in project detail.'), toggle(syncEnabled, () => setSyncEnabled(!syncEnabled))),
         settingRow(tr('服务器地址', 'Server URL'), tr('插件把脱敏后的项目元数据推送到这个平台后端。', 'Project metadata is pushed to this platform backend.'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
-        settingRow(tr('前端地址', 'Web URL'), tr('platform/web 的部署地址；子插件安装包从这里的 /plugins/ 下载。', 'The platform/web deployment URL; subplugin packages download from its /plugins/ path.'), h('input', { className: 'av-api-input', type: 'url', value: webUrl, onChange: (event) => setWebUrl(event.target.value), placeholder: 'http://127.0.0.1:5173' })),
-        settingRow(tr('同步范围', 'Sync scope'), tr('项目摘要、快照、SDD 需求与插件状态；不含源码。', 'Project summary, snapshots, SDD requirements and plugin state; never source code.'), h('span', { className: 'av-sr-val' }, tr('仅元数据', 'Metadata only'))),
         settingRow(tr('健康探测', 'Health probe'), tr('每 10 秒请求平台 /api/health，检测服务是否在线。', 'Requests platform /api/health every 10 seconds.'), h('div', { className: 'av-health' },
           h('span', { className: `av-health-dot ${platformHealth.status}` }, platformHealth.status === 'online' ? tr('服务正常', 'Online') : platformHealth.status === 'offline' ? tr('连接失败', 'Offline') : platformHealth.status === 'checking' ? tr('检测中', 'Checking') : tr('未开启', 'Idle')),
           platformHealth.latencyMs != null && h('em', null, `${platformHealth.latencyMs}ms`),
           h('button', { className: 'av-btn sm', type: 'button', disabled: !syncReady, onClick: () => probePlatform(platformUrl) }, tr('立即检测', 'Test')))),
+        settingRow(tr('前端地址', 'Web URL'), tr('platform/web 的部署地址；子插件安装包从这里的 /plugins/ 下载。', 'The platform/web deployment URL; subplugin packages download from its /plugins/ path.'), h('div', { className: 'av-url-row' }, h('input', { className: 'av-api-input', type: 'url', value: webUrl, onChange: (event) => { setWebUrl(event.target.value); setFrontendCheck({ status: 'idle', message: '' }); }, placeholder: 'http://127.0.0.1:5173' }), h('button', { className: 'av-btn sm', type: 'button', disabled: frontendCheck.status === 'checking', onClick: checkFrontend }, frontendCheck.status === 'checking' ? tr('检测中…','Checking…') : tr('检测','Check')), h('span', { className: `av-url-status ${frontendCheck.status}` }, frontendCheck.message))),
+        settingRow(tr('同步范围', 'Sync scope'), tr('项目摘要、快照、SDD 需求与插件状态；不含源码。', 'Project summary, snapshots, SDD requirements and plugin state; never source code.'), h('span', { className: 'av-sr-val' }, tr('仅元数据', 'Metadata only'))),
         syncEnabled && !syncReady && h('div', { className: 'av-settings-warning' }, tr('请填写以 http:// 或 https:// 开头的服务器地址。', 'Enter a server URL starting with http:// or https://.')),
       ]);
       const modelPanel = panel(tr('分析与模型', 'Analysis & model'), 'DSH NATIVE', [
@@ -4900,7 +4928,7 @@ window.__ModuleLoader__.load({
               ? tr('后端在线，但前端安装包地址不可用','Backend is online, but the platform-web package URL is unavailable')
               : tr('前端地址暂不可用，无法下载子插件','The package URL is unavailable; subplugins cannot be downloaded')),
           h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置前端地址，并确认 platform/web 已部署 plugins/ 目录。','Configure the Web URL and make sure platform/web deploys plugins/.')),
-          h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setSettingsOpen(true); setPluginsOpen(false); } }, tr('检查前端地址','Check Web URL'))) : null,
+          h('div', { className: 'av-plugin-onboard-actions' }, h('button', { className: 'av-btn sm', type: 'button', disabled: frontendCheck.status === 'checking', onClick: checkFrontend }, frontendCheck.status === 'checking' ? tr('检测中…','Checking…') : tr('检测前端','Check frontend')), h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setSettingsOpen(true); setPluginsOpen(false); } }, tr('去设置','Settings')), frontendCheck.message ? h('span', { className: `av-url-status ${frontendCheck.status}` }, frontendCheck.message) : null)) : null,
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
