@@ -141,19 +141,19 @@ Supervisor
 - 部分快照必须由用户显式确认，快照标记 `partial: true` 和缺失模块；
 - 会话删除失败时项目仍移除，但返回 `agentCleanupError` 和可重试的 session id。
 
-## 随包子插件
+## 子插件分发
 
-安装 dsh-arcvista 时，bundle 会把以下组件一起带入 DSH profile：
+核心包不再携带重型子插件。首次进入 ArcVista 生态圈时，按需从当前平台下载并安装：
 
 - Comet（bundle：Host 守卫 + Client UI + `rules/`）
 - Superpowers（Host 插件：技能 + 启动提示词）
 - OpenSpec（Host 插件：技能 + `/opsx-*` 命令）
-- Archify（随包 skill）
-- Graphify（内置代码图谱运行时）
+- Archify（本地 skill + 渲染器）
+- Graphify（代码图谱运行时）
 
 ### 体积
 
-当前随包资源以本地 `du -sh` / `du -shL` 实测（解压后）：
+以下是待分发的资源体积（解压后，不再随核心 npm 包携带）：
 
 | 组件 | 目录 | 大小 | 主要占用 |
 |---|---|---:|---|
@@ -163,9 +163,9 @@ Supervisor
 | Superpowers | `node_modules/dsh-superpowers/` | **1.5 MB** | 技能与启动提示词 |
 | OpenSpec | `node_modules/dsh-openspec-opsx/` | **424 KB** | 技能与 `/opsx-*` 命令 |
 | Schemastery | `node_modules/@deepseek-ai/schemastery/` | **132 KB** | 配置 schema 依赖 |
-| **合计** | 以上随包资源 | **约 131 MB** | Graphify 与 Comet 占绝大部分 |
+| **合计** | 以上待分发资源 | **约 131 MB** | Graphify 与 Comet 占绝大部分 |
 
-插件目录本身（不含 `node_modules`）约 **106 MB**；再加上 bundled dependencies，随包资源约 **131 MB**。npm 打包后 tarball 约 **43.3 MB**（解压约 216 MB）。Graphify 运行时和 Archify 示例是体积主要来源；如果发布时上传失败，优先考虑拆分运行时或排除 `skills/archify/examples/`，而不是减少核心代码。
+这些资源由 `platform/web/public/plugins/` 分发；当前构建产物约 **23.8 MB**（5 个 tgz + manifest），核心 `dsh-arcvista` npm 包约 **0.33 MB**。Graphify 运行时和 Archify 示例是体积主要来源，因此不再打进核心包。
 
 这几个依赖包和 Archify 的技能看起来都能放进 `skills/`，但实际类型不同：
 
@@ -177,7 +177,31 @@ Supervisor
 | `dsh-openspec-opsx` | Host 插件 | `inject: ['skills', 'commands']`；除技能外还注册 `/opsx-*` 命令 |
 | `@deepseek-ai/schemastery` | 普通依赖库 | 不是技能；作为 npm 依赖解析的配置 schema 库，不能通过 `SKILL.md` 注册 |
 
-`skills/` 的注册逻辑见 [index.js](index.js)：它只读取 `SKILL.md` 并调用 `ctx.skills.register`，不会执行插件代码；Comet / Superpowers / OpenSpec 由 [cordis.patch.yml](cordis.patch.yml) 作为 bundle 行挂载。`plugin/node_modules` 中的这些包只是 pnpm 安装产物，不提交 Git；发布 / 离线包时由 `bundledDependencies` 携带。
+`skills/` 的注册逻辑见 [index.js](index.js)：它扫描旧内置目录和 `~/.dsh/arcvista/packages/archify/`，读取 `SKILL.md` 并调用 `ctx.skills.register`，不会执行插件代码。Comet / Superpowers / OpenSpec 安装后由各自的 `cordis.patch.yml` 挂载到当前 profile；核心 ArcVista patch 不再包含这些行。构建脚本所需的 Comet 等源码放在 `devDependencies`，不会进入核心包。
+
+### 打包与部署
+
+在仓库根目录执行：
+
+```bash
+pnpm build:subplugins
+```
+
+它会读取当前 `plugin/node_modules`、`plugin/skills/archify` 和 `plugin/subplugins/graphify`，生成完全自包含的 tgz 和 `manifest.json`：
+
+```text
+platform/web/public/plugins/
+├── manifest.json
+├── comet/<version>/comet-<version>.tgz
+├── superpowers/<version>/superpowers-<version>.tgz
+├── openspec/<version>/openspec-<version>.tgz
+├── archify/<version>/archify-<version>.tgz
+└── graphify/<version>/graphify-<version>.tgz
+```
+
+Vite 会把 `public/plugins` 复制到 `dist/plugins`，随平台前端一起部署。生成物被 `platform/web/public/plugins/.gitignore` 忽略，部署流水线必须在构建前执行该命令。
+
+首次进入生态圈时，ArcVista 会检查本地版本；缺失或旧版本会显示「安装 / 更新」。Host 下载后校验 SHA-256，再解压到 `~/.dsh/arcvista/packages/`；Comet 等交给 DSH plugin manager，Archify/Graphify 作为本地资源注册。
 
 插件面板每张卡片底部显示子插件实际目录并可一键复制。
 
@@ -191,7 +215,7 @@ Supervisor
 dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 ```
 
-装好后 DSH Host 会挂载 `/arcvista`。
+装好后 DSH Host 会挂载 `/arcvista`。核心包不包含 Comet、Superpowers、OpenSpec、Archify、Graphify 的重型资源；首次进入「插件」生态圈时，从平台静态目录安装子插件。
 
 > 更新插件源码后，刷新页面只会重载 Client half；`/arcvista` API 所在的 Host half 需要重启 DSH（或禁用 / 启用一次 bundle）才会加载新代码。
 
@@ -220,6 +244,9 @@ GET  /arcvista/api/dsh/bundles/:name/versions
 POST /arcvista/api/dsh/bundles/:name/enabled  { enabled }
 POST /arcvista/api/dsh/bundles/:name/update   { version }
 POST /arcvista/api/dsh/bundles/install        { spec }  # 需 allowlist
+GET  /arcvista/api/subplugins?platformUrl=...  # 本地状态 + 平台清单
+POST /arcvista/api/subplugins/install           { ids, platformUrl }
+GET  /arcvista/api/subplugins/install/:jobId    # 安装进度
 GET  /arcvista/api/directory?path=...
 GET  /arcvista/api/capabilities
 ```
@@ -228,7 +255,7 @@ GET  /arcvista/api/capabilities
 
 ## 代码图谱（Graphify）
 
-Graphify 运行时随插件内置，无需额外安装，也没有引擎选项。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
+Graphify 作为子插件按需安装，首次使用前在生态圈安装；开发环境仍兼容 `plugin/subplugins/graphify` 旧内置目录。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
 
 ## DSH 运行时桥
 

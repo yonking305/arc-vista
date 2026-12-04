@@ -2,7 +2,7 @@
 
 > 插件端在本地看清系统，平台端让组织看清项目。
 
-**v1.0.0** — 代码库从旧版单插件重写为「DSH 插件端 + Graphify 代码图谱 + 平台端」。旧实现保留在 `main` 分支；本分支不保证向后兼容。
+**v1.0.1** — 代码库从旧版单插件重写为「DSH 插件端 + Graphify 代码图谱 + 平台端」。旧实现保留在 `main` 分支；本分支不保证向后兼容。
 
 ![DSH 插件端 · 系统总体架构](docs/screenshots/plugin-archify.png)
 
@@ -35,6 +35,7 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 
 - **项目矩阵**：状态列显示分析中、分析失败、已接入、需关注与风险；分析期间实时刷新，禁止重复分析与移除；
 - **导入**：根清单只读识别；项目描述默认由 README.md + DSH 模型生成，可手动修改；
+- **子插件按需安装**：核心包保持轻量；首次进入生态圈从平台静态目录下载并校验 tgz，安装 Comet / Superpowers / OpenSpec / Archify / Graphify；
 - **系统画像**：Archify skill + DSH 模型生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
 - **代码图谱**：Graphify 默认引擎，在项目内生成 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；ArcVista 页面原生渲染可搜索、按社区过滤、滚轮缩放（带锁）的关系图，并内嵌 `GRAPH_REPORT.md`；
 - **版本对比**：自定义快照下拉框选择两个版本，DSH 模型生成对比报告并缓存；报告作为项目子页面打开，面包屑为「所有项目 / 项目 / 版本对比」；
@@ -231,13 +232,13 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 *图 14 · 远程同步与模型设置；下方「界面」区可切换夜航 / 日间 / 墨蓝 / 跟随系统。*
 
-#### 12. 随包子插件
+#### 12. 子插件安装
 
-顶部「插件」进入生态圈页，查看 Comet、Superpowers、OpenSpec、Archify、Graphify 的安装状态、版本和实际目录；安装 dsh-arcvista 时依赖随包落地。
+顶部「插件」进入生态圈页，查看 Comet、Superpowers、OpenSpec、Archify、Graphify 的安装状态、版本和实际目录。核心包不携带重型运行时；首次进入时从 `platform/web/plugins/` 下载 tgz，校验后安装到本地，平台不可用时核心功能仍可使用。
 
-![随包子插件](docs/screenshots/plugin-plugins.png)
+![子插件安装](docs/screenshots/plugin-plugins.png)
 
-*图 15 · 插件卡片展示 bundled / vendored 来源，可复制目录排查安装。*
+*图 15 · 子插件卡片展示安装状态、版本、目录，可安装全部或单项安装。*
 
 ### 平台端
 
@@ -298,7 +299,7 @@ arc-vista/
 
 ## 当前范围
 
-- **DSH 插件端**：本地目录选择、根清单识别、README + DSH 模型描述、只读扫描、可选模型增强、`.arcvista/` 快照、状态与并发保护、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别（change、验收、阶段、归档与说明抽屉）、Graphify 代码图谱（标准 `graphify-out/`、原生关系图、搜索、社区过滤、缩放锁、内嵌报告）、Archify 系统架构（异步生成、按快照版本绑定、原地下钻与面包屑、手动重生成）、LLM 版本对比报告、平台同步、三套主题与中英文界面、DSH 运行时桥与随包子插件。
+- **DSH 插件端**：本地目录选择、根清单识别、README + DSH 模型描述、只读扫描、可选模型增强、`.arcvista/` 快照、状态与并发保护、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别（change、验收、阶段、归档与说明抽屉）、Graphify 代码图谱（标准 `graphify-out/`、原生关系图、搜索、社区过滤、缩放锁、内嵌报告）、Archify 系统架构（异步生成、按快照版本绑定、原地下钻与面包屑、手动重生成）、LLM 版本对比报告、平台同步、按需子插件、三套主题与中英文界面、DSH 运行时桥。
 - **平台后端**：管理员登录、项目 / 快照 / 需求 / 工作流 change / 插件状态 API、版本 diff、同步 ingest、MySQL 存储、月度 SDD 指标与交付状态计算。
 - **平台前端**：Ant Design 管理端，包含总览（SDD 交付节奏）、项目接入、SDD 交付、插件管理、设置（含 DSH 运行时）。
 - **与原型基线仍有差距**：插件市场 / 全局安装抽屉、同步中心、系统库，以及原型中的活动流与交付阶段图表；当前由项目矩阵、最近活动、SDD 看板与插件生态页承担对应信息。
@@ -312,11 +313,11 @@ arc-vista/
 | `platform/web` | React + Ant Design 管理端：左侧导航、登录、组织交付总览（SDD 交付节奏）、项目接入、SDD 交付、插件管理与设置 |
 | `platform/server` | 项目 / 快照 / 需求 / 工作流 change 同步、月度 SDD 指标、版本 diff、同步 ingest、管理员登录 API + MySQL schema/seed；同步与指标流程用注入 DB 测试覆盖 |
 | 项目视图 | 概览 / 系统画像 / 代码图谱 / 接口清单 / 规范 / 业务 Wiki 由真实快照渲染；工作流页实时读取项目产物；无后端项目自动隐藏接口清单与接口统计 |
-| 插件安装 / 升级 | 平台侧支持按项目启停 / 升级，DSH 运行时支持检查更新、启停与受控安装；插件市场 / 全局安装抽屉仍待补 |
+| 子插件分发 | 核心包不携带重型运行时；`platform/web/public/plugins/` 提供自包含 tgz + manifest，生态圈按需安装 / 更新；平台侧仍保留按项目启停 / 升级 |
 
 **已验证**
 
-- `pnpm test`：插件 117 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API）；
+- `pnpm test`：插件 120 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；
@@ -407,7 +408,7 @@ npm publish
 
 ### 快照与系统架构
 
-一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：读取随包 Archify skill / schema、扫描事实、关键配置与模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`。
+一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：读取已安装的 Archify skill / schema、扫描事实、关键配置与模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`。
 
 任务状态写入 `.arcvista/archify/vNNN/status.json`，记录 `queued / running / ready / failed / interrupted`、阶段、进度、耗时、模型、尝试次数与错误，并同步到快照 `payload.architecture`。模型调用、输出校验或渲染失败直接标记失败并保留原因，不降级到扫描图。节点下钻沿用同一管线，生成子架构与详情；下钻原地图层替换，面包屑可逐级返回并支持递归。手动生成弹窗可选择模型、上下文范围与自定义提示词。
 
@@ -445,7 +446,7 @@ ArcVista 代码图谱页读取 `graph.json` 原生渲染可搜索、按社区过
 ARCVISTA_DSH_ALLOWLIST=comet-dsh-plugin,dsh-superpowers
 ```
 
-随包子插件：Comet（含 Superpowers、OpenSpec）、Archify、Graphify；离线安装包通过 `bundledDependencies` 携带依赖。
+子插件：Comet（含 Superpowers、OpenSpec）、Archify、Graphify；核心包不携带运行时，平台静态目录提供自包含 tgz，生态圈按需安装。
 
 ## 架构与数据
 

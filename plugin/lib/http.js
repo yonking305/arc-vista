@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { lstat, readFile, rm, stat, unlink } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
@@ -7,7 +6,6 @@ import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
 import { diffSnapshots } from './diff.js';
 import { detectProject, normalizeDescription } from './manifest.js';
 import { pickNativeDirectory } from './native-picker.js';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
@@ -262,7 +260,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token, workflow = 
   }
 }
 
-export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, openExternal = openExternalUrl, getWeb = () => null }) {
+export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, subplugins = null, openExternal = openExternalUrl, getWeb = () => null }) {
   return async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -305,53 +303,41 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
       }
 
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'subplugins' && segments.length === 2) {
-        const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-        const requireFrom = createRequire(path.join(root, 'index.js'));
-        const resolvePackage = (name) => {
-          for (const base of [root, process.env.DSH_PROFILE_DIR, process.cwd()].filter(Boolean)) {
-            try { return requireFrom.resolve(`${name}/package.json`, { paths: [base, path.join(base, 'node_modules')] }); } catch { /* next */ }
-            try {
-              const main = requireFrom.resolve(name, { paths: [base, path.join(base, 'node_modules')] });
-              let current = path.dirname(main);
-              while (current && current !== path.dirname(current)) {
-                const candidate = path.join(current, 'package.json');
-                if (existsSync(candidate)) return candidate;
-                current = path.dirname(current);
-              }
-            } catch { /* next */ }
-          }
-          return null;
-        };
-        const definitions = [
-          { id: 'comet', name: 'Comet', package: 'comet-dsh-plugin', version: '0.5.7', description: '可恢复的长程任务工作流；自带 Superpowers 与 OpenSpec 子能力。', children: ['superpowers', 'openspec'] },
-          { id: 'superpowers', name: 'Superpowers', package: 'dsh-superpowers', version: '0.1.0', description: '软件工程方法论技能与会话启动引导。', children: [] },
-          { id: 'openspec', name: 'OpenSpec', package: 'dsh-openspec-opsx', version: '1.0.0', description: '规格驱动工作流技能与 /opsx 命令。', children: [] },
-          { id: 'archify', name: 'Archify', package: null, version: '3.1.0', description: '交互式架构、流程、时序、数据流图生成。', children: [] },
-          { id: 'graphify', name: 'Graphify', package: null, version: '1.9.7', description: '内置代码图谱引擎：AST 抽取、导入/调用关系与社区聚类；默认引擎。', children: [] },
-        ];
-        const bundleNames = new Set();
-        try { for (const bundle of await dsh?.listBundles?.() || []) bundleNames.add(bundle.name); } catch { /* optional */ }
-        const items = definitions.map((definition) => {
-          const packageFile = definition.package ? resolvePackage(definition.package) : null;
-          const bundledLocal = definition.id === 'archify' || definition.id === 'graphify';
-          const installed = bundledLocal || Boolean(packageFile);
-          let version = definition.version;
-          if (packageFile) {
-            try { version = requireFrom(packageFile).version || version; } catch { /* default */ }
-          }
-          return {
-            ...definition,
-            version,
-            installed,
-            bundled: installed,
-            enabled: bundleNames.has(definition.package) ? true : installed,
-            source: definition.id === 'archify' ? 'bundled skill' : definition.id === 'graphify' ? 'bundled runtime' : packageFile ? 'bundled package' : 'missing',
-            runtime: definition.id === 'graphify',
-            bundled: installed,
-            directory: definition.id === 'archify' ? path.join(root, 'skills', 'archify') : definition.id === 'graphify' ? path.join(root, 'subplugins', 'graphify', 'runtime') : packageFile ? path.dirname(packageFile) : null,
-          };
-        });
-        send(res, 200, { items });
+        if (!subplugins) {
+          send(res, 200, { items: [], platform: { url: '', online: false, error: 'subplugin service unavailable' }, manifest: null });
+          return;
+        }
+        try {
+          send(res, 200, await subplugins.status(url.searchParams.get('platformUrl') || ''));
+        } catch (error) {
+          send(res, 500, { error: 'subplugin_status_failed', message: String(error?.message || error) });
+        }
+        return;
+      }
+
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'subplugins' && segments[2] === 'install' && segments.length === 3) {
+        if (!subplugins) {
+          send(res, 501, { error: 'subplugin_service_unavailable', message: '子插件安装服务不可用' });
+          return;
+        }
+        const body = await readBody(req);
+        try {
+          const result = await subplugins.install(body.ids, body.platformUrl || '');
+          send(res, 202, { ok: true, ...result });
+        } catch (error) {
+          send(res, error?.statusCode || 400, { error: 'subplugin_install_failed', message: String(error?.message || error) });
+        }
+        return;
+      }
+
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'subplugins' && segments[2] === 'install' && segments.length === 4) {
+        if (!subplugins) {
+          send(res, 501, { error: 'subplugin_service_unavailable', message: '子插件安装服务不可用' });
+          return;
+        }
+        const job = subplugins.job(decodeURIComponent(segments[3]));
+        if (!job) send(res, 404, { error: 'subplugin_job_missing', message: '安装任务不存在或已过期' });
+        else send(res, 200, { ok: true, job });
         return;
       }
 

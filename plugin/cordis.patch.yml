@@ -1,13 +1,7 @@
-# dsh-arcvista bundles its sub-plugins into the same profile layer stack.
+# dsh-arcvista core bundle. Subplugins are installed on demand and mount their own patches.
 - insert:
     - id: arcvista
       name: 'dsh-arcvista'
-    - id: comet
-      name: 'comet-dsh-plugin'
-    - id: superpowers
-      name: 'dsh-superpowers'
-    - id: dsh-openspec-opsx
-      name: 'dsh-openspec-opsx'
     # Read-only composition for ArcVista module agents. Only the persona is
     # mounted: no filesystem, shell, write, job, or schedule tools.
     - id: preset-arcvista-module

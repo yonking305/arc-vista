@@ -11,6 +11,19 @@ React + Vite 的 ArcVista 平台前端骨架。
 
 完整的交互与视觉基线见 `design/prototype`。项目详情里的接口 / 规范 / Wiki / 工作流目前是插件数据占位，后续接入。
 
+## 子插件安装包
+
+平台前端同时承载 ArcVista 子插件下载：
+
+```bash
+cd ../..
+pnpm build:subplugins   # 生成 public/plugins/*.tgz + manifest.json
+cd platform/web
+pnpm build              # dist/plugins 随前端一起部署
+```
+
+生成物已被 `public/plugins/.gitignore` 忽略，部署流水线需在构建前执行 `pnpm build:subplugins`。
+
 ## 运行
 
 ```bash

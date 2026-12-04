@@ -86,17 +86,19 @@ export function createDshBridge(ctx) {
       };
     },
 
-    async install(spec) {
+    async install(spec, options = {}) {
       const manager = service();
       if (!manager) throw new Error('DSH plugin manager is not available');
       if (typeof spec !== 'string' || !spec.trim()) throw new Error('install spec is required');
-      const allowAny = process.env.ARCVISTA_DSH_ALLOW_INSTALL === '1';
-      const allowlist = (process.env.ARCVISTA_DSH_ALLOWLIST || '')
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean);
-      const allowed = allowAny || allowlist.some((entry) => spec === entry || spec.startsWith(`${entry}@`));
-      if (!allowed) throw new Error('install spec is not allowed; set ARCVISTA_DSH_ALLOWLIST or ARCVISTA_DSH_ALLOW_INSTALL=1');
+      if (!options.allowLocal) {
+        const allowAny = process.env.ARCVISTA_DSH_ALLOW_INSTALL === '1';
+        const allowlist = (process.env.ARCVISTA_DSH_ALLOWLIST || '')
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter(Boolean);
+        const allowed = allowAny || allowlist.some((entry) => spec === entry || spec.startsWith(`${entry}@`));
+        if (!allowed) throw new Error('install spec is not allowed; set ARCVISTA_DSH_ALLOWLIST or ARCVISTA_DSH_ALLOW_INSTALL=1');
+      }
       return manager.installBundle(spec);
     },
   };

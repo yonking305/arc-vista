@@ -7,6 +7,8 @@
  */
 import { execFile } from 'node:child_process';
 import { access, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync, readdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -17,8 +19,23 @@ function pluginRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 }
 
+function dataDir() {
+  return process.env.ARCVISTA_DATA || path.join(os.homedir(), '.dsh', 'arcvista');
+}
+
+function installedPackageRoot() {
+  const base = path.join(dataDir(), 'packages', 'graphify');
+  let versions = [];
+  try { versions = readdirSync(base, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().reverse(); } catch { return null; }
+  for (const version of versions) {
+    const candidate = path.join(base, version, 'runtime', 'node_modules', '@dreamtree-org', 'graphify');
+    if (existsSync(path.join(candidate, 'bin', 'graphify.js'))) return candidate;
+  }
+  return null;
+}
+
 function packageRoot() {
-  return path.join(pluginRoot(), 'subplugins', 'graphify', 'runtime', 'node_modules', '@dreamtree-org', 'graphify');
+  return installedPackageRoot() || path.join(pluginRoot(), 'subplugins', 'graphify', 'runtime', 'node_modules', '@dreamtree-org', 'graphify');
 }
 
 async function exists(file) {
@@ -53,7 +70,7 @@ export async function resolveGraphify() {
       bin: cli,
       node: process.execPath,
       electron: true,
-      source: 'bundled',
+      source: root.startsWith(path.join(dataDir(), 'packages')) ? 'installed' : 'bundled',
       version,
       env: { ELECTRON_RUN_AS_NODE: '1' },
     };

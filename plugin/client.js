@@ -1103,6 +1103,16 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
+      .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
+      .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
+      .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
+      .av-page .av-plugin-job { margin-top:10px; }
+      .av-page .av-plugin-job-row { display:flex; justify-content:space-between; gap:8px; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-plugin-job-row em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-plugin-error { display:block; margin-top:8px; color:var(--av-danger); font:8px/1.5 var(--av-mono); }
+      .av-page .av-plugin-foot .av-btn { margin-left:auto; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; margin-top:22px; }
       .av-page .av-settings-col { display:flex; flex-direction:column; gap:14px; }
@@ -1495,6 +1505,16 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
+      .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
+      .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
+      .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
+      .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
+      .av-page .av-plugin-job { margin-top:10px; }
+      .av-page .av-plugin-job-row { display:flex; justify-content:space-between; gap:8px; color:var(--av-muted); font:8px var(--av-mono); }
+      .av-page .av-plugin-job-row em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-plugin-error { display:block; margin-top:8px; color:var(--av-danger); font:8px/1.5 var(--av-mono); }
+      .av-page .av-plugin-foot .av-btn { margin-left:auto; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
       .av-page .av-panel-title { font-size:19px; }
@@ -4208,8 +4228,13 @@ window.__ModuleLoader__.load({
       const [pluginsOpen, setPluginsOpen] = useState(initialViewRef.current.page === 'plugins');
       const viewRestoredRef = useRef(initialViewRef.current.page !== 'detail');
       const [refreshToken, setRefreshToken] = useState(0);
-      const [pluginVersion, setPluginVersion] = useState('1.0.0');
+      const [pluginVersion, setPluginVersion] = useState('1.0.1');
       const [subplugins, setSubplugins] = useState([]);
+      const [subpluginsLoaded, setSubpluginsLoaded] = useState(false);
+      const [subpluginPlatform, setSubpluginPlatform] = useState({ url: '', online: false, error: null });
+      const [subpluginJob, setSubpluginJob] = useState(null);
+      const [subpluginError, setSubpluginError] = useState('');
+      const [subpluginsOnboarded, setSubpluginsOnboarded] = useState(() => window.localStorage.getItem('arcvista.subpluginsOnboarded') === '1');
       const [copiedPlugin, setCopiedPlugin] = useState('');
       const [folderBusy, setFolderBusy] = useState(false);
       const [folderOpen, setFolderOpen] = useState(false);
@@ -4346,10 +4371,25 @@ window.__ModuleLoader__.load({
         const timer = window.setInterval(() => { load(true); }, 2500);
         return () => window.clearInterval(timer);
       }, [anyAnalyzing]);
+      const loadSubplugins = async () => {
+        try {
+          const response = await fetch(`/arcvista/api/subplugins?platformUrl=${encodeURIComponent(platformUrl.trim())}`);
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '读取子插件失败');
+          setSubplugins(data?.items || []);
+          setSubpluginPlatform(data?.platform || { url: platformUrl, online: false, error: null });
+        } catch (failure) {
+          setSubpluginError(String(failure?.message || failure));
+        } finally {
+          setSubpluginsLoaded(true);
+        }
+      };
+      useEffect(() => { loadSubplugins(); }, [refreshToken, platformUrl]);
       useEffect(() => {
-        if (!pluginsOpen) return;
-        fetch('/arcvista/api/subplugins').then((response) => response.ok ? response.json() : null).then((data) => { if (data) setSubplugins(data.items || []); }).catch(() => {});
-      }, [pluginsOpen, refreshToken]);
+        if (!subpluginsLoaded || subpluginsOnboarded) return;
+        if (!subplugins.some((plugin) => !plugin.installed)) return;
+        setSelected(null); setSettingsOpen(false); setPluginsOpen(true);
+      }, [subpluginsLoaded, subpluginsOnboarded, subplugins]);
       useEffect(() => { window.localStorage.setItem('arcvista.platformUrl', platformUrl); }, [platformUrl]);
       useEffect(() => { window.localStorage.setItem('arcvista.themeMode', themeMode); }, [themeMode]);
       useEffect(() => { window.localStorage.setItem('arcvista.lang', lang); }, [lang]);
@@ -4694,7 +4734,7 @@ window.__ModuleLoader__.load({
         settingRow(tr('日志', 'Logs'), tr('保留 7 天，可随时清空。', 'Retained for 7 days; clear at any time.'), h('span', { className: 'av-sr-val' }, tr('7 天', '7 days'))),
       ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
-        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.0'),
+        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.1'),
         h('p', null, tr('本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。', 'A local-first system observatory. The plugin runs in DSH; the platform gathers metadata.')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('数据目录', 'Data dir')), h('b', null, '~/.dsh/arcvista')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('快照', 'Snapshots')), h('b', null, String(stats.snapshots)))));
@@ -4709,18 +4749,97 @@ window.__ModuleLoader__.load({
           setAddError(tr('复制失败，请手动选择目录','Copy failed; select the path manually'));
         }
       };
-      const pluginCards = subplugins.length ? subplugins.map((plugin) => h('section', { className: 'av-plugin-card', key: plugin.id },
-        h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), h('span', { className: `av-tag ${plugin.installed ? 'ok' : plugin.runtime ? 'warn' : 'risk'}` }, plugin.runtime ? (plugin.installed ? (plugin.bundled ? tr('已内置','Bundled') : tr('已检测','Detected')) : tr('未检测','Not found')) : (plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed')))),
-        h('p', null, plugin.description),
-        plugin.runtime && !plugin.installed
-          ? h('div', { className: 'av-plugin-path' }, h('code', null, tr(`未找到 ${plugin.name} CLI；安装后会自动出现在这里`, `${plugin.name} CLI not found; install it to enable this runtime`)))
-          : h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory || '' }, plugin.directory || tr('目录不可用', 'Directory unavailable')), h('button', { className: 'av-btn sm', type: 'button', disabled: !plugin.directory, onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy'))),
-        h('div', { className: 'av-plugin-foot' }, h('span', null, `v${plugin.version}`), h('span', null, plugin.source), plugin.runtime ? h('span', { title: plugin.license || '' }, plugin.bundled ? tr('内置运行时','Bundled runtime') : tr('外部运行时','External runtime')) : null,
-          plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null))) : h('div', { className: 'av-empty' }, tr('读取随包子插件…','Loading bundled plugins…'));
+      const installSubplugins = async (ids) => {
+        const targets = [...new Set(ids)].filter(Boolean);
+        if (!targets.length || subpluginJob?.status === 'running') return;
+        setSubpluginError(''); setPluginsOpen(true);
+        try {
+          const response = await fetch('/arcvista/api/subplugins/install', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ ids: targets, platformUrl: platformUrl.trim() }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '安装启动失败');
+          let current = data.job;
+          setSubpluginJob(current);
+          while (current?.status === 'running') {
+            await new Promise((resolve) => setTimeout(resolve, 900));
+            const polled = await fetch(`/arcvista/api/subplugins/install/${encodeURIComponent(current.id)}`);
+            const payload = await polled.json().catch(() => null);
+            if (!polled.ok) throw new Error(payload?.message || payload?.error || '读取安装进度失败');
+            current = payload.job;
+            setSubpluginJob(current);
+          }
+          await loadSubplugins();
+          if (current?.status === 'done' || (current && Object.values(current.items || {}).every((item) => item.status === 'done'))) {
+            window.localStorage.setItem('arcvista.subpluginsOnboarded', '1');
+            setSubpluginsOnboarded(true);
+          }
+        } catch (failure) {
+          setSubpluginError(String(failure?.message || failure));
+          setSubpluginJob(null);
+        }
+      };
+      const dismissSubplugins = () => {
+        window.localStorage.setItem('arcvista.subpluginsOnboarded', '1');
+        setSubpluginsOnboarded(true);
+        setPluginsOpen(false);
+      };
+      const missingPlugins = subplugins.filter((plugin) => !plugin.installed);
+      const installRunning = subpluginJob?.status === 'running';
+      const canInstall = Boolean(subpluginPlatform?.online) && !installRunning;
+      const installLabel = (plugin) => {
+        const job = subpluginJob?.items?.[plugin.id];
+        if (job?.status === 'downloading' || job?.status === 'verifying' || job?.status === 'extracting' || job?.status === 'installing') return job.stage || tr('安装中…','Installing…');
+        if (job?.status === 'done') return tr('已安装','Installed');
+        if (job?.status === 'error') return tr('重试','Retry');
+        if (plugin.updateAvailable) return tr('更新','Update');
+        return tr('安装','Install');
+      };
+      const pluginCards = subplugins.length ? subplugins.map((plugin) => {
+        const job = subpluginJob?.items?.[plugin.id];
+        const active = job && ['downloading', 'verifying', 'extracting', 'installing'].includes(job.status);
+        const failed = job?.status === 'error';
+        const installedTag = plugin.installed
+          ? h('span', { className: 'av-tag ok' }, plugin.updateAvailable ? tr('可更新','Update') : tr('已安装','Installed'))
+          : plugin.downloadable ? h('span', { className: 'av-tag' }, tr('未安装','Not installed')) : h('span', { className: 'av-tag risk' }, tr('不可下载','Unavailable'));
+        return h('section', { className: 'av-plugin-card', key: plugin.id },
+          h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), installedTag),
+          h('p', null, plugin.description),
+          h('div', { className: 'av-plugin-version' },
+            h('span', null, `v${plugin.version}`),
+            plugin.availableVersion && plugin.availableVersion !== plugin.version ? h('em', null, `${tr('平台版本','Platform')} v${plugin.availableVersion}`) : null,
+            h('span', null, plugin.kind === 'dsh-bundle' ? 'DSH bundle' : tr('本地资源','Local asset'))),
+          job ? h('div', { className: 'av-plugin-job' },
+            h('div', { className: 'av-plugin-job-row' }, h('span', null, job.stage || job.status), h('em', null, `${Math.round(Number(job.progress) || 0)}%`)),
+            h('div', { className: 'av-progress' }, h('i', { style: { width: `${Math.round(Number(job.progress) || 0)}%` } })),
+            job.error ? h('small', { className: 'av-plugin-error' }, job.error) : null) : null,
+          plugin.installed && plugin.directory
+            ? h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory }, plugin.directory), h('button', { className: 'av-btn sm', type: 'button', onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy')))
+            : h('div', { className: 'av-plugin-path' }, h('code', null, plugin.downloadable ? tr('从平台下载安装包','Download from the platform') : tr('平台未提供安装包','No platform package'))),
+          failed ? h('div', { className: 'av-plugin-error' }, job.error || tr('安装失败，可重试','Install failed; retry')) : null,
+          h('div', { className: 'av-plugin-foot' },
+            h('span', null, plugin.source === 'legacy' ? tr('兼容内置','Legacy') : plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed')),
+            plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null,
+            (!plugin.installed || plugin.updateAvailable || failed) ? h('button', {
+              className: 'av-btn sm primary',
+              type: 'button',
+              disabled: active || (!plugin.installed && (!canInstall || !plugin.downloadable)),
+              onClick: () => installSubplugins([plugin.id]),
+              title: subpluginPlatform?.error || '',
+            }, active ? tr('安装中…','Installing…') : installLabel(plugin)) : null));
+      }) : h('div', { className: 'av-empty' }, tr('读取子插件状态…','Loading subplugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
         h('div', { className: 'av-kicker' }, 'ECOSYSTEM · RUNTIMES'),
-        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('工作流、规格、图表与 Graphify 代码图谱引擎，全部随 dsh-arcvista 离线安装。', 'Workflows, specs, diagrams and the Graphify code-graph engine all ship offline with dsh-arcvista.')))),
+        h('div', { className: 'av-heading' }, h('div', null, h('h1', null, tr('ArcVista 生态圈', 'The ArcVista ecosystem')), h('p', null, tr('核心包保持轻量；工作流、规格、图表与 Graphify 引擎从当前平台按需下载安装。', 'The core stays small; workflows, specs, diagrams and the Graphify engine are downloaded from the platform on demand.'))),
+          h('div', { className: 'av-plugin-head-actions' },
+            missingPlugins.length ? h('button', { className: 'av-btn primary', type: 'button', disabled: !canInstall, onClick: () => installSubplugins(missingPlugins.map((plugin) => plugin.id)) }, installRunning ? tr('安装中…','Installing…') : tr(`安装全部推荐（${missingPlugins.length}）`,`Install recommended (${missingPlugins.length})`)) : null,
+            !subpluginsOnboarded ? h('button', { className: 'av-btn', type: 'button', onClick: dismissSubplugins }, tr('跳过后再说','Skip for now')) : null)),
+        (!subpluginPlatform?.online || subpluginError) ? h('div', { className: 'av-plugin-onboard' },
+          h('b', null, subpluginPlatform?.online ? tr('安装服务异常','Install service unavailable') : tr('平台暂不可用，无法下载子插件','Platform unavailable; cannot download subplugins')),
+          h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置平台地址，并确认平台前端已部署 plugins/ 目录。','Configure the platform URL and make sure plugins/ is deployed.'))) : null,
         h('div', { className: 'av-plugin-grid' }, pluginCards)));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },

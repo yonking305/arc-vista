@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import * as tar from 'tar';
+import { createSubpluginService, validateManifest } from '../lib/subplugins.js';
+
+async function makeArchive(root, layout, files) {
+  const stage = path.join(root, `stage-${layout}`);
+  const source = path.join(stage, layout);
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(source, name);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+  const archive = path.join(root, `${layout}.tgz`);
+  await tar.c({ gzip: true, cwd: stage, file: archive }, [layout]);
+  const buffer = await readFile(archive);
+  return { archive, sha256: createHash('sha256').update(buffer).digest('hex'), size: buffer.length };
+}
+
+async function waitForJob(service, jobId) {
+  for (let index = 0; index < 80; index += 1) {
+    const job = service.job(jobId);
+    if (job?.status !== 'running') return job;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('install job did not finish');
+}
+
+test('validates the platform subplugin manifest', () => {
+  const manifest = validateManifest({
+    schema: 1,
+    plugins: [{
+      id: 'archify', name: 'Archify', version: '1.0.0', kind: 'asset', file: 'archify/1.0.0/archify.tgz',
+      sha256: 'a'.repeat(64), size: 12, layout: 'archify',
+    }],
+  });
+  assert.equal(manifest.plugins[0].id, 'archify');
+  assert.throws(() => validateManifest({ schema: 1, plugins: [{ id: 'bad id' }] }), /缺少 id/);
+  assert.throws(() => validateManifest({ schema: 1, plugins: [{ id: 'archify', version: '1', kind: 'asset', file: '../x', sha256: 'a'.repeat(64), size: 1 }] }), /路径无效/);
+});
+
+test('downloads, verifies and installs an asset, and refreshes skills', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-test-'));
+  const archive = await makeArchive(root, 'archify', {
+    'SKILL.md': '---\nname: archify\ndescription: test skill\n---\n\nUse Archify.',
+    'package.json': '{"name":"archify","version":"1.0.0"}',
+  });
+  const pluginRoot = path.join(root, 'plugin');
+  const dataDir = path.join(root, 'data');
+  await mkdir(pluginRoot, { recursive: true });
+  const manifest = {
+    schema: 1,
+    plugins: [{
+      id: 'archify', name: 'Archify', version: '1.0.0', kind: 'asset', file: 'archify/1.0.0/archify.tgz',
+      sha256: archive.sha256, size: archive.size, layout: 'archify', packageName: null,
+    }],
+  };
+  await mkdir(path.join(root, 'platform', 'plugins', 'archify', '1.0.0'), { recursive: true });
+  await writeFile(path.join(root, 'platform', 'plugins', 'manifest.json'), JSON.stringify(manifest));
+  await writeFile(path.join(root, 'platform', 'plugins', 'archify', '1.0.0', 'archify.tgz'), await readFile(archive.archive));
+  const server = createServer(async (req, res) => {
+    try {
+      const file = path.join(root, 'platform', decodeURIComponent(req.url || '/'));
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': file.endsWith('.json') ? 'application/json' : 'application/octet-stream' });
+      res.end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    let refreshed = 0;
+    const service = createSubpluginService({ dataDir, pluginRoot, onSkillsChanged: async () => { refreshed += 1; } });
+    const platformUrl = `http://127.0.0.1:${server.address().port}`;
+    const status = await service.status(platformUrl);
+    assert.equal(status.platform.online, true);
+    assert.equal(status.items.find((item) => item.id === 'archify').downloadable, true);
+    const { jobId } = await service.install(['archify'], platformUrl);
+    const job = await waitForJob(service, jobId);
+    assert.equal(job.status, 'done');
+    assert.equal(job.items.archify.status, 'done');
+    assert.equal(await readFile(path.join(dataDir, 'packages', 'archify', '1.0.0', 'SKILL.md'), 'utf8').then((text) => text.includes('Archify')), true);
+    assert.equal(refreshed, 1);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('installs a DSH bundle through the verified local path', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-dsh-test-'));
+  const archive = await makeArchive(root, 'package', {
+    'package.json': '{"name":"comet-dsh-plugin","version":"0.5.7"}',
+    'index.js': 'export const id = "comet";',
+  });
+  const pluginRoot = path.join(root, 'plugin');
+  const dataDir = path.join(root, 'data');
+  await mkdir(pluginRoot, { recursive: true });
+  const manifest = {
+    schema: 1,
+    plugins: [{
+      id: 'comet', name: 'Comet', version: '0.5.7', kind: 'dsh-bundle', file: 'comet/0.5.7/comet.tgz',
+      sha256: archive.sha256, size: archive.size, layout: 'package', packageName: 'comet-dsh-plugin',
+    }],
+  };
+  await mkdir(path.join(root, 'platform', 'plugins', 'comet', '0.5.7'), { recursive: true });
+  await writeFile(path.join(root, 'platform', 'plugins', 'manifest.json'), JSON.stringify(manifest));
+  await writeFile(path.join(root, 'platform', 'plugins', 'comet', '0.5.7', 'comet.tgz'), await readFile(archive.archive));
+  const server = createServer(async (req, res) => {
+    try {
+      const file = path.join(root, 'platform', decodeURIComponent(req.url || '/'));
+      res.writeHead(200, { 'content-type': file.endsWith('.json') ? 'application/json' : 'application/octet-stream' });
+      res.end(await readFile(file));
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const calls = [];
+    const dsh = {
+      available: () => true,
+      listBundles: async () => [],
+      install: async (directory, options) => { calls.push({ directory, options }); return { ok: true }; },
+    };
+    const service = createSubpluginService({ dataDir, pluginRoot, dsh });
+    const platformUrl = `http://127.0.0.1:${server.address().port}`;
+    const { jobId } = await service.install(['comet'], platformUrl);
+    const job = await waitForJob(service, jobId);
+    assert.equal(job.status, 'done');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].directory, /packages\/comet\/0\.5\.7/);
+    assert.equal(calls[0].options.allowLocal, true);
+    assert.equal(calls[0].options.packageName, 'comet-dsh-plugin');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
+});
