@@ -17,12 +17,5 @@
     "package:txt": "node scripts/package-project.mjs",
     "build:subplugins": "pnpm --filter dsh-arcvista build:subplugins",
     "build:platform": "node scripts/build-platform.mjs"
-  },
-  "pnpm": {
-    "overrides": {
-      "@deepseek-ai/schemastery": "file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz",
-      "@deepseek-ai/cosmokit": "file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz",
-      "sql-escaper": "file:vendor/npm/sql-escaper-1.9.0.tar.gz"
-    }
   }
 }

@@ -117,7 +117,7 @@ async function main() {
       // Generated subplugin packages are intentionally ignored by Git and
       // otherwise excluded by the global *.tgz rule. Add the deployed plugin
       // directory explicitly so the handoff package is self-contained.
-      for (const directory of ['platform/web/public/plugins', 'vendor/npm']) {
+      for (const directory of ['platform/web/public/plugins']) {
         const target = path.join(ROOT, directory);
         try {
           await access(target);

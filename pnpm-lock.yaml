@@ -4,11 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@deepseek-ai/schemastery': file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz
-  '@deepseek-ai/cosmokit': file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz
-  sql-escaper: file:vendor/npm/sql-escaper-1.9.0.tar.gz
-
 importers:
 
   .: {}
@@ -53,8 +48,8 @@ importers:
   plugin:
     dependencies:
       '@deepseek-ai/schemastery':
-        specifier: file:../vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz
-        version: file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz
+        specifier: 3.18.1
+        version: 3.18.1
       tar:
         specifier: ^7.5.24
         version: 7.5.24
@@ -186,13 +181,11 @@ packages:
     resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
 
-  '@deepseek-ai/cosmokit@file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz':
-    resolution: {integrity: sha512-muBOKtSrUKU5m/xpq8ZXWL6hQ/jgd4PhU2PqH97bcxIiLEJfNwZOGQEx4t/aS/GgxRAR+ra9pMHPMtTHU4sqqA==, tarball: file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz}
-    version: 1.8.2
+  '@deepseek-ai/cosmokit@1.8.2':
+    resolution: {integrity: sha512-muBOKtSrUKU5m/xpq8ZXWL6hQ/jgd4PhU2PqH97bcxIiLEJfNwZOGQEx4t/aS/GgxRAR+ra9pMHPMtTHU4sqqA==}
 
-  '@deepseek-ai/schemastery@file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz':
-    resolution: {integrity: sha512-Qn0FCSwCQnpnj6SB31I6i2sIKgKWnkbJM8O0EU91Gv2UsYVvtZTl6IA0sCwk2e2MZf5S8w5hpq9QkeVvK9qwxg==, tarball: file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz}
-    version: 3.18.1
+  '@deepseek-ai/schemastery@3.18.1':
+    resolution: {integrity: sha512-Qn0FCSwCQnpnj6SB31I6i2sIKgKWnkbJM8O0EU91Gv2UsYVvtZTl6IA0sCwk2e2MZf5S8w5hpq9QkeVvK9qwxg==}
 
   '@emotion/hash@0.8.0':
     resolution: {integrity: sha512-kBJtf7PH6aWwZ6fka3zQ0p6SBYzx4fl1LoZXE2RrnYST9Xljm7WfKJrU4g/Xr3Beg72MLrp1AWNUmuYJTL7Cow==}
@@ -1206,9 +1199,8 @@ packages:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
 
-  sql-escaper@file:vendor/npm/sql-escaper-1.9.0.tar.gz:
-    resolution: {integrity: sha512-XQhFLcxrK3Eumoxakl70ad/kjY+6XND6UWs64QYUyzblA1dblBBOwtIoJLU1rz5EvvIpFCvWQGKdwqsoMN4MYA==, tarball: file:vendor/npm/sql-escaper-1.9.0.tar.gz}
-    version: 1.9.0
+  sql-escaper@1.9.0:
+    resolution: {integrity: sha512-XQhFLcxrK3Eumoxakl70ad/kjY+6XND6UWs64QYUyzblA1dblBBOwtIoJLU1rz5EvvIpFCvWQGKdwqsoMN4MYA==}
     engines: {bun: '>=1.0.0', deno: '>=2.0.0', node: '>=12.0.0'}
 
   string-convert@0.2.1:
@@ -1462,11 +1454,11 @@ snapshots:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@deepseek-ai/cosmokit@file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz': {}
+  '@deepseek-ai/cosmokit@1.8.2': {}
 
-  '@deepseek-ai/schemastery@file:vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz':
+  '@deepseek-ai/schemastery@3.18.1':
     dependencies:
-      '@deepseek-ai/cosmokit': file:vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz
+      '@deepseek-ai/cosmokit': 1.8.2
       '@standard-schema/spec': 1.1.0
 
   '@emotion/hash@0.8.0': {}
@@ -2347,7 +2339,7 @@ snapshots:
       long: 5.3.2
       lru.min: 1.1.5
       named-placeholders: 1.1.6
-      sql-escaper: file:vendor/npm/sql-escaper-1.9.0.tar.gz
+      sql-escaper: 1.9.0
 
   named-placeholders@1.1.6:
     dependencies:
@@ -2478,7 +2470,7 @@ snapshots:
 
   split2@4.2.0: {}
 
-  sql-escaper@file:vendor/npm/sql-escaper-1.9.0.tar.gz: {}
+  sql-escaper@1.9.0: {}
 
   string-convert@0.2.1: {}
 

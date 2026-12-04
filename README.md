@@ -49,7 +49,7 @@ VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」
 
 - 先执行 `pnpm build:subplugins`，生成 `platform/web/public/plugins/` 下的子插件 tgz 和清单；
 - 通过系统 `zip` 把仓库根目录打包，排除 `.git`、`node_modules`、`dist`、`build`、`coverage`、缓存、日志、`.env` 等常见产物；
-- `platform/web/public/plugins/` 和 `vendor/npm/` 会在第二遍显式加入 zip，避免被全局 `*.tgz` 规则排除；
+- `platform/web/public/plugins/` 会在第二遍显式加入 zip，避免被全局 `*.tgz` 规则排除；
 - 在 zip 前写入 4 字节头 `74 78 74 0A`（ASCII `txt\n`），输出为 `.txt`；
 - 默认输出 `.build/arcvista-<时间戳>.txt`，可用 `npm run package:txt -- --output=<路径>` 或 `ARCVISTA_PACKAGE_OUTPUT` 指定；
 - 生成物默认被 `.gitignore` 忽略。
@@ -67,11 +67,7 @@ VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」
 
   该脚本等价于依次执行 `build:subplugins` 和 `build:web`，通过 Node 子进程运行，不依赖 `cmd` / PowerShell 的 `&&`。
 - `npm run package:txt` 也会先自动执行 `build:subplugins`；直接运行 `node scripts/package-project.mjs` 时可用 `--skip-build` 跳过。
-- 内网 group-npm 缺失的三个包已放入 `vendor/npm/`，根 `package.json` 的 `pnpm.overrides` 指向本地 tar.gz：
-  - `@deepseek-ai/schemastery` → `vendor/npm/deepseek-ai-schemastery-3.18.1.tar.gz`
-  - `@deepseek-ai/cosmokit` → `vendor/npm/deepseek-ai-cosmokit-1.8.2.tar.gz`
-  - `sql-escaper` → `vendor/npm/sql-escaper-1.9.0.tar.gz`
-  这些 tgz 会随 zip 一起交付，解压后 `pnpm install` 不再从 group-npm 解析这三个包。
+- 内网不构建子插件，也不再随仓库携带 `vendor/npm/` 的离线依赖包；安装依赖时按当前 registry 解析。若内网镜像缺少版本，请在构建环境补齐后再打交付包。
 - `@rollup/rollup-android-x64` 是 Rollup 的可选 Android 二进制，Windows 安装时忽略即可。
 
 ## 截图与操作路径
