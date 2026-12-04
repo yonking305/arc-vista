@@ -112,7 +112,9 @@ export function validateManifest(manifest) {
 export async function fetchManifest(platformUrl, options = {}) {
   const url = manifestUrlFor(platformUrl);
   const response = await fetch(url, { signal: AbortSignal.timeout(options.timeoutMs || MANIFEST_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`读取子插件清单失败（HTTP ${response.status}）`);
+  if (!response.ok) throw new Error(`读取子插件清单失败（HTTP ${response.status}）：${url}`);
+  const contentType = String(response.headers.get('content-type') || '');
+  if (!contentType.includes('json')) throw new Error(`平台返回的不是子插件清单：${url}（请填写 platform/web 的部署地址）`);
   return validateManifest(await response.json());
 }
 
