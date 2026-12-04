@@ -1097,22 +1097,27 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-kicker { color:var(--av-rust); font:8px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-plugin-card h2 { margin:5px 0 0; color:var(--av-ink); font:400 25px var(--av-serif); }
       .av-page .av-plugin-card p { margin:14px 0 0; color:var(--av-muted); font-size:12px; line-height:1.7; }
-      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:12px; border-top:1px solid var(--av-line); }
+      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:10px; }
       .av-page .av-plugin-path code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-path .av-btn { flex:0 0 auto; }
-      .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
-      .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
+      .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-plugin-children { display:flex; gap:4px; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
       .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
       .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
+      .av-page .av-plugin-version { margin-top:10px; }
       .av-page .av-plugin-job { margin-top:10px; }
       .av-page .av-plugin-job-row { display:flex; justify-content:space-between; gap:8px; color:var(--av-muted); font:8px var(--av-mono); }
       .av-page .av-plugin-job-row em { color:var(--av-faint); font-style:normal; }
       .av-page .av-plugin-error { display:block; margin-top:8px; color:var(--av-danger); font:8px/1.5 var(--av-mono); }
-      .av-page .av-plugin-foot .av-btn { margin-left:auto; }
+      .av-page .av-plugin-actions { display:flex; gap:6px; margin-left:auto; }
+      .av-page .av-icon-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-faint); cursor:pointer; }
+      .av-page .av-icon-btn:hover { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-plugin-source { color:var(--av-faint); }
+      .av-page .av-plugin-kind { padding:1px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-size:7.5px; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; margin-top:22px; }
       .av-page .av-settings-col { display:flex; flex-direction:column; gap:14px; }
@@ -1499,22 +1504,27 @@ window.__ModuleLoader__.load({
       .av-page .av-plugin-kicker { color:var(--av-rust); font:8px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-plugin-card h2 { margin:5px 0 0; color:var(--av-ink); font:400 25px var(--av-serif); }
       .av-page .av-plugin-card p { margin:14px 0 0; color:var(--av-muted); font-size:12px; line-height:1.7; }
-      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:12px; border-top:1px solid var(--av-line); }
+      .av-page .av-plugin-path { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:10px; }
       .av-page .av-plugin-path code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:9px var(--av-mono); }
       .av-page .av-plugin-path .av-btn { flex:0 0 auto; }
-      .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:auto; padding-top:16px; color:var(--av-faint); font:9px var(--av-mono); }
-      .av-page .av-plugin-children { display:flex; gap:4px; margin-left:auto; }
+      .av-page .av-plugin-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid var(--av-line); color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-plugin-children { display:flex; gap:4px; }
       .av-page .av-plugin-children em { padding:2px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-style:normal; }
       .av-page .av-plugin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .av-page .av-plugin-onboard { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:11px 14px; border:1px solid rgba(217,168,78,.45); background:rgba(217,168,78,.06); color:var(--av-ink-2); font-size:11px; line-height:1.6; }
       .av-page .av-plugin-onboard b { color:var(--av-amber); font:10px var(--av-mono); }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:8px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
+      .av-page .av-plugin-version { margin-top:10px; }
       .av-page .av-plugin-job { margin-top:10px; }
       .av-page .av-plugin-job-row { display:flex; justify-content:space-between; gap:8px; color:var(--av-muted); font:8px var(--av-mono); }
       .av-page .av-plugin-job-row em { color:var(--av-faint); font-style:normal; }
       .av-page .av-plugin-error { display:block; margin-top:8px; color:var(--av-danger); font:8px/1.5 var(--av-mono); }
-      .av-page .av-plugin-foot .av-btn { margin-left:auto; }
+      .av-page .av-plugin-actions { display:flex; gap:6px; margin-left:auto; }
+      .av-page .av-icon-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-faint); cursor:pointer; }
+      .av-page .av-icon-btn:hover { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-plugin-source { color:var(--av-faint); }
+      .av-page .av-plugin-kind { padding:1px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-size:7.5px; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
       .av-page .av-panel-title { font-size:19px; }
@@ -4833,39 +4843,46 @@ window.__ModuleLoader__.load({
         const installedTag = plugin.installed
           ? h('span', { className: 'av-tag ok' }, plugin.updateAvailable ? tr('可更新','Update') : tr('已安装','Installed'))
           : plugin.downloadable ? h('span', { className: 'av-tag' }, tr('未安装','Not installed')) : h('span', { className: 'av-tag risk' }, tr('不可下载','Unavailable'));
+        const copyMark = copiedPlugin === plugin.id
+          ? h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true }, h('path', { d: 'm3 8.5 3 3 7-7' }))
+          : h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, 'aria-hidden': true }, h('rect', { x: 5, y: 5, width: 8, height: 8, rx: 1 }), h('path', { d: 'M3 11V3h8' }));
+        const sourceLabel = plugin.source === 'legacy' ? tr('旧版内置','Legacy') : plugin.source === 'hidden' ? tr('已隐藏','Hidden') : plugin.installed ? tr('平台安装','Managed') : tr('未安装','Not installed');
         return h('section', { className: 'av-plugin-card', key: plugin.id },
           h('div', { className: 'av-plugin-head' }, h('div', null, h('div', { className: 'av-plugin-kicker' }, plugin.id.toUpperCase()), h('h2', null, plugin.name)), installedTag),
-          h('p', null, plugin.description),
           h('div', { className: 'av-plugin-version' },
             h('span', null, `v${plugin.version}`),
-            plugin.availableVersion && plugin.availableVersion !== plugin.version ? h('em', null, `${tr('平台版本','Platform')} v${plugin.availableVersion}`) : null,
-            h('span', null, plugin.kind === 'dsh-bundle' ? 'DSH bundle' : tr('本地资源','Local asset'))),
+            h('span', { className: 'av-plugin-kind' }, plugin.kind === 'dsh-bundle' ? 'DSH bundle' : tr('本地资源','Local asset')),
+            plugin.availableVersion && plugin.availableVersion !== plugin.version ? h('em', null, `${tr('平台版本','Platform')} v${plugin.availableVersion}`) : null),
+          h('p', null, plugin.description),
           job ? h('div', { className: 'av-plugin-job' },
             h('div', { className: 'av-plugin-job-row' }, h('span', null, job.stage || job.status), h('em', null, `${Math.round(Number(job.progress) || 0)}%`)),
             h('div', { className: 'av-progress' }, h('i', { style: { width: `${Math.round(Number(job.progress) || 0)}%` } })),
             job.error ? h('small', { className: 'av-plugin-error' }, job.error) : null) : null,
           plugin.installed && plugin.directory
-            ? h('div', { className: 'av-plugin-path' }, h('code', { title: plugin.directory }, plugin.directory), h('button', { className: 'av-btn sm', type: 'button', onClick: () => copyPluginPath(plugin) }, copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制','Copy')))
+            ? h('div', { className: 'av-plugin-path' },
+              h('code', { title: plugin.directory }, plugin.directory),
+              h('button', { className: 'av-icon-btn', type: 'button', onClick: () => copyPluginPath(plugin), title: copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制路径','Copy path'), 'aria-label': tr('复制路径','Copy path') }, copyMark))
             : h('div', { className: 'av-plugin-path' }, h('code', null, plugin.downloadable ? tr('从平台下载安装包','Download from the platform') : tr('平台未提供安装包','No platform package'))),
           failed ? h('div', { className: 'av-plugin-error' }, job.error || tr('安装失败，可重试','Install failed; retry')) : null,
           h('div', { className: 'av-plugin-foot' },
-            h('span', null, plugin.source === 'legacy' ? tr('兼容内置','Legacy') : plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed')),
+            h('span', { className: 'av-plugin-source' }, sourceLabel),
             plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null,
-            plugin.installed
-              ? h('button', {
-                className: 'av-btn sm danger',
+            h('span', { className: 'av-plugin-actions' },
+              plugin.installed
+                ? h('button', {
+                  className: 'av-btn sm danger',
+                  type: 'button',
+                  disabled: Boolean(uninstalling) || installRunning,
+                  onClick: () => uninstallSubplugin(plugin),
+                }, uninstalling === plugin.id ? tr('卸载中…','Removing…') : tr('卸载','Uninstall'))
+                : null,
+              (!plugin.installed || plugin.updateAvailable || failed) ? h('button', {
+                className: 'av-btn sm primary',
                 type: 'button',
-                disabled: Boolean(uninstalling) || installRunning,
-                onClick: () => uninstallSubplugin(plugin),
-              }, uninstalling === plugin.id ? tr('卸载中…','Removing…') : tr('卸载','Uninstall'))
-              : null,
-            (!plugin.installed || plugin.updateAvailable || failed) ? h('button', {
-              className: 'av-btn sm primary',
-              type: 'button',
-              disabled: active || (!plugin.installed && (!canInstall || !plugin.downloadable)),
-              onClick: () => installSubplugins([plugin.id]),
-              title: subpluginPlatform?.error || '',
-            }, active ? tr('安装中…','Installing…') : installLabel(plugin)) : null));
+                disabled: active || (!plugin.installed && (!canInstall || !plugin.downloadable)),
+                onClick: () => installSubplugins([plugin.id]),
+                title: subpluginPlatform?.error || '',
+              }, active ? tr('安装中…','Installing…') : installLabel(plugin)) : null)));
       }) : h('div', { className: 'av-empty' }, tr('读取子插件状态…','Loading subplugins…'));
       const pluginsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('插件', 'Plugins'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => {}, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth }),
