@@ -146,9 +146,16 @@ test('truncates long source labels before Archify validation', async () => {
       diagram_type: 'architecture',
       components: [{ id: 'app', type: 'backend', label: 'App', sources: [{ path: 'index.js', label: 'x'.repeat(80) }] }],
       connections: [],
+      cards: [
+        { dot: 'blue', title: '入口', items: ['a'], unexpected: true },
+        { dot: 'red', title: '风险', items: ['b'] },
+      ],
     };
     const sanitized = sanitizeCandidate(candidate, { path: root }, { provider: 'github', revision: 'a'.repeat(40), url: 'https://github.com/a/b' });
     assert.equal(sanitized.components[0].sources[0].label.length, 48);
+    assert.equal(sanitized.cards[0].dot, 'cyan');
+    assert.equal(sanitized.cards[1].dot, 'rose');
+    assert.deepEqual(Object.keys(sanitized.cards[0]).sort(), ['dot', 'items', 'title']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

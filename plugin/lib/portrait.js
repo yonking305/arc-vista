@@ -242,6 +242,40 @@ function cleanSources(list, project, repository) {
   return result;
 }
 
+const COMPONENT_TYPES = new Set(['frontend', 'backend', 'database', 'cloud', 'security', 'messagebus', 'external']);
+const COMPONENT_TYPE_ALIASES = {
+  service: 'backend', api: 'backend', gateway: 'backend', server: 'backend', worker: 'backend',
+  web: 'frontend', ui: 'frontend', client: 'frontend', mobile: 'frontend', app: 'frontend',
+  db: 'database', datastore: 'database', storage: 'database',
+  infra: 'cloud', infrastructure: 'cloud', platform: 'cloud', queue: 'messagebus', mq: 'messagebus',
+  library: 'external', thirdparty: 'external', 'third-party': 'external',
+};
+const CARD_DOTS = new Set(['cyan', 'emerald', 'violet', 'amber', 'rose', 'orange', 'slate']);
+const CARD_DOT_ALIASES = {
+  green: 'emerald', teal: 'cyan', blue: 'cyan', purple: 'violet', pink: 'rose', red: 'rose',
+  yellow: 'amber', gold: 'amber', gray: 'slate', grey: 'slate', black: 'slate', white: 'slate',
+};
+const CONNECTION_VARIANTS = new Set(['default', 'emphasis', 'security', 'dashed']);
+const CONNECTION_VARIANT_ALIASES = { solid: 'default', normal: 'default', strong: 'emphasis', warning: 'security', risk: 'security', dotted: 'dashed' };
+
+function normalizeComponentType(value) {
+  const text = String(value || '').toLowerCase().trim();
+  if (COMPONENT_TYPES.has(text)) return text;
+  return COMPONENT_TYPE_ALIASES[text] || 'external';
+}
+
+function normalizeCardDot(value) {
+  const text = String(value || '').toLowerCase().trim();
+  if (CARD_DOTS.has(text)) return text;
+  return CARD_DOT_ALIASES[text] || 'slate';
+}
+
+function normalizeConnectionVariant(value) {
+  const text = String(value || '').toLowerCase().trim();
+  if (CONNECTION_VARIANTS.has(text)) return text;
+  return CONNECTION_VARIANT_ALIASES[text] || 'default';
+}
+
 export function sanitizeCandidate(candidate, project, repository) {
   if (!candidate || !Array.isArray(candidate.components)) return null;
   const validRepository = repository
@@ -260,6 +294,8 @@ export function sanitizeCandidate(candidate, project, repository) {
     while ([...idMap.values()].includes(id)) id = `${id}-${suffix++}`;
     idMap.set(original, id);
     component.id = id;
+    component.type = normalizeComponentType(component.type);
+    component.label = String(component.label || original).slice(0, 80);
     if (component.sources) component.sources = cleanSources(component.sources, project, validRepository);
     if (!component.sources?.length) delete component.sources;
     return true;
@@ -270,7 +306,17 @@ export function sanitizeCandidate(candidate, project, repository) {
       ...connection,
       from: idMap.get(String(connection?.from || '')) || String(connection?.from || ''),
       to: idMap.get(String(connection?.to || '')) || String(connection?.to || ''),
+      variant: normalizeConnectionVariant(connection?.variant),
     })).filter((connection) => ids.has(connection.from) && ids.has(connection.to) && connection.from !== connection.to);
+  }
+  if (Array.isArray(candidate.cards)) {
+    candidate.cards = candidate.cards.filter((card) => card && typeof card === 'object').map((card) => ({
+      dot: normalizeCardDot(card.dot),
+      title: String(card.title || '关键要点').slice(0, 160),
+      items: (Array.isArray(card.items) ? card.items : []).filter((item) => typeof item === 'string').slice(0, 8).map((item) => item.slice(0, 240)),
+    }));
+  } else {
+    delete candidate.cards;
   }
   if (!candidate.meta || typeof candidate.meta !== 'object') candidate.meta = {};
   if (candidate.components.some((component) => component.sources?.length) && validRepository) {
