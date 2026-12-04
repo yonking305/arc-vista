@@ -27,6 +27,22 @@
       "cwd": "${workspaceFolder}"
     },
     {
+      // 从 platform/subplugins 生成五个自包含 tgz + manifest.json，输出到 platform/web/public/plugins
+      "name": "平台：构建子插件安装包",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm build:subplugins",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      // 先生成子插件安装包，再构建 platform/web；dist/plugins 会随前端一起部署
+      "name": "平台：构建子插件并打包前端",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm build:subplugins && pnpm build:web",
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "前端：启动 (Vite)",
       "type": "node-terminal",
       "request": "launch",
