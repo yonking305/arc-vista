@@ -269,8 +269,8 @@ ArcVista 插件可选读取 GitNexus 索引：
 ## 模型驱动的系统架构与下钻（2026-11-30）
 
 - 快照先写入，架构图作为独立后台任务启动；状态文件持续记录 `queued/running/ready/failed/interrupted`、阶段、进度、起止时间、耗时、模型、尝试次数与阶段耗时；
-- 架构任务读取随包 Archify skill/schema、扫描事实、关键配置与模块文件路径，调用 DSH 模型输出 candidate；有源码证据时走 `archify finalize`，无证据走 `deliver`；模型调用、输出校验或渲染失败直接记录 `failed`，错误保留原因，不读取、不引用任何已有图，也不降级到参考图或扫描图；
+- 架构任务读取随包 Archify skill/schema、扫描事实、关键配置与模块文件路径，由 scoped DSH Agent 通过 `archify` 工具调用官方 CLI（`validate` → `finalize`/`deliver`）；有源码证据时走 `archify finalize --repo-root`，无证据走 `deliver`；Agent 失败、输出校验或渲染失败直接记录 `failed`，错误保留原因，不读取、不引用任何已有图，也不降级到参考图或扫描图；
 - 下钻任务沿用同一管线，产出子架构 + 职责/入口/依赖/数据/风险/证据详情，独立状态与耗时；
 - 浏览器验证：手动生成弹窗（模型/上下文/自定义提示词）、运行中阶段与实时耗时、完成后 15 组件富架构图、节点下钻子图与详情弹窗均正常；切换节点/版本不会串状态；扫描器补充小程序/Python 后，codespace 识别到 16 个模块，模型上下文关系显示真实模块名；模型失败时状态直接为 failed 并展示原因；设置中的输出上限（最高 384k）与超时（最高 60 分钟）会传入摘要、Wiki、架构与下钻等所有分析模型调用。
 - 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)、[plugin-codegraph.png](screenshots/plugin-codegraph.png)、[plugin-graphify-report.png](screenshots/plugin-graphify-report.png)、[plugin-compare.png](screenshots/plugin-compare.png)、[plugin-compare-report.png](screenshots/plugin-compare-report.png)、[plugin-web.png](screenshots/plugin-web.png)；
-- 插件测试 128/128 通过（Web Server token/静态资源/API 代理、fake model stream 生成、失败直报、下钻、宿主中断、HTTP 绑定、Graphify 图/报告、版本对比、README 描述、项目状态与移除保护、子插件清单/校验/安装/卸载、架构长标签/上下文限制、Archify schema prompt、阶段输入/输出详情、标签间距、强制分层布局、DSH ReAct 架构与下钻工具循环、ReAct 自检）；架构画布在 day/night 主题下分别验证为浅色暖纸与深色节点；浏览器版已验证项目列表、系统画像、Graphify 关系图、深链、刷新保留 token、无 token/无效 token 错误页。真实 DSH 模型输出需在应用 Host 中运行验证。
+- 插件测试 129/129 通过（Web Server token/静态资源/API 代理、fake model stream 生成、失败直报、下钻、宿主中断、HTTP 绑定、Graphify 图/报告、版本对比、README 描述、项目状态与移除保护、子插件清单/校验/安装/卸载、架构长标签/上下文限制、Archify schema/tool prompt、阶段输入/输出详情、scoped Agent + Archify 工具（validate/deliver/finalize、诊断迭代、命令白名单、无 Agent 报错）、candidate 归一化与 viewBox 清理）；架构画布在 day/night 主题下分别验证为浅色暖纸与深色节点；浏览器版已验证项目列表、系统画像、Graphify 关系图、深链、刷新保留 token、无 token/无效 token 错误页。真实 DSH 模型输出需在应用 Host 中运行验证。

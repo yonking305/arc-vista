@@ -2859,7 +2859,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'av-af-version' }, `${artifact.version || ''} · ${artifact.status === 'ready' ? tr('已生成','Ready') : tr('状态未知','Unknown')}`),
             h('span', null, `${tr('产物时间','Artifact')} ${afMoment(artifact.generatedAt)}`),
             artifact.durationMs ? h('span', null, `${tr('耗时','Duration')} ${afDuration(artifact.durationMs)}`) : null,
-            artifact.source ? h('span', null, artifact.source === 'scan-fallback' ? tr('来源 扫描回退','Source scan fallback') : artifact.source === 'reference-fallback' ? tr('来源 项目已有 Archify 图','Source project Archify reference') : tr('来源 Archify + 模型','Source Archify + model')) : null,
+            artifact.source ? h('span', null, artifact.source === 'scan-fallback' ? tr('来源 扫描回退','Source scan fallback') : artifact.source === 'reference-fallback' ? tr('来源 项目已有 Archify 图','Source project Archify reference') : artifact.source === 'archify+agent' ? tr('来源 Archify + Agent','Source Archify + agent') : tr('来源 Archify + 模型','Source Archify + model')) : null,
             artifact.model?.model ? h('span', null, `${tr('模型','Model')} ${artifact.model.model}`) : null,
             artifact.repository?.url ? h('a', { href: artifact.repository.url, target: '_blank', rel: 'noreferrer' }, artifact.repository.label || artifact.repository.url) : null,
             artifact.evidence?.referenceCount ? h('span', null, `${artifact.evidence.referenceCount} ${tr('处已验证源码引用','verified source references')}`) : null)),
@@ -3714,7 +3714,7 @@ window.__ModuleLoader__.load({
             ? h('div', { className: 'av-af-state running' },
               h('div', { className: 'av-af-progress-head' }, h('b', null, archifyStatus === 'queued' ? tr('排队等待生成', 'Queued') : tr('正在生成系统架构图', 'Generating architecture')), h('em', null, `${archifyProgress}%`)),
               h('div', { className: 'av-progress' }, h('i', { style: { width: `${archifyProgress}%` } })),
-              h('div', { className: 'av-af-meta-line' }, `${archifyForVersion?.stageLabel || tr('准备中', 'Preparing')} · ${tr('已用', 'Elapsed')} ${afDuration(archifyElapsed)} · ${archifyModelLabel}${archifyForVersion?.attempts ? ` · ${tr('第', 'Attempt')} ${archifyForVersion.attempts} ${tr('次模型调用', 'model call')}` : ''}`),
+              h('div', { className: 'av-af-meta-line' }, `${archifyForVersion?.stageLabel || tr('准备中', 'Preparing')} · ${tr('已用', 'Elapsed')} ${afDuration(archifyElapsed)} · ${archifyModelLabel}${archifyForVersion?.attempts ? ` · ${tr('第', 'Attempt')} ${archifyForVersion.attempts} ${tr('次 Archify 调用', 'Archify call')}` : ''}`),
               archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
               archifyStages.length ? h(ArchifyProcess, { stages: archifyStages, defaultOpen: true }) : null,
               h('p', { className: 'av-af-state-note' }, tr('任务在本地 Host 后台运行，离开页面不会中断。生成完成后这里会自动加载。', 'Runs in the local host; leaving this page does not interrupt it. The diagram loads here when ready.')))

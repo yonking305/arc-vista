@@ -547,7 +547,7 @@ export async function readDrilldownArtifact(project, version, nodeId, nodePath =
     stage: 'ready',
     stageLabel: meta.stageLabel || '完成',
     progress: 100,
-    source: meta.source || 'archify+model',
+    source: meta.source || 'archify+agent',
     generatedAt: meta.generatedAt || parsed.generatedAt,
     startedAt: meta.startedAt || null,
     finishedAt: meta.finishedAt || null,

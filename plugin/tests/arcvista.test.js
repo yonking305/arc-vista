@@ -40,6 +40,34 @@ function fakeArchitectureLlm() {
     },
     async listProviders() { return [{ id: 'test', name: 'Test' }]; },
     async listModels() { return [{ id: 'fake-model', name: 'Fake Model' }]; },
+    react() {
+      return {
+        agents: {
+          async create(options) {
+            const tools = {
+              definition: null,
+              register(definition) { this.definition = definition; return () => {}; },
+              restrict() {},
+              guard() {},
+              schemas() { return []; },
+            };
+            const agentCtx = { tools, systemPrompt: { section() {} } };
+            await options.setup?.(agentCtx);
+            return {
+              agent: {
+                async followup() {
+                  const result = await tools.definition.execute({ candidate, command: 'deliver' }, {});
+                  if (!result.ok) throw new Error(result.error);
+                },
+                async whenIdle() {},
+                async cancel() {},
+              },
+              async dispose() {},
+            };
+          },
+        },
+      };
+    },
   };
 }
 

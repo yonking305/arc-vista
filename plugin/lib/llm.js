@@ -462,5 +462,7 @@ export function createLlmBridge(ctx) {
     return agents && typeof agents.create === 'function' ? { agents, tools } : null;
   };
 
-  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, react, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
+  const agentPresets = () => resolveService('agentPresets');
+
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, react, agentPresets, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
 }

@@ -1,7 +1,10 @@
 /**
- * Compose the non-interactive Archify authoring prompt. The plugin cannot run
- * the skill's interactive agent loop, so the bundled skill material, schema and
- * one official example become the system prompt; project facts and the output
+ * Compose the Archify authoring prompt for the scoped DSH agent.
+ *
+ * The plugin does not ask a model for a one-shot JSON candidate anymore: the
+ * agent owns the authoring loop and calls the `archify` tool (validate →
+ * finalize), exactly like the Archify skill's own workflow. The bundled skill,
+ * schema and example become the system prompt; project facts and the tool
  * contract become the user prompt.
  */
 import { existsSync, readdirSync } from 'node:fs';
@@ -12,9 +15,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DATA_DIR = process.env.ARCVISTA_DATA || path.join(os.homedir(), '.dsh', 'arcvista');
+const TOOL_NAME = 'archify';
 let materialCache = null;
 
-function resolveSkillRoot() {
+export function resolveArchifySkillRoot() {
   const installed = path.join(DATA_DIR, 'packages', 'archify');
   try {
     const versions = readdirSync(installed, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().reverse();
@@ -39,7 +43,7 @@ async function readMaterial(root, rel, limit) {
 }
 
 async function materials() {
-  const root = resolveSkillRoot();
+  const root = resolveArchifySkillRoot();
   if (!root) throw new Error('未找到 Archify Skill：请先在生态圈安装 Archify，或确认 platform/subplugins/archify 存在。');
   if (materialCache?.root === root && materialCache.skill) return materialCache;
   const [skill, repository, schema, example] = await Promise.all([
@@ -53,30 +57,28 @@ async function materials() {
   return materialCache;
 }
 
-const OUTPUT_CONTRACT = `只输出一个 JSON 对象，不要 Markdown 围栏，不要解释。结构：
-{"candidate": { ...一个完整的 Archify architecture candidate... }}
-- candidate.schema_version = 1，candidate.diagram_type = "architecture"
-- candidate.meta 至少包含 title、subtitle、quality_profile: "showcase"、output: "architecture.html"
-- components：12-18 个；覆盖全部独立前端/小程序、网关和主要后端服务；基础设施合并为一个平台节点，公共库用关系或卡片表达而不单列节点。
-- 每个 component 必须包含 id、type、label；尽量补充 sublabel、tag、pos、size、sources；type 使用 frontend/backend/cloud/database/security/messagebus/external。
-- sources 只能引用事实包“可用证据路径”里的文件；可以给 path、line、end_line、label；不确定行号时省略 line/end_line。
-- connections：18-28 条主干，把网关路由、服务调用、Feign/HTTP/calls/imports 转成有向关系；label 用配置里的短名称（如 Path=/adm/**、登录 Feign、HTTP），最多 15 个显示字符（宽字符算 2），不要放完整 URL 或长接口路径；不要输出 fromSide/toSide/route/via。
-- cards：4-6 张项目特定的要点卡，例如入口与路由、服务边界与鉴权、数据与消息、仓库与构建、风险；不要写空泛的“规模”套话。
-- 不要编造事实包没有的组件、技术、路由或文件。`;
-
-const DRILL_CONTRACT = `只输出一个 JSON 对象，不要 Markdown 围栏，不要解释。结构：
-{"candidate": { ...一个聚焦当前下钻节点的 Archify architecture candidate... }, "detail": { ...节点详情... }}
-candidate 规则同上，但中心是当前节点：展示它内部可识别的模块/包，以及它的直接上游/下游；4-10 个 component 即可。
-detail 结构：
-{"summary":"一句话职责","responsibilities":["..."],"entrypoints":[{"method":"GET","path":"/x","auth":"登录"}],"data":[{"name":"...","tech":"..."}],"dependencies":[{"name":"...","direction":"upstream|downstream","label":"..."}],"risks":["..."],"evidence":[{"path":"...","line":1,"end_line":5,"label":"..."}]}
-detail 只能使用事实包中的接口、文件、配置；sources/evidence 只能引用“可用证据路径”。`;
+const TOOL_CONTRACT = `# 工具契约
+- 工具名：${TOOL_NAME}
+- 参数：
+  { candidate: <完整 architecture candidate 对象>, command: "validate" | "deliver" | "finalize", quality?: "standard" | "showcase", detail?: <下钻 detail 对象> }
+- validate：只做 schema 与布局/路由校验，返回紧凑 diagnostics，不写 HTML；用于快速迭代。
+- deliver / finalize：校验通过后写出 architecture.html；finalize 还带浏览器检查（更慢，更严格）。
+- 每次调用最多返回 8 条诊断（每条 260 字符以内），并附带组件/关系数量；预算最多 10 次调用。
+- 工具失败时返回 { ok: false, error, diagnostics }；按诊断修改 candidate 后再次调用，直到 ok=true。`;
 
 function systemPrompt(material) {
   return [
-    '你是 ArcVista 的 Archify 架构作者，正在非交互地执行随包 Archify skill。',
-    '你只有一个回合：不能调用工具、不能读取未提供的文件；所有事实必须来自用户提供的事实包。',
-    '目标是产出可直接交给 `archify deliver architecture` 的 candidate JSON，质量档位 showcase。',
-    '下面是你必须遵守的 Archify skill、仓库证据规则、schema 和一个官方示例；示例只教形状，不要复制它的项目事实。',
+    '你是 ArcVista 的 Archify 架构作者，在 DSH 内非交互地执行随包 Archify skill。',
+    `你只有一个工具：${TOOL_NAME}。它把 candidate 写入版本产物目录，并调用官方 Archify CLI（validate / deliver / finalize）。`,
+    '不要尝试读写文件、不要调用其他工具、不要把 candidate JSON 当作最终答复；画图只通过工具完成。',
+    '',
+    '工作方式（遵循 Archify skill 的 authoring 流程）：',
+    '1. 读事实包，先确定抽象层级、用户主路径、必要的分支/返回、存储与信任边界；不要直接罗列目录。',
+    '2. 按 SKILL 与 schema 写完整 candidate（components / boundaries / connections / cards / meta）。节点数、标签预算、命名与来源规则以 SKILL/schema 为准；示例只教形状，不得复制其事实。',
+    '3. 先调用 {"command":"validate"}（快、不写 HTML）检查 schema 与布局；按诊断修改 candidate，重复直到 ok=true。',
+    '4. 校验通过后调用 {"command":"finalize"} 生成最终 HTML；没有浏览器环境或需要快速交付时可用 {"command":"deliver"}。返回 ok=true 即完成，立即停止调用。',
+    '5. diagnostics 中的 labelDx / labelDy / labelAt / labelSegment / via / fromSide / toSide 是权威修复建议；不得为通过校验而删除事实、来源、关系方向或卡片（确实需要精简时，先合并同层基础设施节点并保留语义）。',
+    '6. 只使用事实包中出现的文件、接口与技术；不确定的内容不要画。',
     '',
     '=== Archify SKILL.md ===',
     material.skill,
@@ -92,40 +94,44 @@ function systemPrompt(material) {
   ].join('\n');
 }
 
-export async function buildArchitecturePrompt({ project, context, customPrompt = '' }) {
-  const material = await materials();
-  const user = [
+function taskPrompt({ project, context, kind, node, customPrompt }) {
+  const drilldown = kind === 'drilldown';
+  const target = drilldown
+    ? `为项目「${project.name}」的下钻节点「${node?.label || node?.id || 'node'}」生成聚焦子架构 candidate 与节点详情 detail。`
+    : `为项目「${project.name}」生成系统总体架构 candidate。`;
+  const lines = [
     '# 任务',
-    `为项目「${project.name}」生成系统总体架构 candidate。`,
-    '优先表达真实入口、网关路由、服务边界、鉴权、数据与消息；不要退化成只有 8 个组件的结构草图。',
-    '只根据事实包和随包 Archify skill/schema 生成；不要读取、引用或对齐项目里任何已有架构图、候选 candidate 或旧产物。',
-    '组件控制在 12-18 个：覆盖全部独立前端/小程序、网关和主要后端服务；MySQL/Redis/Kafka/Nacos/OSS 等基础设施合并为一个平台节点；Feign/Common 等公共库用关系或卡片表达，不单列节点。',
-    '关系只保留 18-28 条主干（入口、网关路由、服务调用、数据依赖）；不要为每个基础设施画边。组件按客户端/网关/服务/平台分层摆放，pos/size 留足间距。',
-    '不要输出 fromSide、toSide、route 或 via；全部交给 Archify 自动路由，避免自己画出交叉。',
+    target,
+    drilldown
+      ? '子图要解释这个节点内部由什么组成、它依赖谁、谁依赖它；detail 要给出可执行的入口、数据、风险与证据。'
+      : '优先表达真实入口、网关路由、服务边界、鉴权、数据与消息；不要退化成只有几个组件的结构草图。',
+    drilldown
+      ? '组件 4-10 个；关系只保留这个节点的上下游与内部调用。'
+      : '组件控制在 12-18 个：覆盖独立前端/小程序、网关与主要后端服务；MySQL/Redis/Kafka/Nacos 等基础设施合并为一个平台节点；Feign/Common 等公共库用关系或卡片表达，不单列节点。',
+    '关系只保留主干（总体 18-28 条，下钻 8-16 条）；label 用配置里的短名称（如 Path=/adm/**、登录 Feign、HTTP），最多 15 个显示字符（宽字符算 2），不要放完整 URL 或长接口路径。',
+    '组件按客户端/网关/服务/平台分层摆放；pos/size 由你按事实决定，插件不会覆盖。',
+    '默认 quality=showcase；组件多、标签密或路由复杂时，可在工具参数里传 quality:"standard" 降低几何门槛（validate/deliver/finalize 都接受）。',
     '',
     '# 事实包',
     context.text,
     '',
-    '# 输出契约',
-    OUTPUT_CONTRACT,
-    customPrompt ? `\n# 用户额外要求\n${String(customPrompt).slice(0, 2000)}` : '',
-  ].join('\n');
-  return { system: systemPrompt(material), user };
+    TOOL_CONTRACT,
+  ];
+  if (drilldown) {
+    lines.push(
+      '',
+      '# detail 契约',
+      '{"summary":"一句话职责","responsibilities":["..."],"entrypoints":[{"method":"GET","path":"/x","auth":"登录"}],"data":[{"name":"...","tech":"..."}],"dependencies":[{"name":"...","direction":"upstream|downstream","label":"..."}],"risks":["..."],"evidence":[{"path":"...","line":1,"end_line":5,"label":"..."}]}',
+      'detail 只能使用事实包中的接口、文件与配置；evidence 只能引用“可用证据路径”。',
+    );
+  }
+  if (customPrompt) lines.push('', '# 用户额外要求', String(customPrompt).slice(0, 2000));
+  return { system: null, user: lines.join('\n') };
 }
 
-export async function buildDrilldownPrompt({ project, context, customPrompt = '' }) {
+/** Build system/user prompts for the scoped Archify authoring agent. */
+export async function buildArchifyAuthoringPrompt({ project, context, kind = 'architecture', node = null, customPrompt = '' }) {
   const material = await materials();
-  const user = [
-    '# 任务',
-    `为项目「${project.name}」的下钻节点「${context.node?.label || context.node?.id}」生成聚焦子架构 candidate 与节点详情 detail。`,
-    '子图要能解释这个节点内部由什么组成、它依赖谁、谁依赖它；详情要给出可执行的入口、数据、风险和证据。',
-    '',
-    '# 事实包',
-    context.text,
-    '',
-    '# 输出契约',
-    DRILL_CONTRACT,
-    customPrompt ? `\n# 用户额外要求\n${String(customPrompt).slice(0, 2000)}` : '',
-  ].join('\n');
-  return { system: systemPrompt(material), user };
+  const task = taskPrompt({ project, context, kind, node, customPrompt });
+  return { system: systemPrompt(material), user: task.user };
 }

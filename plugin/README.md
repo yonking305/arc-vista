@@ -12,12 +12,12 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 实时扫描 Native / Classic / OpenSpec / 自定义工作流产物：`docs/comet/changes`、`docs/comet/archive`、`openspec/changes`、`docs/openspec/changes`、`.comet/changes`，展示 change、阶段、负责人、验收进度、预计结束与归档，不再把 `docs/comet/specs` 当成 change 列表；
 - 工作流页内置 SDD/Comet 说明抽屉（含流程图与页面示意），并提供 KPI、Changes Explorer、中间生命周期/产物/验收、右侧任务/Git 与“同步到平台”入口；
 - 可选 Git 提交（仅 `commit: true`）；
-- 快照完成后在后台用「Archify skill + DSH 模型」生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
+- 快照完成后由后台的 scoped DSH Agent 通过 Archify 工具（validate → finalize）生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
 - 向平台推送项目、快照与需求元数据（不含源码）；同步时携带清洗后的 workflow change 摘要，平台据此写入 `workflow_changes` 并提供月度指标与 SDD 交付看板。
 
 ## 模块 Agent 架构（设计，待实现）
 
-当前 1.0.0 仍由 Host 后台 job 完成系统画像和代码图谱；下一版把 7 个模块升级为「项目级 Supervisor + 模块子 agent」。完整设计见 [模块 Agent 架构设计](../docs/superpowers/specs/2026-12-02-arcvista-module-agents-design.md)。
+当前 1.0.0 的系统画像已由 Host 后台 job 内的 scoped DSH Agent 完成（Agent 只有一个 Archify 工具）；代码图谱仍由 Host 后台 job 完成；下一版把 7 个模块升级为「项目级 Supervisor + 模块子 agent」。完整设计见 [模块 Agent 架构设计](../docs/superpowers/specs/2026-12-02-arcvista-module-agents-design.md)。
 
 核心决策：
 
@@ -113,7 +113,7 @@ Supervisor
 | [`lib/comet.js`](lib/comet.js) | Comet / OpenSpec 兼容入口，内部委托 `lib/workflow/` | 现有 |
 | [`lib/workflow/`](lib/workflow/) | 工作流适配器（Native / Classic / OpenSpec / 自定义）、月度指标、稳定 ID 与详情读取 | 现有 |
 | [`lib/graphify.js`](lib/graphify.js) | Graphify 代码图谱 | 现有 |
-| [`lib/archify-jobs.js`](lib/archify-jobs.js) | 旧系统画像后台 job | 现有，迁移后移除 |
+| [`lib/archify-jobs.js`](lib/archify-jobs.js) | 系统画像后台 job（scoped Agent + Archify 工具） | 现有 |
 | [`lib/codegraph-jobs.js`](lib/codegraph-jobs.js) | 旧代码图谱后台 job | 现有，迁移后移除 |
 | `skills/arcvista-modules/<id>/SKILL.md` | 每个模块的专属 skill / 提示词 | 计划新增 |
 | `tests/module-agents.test.js` | 模块注册、会话复用、合并、部分提交测试 | 计划新增 |
@@ -164,18 +164,18 @@ ArcVista 插件端的模块包括：
 - 插件缺失、版本不兼容或入口缺失时，必须明确报错并引导安装，不静默降级；
 - 项目内产物（`.arcvista/`、`graphify-out/`、Comet change 等）只能作为输入，解析和渲染能力必须来自生态圈插件。
 
-### 系统画像的 DSH ReAct
+### 系统画像的 Archify Agent
 
-系统画像的初始架构生成和架构下钻优先使用真正的 DSH ReAct：
+系统画像的初始架构生成和架构下钻都走同一条「Agent 自己画、插件只提供事实与落盘」的链路：
 
 - 每个架构/下钻任务创建一个 scoped DSH Agent；
-- 初始架构暴露 `archify_render_candidate`，下钻暴露 `archify_render_drilldown`；
-- 模型自己决定何时调用 Archify、如何根据 schema/布局/路由/几何诊断修改 candidate（下钻同时维护 detail）；
-- 工具由插件做 candidate 清理、强制分层布局，再调用 Archify；
-- 最多 6 次工具调用，受架构模型总时长约束；
-- 工具成功后才写最终 `architecture.html`；
-- Agent 服务不可用时回退到一次性模型流程；
-- 设置 `ARCVISTA_REACT=0` 可关闭 ReAct，强制使用回退流程。设置 → 分析与模型提供「测试 ReAct」：它会创建一个 scoped Agent，注册 `react_probe`，让模型实际调用一次，并返回 Agent 创建、工具注册、工具调用和耗时结果。
+- Agent 只暴露一个 `archify` 工具：参数为 `candidate` + `command`（`validate` / `deliver` / `finalize`）+ 可选 `quality` / `detail`；
+- 插件只做事实包、candidate 落盘、调用官方 Archify CLI、返回紧凑诊断，**不做强制分层布局，也不生成一次性候选**；
+- Agent 先 `validate` 快速拿到 schema/布局/路由诊断并迭代，最后 `finalize`（无浏览器环境用 `deliver`）写出 `architecture.html`；
+- 下钻工具同时接收 `detail`，通过校验后由插件写入 `detail.json`；
+- 最多 10 次工具调用，受架构模型总时长约束；工具没有通过校验就会失败；
+- **扫描回退**：如果 Agent 没有产生 Artifact（Host 的 scoped Agent 工具调用不可用、模型未调用工具、或渲染失败），插件用扫描事实构建确定性 candidate，并以 `archify deliver --quality standard` 渲染，状态标记 `source: scan-fallback`、保留 Agent 失败原因；Agent 路径仍是首选；
+- 设置 → 分析与模型提供「测试 ReAct」：创建 scoped Agent、注册 `react_probe` 并实际调用一次，返回 Agent 创建、工具注册、工具调用和耗时结果。
 
 ### 当前依赖表
 

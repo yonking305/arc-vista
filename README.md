@@ -36,7 +36,7 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 - **项目矩阵**：状态列显示分析中、分析失败、已接入、需关注与风险；分析期间实时刷新，禁止重复分析与移除；
 - **导入**：根清单只读识别；项目描述默认由 README.md + DSH 模型生成，可手动修改；
 - **子插件按需安装**：核心包保持轻量；首次进入生态圈从平台静态目录下载并校验 tgz，安装 / 卸载 Comet / Superpowers / OpenSpec / Archify / Graphify；
-- **系统画像**：Archify skill + DSH 模型生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
+- **系统画像**：scoped DSH Agent 通过 Archify 工具（validate → finalize）生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
 - **代码图谱**：Graphify 默认引擎，在项目内生成 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；ArcVista 页面原生渲染可搜索、按社区过滤、滚轮缩放（带锁）的关系图，并内嵌 `GRAPH_REPORT.md`；
 - **版本对比**：自定义快照下拉框选择两个版本，DSH 模型生成对比报告并缓存；报告作为项目子页面打开，面包屑为「所有项目 / 项目 / 版本对比」；
 - **工作流**：实时扫描 Native / Classic / OpenSpec / 自定义工作流产物，展示 change、阶段、验收、预计结束与归档；内置 SDD/Comet 说明抽屉；同步到平台后按 change 汇总月度 SDD 指标；
@@ -346,7 +346,7 @@ arc-vista/
 - 设置页的 **DSH 运行时** 区通过插件桥读取真实 profile bundle，支持检查更新、升级、启用 / 停用；安装新 bundle 受 `ARCVISTA_DSH_ALLOWLIST` 限制；
 - 代码图谱内置 Graphify：生成标准 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；页面原生渲染可搜索、社区过滤、缩放锁关系图，并内嵌报告；代码图谱 Tab 可一键「构建 / 刷新代码图谱」，构建完成后自动显示关系图与报告；
 - 插件端生成业务 Wiki 并写入 `.arcvista/wiki/`，随快照同步；开启模型分析时，概览 / 接口 / 领域 / 风险 / 工作流会由 DSH 模型改写为更自然的中文，失败自动回退确定性内容；
-- 快照完成后在后台用 Archify skill + DSH 模型生成系统架构图并写入 `.arcvista/archify/vNNN/`，记录阶段、耗时、模型与错误；模型失败直接报错不降级；节点下钻原地图层替换，带面包屑并支持递归；
+- 快照完成后由后台 scoped DSH Agent 调用官方 Archify CLI（validate → finalize）生成系统架构图并写入 `.arcvista/archify/vNNN/`，记录阶段、耗时、模型与错误；失败直接报错不降级；节点下钻原地图层替换，带面包屑并支持递归；
 - 插件设置支持模型输出上限（8k–384k tokens）与调用超时（1–60 分钟），修改后立即用于摘要、Wiki、架构、下钻、代码图谱解读、版本对比与 README 描述等所有模型调用；
 - 版本对比报告缓存到项目 `.arcvista/reports/`，报告作为项目子页面打开；项目移除可选择清理 `.arcvista`、`.comet`、`graphify-out`，源码与 `.git` 始终保留。
 
@@ -426,7 +426,7 @@ npm publish
 
 ### 快照与系统架构
 
-一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：读取已安装的 Archify skill / schema、扫描事实、关键配置与模块文件路径，由当前 DSH 模型输出 candidate，再经 Archify 校验渲染；有源码证据时使用 `finalize`，无证据时使用 `deliver`。架构提示词会从已安装的 Archify 或平台构建源加载 SKILL/schema/示例；模型候选会限制单条来源标签为 48 字符，归一化 meta 字段、卡片颜色、组件类型和连接类型；架构上下文默认截断到 60k 字符（下钻 45k）。每个阶段都会把输入、输出和说明写入 `stages[].details`，系统画像页的「生成过程」可查看 DSH 模型与 Archify 各自做了什么。系统画像的初始生成和架构下钻优先走真正的 DSH ReAct：创建 scoped Agent，分别注册 `archify_render_candidate` / `archify_render_drilldown` 工具，让模型自己调用 Archify、读取诊断并修改 candidate（下钻同时维护 detail）；最多 6 次工具调用，受模型总时长约束，工具执行失败或 Agent 服务不可用时回退到一次性模型流程。可用 `ARCVISTA_REACT=0` 关闭；设置 → 分析与模型提供「测试 ReAct」，会实际创建一个 scoped Agent 并让模型调用 `react_probe`，用于确认 Host 的 Agent/tools 服务是否可用。架构候选不直接采用模型坐标，统一先做确定性分层布局；自动重排会为相邻组件保留至少 84px 的横向净空，连接标签超过 15 个显示字符时会压缩为短标签，避免长接口路径撑破布局。几何校验失败后，在模型调用超时预算内最多进行 4 轮「错误 + candidate」修复；修复只重发 candidate 与校验错误，不再附带完整项目上下文；schema 校验错误会直接停止，不再进入无效的布局重试。
+一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：scoped DSH Agent 读取事实包与随包 Archify skill/schema，自己编写 candidate，并通过唯一的 `archify` 工具调用官方 CLI（`validate` 快速迭代、`finalize`/`deliver` 出图）；有源码证据时 `finalize --repo-root`，无证据时 `deliver`。插件只负责事实包、candidate 落盘和紧凑诊断，**不再强制分层布局、不再生成一次性模型候选**，也不把模型坐标重置成固定网格；如果 Host 的 scoped Agent 无法调用工具，插件会回退到扫描事实生成的确定性候选（`source: scan-fallback`），保证系统画像仍可用。模型候选仍会做 schema 归一化（meta、卡片、组件类型、连接类型、来源标签），并删除会让 schema 失败的 `meta.viewBox`；架构上下文默认截断到 60k 字符（下钻 45k）。每个阶段都会把输入、输出和说明写入 `stages[].details`，系统画像页的「生成过程」可查看 Agent 与 Archify 各自做了什么。设置 → 分析与模型提供「测试 ReAct」，会实际创建 scoped Agent 并让模型调用 `react_probe`。
 
 任务状态写入 `.arcvista/archify/vNNN/status.json`，记录 `queued / running / ready / failed / interrupted`、阶段、进度、耗时、模型、尝试次数与错误，并同步到快照 `payload.architecture`。模型调用、输出校验或渲染失败直接标记失败并保留原因，不降级到扫描图。节点下钻沿用同一管线，生成子架构与详情；下钻原地图层替换，面包屑可逐级返回并支持递归。手动生成弹窗可选择模型、上下文范围与自定义提示词。
 

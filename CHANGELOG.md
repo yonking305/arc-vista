@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### 系统画像改为 scoped Agent + Archify CLI
+
+- 系统画像与下钻不再由插件生成一次性 candidate，也不再强制分层布局：scoped DSH Agent 自己编写 candidate，并通过唯一的 `archify` 工具调用官方 CLI（`validate` → `deliver` / `finalize`）。
+- 工具把 candidate 落盘到 `.arcvista/archify/vNNN/`，返回紧凑诊断；Agent 按诊断自行迭代修复，插件不覆盖 `pos/size`。
+- 删除一次性模型流程（`lib/archify-model.js`）与 `portrait.js` 的 `buildCandidate` / `applyLayeredLayout` / `generateArchitectureArtifact`。
+- candidate 归一化补强：过滤 schema 之外的组件/连接字段，校验 icon/brand/pos/size，清理非法边界与连接路由，并删除 `meta.viewBox`。
+- 新增 scoped Agent 测试：真实 Archify CLI 校验、诊断迭代、命令白名单、无 Agent 回退、validate-only 回退、下钻 detail 落盘；插件测试 129/129。
+- 已知限制：当前 DSH Host 的 scoped Agent 能拿到工具 schema，却不会真正调用插件注册的工具（`agentPresets` 挂载后仍不调用）。系统画像在 Agent 未产生 Artifact 时自动回退到确定性扫描候选（`source: scan-fallback`）并用官方 CLI 以 standard 档渲染，状态保留 Agent 失败原因；Agent 路径仍是首选，待 Host 修复后无需改动即可恢复。
+
 ## 1.0.0
 
 v1 重写分支。
