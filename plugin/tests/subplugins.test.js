@@ -85,8 +85,37 @@ test('downloads, verifies and installs an asset, and refreshes skills', async ()
     assert.equal(job.items.archify.status, 'done');
     assert.equal(await readFile(path.join(dataDir, 'packages', 'archify', '1.0.0', 'SKILL.md'), 'utf8').then((text) => text.includes('Archify')), true);
     assert.equal(refreshed, 1);
+    const removed = await service.uninstall(['archify']);
+    assert.equal(removed.items[0].ok, true);
+    await assert.rejects(readFile(path.join(dataDir, 'packages', 'archify', '1.0.0', 'SKILL.md')), { code: 'ENOENT' });
+    const after = await service.status(platformUrl);
+    assert.equal(after.items.find((item) => item.id === 'archify').installed, false);
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('hides a legacy bundled skill without deleting its source', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-legacy-test-'));
+  const pluginRoot = path.join(root, 'plugin');
+  const dataDir = path.join(root, 'data');
+  const skillDir = path.join(pluginRoot, 'skills', 'archify');
+  await mkdir(skillDir, { recursive: true });
+  await writeFile(path.join(skillDir, 'SKILL.md'), '---\nname: archify\ndescription: legacy\n---\n\nLegacy.');
+  try {
+    const service = createSubpluginService({ dataDir, pluginRoot });
+    const before = await service.status('');
+    assert.equal(before.items.find((item) => item.id === 'archify').source, 'legacy');
+    const result = await service.uninstall(['archify']);
+    assert.equal(result.items[0].ok, true);
+    assert.equal(result.items[0].hidden, true);
+    const after = await service.status('');
+    const status = after.items.find((item) => item.id === 'archify');
+    assert.equal(status.installed, false);
+    assert.equal(status.hidden, true);
+    assert.equal(await readFile(path.join(skillDir, 'SKILL.md'), 'utf8').then((text) => text.includes('Legacy')), true);
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -134,6 +163,12 @@ test('installs a DSH bundle through the verified local path', async () => {
     assert.match(calls[0].directory, /packages\/comet\/0\.5\.7/);
     assert.equal(calls[0].options.allowLocal, true);
     assert.equal(calls[0].options.packageName, 'comet-dsh-plugin');
+    let removedName = null;
+    dsh.remove = async (name) => { removedName = name; return { application: 'restart-required' }; };
+    const removed = await service.uninstall(['comet']);
+    assert.equal(removed.items[0].ok, true);
+    assert.equal(removed.items[0].restartRequired, true);
+    assert.equal(removedName, 'comet-dsh-plugin');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await rm(root, { recursive: true, force: true });

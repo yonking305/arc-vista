@@ -330,6 +330,24 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         return;
       }
 
+      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'subplugins' && segments[2] === 'uninstall' && segments.length === 3) {
+        if (!subplugins) {
+          send(res, 501, { error: 'subplugin_service_unavailable', message: '子插件安装服务不可用' });
+          return;
+        }
+        if (typeof subplugins.uninstall !== 'function') {
+          send(res, 501, { error: 'subplugin_uninstall_unavailable', message: '子插件卸载服务不可用' });
+          return;
+        }
+        const body = await readBody(req);
+        try {
+          send(res, 200, { ok: true, ...(await subplugins.uninstall(body.ids)) });
+        } catch (error) {
+          send(res, error?.statusCode || 400, { error: 'subplugin_uninstall_failed', message: String(error?.message || error) });
+        }
+        return;
+      }
+
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'subplugins' && segments[2] === 'install' && segments.length === 4) {
         if (!subplugins) {
           send(res, 501, { error: 'subplugin_service_unavailable', message: '子插件安装服务不可用' });

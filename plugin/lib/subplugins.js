@@ -166,6 +166,20 @@ export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot,
     await writeJson(recordsPath, records);
   }
 
+  async function deleteRecord(id) {
+    const records = await readRecords();
+    if (records.installed[id]) {
+      delete records.installed[id];
+      await writeJson(recordsPath, records);
+    }
+  }
+
+  function insidePackages(value) {
+    const root = path.resolve(packagesRoot);
+    const target = path.resolve(String(value || ''));
+    return target === root || target.startsWith(`${root}${path.sep}`);
+  }
+
   function legacyPath(definition) {
     if (definition.id === 'archify') {
       const candidate = path.join(pluginRoot, 'skills', 'archify');
@@ -195,11 +209,12 @@ export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot,
     const items = [];
     for (const definition of SUBPLUGIN_DEFINITIONS) {
       const record = records.installed[definition.id] || null;
-      const legacy = legacyPath(definition);
-      const recordPath = record?.path && existsSync(record.path) ? record.path : null;
+      const hidden = Boolean(record?.hidden);
+      const legacy = hidden ? null : legacyPath(definition);
+      const recordPath = !hidden && record?.path && existsSync(record.path) ? record.path : null;
       let installed = Boolean(recordPath || legacy);
       let version = record?.version || definition.version;
-      if (definition.kind === 'dsh-bundle' && dsh?.available) {
+      if (!hidden && definition.kind === 'dsh-bundle' && dsh?.available) {
         try {
           const bundle = (await dsh.listBundles()).find((item) => item.name === dshPackageName(definition));
           if (bundle?.installed) { installed = true; version = bundle.version || version; }
@@ -210,7 +225,8 @@ export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot,
         version,
         installed,
         managed: Boolean(recordPath),
-        source: recordPath ? 'installed' : legacy ? 'legacy' : installed ? 'detected' : 'missing',
+        hidden,
+        source: hidden ? 'hidden' : recordPath ? 'installed' : legacy ? 'legacy' : installed ? 'detected' : 'missing',
         directory: recordPath || legacy || null,
       });
     }
@@ -317,10 +333,48 @@ export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot,
     }
   }
 
+  async function uninstall(ids) {
+    const requested = [...new Set((Array.isArray(ids) ? ids : [ids]).filter((id) => typeof id === 'string'))];
+    const unknown = requested.filter((id) => !SUBPLUGIN_DEFINITIONS.some((definition) => definition.id === id));
+    if (unknown.length) throw new Error(`未知子插件：${unknown.join(', ')}`);
+    if (!requested.length) throw new Error('请选择要卸载的子插件');
+    const records = await readRecords();
+    const results = [];
+    for (const id of requested) {
+      const definition = SUBPLUGIN_DEFINITIONS.find((item) => item.id === id);
+      const record = records.installed[id] || null;
+      let removed = null;
+      try {
+        const legacy = legacyPath(definition);
+        if (legacy && !record?.path) {
+          // Never delete files from the ArcVista source checkout. Hide the
+          // legacy asset so the platform version can be installed instead.
+          await writeRecord(id, { ...(record || {}), version: record?.version || definition.version, kind: definition.kind, hidden: true, path: null });
+          results.push({ id, ok: true, legacy: true, hidden: true, message: '已隐藏旧内置版本，可从平台重新安装。' });
+          continue;
+        }
+        if (definition.kind === 'dsh-bundle') {
+          if (!dsh?.remove) throw new Error('DSH plugin manager 不支持卸载');
+          removed = await dsh.remove(dshPackageName(definition));
+          if (removed?.application === 'failed' || removed?.ok === false) throw new Error('DSH 插件卸载失败');
+        }
+        if (record?.path && insidePackages(record.path)) await rm(record.path, { recursive: true, force: true });
+        await deleteRecord(id);
+        results.push({ id, ok: true, restartRequired: removed?.application === 'restart-required' });
+      } catch (error) {
+        results.push({ id, ok: false, error: String(error?.message || error) });
+      }
+    }
+    return { items: results };
+  }
+
   return {
     definitions: SUBPLUGIN_DEFINITIONS,
     async status(platformUrl) {
       return mergeManifest(platformUrl);
+    },
+    async uninstall(ids) {
+      return uninstall(ids);
     },
     async install(ids, platformUrl) {
       const requested = [...new Set((Array.isArray(ids) ? ids : [ids]).filter((id) => typeof id === 'string'))];

@@ -4233,6 +4233,7 @@ window.__ModuleLoader__.load({
       const [subpluginsLoaded, setSubpluginsLoaded] = useState(false);
       const [subpluginPlatform, setSubpluginPlatform] = useState({ url: '', online: false, error: null });
       const [subpluginJob, setSubpluginJob] = useState(null);
+      const [uninstalling, setUninstalling] = useState('');
       const [subpluginError, setSubpluginError] = useState('');
       const [subpluginsOnboarded, setSubpluginsOnboarded] = useState(() => window.localStorage.getItem('arcvista.subpluginsOnboarded') === '1');
       const [copiedPlugin, setCopiedPlugin] = useState('');
@@ -4789,6 +4790,31 @@ window.__ModuleLoader__.load({
         setSubpluginsOnboarded(true);
         setPluginsOpen(false);
       };
+      const uninstallSubplugin = async (plugin) => {
+        const legacy = plugin.source === 'legacy';
+        const message = legacy
+          ? tr(`隐藏 ${plugin.name} 的旧内置版本？不会删除源码，之后可从平台重新安装。`, `Hide the legacy ${plugin.name} asset? Source files are kept and you can reinstall from the platform.`)
+          : tr(`卸载 ${plugin.name}？会移除本地安装目录${plugin.kind === 'dsh-bundle' ? '和 DSH profile 中的 bundle' : ''}，之后可从平台重新安装。`, `Uninstall ${plugin.name}? Its local install directory${plugin.kind === 'dsh-bundle' ? ' and the profile bundle' : ''} will be removed; you can reinstall from the platform.`);
+        if (!window.confirm(message)) return;
+        setUninstalling(plugin.id); setSubpluginError('');
+        try {
+          const response = await fetch('/arcvista/api/subplugins/uninstall', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ ids: [plugin.id] }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '卸载失败');
+          const result = data?.items?.find((item) => item.id === plugin.id);
+          if (result && result.ok === false) throw new Error(result.error || '卸载失败');
+          await loadSubplugins();
+          if (result?.restartRequired) setSubpluginError(tr('已卸载；重启 DSH 后完全生效。','Uninstalled; restart DSH for it to take full effect.'));
+        } catch (failure) {
+          setSubpluginError(String(failure?.message || failure));
+        } finally {
+          setUninstalling('');
+        }
+      };
       const missingPlugins = subplugins.filter((plugin) => !plugin.installed);
       const installRunning = subpluginJob?.status === 'running';
       const canInstall = Boolean(subpluginPlatform?.online) && !installRunning;
@@ -4825,6 +4851,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-plugin-foot' },
             h('span', null, plugin.source === 'legacy' ? tr('兼容内置','Legacy') : plugin.installed ? tr('已安装','Installed') : tr('未安装','Not installed')),
             plugin.children?.length ? h('span', { className: 'av-plugin-children' }, plugin.children.map((child) => h('em', { key: child }, child))) : null,
+            plugin.installed
+              ? h('button', {
+                className: 'av-btn sm danger',
+                type: 'button',
+                disabled: Boolean(uninstalling) || installRunning,
+                onClick: () => uninstallSubplugin(plugin),
+              }, uninstalling === plugin.id ? tr('卸载中…','Removing…') : tr('卸载','Uninstall'))
+              : null,
             (!plugin.installed || plugin.updateAvailable || failed) ? h('button', {
               className: 'av-btn sm primary',
               type: 'button',

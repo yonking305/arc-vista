@@ -35,7 +35,7 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 
 - **项目矩阵**：状态列显示分析中、分析失败、已接入、需关注与风险；分析期间实时刷新，禁止重复分析与移除；
 - **导入**：根清单只读识别；项目描述默认由 README.md + DSH 模型生成，可手动修改；
-- **子插件按需安装**：核心包保持轻量；首次进入生态圈从平台静态目录下载并校验 tgz，安装 Comet / Superpowers / OpenSpec / Archify / Graphify；
+- **子插件按需安装**：核心包保持轻量；首次进入生态圈从平台静态目录下载并校验 tgz，安装 / 卸载 Comet / Superpowers / OpenSpec / Archify / Graphify；
 - **系统画像**：Archify skill + DSH 模型生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
 - **代码图谱**：Graphify 默认引擎，在项目内生成 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；ArcVista 页面原生渲染可搜索、按社区过滤、滚轮缩放（带锁）的关系图，并内嵌 `GRAPH_REPORT.md`；
 - **版本对比**：自定义快照下拉框选择两个版本，DSH 模型生成对比报告并缓存；报告作为项目子页面打开，面包屑为「所有项目 / 项目 / 版本对比」；
@@ -238,7 +238,7 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 ![子插件安装](docs/screenshots/plugin-plugins.png)
 
-*图 15 · 子插件卡片展示安装状态、版本、目录，可安装全部或单项安装。*
+*图 15 · 子插件卡片展示安装状态、版本、目录，可安装全部、单项安装或卸载。*
 
 ### 平台端
 
@@ -317,7 +317,7 @@ arc-vista/
 
 **已验证**
 
-- `pnpm test`：插件 120 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
+- `pnpm test`：插件 121 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；

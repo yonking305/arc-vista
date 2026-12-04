@@ -101,5 +101,13 @@ export function createDshBridge(ctx) {
       }
       return manager.installBundle(spec);
     },
+
+    async remove(name) {
+      const manager = service();
+      if (!manager) throw new Error('DSH plugin manager is not available');
+      if (typeof name !== 'string' || !name) throw new Error('bundle name is required');
+      if (typeof manager.removeBundle !== 'function') throw new Error('DSH plugin manager does not expose removeBundle');
+      return manager.removeBundle(name);
+    },
   };
 }
