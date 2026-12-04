@@ -60,7 +60,7 @@ const OUTPUT_CONTRACT = `只输出一个 JSON 对象，不要 Markdown 围栏，
 - components：12-18 个；覆盖全部独立前端/小程序、网关和主要后端服务；基础设施合并为一个平台节点，公共库用关系或卡片表达而不单列节点。
 - 每个 component 必须包含 id、type、label；尽量补充 sublabel、tag、pos、size、sources；type 使用 frontend/backend/cloud/database/security/messagebus/external。
 - sources 只能引用事实包“可用证据路径”里的文件；可以给 path、line、end_line、label；不确定行号时省略 line/end_line。
-- connections：18-28 条主干，把网关路由、服务调用、Feign/HTTP/calls/imports 转成有向关系；label 用配置里的短名称（如 Path=/adm/**、登录 Feign、HTTP），最多 16 个显示字符（宽字符算 2），不要放完整 URL 或长接口路径；不要输出 fromSide/toSide/route/via。
+- connections：18-28 条主干，把网关路由、服务调用、Feign/HTTP/calls/imports 转成有向关系；label 用配置里的短名称（如 Path=/adm/**、登录 Feign、HTTP），最多 15 个显示字符（宽字符算 2），不要放完整 URL 或长接口路径；不要输出 fromSide/toSide/route/via。
 - cards：4-6 张项目特定的要点卡，例如入口与路由、服务边界与鉴权、数据与消息、仓库与构建、风险；不要写空泛的“规模”套话。
 - 不要编造事实包没有的组件、技术、路由或文件。`;
 

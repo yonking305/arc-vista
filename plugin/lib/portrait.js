@@ -54,15 +54,15 @@ export function applyLayeredLayout(components) {
     data: components.filter((item) => item.type === 'database'),
   };
   let rowY = 60;
-  const clientRows = Math.max(1, Math.ceil(layered.clients.length / 6));
+  const clientRows = Math.max(1, Math.ceil(layered.clients.length / 5));
   layered.clients.forEach((item, index) => {
-    item.pos = [60 + (index % 6) * 300, rowY + Math.floor(index / 6) * 120];
+    item.pos = [60 + (index % 5) * 300, rowY + Math.floor(index / 5) * 120];
     item.size = [180, 60];
   });
   rowY += clientRows * 120 + 60;
   if (layered.gateway) {
     layered.gateway.pos = [60, rowY];
-    layered.gateway.size = [Math.max(600, Math.min(6, layered.clients.length) * 300), 70];
+    layered.gateway.size = [Math.max(600, Math.min(5, layered.clients.length) * 300), 70];
     rowY += 130;
   }
   layered.services.forEach((item, index) => {
@@ -94,9 +94,9 @@ export function applyLayeredLayout(components) {
   return components;
 }
 
-export function ensureCandidateLayout(candidate) {
+export function ensureCandidateLayout(candidate, { force = false } = {}) {
   if (!candidate?.components?.length) return candidate;
-  const needs = candidate.components.some((component) => !Array.isArray(component.pos) || component.pos.length < 2 || !Array.isArray(component.size) || component.size.length < 2);
+  const needs = force || candidate.components.some((component) => !Array.isArray(component.pos) || component.pos.length < 2 || !Array.isArray(component.size) || component.size.length < 2);
   if (needs) applyLayeredLayout(candidate.components);
   return candidate;
 }
@@ -281,7 +281,7 @@ function textCells(value) {
   return cells;
 }
 
-function shortenConnectionLabel(value, maxCells = 16) {
+function shortenConnectionLabel(value, maxCells = 15) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
   if (!text || textCells(text) <= maxCells) return text;
   const http = text.match(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE)\s+(.+)$/i);

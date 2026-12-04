@@ -266,7 +266,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
 
     candidate = draft.candidate;
     const repository = await repositoryMeta(ctx.project, snapshot);
-    candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project));
+    candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(candidate, ctx.project, repository), ctx.project), { force: true });
     if (!candidate?.components?.length) throw new Error('模型返回的 candidate.components 为空。');
 
     const renderInput = candidateStats(candidate);
@@ -335,7 +335,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
         await endStage(ctx, false, repaired.error, { output: `模型没有返回可用 candidate：${repaired.error || '未知错误'}` });
         throw new Error(`Archify 渲染失败：${renderFailure}；模型修复失败：${repaired.error || '没有返回 candidate'}`);
       }
-      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project));
+      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project), { force: true });
       const afterRepair = candidateStats(candidate);
       render = await renderCandidateArtifact({ project: ctx.project, candidate, version: ctx.version, quality: QUALITY, repoRoot: true });
       await endStage(ctx, render.ok, render.error, {
@@ -392,7 +392,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     if (!draft.ok) throw new Error(draft.error || '模型没有返回下钻结果');
 
     const repository = await repositoryMeta(ctx.project, snapshot);
-    let candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(draft.candidate, ctx.project, repository), ctx.project, context.node));
+    let candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(draft.candidate, ctx.project, repository), ctx.project, context.node), { force: true });
     if (!candidate?.components?.length) throw new Error('下钻 candidate 为空');
     const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId, nodePath);
 
@@ -434,7 +434,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
         await endStage(ctx, false, repaired.error);
         throw new Error(repaired.error || '下钻修复失败');
       }
-      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project, context.node));
+      candidate = ensureCandidateLayout(ensureMeta(sanitizeCandidate(repaired.candidate, ctx.project, repository), ctx.project, context.node), { force: true });
       render = await renderCandidateAt({ dir: paths.nodeDir, project: ctx.project, candidate, quality: QUALITY, repoRoot: true });
       await endStage(ctx, render.ok, render.error);
     }

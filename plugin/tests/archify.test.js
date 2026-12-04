@@ -178,7 +178,7 @@ test('truncates long source labels before Archify validation', async () => {
     assert.deepEqual(Object.keys(sanitized.cards[0]).sort(), ['dot', 'items', 'title']);
     assert.equal(sanitized.meta.owner, undefined);
     assert.equal(sanitized.meta.internalNote, undefined);
-    assert.ok(sanitized.connections[0].label.length <= 16);
+    assert.ok(sanitized.connections[0].label.length <= 15);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
