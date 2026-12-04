@@ -117,12 +117,14 @@ async function main() {
       // Generated subplugin packages are intentionally ignored by Git and
       // otherwise excluded by the global *.tgz rule. Add the deployed plugin
       // directory explicitly so the handoff package is self-contained.
-      const pluginsDir = path.join(ROOT, 'platform', 'web', 'public', 'plugins');
-      try {
-        await access(pluginsDir);
-        await execFileAsync('zip', ['-r', '-q', zipPath, 'platform/web/public/plugins'], { cwd: ROOT, maxBuffer: 1024 * 1024 * 32 });
-      } catch (error) {
-        if (error?.code !== 'ENOENT') throw error;
+      for (const directory of ['platform/web/public/plugins', 'vendor/npm']) {
+        const target = path.join(ROOT, directory);
+        try {
+          await access(target);
+          await execFileAsync('zip', ['-r', '-q', zipPath, directory], { cwd: ROOT, maxBuffer: 1024 * 1024 * 32 });
+        } catch (error) {
+          if (error?.code !== 'ENOENT') throw error;
+        }
       }
     } catch (error) {
       throw new Error(

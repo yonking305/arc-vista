@@ -15,6 +15,7 @@ playwright-report/
 arcvista-*.txt
 *.zip
 *.tgz
+!vendor/npm/*.tar.gz
 logs/
 tmp/
 temp/
