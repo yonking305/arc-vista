@@ -210,7 +210,7 @@ function candidateStats(candidate) {
 }
 
 async function markReactUnavailable(ctx, error, kind) {
-  const message = String(error || 'agent service unavailable');
+  const message = String(error || 'agent service unavailable').replace(/\n?known global tools:[\s\S]*/i, '').slice(0, 600);
   ctx.status.warning = kind === 'drilldown'
     ? `真正的 DSH ReAct 不可用，已回退到一次性下钻流程：${message}`
     : `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${message}`;
@@ -319,7 +319,7 @@ async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { contex
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
         if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
-        if (typeof agentTools.restrict === 'function') agentTools.restrict({ allow: [toolName] });
+        if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
         agentTools.register(tool);
       },
     });
@@ -623,7 +623,7 @@ async function runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, 
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
         if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 下钻工具。');
-        if (typeof agentTools.restrict === 'function') agentTools.restrict({ allow: [toolName] });
+        if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista ReAct 只允许调用 ${toolName}`);
         agentTools.register(tool);
       },
     });

@@ -68,7 +68,7 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       setup(agentCtx) {
         const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
         if (!agentTools?.register) throw new Error('scoped Agent 没有 tools 服务，无法注册 react_probe。');
-        if (typeof agentTools.restrict === 'function') agentTools.restrict({ allow: ['react_probe'] });
+        if (typeof agentTools.guard === 'function') agentTools.guard((exec) => exec.name === 'react_probe' ? undefined : 'ArcVista ReAct 自检只允许调用 react_probe');
         agentTools.register(tool);
         toolRegistered = true;
       },
@@ -77,7 +77,7 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
     return {
       ok: false,
       code: 'agent_create_failed',
-      message: `Agent 创建/工具注册失败：${String(error?.message || error)}`,
+      message: `Agent 创建/工具注册失败：${String(error?.message || error).replace(/\n?known global tools:[\s\S]*/i, '').slice(0, 600)}`,
       services: { agents: true, tools: Boolean(runtime.tools) },
       agentCreated: false,
       toolRegistered,
@@ -114,7 +114,7 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
     return {
       ok: false,
       code: 'agent_run_failed',
-      message: `Agent 运行失败：${String(error?.message || error)}`,
+      message: `Agent 运行失败：${String(error?.message || error).slice(0, 600)}`,
       services: { agents: true, tools: true },
       agentCreated: true,
       toolRegistered,
