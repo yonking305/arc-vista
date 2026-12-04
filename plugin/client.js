@@ -4095,8 +4095,7 @@ window.__ModuleLoader__.load({
             h('p', null, tr('把需求、规格、验收和归档放在同一条可追溯链路上。ArcVista 只读取项目产物，不启动 Comet Dashboard。', 'Requirements, specs, acceptance and archive on one traceable path. ArcVista reads project artifacts in place.'))),
           h('div', { className: 'av-wf-actions' },
             h('button', { className: 'av-btn', type: 'button', onClick: openWorkflowGuide }, tr('说明', 'Guide')),
-            syncEnabled && platformOnline && h('button', { className: 'av-btn', type: 'button', disabled: syncing || busy || !version, onClick: syncPlatform, title: !version ? tr('先完成一次分析再同步', 'Analyze once before syncing') : tr('把当前工作流同步到平台', 'Sync workflow to platform') }, syncing ? tr('同步中…', 'Syncing…') : tr('同步到平台', 'Sync to platform')),
-            h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('刷新', 'Refresh')))),
+            syncEnabled && platformOnline && h('button', { className: 'av-btn', type: 'button', disabled: syncing || busy || !version, onClick: syncPlatform, title: !version ? tr('先完成一次分析再同步', 'Analyze once before syncing') : tr('把当前工作流同步到平台', 'Sync workflow to platform') }, syncing ? tr('同步中…', 'Syncing…') : tr('同步到平台', 'Sync to platform')))),
         workflowLoading && !workflowData ? h('div', { className: 'av-wf-state' }, h('span', { className: 'av-analysis-dot' }), h('b', null, tr('读取工作流产物', 'Reading workflow artifacts')), h('p', null, tr('正在扫描 Comet / OpenSpec 目录。', 'Scanning Comet and OpenSpec directories.')))
           : workflowError ? h('div', { className: 'av-wf-state error' }, h('b', null, tr('读取工作流失败', 'Could not read the workflow')), h('p', null, workflowError), h('button', { className: 'av-btn', type: 'button', onClick: () => setWorkflowTick((value) => value + 1) }, tr('重试', 'Retry')))
             : workflowEmpty ? h('div', { className: 'av-wf-state empty' },
