@@ -18,10 +18,10 @@ export function createLlmBridge(ctx) {
   };
   const resolveService = (name) => {
     try {
-      if (typeof ctx.get === 'function') return ctx.get(name);
-      return ctx[name];
+      const service = typeof ctx.get === 'function' ? ctx.get(name) : undefined;
+      return service ?? ctx[name];
     } catch {
-      return undefined;
+      try { return ctx[name]; } catch { return undefined; }
     }
   };
   const resolveModelService = () => {

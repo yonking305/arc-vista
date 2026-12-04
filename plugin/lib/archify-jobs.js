@@ -209,6 +209,21 @@ function candidateStats(candidate) {
   };
 }
 
+async function markReactUnavailable(ctx, error, kind) {
+  const message = String(error || 'agent service unavailable');
+  ctx.status.warning = kind === 'drilldown'
+    ? `真正的 DSH ReAct 不可用，已回退到一次性下钻流程：${message}`
+    : `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${message}`;
+  ctx.logger?.warn?.('ArcVista ReAct %s fallback: %s', kind, message);
+  await beginStage(ctx, 'react-check', 'DSH ReAct 可用性检查', 10, {
+    note: '检查 Host 是否提供 agents/tools 服务，以及 scoped Agent 是否能注册 Archify 工具。',
+    input: 'agents.create + agentCtx.tools.register',
+  });
+  await endStage(ctx, false, message, {
+    output: `ReAct 不可用：${message} · 已回退到${kind === 'drilldown' ? '一次性下钻' : '一次性模型'}流程`,
+  });
+}
+
 async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { context, prompt, selection, repository }) {
   if (process.env.ARCVISTA_REACT === '0') return { handled: false };
   const runtime = typeof llm?.react === 'function' ? llm.react() : null;
@@ -386,7 +401,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     const fallbackWarning = reactResult?.unavailable
       ? `真正的 DSH ReAct 不可用，已回退到一次性模型流程：${reactResult.error || 'agent service unavailable'}`
       : null;
-    if (fallbackWarning) ctx.status.warning = fallbackWarning;
+    if (fallbackWarning) await markReactUnavailable(ctx, reactResult.error, 'architecture');
     const promptChars = (prompt?.system?.length || 0) + (prompt?.user?.length || 0);
     await beginStage(ctx, 'model', 'DSH 模型分析', 18, {
       note: 'DSH 模型按 Archify schema 生成候选 JSON；模型只产出 candidate，不直接画图。',
@@ -702,6 +717,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     const fallbackWarning = reactResult?.unavailable
       ? `真正的 DSH ReAct 不可用，已回退到一次性下钻流程：${reactResult.error || 'agent service unavailable'}`
       : null;
+    if (fallbackWarning) await markReactUnavailable(ctx, reactResult.error, 'drilldown');
     await beginStage(ctx, 'model', 'DSH 模型分析下钻节点', 20);
     let draft = await draftArchitecture({
       llm,
