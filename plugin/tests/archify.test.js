@@ -7,6 +7,7 @@ import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
 import { drilldownArtifactPaths, listDrilldownStatuses, readArchifyArtifact } from '../lib/archify.js';
+import { buildArchitecturePrompt } from '../lib/archify-prompt.js';
 import { generateArchitectureArtifact, sanitizeCandidate } from '../lib/portrait.js';
 
 async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000) {
@@ -135,6 +136,13 @@ test('generates a versioned architecture artifact with status and candidate', as
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('includes the Archify schema in the model prompt', async () => {
+  const prompt = await buildArchitecturePrompt({ project: { name: 'demo' }, context: { text: '# facts' } });
+  assert.match(prompt.system, /Architecture schema/);
+  assert.match(prompt.system, /cyan/);
+  assert.match(prompt.user, /# facts/);
 });
 
 test('truncates long source labels before Archify validation', async () => {

@@ -4,17 +4,34 @@
  * one official example become the system prompt; project facts and the output
  * contract become the user prompt.
  */
+import { existsSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const SKILL = path.join(ROOT, 'skills', 'archify');
+const DATA_DIR = process.env.ARCVISTA_DATA || path.join(os.homedir(), '.dsh', 'arcvista');
 let materialCache = null;
 
-async function readMaterial(rel, limit) {
+function resolveSkillRoot() {
+  const installed = path.join(DATA_DIR, 'packages', 'archify');
   try {
-    const text = await readFile(path.join(SKILL, rel), 'utf8');
+    const versions = readdirSync(installed, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().reverse();
+    for (const version of versions) {
+      const candidate = path.join(installed, version);
+      if (existsSync(path.join(candidate, 'SKILL.md')) && existsSync(path.join(candidate, 'schemas', 'architecture.schema.json'))) return candidate;
+    }
+  } catch { /* not installed */ }
+  const source = path.join(ROOT, '..', 'platform', 'subplugins', 'archify');
+  if (existsSync(path.join(source, 'SKILL.md'))) return source;
+  const legacy = path.join(ROOT, 'skills', 'archify');
+  return existsSync(path.join(legacy, 'SKILL.md')) ? legacy : null;
+}
+
+async function readMaterial(root, rel, limit) {
+  try {
+    const text = await readFile(path.join(root, rel), 'utf8');
     return text.slice(0, limit);
   } catch {
     return '';
@@ -22,14 +39,17 @@ async function readMaterial(rel, limit) {
 }
 
 async function materials() {
-  if (materialCache) return materialCache;
+  const root = resolveSkillRoot();
+  if (!root) throw new Error('未找到 Archify Skill：请先在生态圈安装 Archify，或确认 platform/subplugins/archify 存在。');
+  if (materialCache?.root === root && materialCache.skill) return materialCache;
   const [skill, repository, schema, example] = await Promise.all([
-    readMaterial('SKILL.md', 18_000),
-    readMaterial('references/repository-authoring.md', 10_000),
-    readMaterial('schemas/architecture.schema.json', 8_000),
-    readMaterial('examples/web-app.architecture.json', 4_000),
+    readMaterial(root, 'SKILL.md', 18_000),
+    readMaterial(root, 'references/repository-authoring.md', 10_000),
+    readMaterial(root, 'schemas/architecture.schema.json', 8_000),
+    readMaterial(root, 'examples/web-app.architecture.json', 4_000),
   ]);
-  materialCache = { skill, repository, schema, example };
+  if (!skill) throw new Error(`Archify Skill 不完整：${root} 缺少 SKILL.md。`);
+  materialCache = { root, skill, repository, schema, example };
   return materialCache;
 }
 
