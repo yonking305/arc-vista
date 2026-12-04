@@ -4305,8 +4305,8 @@ window.__ModuleLoader__.load({
           return stored && stored !== 300000 ? stored : 900000;
         })(),
       }));
-      const [platformUrl, setPlatformUrl] = useState(() => window.localStorage.getItem('arcvista.platformUrl') || 'http://127.0.0.1:8787');
-      const [webUrl, setWebUrl] = useState(() => window.localStorage.getItem('arcvista.webUrl') || 'http://127.0.0.1:5173');
+      const [platformUrl, setPlatformUrl] = useState(() => { const stored = window.localStorage.getItem('arcvista.platformUrl'); return stored === 'http://127.0.0.1:8787' ? 'http://localhost:8787' : stored || 'http://localhost:8787'; });
+      const [webUrl, setWebUrl] = useState(() => { const stored = window.localStorage.getItem('arcvista.webUrl'); return stored === 'http://127.0.0.1:5173' ? 'http://localhost:5173' : stored || 'http://localhost:5173'; });
       const syncReady = syncEnabled && /^https?:\/\//i.test(platformUrl.trim());
 
       useEffect(() => {
@@ -4738,12 +4738,12 @@ window.__ModuleLoader__.load({
       const languageOptions = [['zh', '中文'], ['en', 'English']];
       const syncPanel = panel(tr('远程同步', 'Remote sync'), syncReady ? 'ON' : 'OFF', [
         settingRow(tr('启用远程同步', 'Enable remote sync'), tr('关闭时，系统详情页不显示同步按钮。', 'When off, the sync action is hidden in project detail.'), toggle(syncEnabled, () => setSyncEnabled(!syncEnabled))),
-        settingRow(tr('服务器地址', 'Server URL'), tr('插件把脱敏后的项目元数据推送到这个平台后端。', 'Project metadata is pushed to this platform backend.'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://127.0.0.1:8787' })),
+        settingRow(tr('服务器地址', 'Server URL'), tr('插件把脱敏后的项目元数据推送到这个平台后端。', 'Project metadata is pushed to this platform backend.'), h('input', { className: 'av-api-input', type: 'url', value: platformUrl, onChange: (event) => setPlatformUrl(event.target.value), placeholder: 'http://localhost:8787' })),
         settingRow(tr('健康探测', 'Health probe'), tr('每 10 秒请求平台 /api/health，检测服务是否在线。', 'Requests platform /api/health every 10 seconds.'), h('div', { className: 'av-health' },
           h('span', { className: `av-health-dot ${platformHealth.status}` }, platformHealth.status === 'online' ? tr('服务正常', 'Online') : platformHealth.status === 'offline' ? tr('连接失败', 'Offline') : platformHealth.status === 'checking' ? tr('检测中', 'Checking') : tr('未开启', 'Idle')),
           platformHealth.latencyMs != null && h('em', null, `${platformHealth.latencyMs}ms`),
           h('button', { className: 'av-btn sm', type: 'button', disabled: !syncReady, onClick: () => probePlatform(platformUrl) }, tr('立即检测', 'Test')))),
-        settingRow(tr('前端地址', 'Web URL'), tr('platform/web 的部署地址；子插件安装包从这里的 /plugins/ 下载。', 'The platform/web deployment URL; subplugin packages download from its /plugins/ path.'), h('div', { className: 'av-url-row' }, h('input', { className: 'av-api-input', type: 'url', value: webUrl, onChange: (event) => { setWebUrl(event.target.value); setFrontendCheck({ status: 'idle', message: '' }); }, placeholder: 'http://127.0.0.1:5173' }), h('button', { className: 'av-btn sm', type: 'button', disabled: frontendCheck.status === 'checking', onClick: checkFrontend }, frontendCheck.status === 'checking' ? tr('检测中…','Checking…') : tr('检测','Check')), h('span', { className: `av-url-status ${frontendCheck.status}` }, frontendCheck.message))),
+        settingRow(tr('前端地址', 'Web URL'), tr('platform/web 的部署地址；子插件安装包从这里的 /plugins/ 下载。', 'The platform/web deployment URL; subplugin packages download from its /plugins/ path.'), h('div', { className: 'av-url-row' }, h('input', { className: 'av-api-input', type: 'url', value: webUrl, onChange: (event) => { setWebUrl(event.target.value); setFrontendCheck({ status: 'idle', message: '' }); }, placeholder: 'http://localhost:5173' }), h('button', { className: 'av-btn sm', type: 'button', disabled: frontendCheck.status === 'checking', onClick: checkFrontend }, frontendCheck.status === 'checking' ? tr('检测中…','Checking…') : tr('检测','Check')), h('span', { className: `av-url-status ${frontendCheck.status}` }, frontendCheck.message))),
         settingRow(tr('同步范围', 'Sync scope'), tr('项目摘要、快照、SDD 需求与插件状态；不含源码。', 'Project summary, snapshots, SDD requirements and plugin state; never source code.'), h('span', { className: 'av-sr-val' }, tr('仅元数据', 'Metadata only'))),
         syncEnabled && !syncReady && h('div', { className: 'av-settings-warning' }, tr('请填写以 http:// 或 https:// 开头的服务器地址。', 'Enter a server URL starting with http:// or https://.')),
       ]);
