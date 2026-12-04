@@ -3,6 +3,41 @@
  * It creates a scoped Agent, registers one echo tool, asks the model to call it,
  * and reports every step separately so the settings page can explain a fallback.
  */
+async function probeToolTransport({ llm, selection, tool, timeoutMs }) {
+  if (typeof llm?.stream !== 'function') return { ok: false, code: 'stream_unavailable', message: 'llm.stream 不可用' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1000, Number(timeoutMs) || 30_000));
+  let text = '';
+  let finished = false;
+  try {
+    const stream = llm.stream({
+      provider: selection.provider,
+      model: selection.model,
+      ...(selection.reasoningEffort ? { reasoningEffort: selection.reasoningEffort } : {}),
+      system: '这是一次工具传输探测。只回复 OK。',
+      messages: [{ role: 'user', content: [{ type: 'text', text: '只回复 OK。' }] }],
+      tools: [{ name: tool.name, description: tool.description, parameters: tool.parameters }],
+      temperature: 0,
+      maxTokens: 64,
+      signal: controller.signal,
+    });
+    for await (const chunk of stream) {
+      if (chunk.type === 'text-delta') text += chunk.text;
+      if (chunk.type === 'finish') {
+        finished = true;
+        if (chunk.reason?.kind === 'error' || chunk.reason?.kind === 'aborted') {
+          throw new Error(chunk.reason?.failure?.message || chunk.reason?.failure?.code || 'model request failed');
+        }
+      }
+    }
+    return { ok: finished, code: finished ? 'ok' : 'no_finish', message: finished ? '直接模型请求接受工具 schema。' : '直接模型请求没有 finish 事件。', text: text.slice(0, 80) };
+  } catch (error) {
+    return { ok: false, code: 'direct_transport_failed', message: String(error?.message || error).slice(0, 600) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function testReactRuntime({ llm, modelSelection = null, timeoutMs = 45_000 } = {}) {
   const started = Date.now();
   const runtime = typeof llm?.react === 'function' ? llm.react() : null;
@@ -58,6 +93,18 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
       return { ok: true, value: String(args?.value || 'probe').slice(0, 80), agent: 'react_probe' };
     },
   };
+
+  const direct = await probeToolTransport({ llm, selection, tool, timeoutMs });
+  if (!direct.ok) {
+    return {
+      ok: false,
+      code: direct.code,
+      message: `模型/工具请求在 Agent 之外就失败了：${direct.message}`,
+      services: { agents: true, tools: Boolean(runtime.tools) },
+      direct,
+      durationMs: Date.now() - started,
+    };
+  }
 
   try {
     handle = await runtime.agents.create({

@@ -18,7 +18,11 @@ test('reports a working ReAct agent and tool call', async () => {
       };
     },
   };
-  const llm = { react: () => ({ agents, tools: { register() {} } }), selection: () => ({ provider: 'test', model: 'fake' }) };
+  const llm = {
+    react: () => ({ agents, tools: { register() {} } }),
+    selection: () => ({ provider: 'test', model: 'fake' }),
+    async *stream() { yield { type: 'finish', reason: { kind: 'stop' } }; },
+  };
   const result = await testReactRuntime({ llm, timeoutMs: 2000 });
   assert.equal(result.ok, true);
   assert.equal(result.toolCalled, true);
