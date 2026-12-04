@@ -166,11 +166,11 @@ ArcVista 插件端的模块包括：
 
 ### 系统画像的 DSH ReAct
 
-系统画像的初始架构生成优先使用真正的 DSH ReAct：
+系统画像的初始架构生成和架构下钻优先使用真正的 DSH ReAct：
 
-- 每个架构任务创建一个 scoped DSH Agent；
-- Agent 只暴露 `archify_render_candidate` 工具；
-- 模型自己决定何时调用 Archify、如何根据 schema/布局/路由/几何诊断修改 candidate；
+- 每个架构/下钻任务创建一个 scoped DSH Agent；
+- 初始架构暴露 `archify_render_candidate`，下钻暴露 `archify_render_drilldown`；
+- 模型自己决定何时调用 Archify、如何根据 schema/布局/路由/几何诊断修改 candidate（下钻同时维护 detail）；
 - 工具由插件做 candidate 清理、强制分层布局，再调用 Archify；
 - 最多 6 次工具调用，受架构模型总时长约束；
 - 工具成功后才写最终 `architecture.html`；

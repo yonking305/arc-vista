@@ -300,6 +300,67 @@ test('runs a drilldown job with sub-architecture and detail', async () => {
   }
 });
 
+test('runs a drilldown job through a DSH ReAct agent and tool', async () => {
+  const { root, snapshot } = await fixtureProject();
+  try {
+    const project = { id: 'job-drill-react', name: 'acme', path: root, stack: [] };
+    const main = await startArchitectureJob({
+      project,
+      snapshot,
+      llm: fakeLlm({ candidate: candidateFixture() }),
+      modelSelection: { provider: 'test', model: 'fake-model' },
+      options: { version: '#1' },
+    });
+    await main.promise;
+    let toolDefinition = null;
+    const agents = {
+      async create({ setup }) {
+        const agentCtx = { tools: { register: (definition) => { toolDefinition = definition; return () => {}; }, restrict: () => {} } };
+        await setup(agentCtx, {});
+        return {
+          agent: {
+            async followup() {
+              const result = await toolDefinition.execute({
+                candidate: {
+                  ...candidateFixture(),
+                  components: [
+                    { id: 'api', type: 'backend', label: 'API', sublabel: 'Spring Boot', pos: [80, 60], size: [180, 60] },
+                    { id: 'web', type: 'frontend', label: 'Web', pos: [80, 220], size: [180, 60] },
+                  ],
+                  connections: [{ id: 'edge-web-api', from: 'web', to: 'api', variant: 'emphasis' }],
+                },
+                detail: { summary: '订单接口服务', responsibilities: ['订单创建'], entrypoints: [], data: [], dependencies: [], risks: [], evidence: [{ path: 'api/pom.xml', line: 1, end_line: 1, label: '服务清单' }] },
+              }, {});
+              assert.equal(result.ok, true);
+            },
+            async whenIdle() {},
+            async cancel() {},
+          },
+          async dispose() {},
+        };
+      },
+    };
+    const llm = { ...fakeLlm({ candidate: candidateFixture() }), react: () => ({ agents, tools: { register() {} } }) };
+    const drill = await startDrilldownJob({
+      project,
+      snapshot,
+      nodeId: 'api',
+      llm,
+      modelSelection: { provider: 'test', model: 'fake-model' },
+      options: { version: '#1' },
+    });
+    await drill.promise;
+    const artifact = await readDrilldownArtifact(project, '#1', 'api');
+    assert.equal(artifact.available, true);
+    assert.equal(artifact.status, 'ready');
+    assert.equal(artifact.source, 'archify+react');
+    assert.equal(artifact.detail.summary, '订单接口服务');
+    assert.ok(artifact.stages.some((stage) => stage.key === 'react-1' && stage.details?.output));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('reports a running job as interrupted after a host restart', async () => {
   const { root } = await fixtureProject();
   try {
