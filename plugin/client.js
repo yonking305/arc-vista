@@ -1117,6 +1117,8 @@ window.__ModuleLoader__.load({
       .av-page .av-icon-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-faint); cursor:pointer; }
       .av-page .av-icon-btn:hover { border-color:var(--av-rust); color:var(--av-rust); }
       .av-page .av-plugin-source { color:var(--av-faint); }
+      .av-page .av-copy-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:24px; height:24px; padding:0; border:0; background:transparent; color:var(--av-faint); cursor:pointer; }
+      .av-page .av-copy-btn:hover { color:var(--av-rust); }
       .av-page .av-plugin-kind { padding:1px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-size:7.5px; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; margin-top:22px; }
@@ -1524,6 +1526,8 @@ window.__ModuleLoader__.load({
       .av-page .av-icon-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:26px; height:26px; padding:0; border:1px solid var(--av-line-2); border-radius:1px; background:var(--av-panel); color:var(--av-faint); cursor:pointer; }
       .av-page .av-icon-btn:hover { border-color:var(--av-rust); color:var(--av-rust); }
       .av-page .av-plugin-source { color:var(--av-faint); }
+      .av-page .av-copy-btn { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:24px; height:24px; padding:0; border:0; background:transparent; color:var(--av-faint); cursor:pointer; }
+      .av-page .av-copy-btn:hover { color:var(--av-rust); }
       .av-page .av-plugin-kind { padding:1px 5px; border:1px solid var(--av-line-2); border-radius:1px; color:var(--av-muted); font-size:7.5px; }
       @media (max-width:1000px) { .av-page .av-plugin-grid { grid-template-columns:1fr; } }
       .av-page .av-settings-grid { grid-template-columns:minmax(0,1fr) 320px; margin-top:24px; }
@@ -4861,7 +4865,7 @@ window.__ModuleLoader__.load({
           plugin.installed && plugin.directory
             ? h('div', { className: 'av-plugin-path' },
               h('code', { title: plugin.directory }, plugin.directory),
-              h('button', { className: 'av-icon-btn', type: 'button', onClick: () => copyPluginPath(plugin), title: copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制路径','Copy path'), 'aria-label': tr('复制路径','Copy path') }, copyMark))
+              h('button', { className: 'av-copy-btn', type: 'button', onClick: () => copyPluginPath(plugin), title: copiedPlugin === plugin.id ? tr('已复制','Copied') : tr('复制路径','Copy path'), 'aria-label': tr('复制路径','Copy path') }, copyMark))
             : h('div', { className: 'av-plugin-path' }, h('code', null, plugin.downloadable ? tr('从平台下载安装包','Download from the platform') : tr('平台未提供安装包','No platform package'))),
           failed ? h('div', { className: 'av-plugin-error' }, job.error || tr('安装失败，可重试','Install failed; retry')) : null,
           h('div', { className: 'av-plugin-foot' },
