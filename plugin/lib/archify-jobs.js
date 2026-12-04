@@ -375,7 +375,7 @@ async function runArchitectureReact(ctx, snapshot, llm, modelSelection, { contex
     throw error;
   } finally {
     if (timeoutTimer) clearTimeout(timeoutTimer);
-    await handle.dispose().catch(() => {});
+    try { await handle.dispose(); } catch { /* best effort */ }
   }
 }
 
@@ -693,7 +693,7 @@ async function runDrilldownReact(ctx, snapshot, llm, modelSelection, { context, 
     throw error;
   } finally {
     if (timeoutTimer) clearTimeout(timeoutTimer);
-    await handle.dispose().catch(() => {});
+    try { await handle.dispose(); } catch { /* best effort */ }
   }
 }
 

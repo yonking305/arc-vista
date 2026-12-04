@@ -152,6 +152,6 @@ export async function testReactRuntime({ llm, modelSelection = null, timeoutMs =
     };
   } finally {
     if (timeoutTimer) clearTimeout(timeoutTimer);
-    await handle.dispose().catch(() => {});
+    try { await handle.dispose(); } catch { /* best effort */ }
   }
 }
