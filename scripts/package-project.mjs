@@ -10,7 +10,7 @@
  * The script intentionally uses the system `zip` command. It excludes common
  * dependency, VCS, build, cache, log, environment and editor artifacts.
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -91,8 +91,20 @@ function parseOutput(argv) {
   return path.join(ROOT, '.build', `arcvista-${timestamp()}.txt`);
 }
 
+function runPnpm(script) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('pnpm', ['run', script], { stdio: 'inherit', shell: true });
+    child.on('error', reject);
+    child.on('exit', (code) => code === 0 ? resolve() : reject(new Error(`${script} exited with code ${code}`)));
+  });
+}
+
 async function main() {
   const output = parseOutput(process.argv.slice(2));
+  if (!process.argv.includes('--skip-build')) {
+    console.log('构建平台子插件安装包…');
+    await runPnpm('build:subplugins');
+  }
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-package-'));
   const zipPath = path.join(tempDir, 'project.zip');
   try {

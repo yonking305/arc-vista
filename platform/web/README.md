@@ -17,12 +17,13 @@ React + Vite 的 ArcVista 平台前端骨架。
 
 ```bash
 cd ../..
-pnpm build:subplugins   # 生成 public/plugins/*.tgz + manifest.json
+pnpm build:platform    # 依次生成子插件包并构建前端（Windows 兼容）
 cd platform/web
-pnpm build              # dist/plugins 随前端一起部署
+# 或单独执行：pnpm build:subplugins && pnpm build
+# dist/plugins 随前端一起部署
 ```
 
-生成物已被 `public/plugins/.gitignore` 忽略，部署流水线需在构建前执行 `pnpm build:subplugins`。ArcVista 设置里的「前端地址」指向该部署地址；子插件清单为 `<前端地址>/plugins/manifest.json`。
+生成物已被 `public/plugins/.gitignore` 忽略，部署流水线需在构建前执行根目录的 `pnpm build:platform`（或单独执行 `build:subplugins`）。ArcVista 设置里的「前端地址」指向该部署地址；子插件清单为 `<前端地址>/plugins/manifest.json`。
 
 ## 运行
 

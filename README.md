@@ -56,6 +56,23 @@ VS Code 运行配置里新增「项目：打包为 txt（zip + 74 78 74 0A）」
 
 完整忽略列表在 `scripts/package-project.mjs` 的 `IGNORE_PATTERNS`。
 
+## 内网 / Windows
+
+- 根目录不再固定 `packageManager` 版本；已按内网 `pnpm 12.5.1` 兼容，`engines.pnpm` 要求 `>=10`。
+- Windows 不要使用命令拼接。构建平台包用：
+
+  ```bash
+  pnpm build:platform
+  ```
+
+  该脚本等价于依次执行 `build:subplugins` 和 `build:web`，通过 Node 子进程运行，不依赖 `cmd` / PowerShell 的 `&&`。
+- `npm run package:txt` 也会先自动执行 `build:subplugins`；直接运行 `node scripts/package-project.mjs` 时可用 `--skip-build` 跳过。
+- 内网 group-npm 的版本固定在根 `package.json` 的 `pnpm.overrides`：
+  - `@deepseek-ai/schemastery` → `3.18.1`
+  - `@deepseek-ai/cosmokit` → `1.8.2`
+  - `sql-escaper` → `1.9.0`
+- `@rollup/rollup-android-x64` 是 Rollup 的可选 Android 二进制，Windows 安装时忽略即可。
+
 ## 截图与操作路径
 
 > 按第一次使用 ArcVista 的顺序阅读：插件端从添加项目开始，依次走项目矩阵、项目概览、版本对比、系统画像、代码图谱、接口、规范、Wiki、工作流与设置；平台端从管理员登录开始。

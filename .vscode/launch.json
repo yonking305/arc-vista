@@ -39,7 +39,7 @@
       "name": "平台：构建子插件并打包前端",
       "type": "node-terminal",
       "request": "launch",
-      "command": "pnpm build:subplugins && pnpm build:web",
+      "command": "node scripts/build-platform.mjs",
       "cwd": "${workspaceFolder}"
     },
     {

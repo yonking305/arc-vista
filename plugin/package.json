@@ -71,7 +71,7 @@
   },
   "icon": "./icon.svg",
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.18.1",
+    "@deepseek-ai/schemastery": "3.18.1",
     "tar": "^7.5.24"
   },
   "bundledDependencies": [
