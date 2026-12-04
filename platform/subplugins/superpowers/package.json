@@ -1,0 +1,58 @@
+{
+  "name": "dsh-superpowers",
+  "version": "0.1.0",
+  "description": "Superpowers (obra/superpowers) for DeepSeek Harness: the software-development methodology skills plus their session bootstrap, as a dsh plugin",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "skills/**",
+    "assets/**",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "LICENSE.superpowers"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codeAnqiang-ma/dsh-superpowers.git"
+  },
+  "homepage": "https://github.com/codeAnqiang-ma/dsh-superpowers#readme",
+  "bugs": {
+    "url": "https://github.com/codeAnqiang-ma/dsh-superpowers/issues"
+  },
+  "author": {
+    "name": "codeAnqiang-ma",
+    "url": "https://github.com/codeAnqiang-ma"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "superpowers",
+    "skills",
+    "tdd",
+    "agent"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "superpowers": {
+    "upstreamVersion": "6.3.0",
+    "upstreamCommit": "b36e0829c6d0140e93cfef2ca599b1b07d4a7797",
+    "upstreamRepository": "https://github.com/obra/superpowers"
+  }
+}

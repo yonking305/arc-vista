@@ -1,13 +1,30 @@
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
 import { normalizeVersion, updateSnapshotArchitecture, versionFolder } from './artifacts.js';
 import { execSafe } from './util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const ARCHIFY = path.join(ROOT, 'skills', 'archify', 'bin', 'archify.mjs');
+const DATA_DIR = process.env.ARCVISTA_DATA || path.join(os.homedir(), '.dsh', 'arcvista');
+
+function resolveArchifyCli() {
+  if (process.env.ARCVISTA_ARCHIFY_BIN) return process.env.ARCVISTA_ARCHIFY_BIN;
+  const versionRoot = path.join(DATA_DIR, 'packages', 'archify');
+  try {
+    const versions = readdirSync(versionRoot, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().reverse();
+    for (const version of versions) {
+      const candidate = path.join(versionRoot, version, 'bin', 'archify.mjs');
+      if (existsSync(candidate)) return candidate;
+    }
+  } catch { /* not installed */ }
+  const buildSource = path.join(ROOT, '..', 'platform', 'subplugins', 'archify', 'bin', 'archify.mjs');
+  if (existsSync(buildSource)) return buildSource;
+  const legacy = path.join(ROOT, 'skills', 'archify', 'bin', 'archify.mjs');
+  return existsSync(legacy) ? legacy : buildSource;
+}
 
 function safeId(value, fallback) {
   const text = String(value || fallback || 'node').replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -159,7 +176,7 @@ export function buildCandidate(project, snapshot) {
 }
 
 function runDeliver(cwd, options = {}) {
-  const args = [ARCHIFY, 'deliver', 'architecture', 'candidate.json', 'architecture.html', '--quality', options.quality || 'standard', '--json'];
+  const args = [resolveArchifyCli(), 'deliver', 'architecture', 'candidate.json', 'architecture.html', '--quality', options.quality || 'standard', '--json'];
   if (options.repoRoot) args.push('--repo-root', options.repoRoot);
   return new Promise((resolve) => {
     execFile(process.execPath, args, {
@@ -305,7 +322,7 @@ export async function renderCandidateArtifact({ project, candidate, version, qua
 
 function runFinalize(cwd, options = {}) {
   const args = [
-    ARCHIFY, 'finalize', 'architecture', 'candidate.json', 'architecture.html',
+    resolveArchifyCli(), 'finalize', 'architecture', 'candidate.json', 'architecture.html',
     '--quality', options.quality || 'showcase', '--json',
     '--out-dir', options.outDir || path.join(cwd, 'review'),
   ];

@@ -14,15 +14,16 @@ import * as tar from 'tar';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(here, '..');
 const repoRoot = path.resolve(pluginRoot, '..');
+const sourceRoot = path.join(repoRoot, 'platform', 'subplugins');
 const outRoot = path.join(repoRoot, 'platform', 'web', 'public', 'plugins');
 const stageRoot = path.join(os.tmpdir(), `arcvista-subplugins-${process.pid}`);
 
 const definitions = [
-  { id: 'comet', kind: 'dsh-bundle', source: path.join(pluginRoot, 'node_modules', 'comet-dsh-plugin'), layout: 'package' },
-  { id: 'superpowers', kind: 'dsh-bundle', source: path.join(pluginRoot, 'node_modules', 'dsh-superpowers'), layout: 'package' },
-  { id: 'openspec', kind: 'dsh-bundle', source: path.join(pluginRoot, 'node_modules', 'dsh-openspec-opsx'), layout: 'package' },
-  { id: 'archify', kind: 'asset', source: path.join(pluginRoot, 'skills', 'archify'), layout: 'archify' },
-  { id: 'graphify', kind: 'asset', source: path.join(pluginRoot, 'subplugins', 'graphify'), layout: 'graphify' },
+  { id: 'comet', kind: 'dsh-bundle', source: path.join(sourceRoot, 'comet'), layout: 'package' },
+  { id: 'superpowers', kind: 'dsh-bundle', source: path.join(sourceRoot, 'superpowers'), layout: 'package' },
+  { id: 'openspec', kind: 'dsh-bundle', source: path.join(sourceRoot, 'openspec'), layout: 'package' },
+  { id: 'archify', kind: 'asset', source: path.join(sourceRoot, 'archify'), layout: 'archify' },
+  { id: 'graphify', kind: 'asset', source: path.join(sourceRoot, 'graphify'), layout: 'graphify' },
 ];
 
 function versionOf(source, id) {

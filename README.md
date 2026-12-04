@@ -288,7 +288,8 @@ ArcVista 代码图谱页原生渲染 `graph.json`：
 
 ```text
 arc-vista/
-├─ plugin/               # DSH 插件端，独立 npm 发布（dsh-arcvista@1.0.0）
+├─ plugin/               # DSH 插件端，独立 npm 发布（dsh-arcvista@1.0.1）
+├─ platform/subplugins/  # 子插件构建源，不进入核心 npm 包
 ├─ platform/
 │  ├─ web/               # React + Ant Design 管理端
 │  └─ server/            # Node.js + Fastify + MySQL 平台后端

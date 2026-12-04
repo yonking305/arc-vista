@@ -76,10 +76,5 @@
   },
   "bundledDependencies": [
     "@deepseek-ai/schemastery"
-  ],
-  "devDependencies": {
-    "comet-dsh-plugin": "0.5.7",
-    "dsh-openspec-opsx": "1.0.0",
-    "dsh-superpowers": "0.1.0"
-  }
+  ]
 }

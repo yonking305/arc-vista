@@ -157,11 +157,11 @@ Supervisor
 
 | 组件 | 目录 | 大小 | 主要占用 |
 |---|---|---:|---|
-| Graphify 运行时 | `subplugins/graphify/` | **89 MB** | `runtime/node_modules`，其中 `tree-sitter-wasms` 约 49 MB |
-| Archify Skill | `skills/archify/` | **17 MB** | `examples/` 约 12 MB，另有模板、渲染器与 locale |
-| Comet | `node_modules/comet-dsh-plugin/` | **23 MB** | Host 守卫、Client UI、`server/` 与 `rules/` |
-| Superpowers | `node_modules/dsh-superpowers/` | **1.5 MB** | 技能与启动提示词 |
-| OpenSpec | `node_modules/dsh-openspec-opsx/` | **424 KB** | 技能与 `/opsx-*` 命令 |
+| Graphify 运行时 | `platform/subplugins/graphify/` | **89 MB** | `runtime/node_modules`，其中 `tree-sitter-wasms` 约 49 MB |
+| Archify Skill | `platform/subplugins/archify/` | **17 MB** | `examples/` 约 12 MB，另有模板、渲染器与 locale |
+| Comet | `platform/subplugins/comet/` | **23 MB** | Host 守卫、Client UI、`server/` 与 `rules/` |
+| Superpowers | `platform/subplugins/superpowers/` | **1.5 MB** | 技能与启动提示词 |
+| OpenSpec | `platform/subplugins/openspec/` | **424 KB** | 技能与 `/opsx-*` 命令 |
 | Schemastery | `node_modules/@deepseek-ai/schemastery/` | **132 KB** | 配置 schema 依赖 |
 | **合计** | 以上待分发资源 | **约 131 MB** | Graphify 与 Comet 占绝大部分 |
 
@@ -177,7 +177,7 @@ Supervisor
 | `dsh-openspec-opsx` | Host 插件 | `inject: ['skills', 'commands']`；除技能外还注册 `/opsx-*` 命令 |
 | `@deepseek-ai/schemastery` | 普通依赖库 | 不是技能；作为 npm 依赖解析的配置 schema 库，不能通过 `SKILL.md` 注册 |
 
-`skills/` 的注册逻辑见 [index.js](index.js)：它扫描旧内置目录和 `~/.dsh/arcvista/packages/archify/`，读取 `SKILL.md` 并调用 `ctx.skills.register`，不会执行插件代码。Comet / Superpowers / OpenSpec 安装后由各自的 `cordis.patch.yml` 挂载到当前 profile；核心 ArcVista patch 不再包含这些行。构建脚本所需的 Comet 等源码放在 `devDependencies`，不会进入核心包。
+`skills/` 的注册逻辑见 [index.js](index.js)：它扫描 `~/.dsh/arcvista/packages/archify/`（并为旧安装保留 legacy 路径兼容），读取 `SKILL.md` 并调用 `ctx.skills.register`，不会执行插件代码。Comet / Superpowers / OpenSpec 安装后由各自的 `cordis.patch.yml` 挂载到当前 profile；核心 ArcVista patch 不再包含这些行。构建脚本读取 `platform/subplugins/`；核心包只保留安装器。
 
 ### 打包与部署
 
@@ -187,7 +187,7 @@ Supervisor
 pnpm build:subplugins
 ```
 
-它会读取当前 `plugin/node_modules`、`plugin/skills/archify` 和 `plugin/subplugins/graphify`，生成完全自包含的 tgz 和 `manifest.json`：
+它会读取 `platform/subplugins/` 下的五个源码目录，生成完全自包含的 tgz 和 `manifest.json`：
 
 ```text
 platform/web/public/plugins/
@@ -256,7 +256,7 @@ GET  /arcvista/api/capabilities
 
 ## 代码图谱（Graphify）
 
-Graphify 作为子插件按需安装，首次使用前在生态圈安装；开发环境仍兼容 `plugin/subplugins/graphify` 旧内置目录。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
+Graphify 作为子插件按需安装，首次使用前在生态圈安装。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
 
 ## DSH 运行时桥
 

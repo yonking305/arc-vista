@@ -23,9 +23,9 @@ temp/
 *.pem
 *.key
 
-# Bundled Graphify runtime
-!plugin/subplugins/graphify/runtime/node_modules/
-!plugin/subplugins/graphify/runtime/node_modules/**
+# Platform subplugin build sources
+!platform/subplugins/**/node_modules/
+!platform/subplugins/**/node_modules/**
 # >>> Comet managed project state >>>
 !/.comet/
 /.comet/*
