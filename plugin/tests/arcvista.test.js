@@ -253,7 +253,10 @@ async function waitForArchitecture(base, projectId, version, timeoutMs = 15_000)
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     const data = await fetch(`${base}/api/projects/${projectId}/archify?version=${encodeURIComponent(version)}`).then((response) => response.json());
-    if (data.available || data.status === 'failed' || data.status === 'interrupted') return data;
+    if (data.available || data.status === 'failed' || data.status === 'interrupted') {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return data;
+    }
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   throw new Error('architecture job did not finish');

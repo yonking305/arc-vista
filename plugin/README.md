@@ -164,18 +164,16 @@ ArcVista 插件端的模块包括：
 - 插件缺失、版本不兼容或入口缺失时，必须明确报错并引导安装，不静默降级；
 - 项目内产物（`.arcvista/`、`graphify-out/`、Comet change 等）只能作为输入，解析和渲染能力必须来自生态圈插件。
 
-### 系统画像的 Archify Agent
+### 系统画像的模型工具循环
 
-系统画像的初始架构生成和架构下钻都走同一条「Agent 自己画、插件只提供事实与落盘」的链路：
+系统画像的初始架构生成和架构下钻由插件直接驱动模型工具循环，不依赖 Host 的 scoped Agent 工具调度：
 
-- 每个架构/下钻任务创建一个 scoped DSH Agent；
-- Agent 只暴露一个 `archify` 工具：参数为 `candidate` + `command`（`validate` / `deliver` / `finalize`）+ 可选 `quality` / `detail`；
-- 插件只做事实包、candidate 落盘、调用官方 Archify CLI、返回紧凑诊断，**不做强制分层布局，也不生成一次性候选**；
-- Agent 先 `validate` 快速拿到 schema/布局/路由诊断并迭代，最后 `finalize`（无浏览器环境用 `deliver`）写出 `architecture.html`；
-- 下钻工具同时接收 `detail`，通过校验后由插件写入 `detail.json`；
-- 最多 10 次工具调用，受架构模型总时长约束；工具没有通过校验就会失败；
-- **扫描回退**：如果 Agent 没有产生 Artifact（Host 的 scoped Agent 工具调用不可用、模型未调用工具、或渲染失败），插件用扫描事实构建确定性 candidate，并以 `archify deliver --quality standard` 渲染，状态标记 `source: scan-fallback`、保留 Agent 失败原因；Agent 路径仍是首选；
-- 设置 → 分析与模型提供「测试 ReAct」：创建 scoped Agent、注册 `react_probe` 并实际调用一次，返回 Agent 创建、工具注册、工具调用和耗时结果。
+- 插件用 `llm.stream` 把系统提示词、事实包和唯一的 `archify` 工具 schema 发给当前模型；
+- 模型在流里发起 `archify` 工具调用（`candidate` + `command`：`validate` / `deliver` / `finalize`，下钻另带 `detail`）；
+- 插件执行官方 Archify CLI、落盘 `candidate.json`/`architecture.html`/`detail.json`，把紧凑诊断作为 tool result 回填，模型据此继续调用；
+- 最多 8 轮，受架构模型总时长约束；`reasoningEffort` 未指定时默认 `off`，避免思考占用全部输出预算；
+- 如果模型没有完成工具循环，插件回退到扫描事实生成的确定性候选（`source: scan-fallback`），状态保留失败原因；
+- 设置 → 分析与模型提供「测试 ReAct」：创建 scoped Agent 做工具可用性自检，与本循环相互独立。
 
 ### 当前依赖表
 

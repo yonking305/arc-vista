@@ -17,6 +17,7 @@ import { buildArchifyAuthoringPrompt } from './archify-prompt.js';
 import { runScanFallback } from './archify-fallback.js';
 import { resolveArchifyCli } from './archify-cli.js';
 import { ARCHIFY_TOOL_NAME, createArchifyAuthoringTool } from './archify-agent.js';
+import { runDirectAuthoring } from './archify-direct.js';
 import { repositoryMeta } from './portrait.js';
 import { isJobActive, jobKey, markJobActive, markJobDone } from './job-state.js';
 
@@ -78,7 +79,7 @@ function createJob({ kind, project, version, nodeId = null, selection, statusPat
     durationMs: null,
     model: modelMeta(selection),
     attempts: 0,
-    source: 'archify+agent',
+    source: 'archify+model',
     warning: null,
     error: null,
     stages: [],
@@ -180,26 +181,6 @@ async function failJob(ctx, error) {
   if (ctx.kind === 'architecture') await syncSnapshot(ctx, { ...status, htmlPath: null });
 }
 
-function configureAgentTools(agentTools, tool, toolName, systemText, systemPrompt) {
-  if (!agentTools?.register) throw new Error('DSH Agent 没有 tools 服务，无法注册 Archify 工具。');
-  let globalNames = [];
-  try {
-    globalNames = (agentTools.schemas?.() || []).map((schema) => schema.name).filter((name) => name !== toolName && name !== 'run_code');
-  } catch {
-    globalNames = [];
-  }
-  if (typeof agentTools.guard === 'function') {
-    agentTools.guard((exec) => exec.name === toolName ? undefined : `ArcVista 只允许调用 ${toolName}`);
-  }
-  if (systemText && systemPrompt?.section) {
-    systemPrompt.section({ name: 'arcvista-archify-authoring', order: 500, text: systemText });
-  }
-  if (globalNames.length && typeof agentTools.restrict === 'function') {
-    try { agentTools.restrict({ deny: globalNames }); } catch { /* guard still blocks non-Archify calls */ }
-  }
-  agentTools.register(tool);
-}
-
 function toolCallbacks(ctx) {
   return {
     async onAttempt({ call, command, components, connections, quality }) {
@@ -215,75 +196,6 @@ function toolCallbacks(ctx) {
   };
 }
 
-function agentRuntime(llm) {
-  const runtime = typeof llm?.react === 'function' ? llm.react() : null;
-  if (!runtime?.agents || typeof runtime.agents.create !== 'function') {
-    throw new Error('系统画像需要 DSH Agent 服务（agents.create）；当前 Host 没有提供可用的 DSH Agent/ReAct 能力。');
-  }
-  return runtime;
-}
-
-function agentOptions(selection, ctx) {
-  return {
-    provider: selection.provider,
-    model: selection.model,
-    ...(selection.reasoningEffort ? { reasoningEffort: selection.reasoningEffort } : {}),
-    maxTokens: Math.min(Number(ctx.options?.maxTokens) || 262_144, 65_536),
-  };
-}
-
-function presetBinding(llm) {
-  const presets = typeof llm?.agentPresets === 'function' ? llm.agentPresets() : null;
-  if (!presets || typeof presets.mount !== 'function') return { presets: null, presetId: null };
-  return { presets, presetId: presets.defaultId || 'cordis' };
-}
-
-async function createAgent({ runtime, ctx, prompt, tool, sessionId, selection, presets, presetId }) {
-  try {
-    return await runtime.agents.create({
-      sessionId,
-      ...(presets && presetId ? { meta: { agentPreset: presetId } } : {}),
-      agentOptions: agentOptions(selection, ctx),
-      async setup(agentCtx) {
-        if (presets && presetId) await presets.mount(agentCtx, presetId);
-        const agentTools = agentCtx?.tools || (typeof agentCtx?.get === 'function' ? agentCtx.get('tools') : null);
-        const systemPrompt = agentCtx.systemPrompt || (typeof agentCtx?.get === 'function' ? agentCtx.get('systemPrompt') : null);
-        configureAgentTools(agentTools, tool.definition, ARCHIFY_TOOL_NAME, prompt.system, systemPrompt);
-      },
-    });
-  } catch (error) {
-    throw new Error(`DSH Agent 创建失败：${String(error?.message || error)}`);
-  }
-}
-
-async function sendFollowup(handle, text) {
-  await handle.agent.followup({ content: [{ type: 'text', text }], source: { kind: 'arcvista' } });
-}
-
-async function waitIdle(handle, deadline, timeoutMessage) {
-  let timer = null;
-  try {
-    await Promise.race([
-      handle.agent.whenIdle(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(timeoutMessage)), Math.max(1000, deadline - Date.now()));
-      }),
-    ]);
-  } catch (error) {
-    try { await handle.agent.cancel({ kind: 'user' }); } catch { /* best effort */ }
-    throw error;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-async function driveAgent({ handle, prompt, deadline, timeoutMessage }) {
-  await sendFollowup(handle, prompt.user);
-  await waitIdle(handle, deadline, timeoutMessage);
-}
-
-const NUDGE = '你还没有调用 archify 工具。不要用自然语言回答，也不要输出 candidate JSON：把 candidate 作为工具参数，立即调用 archify 工具（先 command:"validate" 获取诊断，修正后再 command:"finalize"）。';
-
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   try {
     await beginStage(ctx, 'context', '收集架构上下文', 6, {
@@ -297,11 +209,9 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     });
 
     const selection = ctx.selection || await resolveSelection(llm, modelSelection);
-    ctx.selection = selection || null;
     await save(ctx, { model: modelMeta(selection) });
-    if (!llm) throw new Error('DSH Agent 服务不可用：插件宿主没有拿到 llm 服务。');
+    if (!llm) throw new Error('DSH LLM 服务不可用：插件宿主没有拿到 llm 服务。');
     if (!selection) throw new Error('DSH 没有选中的默认模型，且本次没有显式指定模型。请在 ArcVista 设置的“模型”里选择一个模型。');
-    const runtime = agentRuntime(llm);
     resolveArchifyCli();
 
     const repository = await repositoryMeta(ctx.project, snapshot);
@@ -312,48 +222,43 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       customPrompt: ctx.options?.customPrompt || '',
     });
     const budgetMs = Math.max(60_000, Number(ctx.options?.modelTimeoutMs) || 900_000);
-    const deadline = Date.now() + budgetMs;
     const tool = createArchifyAuthoringTool({
       dir: ctx.dir,
       project: ctx.project,
       repository,
       quality: QUALITY,
       title: `${ctx.project.name} · 系统总体架构`,
-      deadline,
+      deadline: Date.now() + budgetMs,
       ...toolCallbacks(ctx),
     });
-    const bind = presetBinding(llm);
-    const handle = await createAgent({
-      runtime,
-      ctx,
-      prompt,
-      tool,
-      selection,
-      ...bind,
-      sessionId: `arcvista-arch-${String(ctx.project.id).replace(/[^a-zA-Z0-9_-]/g, '-')}-${String(ctx.version).replace(/[^a-zA-Z0-9_-]/g, '-')}-${Date.now()}`,
+
+    await beginStage(ctx, 'model', 'DSH 模型编排（Archify 工具）', 18, {
+      note: '插件直接驱动模型工具循环：模型写 candidate 并调用 archify，插件执行官方 CLI 并回填诊断。',
+      input: `${selection.provider} / ${selection.model} · 工具 ${ARCHIFY_TOOL_NAME} · 预算 ${Math.round(budgetMs / 1000)}s`,
     });
-
+    let direct;
     try {
-      await beginStage(ctx, 'model', 'DSH Agent 编排（Archify 工具）', 18, {
-        note: 'Scoped agent 读事实包、自己决定抽象与布局，并调用官方 Archify CLI 迭代；插件不生成候选也不重排布局。',
-        input: `${selection.provider} / ${selection.model} · 工具 ${ARCHIFY_TOOL_NAME} · 预算 ${Math.round(budgetMs / 1000)}s`,
+      direct = await runDirectAuthoring({
+        llm,
+        selection,
+        prompt,
+        tool,
+        maxTokens: Math.min(Number(ctx.options?.maxTokens) || 131_072, 262_144),
+        timeoutMs: budgetMs,
       });
-      await driveAgent({ handle, prompt, deadline, timeoutMessage: '系统画像 Agent 总时长已用完' });
-      if (!tool.state.calls && !tool.state.lastSuccess) {
-        await sendFollowup(handle, NUDGE);
-        await waitIdle(handle, deadline, '系统画像 Agent 总时长已用完');
-      }
-      await endStage(ctx, true, null, { output: `DSH Agent 结束 · ${tool.state.calls} 次 Archify 调用` });
-    } finally {
-      try { await handle.dispose?.(); } catch { /* best effort */ }
+    } catch (error) {
+      await endStage(ctx, false, String(error?.message || error), { output: `模型工具循环失败：${String(error?.message || error)}` });
+      if (tool.state.lastSuccess) direct = { ok: true, calls: tool.state.calls };
+      else throw error;
     }
-
+    await endStage(ctx, direct.ok, direct.ok ? null : direct.error, {
+      output: direct.ok
+        ? `模型工具循环完成 · ${tool.state.calls} 次 Archify 调用`
+        : `模型工具循环未完成：${direct.error || '没有可渲染结果'}`,
+    });
     const success = tool.state.lastSuccess;
-    if (!success) {
-      const message = tool.state.lastError
-        || (tool.state.validated ? 'DSH Agent 只通过了 validate，没有生成最终 architecture.html。' : 'DSH Agent 没有通过 Archify 工具完成校验（可能没有调用工具）。');
-      await endStage(ctx, false, message, { output: `未得到可渲染结果：${message}` });
-      throw new Error(`系统画像未完成：${message}`);
+    if (!direct.ok || !success) {
+      throw new Error(`系统画像未完成：${direct.error || tool.state.lastError || '模型未调用 archify 工具'}`);
     }
     await beginStage(ctx, 'archify-done', 'Archify 产物已生成', 96, {
       note: 'Archify CLI 已写出 architecture.html；插件收尾并写入版本状态。',
@@ -363,7 +268,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     await finishReady(ctx, {
       candidate: success.candidate,
       render: { componentCount: success.componentCount, connectionCount: success.connectionCount, htmlPath: success.htmlPath },
-      source: 'archify+agent',
+      source: 'archify+model',
     });
   } catch (error) {
     const message = String(error?.message || error);
@@ -371,7 +276,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
       .catch((failure) => ({ ok: false, error: String(failure?.message || failure) }));
     if (fallback.ok) {
       await beginStage(ctx, 'scan-fallback', '扫描回退生成', 98, {
-        note: 'scoped Agent 未完成，插件使用确定性扫描候选回退渲染，产物标记为 scan-fallback。',
+        note: '模型工具循环未完成，插件使用确定性扫描候选回退渲染，产物标记为 scan-fallback。',
         input: '事实包 → candidate.json → archify deliver --quality standard',
       });
       await endStage(ctx, true, null, { output: `扫描候选渲染通过 · ${fallback.componentCount} 组件 / ${fallback.connectionCount} 关系` });
@@ -409,11 +314,9 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     });
 
     const selection = ctx.selection || await resolveSelection(llm, modelSelection);
-    ctx.selection = selection || null;
     await save(ctx, { model: modelMeta(selection) });
-    if (!llm) throw new Error('DSH Agent 服务不可用：插件宿主没有拿到 llm 服务。');
+    if (!llm) throw new Error('DSH LLM 服务不可用：插件宿主没有拿到 llm 服务。');
     if (!selection) throw new Error('DSH 没有选中的默认模型，且本次没有显式指定模型。请在 ArcVista 设置的“模型”里选择一个模型。');
-    const runtime = agentRuntime(llm);
     resolveArchifyCli();
 
     const repository = await repositoryMeta(ctx.project, snapshot);
@@ -426,7 +329,6 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
     });
     const paths = drilldownArtifactPaths(ctx.project, ctx.version, nodeId, nodePath);
     const budgetMs = Math.max(60_000, Number(ctx.options?.modelTimeoutMs) || 900_000);
-    const deadline = Date.now() + budgetMs;
     const tool = createArchifyAuthoringTool({
       dir: paths.nodeDir,
       project: ctx.project,
@@ -435,41 +337,35 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
       title: `${context.node?.label || nodeId} · 子架构`,
       subtitle: `下钻 · ${context.node?.kind || 'component'}`,
       detailPath: paths.detail,
-      deadline,
+      deadline: Date.now() + budgetMs,
       ...toolCallbacks(ctx),
     });
-    const bind = presetBinding(llm);
-    const handle = await createAgent({
-      runtime,
-      ctx,
-      prompt,
-      tool,
-      selection,
-      ...bind,
-      sessionId: `arcvista-drill-${String(ctx.project.id).replace(/[^a-zA-Z0-9_-]/g, '-')}-${String(ctx.version).replace(/[^a-zA-Z0-9_-]/g, '-')}-${Date.now()}`,
+
+    await beginStage(ctx, 'model', 'DSH 模型编排下钻（Archify 工具）', 20, {
+      note: '插件直接驱动模型工具循环：模型生成子架构与 detail，并通过 archify 工具校验。',
+      input: `${selection.provider} / ${selection.model} · 工具 ${ARCHIFY_TOOL_NAME} · 预算 ${Math.round(budgetMs / 1000)}s`,
     });
-
+    let direct;
     try {
-      await beginStage(ctx, 'model', 'DSH Agent 编排下钻（Archify 工具）', 20, {
-        note: 'Scoped agent 生成子架构 candidate 与 detail，并通过官方 Archify CLI 校验。',
-        input: `${selection.provider} / ${selection.model} · 工具 ${ARCHIFY_TOOL_NAME} · 预算 ${Math.round(budgetMs / 1000)}s`,
+      direct = await runDirectAuthoring({
+        llm,
+        selection,
+        prompt,
+        tool,
+        maxTokens: Math.min(Number(ctx.options?.maxTokens) || 131_072, 262_144),
+        timeoutMs: budgetMs,
       });
-      await driveAgent({ handle, prompt, deadline, timeoutMessage: '下钻 Agent 总时长已用完' });
-      if (!tool.state.calls && !tool.state.lastSuccess) {
-        await sendFollowup(handle, NUDGE);
-        await waitIdle(handle, deadline, '下钻 Agent 总时长已用完');
-      }
-      await endStage(ctx, true, null, { output: `DSH Agent 结束 · ${tool.state.calls} 次 Archify 调用` });
-    } finally {
-      try { await handle.dispose?.(); } catch { /* best effort */ }
+    } catch (error) {
+      await endStage(ctx, false, String(error?.message || error), { output: `模型工具循环失败：${String(error?.message || error)}` });
+      if (tool.state.lastSuccess) direct = { ok: true, calls: tool.state.calls };
+      else throw error;
     }
-
+    await endStage(ctx, direct.ok, direct.ok ? null : direct.error, {
+      output: direct.ok ? `模型工具循环完成 · ${tool.state.calls} 次 Archify 调用` : `模型工具循环未完成：${direct.error || '没有可渲染结果'}`,
+    });
     const success = tool.state.lastSuccess;
-    if (!success) {
-      const message = tool.state.lastError
-        || (tool.state.validated ? 'DSH Agent 只通过了 validate，没有生成最终子图。' : 'DSH Agent 没有通过 Archify 工具完成下钻校验。');
-      await endStage(ctx, false, message, { output: `未得到可渲染子图：${message}` });
-      throw new Error(`下钻未完成：${message}`);
+    if (!direct.ok || !success) {
+      throw new Error(`下钻未完成：${direct.error || tool.state.lastError || '模型未调用 archify 工具'}`);
     }
     await beginStage(ctx, 'archify-done', 'Archify 子图已生成', 96, {
       note: '子架构与 detail 已落盘。',
@@ -484,7 +380,7 @@ async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath
       generatedAt: now(),
       finishedAt: now(),
       durationMs: durationMs(ctx.status.startedAt),
-      source: 'archify+agent',
+      source: 'archify+model',
       warning: null,
       componentCount: success.componentCount,
       connectionCount: success.connectionCount,

@@ -22,42 +22,28 @@ function candidateFixture() {
   };
 }
 
-function fakeAgentRuntime(onRun) {
-  const state = { tool: null };
-  const tools = {
-    register(definition) {
-      state.tool = definition;
-      return () => {};
-    },
-    restrict() {},
-    guard() {},
-    schemas() {
-      return [];
-    },
-  };
-  const agents = {
-    async create(options) {
-      const agentCtx = { tools, systemPrompt: { section() {} }, get() { return undefined; } };
-      await options.setup?.(agentCtx);
-      return {
-        agent: {
-          async followup() {
-            await onRun(state.tool);
-          },
-          async whenIdle() {},
-          async cancel() {},
-        },
-        async dispose() {},
-      };
-    },
-  };
-  return { agents, tools, state };
+function toolCallChunk(args) {
+  return [
+    { type: 'block-start', index: 0, blockType: 'tool-call' },
+    { type: 'tool-call-delta', index: 0, id: 'call-1', name: 'archify', argumentsDelta: JSON.stringify(args) },
+    { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'call-1', name: 'archify', arguments: JSON.stringify(args) } },
+  ];
 }
 
-function llmWith(runtime) {
+function fakeLlm(rounds, { fail = false } = {}) {
+  let round = 0;
   return {
     selection: () => ({ provider: 'test', model: 'fake-model' }),
-    react: () => ({ agents: runtime.agents, tools: runtime.tools }),
+    async *stream() {
+      if (fail) {
+        yield { type: 'finish', reason: { kind: 'error', failure: { message: 'transport failed', code: 'TRANSPORT' } } };
+        return;
+      }
+      const spec = rounds[Math.min(round, rounds.length - 1)];
+      round += 1;
+      for (const chunk of spec) yield chunk;
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
   };
 }
 
@@ -100,18 +86,14 @@ async function fixtureProject() {
   return { root, snapshot };
 }
 
-test('runs the architecture job through the DSH agent and records stage timing', async () => {
+test('runs the architecture job through the direct tool loop and records stage timing', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
-    const project = { id: 'job-agent', name: 'acme', path: root, stack: [] };
-    const runtime = fakeAgentRuntime(async (tool) => {
-      const rendered = await tool.execute({ candidate: candidateFixture(), command: 'deliver' }, {});
-      assert.equal(rendered.ok, true, rendered.error);
-    });
+    const project = { id: 'job-direct', name: 'acme', path: root, stack: [] };
     const job = await startArchitectureJob({
       project,
       snapshot,
-      llm: llmWith(runtime),
+      llm: fakeLlm([toolCallChunk({ candidate: candidateFixture(), command: 'deliver' })]),
       modelSelection: { provider: 'test', model: 'fake-model' },
       options: { version: '#1' },
     });
@@ -120,7 +102,7 @@ test('runs the architecture job through the DSH agent and records stage timing',
     const artifact = await readArchifyArtifact(project, { version: '#1' });
     assert.equal(artifact.available, true);
     assert.equal(artifact.status, 'ready');
-    assert.equal(artifact.source, 'archify+agent');
+    assert.equal(artifact.source, 'archify+model');
     assert.equal(artifact.nodes.length, 2);
     assert.equal(artifact.connections.length, 1);
     assert.ok(artifact.durationMs >= 0);
@@ -133,24 +115,20 @@ test('runs the architecture job through the DSH agent and records stage timing',
     assert.ok(Array.isArray(status.stages) && status.stages.length >= 3);
     const persisted = JSON.parse(await readFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), 'utf8'));
     assert.equal(persisted.payload.architecture.status, 'ready');
-    assert.equal(persisted.payload.architecture.source, 'archify+agent');
+    assert.equal(persisted.payload.architecture.source, 'archify+model');
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test('architecture job reaches the agent through the Host bridge', async () => {
+test('architecture job reaches the model through the Host bridge', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
     const project = { id: 'job-bridge', name: 'acme', path: root, stack: [] };
-    const runtime = fakeAgentRuntime(async (tool) => {
-      const rendered = await tool.execute({ candidate: candidateFixture(), command: 'deliver' }, {});
-      assert.equal(rendered.ok, true, rendered.error);
-    });
+    const raw = fakeLlm([toolCallChunk({ candidate: candidateFixture(), command: 'deliver' })]);
     const ctx = {
       get(name) {
-        if (name === 'agents') return runtime.agents;
-        if (name === 'tools') return runtime.tools;
+        if (name === 'llm') return raw;
         if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-flash' }) };
         return undefined;
       },
@@ -166,7 +144,7 @@ test('architecture job reaches the agent through the Host bridge', async () => {
     await job.promise;
     const artifact = await readArchifyArtifact(project, { version: snapshot.version });
     assert.equal(artifact.available, true);
-    assert.equal(artifact.source, 'archify+agent');
+    assert.equal(artifact.source, 'archify+model');
     assert.equal(artifact.status, 'ready');
     assert.equal(artifact.model.model, 'deepseek-flash');
   } finally {
@@ -189,26 +167,23 @@ test('falls back to the scan diagram when the model service is unavailable', asy
   }
 });
 
-test('falls back to the scan diagram when the scoped agent cannot start', async () => {
+test('falls back to the scan diagram when the model stream fails', async () => {
   const { root, snapshot } = await fixtureProject();
   try {
-    const project = { id: 'job-agent-error', name: 'acme', path: root, stack: [] };
-    const llm = {
-      selection: () => ({ provider: 'test', model: 'fake-model' }),
-      react: () => ({
-        agents: {
-          async create() {
-            throw new Error('agents.create refused this session');
-          },
-        },
-      }),
-    };
-    const job = await startArchitectureJob({ project, snapshot, llm, modelSelection: { provider: 'test', model: 'fake-model' }, options: { version: '#' } });
+    const project = { id: 'job-stream-fail', name: 'acme', path: root, stack: [] };
+    const job = await startArchitectureJob({
+      project,
+      snapshot,
+      llm: fakeLlm([], { fail: true }),
+      modelSelection: { provider: 'test', model: 'fake-model' },
+      options: { version: '#1' },
+    });
     await job.promise;
     const artifact = await readArchifyArtifact(project, { version: '#1' });
     assert.equal(artifact.available, true);
     assert.equal(artifact.status, 'ready');
     assert.equal(artifact.source, 'scan-fallback');
+    assert.match(artifact.warning, /回退/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -223,7 +198,7 @@ test('reports a running job as interrupted after a host restart', async () => {
       version: '#1',
       status: 'running',
       stage: 'model',
-      stageLabel: 'DSH Agent 分析',
+      stageLabel: 'DSH 模型分析',
       progress: 40,
       startedAt: new Date(Date.now() - 60_000).toISOString(),
       updatedAt: new Date(Date.now() - 60_000).toISOString(),
