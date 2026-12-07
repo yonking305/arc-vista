@@ -2713,12 +2713,16 @@ window.__ModuleLoader__.load({
       }, [selected, artifact.version, projectId, drillStack.length]);
 
       useEffect(() => {
-        if (!projectId || !artifact.version || drillStack.length) { setDrillStates({}); return undefined; }
+        if (!projectId || !artifact.version) { setDrillStates({}); return undefined; }
         let alive = true;
         let timer = null;
         let perNodeFallback = false;
+        const currentPath = drillStack.map((frame) => frame.nodeId);
+        const pathKey = JSON.stringify(currentPath);
+        const pathQuery = currentPath.length ? `&path=${encodeURIComponent(pathKey)}` : '';
         const base = `/arcvista/api/projects/${encodeURIComponent(projectId)}/archify`;
-        const query = (nodeId) => `${base}/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}`;
+        const query = (nodeId) => `${base}/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(nodeId)}${pathQuery}`;
+        const samePath = (nodePath) => JSON.stringify(Array.isArray(nodePath) ? nodePath : []) === pathKey;
         const fetchList = async () => {
           const response = await fetch(`${base}/drilldowns?version=${encodeURIComponent(artifact.version)}`);
           if (response.status === 404) { perNodeFallback = true; return null; }
@@ -2733,6 +2737,7 @@ window.__ModuleLoader__.load({
           return {
             key: afSafeNodeKey(node.id),
             nodeId: node.id,
+            nodePath: currentPath,
             status: data.status,
             progress: Number(data.progress) || 0,
             stageLabel: data.stageLabel || null,
@@ -2744,13 +2749,16 @@ window.__ModuleLoader__.load({
           try {
             let items = await fetchList();
             if (!items && perNodeFallback) {
-              items = (await Promise.all((artifact.nodes || []).map(fetchNode))).filter(Boolean);
+              items = (await Promise.all(nodes.map(fetchNode))).filter(Boolean);
             }
             if (!alive || !Array.isArray(items)) return;
             const next = {};
-            for (const item of items) next[item.key || item.nodeId] = item;
+            for (const item of items) {
+              if (!samePath(item.nodePath)) continue;
+              next[item.key || item.nodeId] = item;
+            }
             setDrillStates(next);
-            if (items.some((item) => item.status === 'running' || item.status === 'queued')) {
+            if (items.some((item) => samePath(item.nodePath) && (item.status === 'running' || item.status === 'queued'))) {
               timer = window.setTimeout(load, 2500);
             }
           } catch { /* keep the last known badges */ }
