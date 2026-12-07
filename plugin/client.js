@@ -2492,6 +2492,7 @@ window.__ModuleLoader__.load({
       const [methodOpen, setMethodOpen] = useState(false);
       const [drillClock, setDrillClock] = useState(Date.now());
       const [drillStates, setDrillStates] = useState({});
+      const [drillIndex, setDrillIndex] = useState([]);
 
       useEffect(() => {
         if (!methodOpen) return undefined;
@@ -2612,10 +2613,30 @@ window.__ModuleLoader__.load({
         if (!selected || !drill?.available) return;
         setDrillStack((stack) => [...stack, { nodeId: selected, label: selectedNode?.label || selected, drill }]);
       };
+
+      const externalDrill = useMemo(() => {
+        if (!selectedNode || drill?.status !== 'missing') return null;
+        const names = new Set([afSafeNodeKey(selectedNode.id), afSafeNodeKey(selectedNode.label)]);
+        return (drillIndex || []).find((item) => (item.nodePath || []).length === 0 && item.status === 'ready' && names.has(afSafeNodeKey(item.nodeId))) || null;
+      }, [selectedNode, drill, drillIndex]);
+
+      const enterExternalDrill = async (item = externalDrill) => {
+        if (!item || !projectId || !artifact.version) return;
+        try {
+          const path = Array.isArray(item.nodePath) ? item.nodePath : [];
+          const query = path.length ? `&path=${encodeURIComponent(JSON.stringify(path))}` : '';
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(item.nodeId)}${query}`);
+          const data = await response.json().catch(() => null);
+          if (!data || (!data.available && data.status !== 'ready')) throw new Error(tr('读取已有子架构失败', 'Could not load the existing sub-architecture'));
+          setDrillStack([{ nodeId: item.nodeId, label: item.nodeLabel || item.nodeId, drill: data }]);
+        } catch (error) {
+          setDrill({ status: 'failed', error: String(error?.message || error) });
+        }
+      };
       useEffect(() => {
         setSelected(null); setDrill(null); setQuery(''); setOffKinds(new Set());
         setZoom(1); setPan({ x: 0, y: 0 }); setPathFrom(''); setPathTo(''); setPathMode(false);
-      }, [drillStack.length]);
+      }, [drillStack]);
 
       const startDrill = async () => {
         if (!selected || !artifact.version || !projectId) return;
@@ -2638,8 +2659,13 @@ window.__ModuleLoader__.load({
         ? h('p', { className: 'av-af-none' }, tr('正在读取深度分析状态…', 'Reading deep analysis status…'))
         : drill.status === 'missing'
           ? h('div', { className: 'av-af-drill' },
-            h('p', { className: 'av-af-none' }, tr('深度分析尚未开始，点击按钮后才会调用模型。', 'Deep analysis has not started; the model runs only after you click.')),
-            h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('开始深度分析', 'Start deep analysis')))
+            externalDrill
+              ? h(React.Fragment, null,
+                h('p', { className: 'av-af-none' }, tr('该模块已在主架构下钻完成，可直接进入，无需重复分析。', 'This module already has a drilled sub-architecture; open it instead of analyzing again.')),
+                h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => enterExternalDrill(externalDrill) }, tr('进入已有子架构', 'Open existing sub-architecture')))
+              : h(React.Fragment, null,
+                h('p', { className: 'av-af-none' }, tr('深度分析尚未开始，点击按钮后才会调用模型。', 'Deep analysis has not started; the model runs only after you click.')),
+                h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('开始深度分析', 'Start deep analysis'))))
           : drillRunning
             ? h('div', { className: 'av-af-drill' },
               h('div', { className: 'av-af-progress-head' }, h('b', null, tr('模型分析中', 'Model analysis')), h('em', null, `${drillProgress}%`)),
@@ -2752,6 +2778,7 @@ window.__ModuleLoader__.load({
               items = (await Promise.all(nodes.map(fetchNode))).filter(Boolean);
             }
             if (!alive || !Array.isArray(items)) return;
+            setDrillIndex(items);
             const next = {};
             for (const item of items) {
               if (!samePath(item.nodePath)) continue;
@@ -2759,6 +2786,23 @@ window.__ModuleLoader__.load({
               // The SVG badge lookup is scoped to the current view, so key by
               // the node id here instead of the path-qualified nodeKey.
               next[afSafeNodeKey(item.nodeId || item.key)] = item;
+            }
+            if (currentPath.length) {
+              // Inside a sub-architecture, a node may be the same module that
+              // was already drilled at the top level. Surface that as a badge
+              // and let the passport jump to the existing sub-architecture
+              // instead of starting a duplicate model job. Model-authored
+              // subgraphs may use a different id for the same label, so match
+              // both id and label.
+              for (const node of nodes) {
+                const key = afSafeNodeKey(node.id);
+                if (next[key]) continue;
+                const names = new Set([key, afSafeNodeKey(node.label)]);
+                const match = items.find((item) => (item.nodePath || []).length === 0
+                  && (item.status === 'ready' || item.status === 'running' || item.status === 'queued')
+                  && names.has(afSafeNodeKey(item.nodeId)));
+                if (match) next[key] = { ...match, external: true };
+              }
             }
             setDrillStates(next);
             if (items.some((item) => samePath(item.nodePath) && (item.status === 'running' || item.status === 'queued'))) {
@@ -2959,7 +3003,7 @@ window.__ModuleLoader__.load({
         incoming.length ? incoming.map((connection) => relationRow(connection, 'from')) : h('p', { className: 'av-af-none' }, tr('没有上游关系。','No upstream relationship.')),
         h('div', { className: 'av-af-sec' }, h('b', null, tr('下游','Downstream')), h('em', null, String(outgoing.length))),
         outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.')),
-        h('div', { className: 'av-af-sec' }, h('b', null, tr('深度分析','Deep analysis')), h('em', null, drill?.status === 'ready' ? tr('完成','Ready') : drillRunning ? tr('生成中','Running') : '')),
+        h('div', { className: 'av-af-sec' }, h('b', null, tr('深度分析','Deep analysis')), h('em', null, drill?.status === 'ready' ? tr('完成','Ready') : drillRunning ? tr('生成中','Running') : externalDrill ? tr('主架构已下钻','Drilled at top level') : '')),
         drillSection) : null;
 
       const cardsBlock = h('div', { className: 'av-af-cards' },
