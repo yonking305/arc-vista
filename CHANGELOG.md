@@ -13,6 +13,7 @@
 - 系统画像工具栏新增生成方式标签（模型作者 + Archify 校验 / 扫描图），点击打开详情弹框：扫描范围、模型与尝试次数、阶段耗时与诊断、产物路径，数据来自 `.arcvista/archify/status.json`。
 - 修复 Windows 原生目录选择器中文路径乱码与「分析找不到路径」：PowerShell 选择结果改为 UTF-8/base64 经 stdout 传回，脚本用 `-EncodedCommand`（UTF-16LE）传入，避开控制台 OEM 代码页；服务端再校验所选目录存在，乱码路径不会再被写入项目。
 - - 修复进入子架构后节点右上角的下钻徽标消失：下钻状态改为按当前 `nodePath` 读取并过滤，下钻中/已下钻的节点在子图里继续显示 spinner/对勾。
+- 修复子架构下钻徽标仍未显示：状态列表的 key 带祖先前缀（如 `core--orders`），而 SVG 徽标按当前视图节点 id 查找；现在按当前路径过滤后改用节点 id 建索引，子图节点也能显示下钻中/已下钻徽标。
 Windows 原生目录选择器改用现代 `IFileOpenDialog`（Explorer 风格，与 VS Code 一致），带 Quick Access、面包屑和「选择此文件夹」按钮；COM 不可用时回退到现代 `OpenFileDialog` 并推导父目录，替换旧的 WinForms `FolderBrowserDialog` 树形弹框。
 - 移除「ReAct 自检」按钮与 `/api/react/test`：它探测的是 scoped Agent 工具调用，而系统画像已改为插件直接驱动的 `llm.stream` 工具循环；保留会给出与真实链路无关的误导结果。
 

@@ -2755,7 +2755,10 @@ window.__ModuleLoader__.load({
             const next = {};
             for (const item of items) {
               if (!samePath(item.nodePath)) continue;
-              next[item.key || item.nodeId] = item;
+              // Drill status keys include every ancestor (e.g. core--orders).
+              // The SVG badge lookup is scoped to the current view, so key by
+              // the node id here instead of the path-qualified nodeKey.
+              next[afSafeNodeKey(item.nodeId || item.key)] = item;
             }
             setDrillStates(next);
             if (items.some((item) => samePath(item.nodePath) && (item.status === 'running' || item.status === 'queued'))) {
