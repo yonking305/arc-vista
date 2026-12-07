@@ -916,6 +916,8 @@ window.__ModuleLoader__.load({
       .av-page .av-af-index em { color:var(--av-faint); font-style:normal; font-size:10px; }
       @keyframes avDrillSpin { to { transform: rotate(360deg); } }
       .av-page .av-drill-badge { pointer-events:none; }
+      .av-page .av-drill-badge.ready { pointer-events:all; cursor:pointer; }
+      .av-page .av-drill-badge.ready:hover .bdg-bg { stroke:var(--av-rust); }
       .av-page .av-drill-badge .bdg-bg { fill:var(--av-panel); stroke:var(--av-line-3); stroke-width:1; }
       .av-page .av-drill-badge.ready .bdg-bg { fill:var(--av-sage); stroke:var(--av-panel-2); stroke-width:1.5; }
       .av-page .av-drill-badge.failed .bdg-bg { fill:var(--av-panel); stroke:var(--av-danger); }
@@ -2295,6 +2297,7 @@ window.__ModuleLoader__.load({
       const progress = Number.isFinite(Number(state.progress)) ? Math.max(0, Math.min(100, Number(state.progress))) : 0;
       const group = document.createElementNS(AF_SVG, 'g');
       group.setAttribute('class', `av-drill-badge ${status}`);
+      group.setAttribute('data-drill-badge', status);
       const title = document.createElementNS(AF_SVG, 'title');
       title.textContent = status === 'ready'
         ? labels.ready
@@ -2620,6 +2623,34 @@ window.__ModuleLoader__.load({
         return (drillIndex || []).find((item) => (item.nodePath || []).length === 0 && item.status === 'ready' && names.has(afSafeNodeKey(item.nodeId))) || null;
       }, [selectedNode, drill, drillIndex]);
 
+      const enterDrillFromBadge = async (nodeId) => {
+        const key = afSafeNodeKey(nodeId);
+        const state = drillStates[key];
+        if (!state || state.status !== 'ready') {
+          selectNode(nodeId);
+          centerNode(nodeId);
+          return;
+        }
+        const external = Boolean(state.external);
+        const path = Array.isArray(state.nodePath) ? state.nodePath : (external ? [] : drillStack.map((frame) => frame.nodeId));
+        const targetId = state.nodeId || nodeId;
+        try {
+          const query = path.length ? `&path=${encodeURIComponent(JSON.stringify(path))}` : '';
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(targetId)}${query}`);
+          const data = await response.json().catch(() => null);
+          if (!data || (!data.available && data.status !== 'ready')) throw new Error(tr('读取子架构失败', 'Could not load the sub-architecture'));
+          if (external) {
+            setDrillStack([{ nodeId: targetId, label: state.nodeLabel || nodeId, drill: data }]);
+          } else {
+            setDrillStack((stack) => [...stack, { nodeId: targetId, label: state.nodeLabel || nodeId, drill: data }]);
+          }
+        } catch (error) {
+          selectNode(nodeId);
+          centerNode(nodeId);
+          setDrill({ status: 'failed', error: String(error?.message || error) });
+        }
+      };
+
       const enterExternalDrill = async (item = externalDrill) => {
         if (!item || !projectId || !artifact.version) return;
         try {
@@ -2921,6 +2952,11 @@ window.__ModuleLoader__.load({
       };
       const handleClick = (event) => {
         if (suppressClick.current) { suppressClick.current = false; return; }
+        const badge = event.target.closest?.('[data-drill-badge]');
+        if (badge) {
+          const node = badge.closest?.('[data-node-id]');
+          if (node) { enterDrillFromBadge(node.getAttribute('data-node-id')); return; }
+        }
         const legend = event.target.closest?.('[data-legend-kind]');
         if (legend) { toggleKind(legend.getAttribute('data-legend-kind')); return; }
         const node = event.target.closest?.('[data-node-id]');
