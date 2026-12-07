@@ -2,7 +2,11 @@
 
 ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvista`。
 
-## 当前能力（1.0.0）
+![项目概览](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-project-overview.png)
+
+*项目概览 · 健康度、模块、风险、能力覆盖、代码图谱边数、在途需求与架构风险；顶部可切换快照、版本对比与重新分析。*
+
+## 当前能力
 
 - 注册本地项目目录；
 - 只读扫描：单元 / 模块 / 接口 / 规范线索 / DDD 线索 / 风险；
@@ -15,9 +19,36 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 - 快照完成后由后台的 scoped DSH Agent 通过 Archify 工具（validate → finalize）生成系统架构图（`.arcvista/archify/vNNN/`），记录阶段/耗时/状态并在系统画像中原生渲染；节点下钻同样生成子架构与详情；
 - 向平台推送项目、快照与需求元数据（不含源码）；同步时携带清洗后的 workflow change 摘要，平台据此写入 `workflow_changes` 并提供月度指标与 SDD 交付看板。
 
+| 添加项目 | 项目矩阵 |
+|---|---|
+| ![添加项目](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-import.png) | ![项目总览](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-overview.png) |
+| 只读识别根清单（`package.json` / `pom.xml` / `go.mod` 等），描述由 README + DSH 模型生成，生成期间可继续手改 | 状态列显示实时进度，失败可直接重试；分析期间自动刷新，并禁止重复分析 / 移除 |
+
+| 工作流视图 | 接口清单 |
+|---|---|
+| ![工作流视图](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-workflow.png) | ![接口清单](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-endpoints.png) |
+| 实时 change、阶段、验收、归档，以及内置 SDD / Comet 说明抽屉 | 端点清单：方法、路径、服务、鉴权与影响；点「查看」打开接口影响；没有后端代码的项目会自动隐藏该 Tab |
+
+| 规范 | 业务 Wiki |
+|---|---|
+| ![规范](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-conventions.png) | ![业务 Wiki](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-wiki.png) |
+| 按语言给出静态规则得分，展开可看每条规则的判定、证据与建议 | 系统概览、接口地图、领域边界、风险、工作流与各服务说明；模型增强后由 DSH 模型改写 |
+
+### 工作流页面示意
+
+工作流页把 change、阶段、验收、归档和产物收在同一屏；数据来自项目内实时产物，快照只保留轻量摘要。
+
+![工作流页面结构](https://raw.githubusercontent.com/yonking305/arc-vista/main/plugin/docs/workflow-assets/workflow-page-map.svg)
+
+*页面结构 · 五个 KPI、左侧 Changes Explorer、中间生命周期 / 验收 / 检查、右侧产物与运行状态。*
+
+![产物预览抽屉](https://raw.githubusercontent.com/yonking305/arc-vista/main/plugin/docs/workflow-assets/change-drawer-demo.svg)
+
+*产物预览 · 点击关键产物后从右侧打开 Markdown 预览；状态文件只展示元数据。*
+
 ## 模块 Agent 架构（设计，待实现）
 
-当前 1.0.0 的系统画像已由 Host 后台 job 内的 scoped DSH Agent 完成（Agent 只有一个 Archify 工具）；代码图谱仍由 Host 后台 job 完成；下一版把 7 个模块升级为「项目级 Supervisor + 模块子 agent」。完整设计见 [模块 Agent 架构设计](../docs/superpowers/specs/2026-12-02-arcvista-module-agents-design.md)。
+当前的系统画像已由 Host 后台 job 内的 scoped DSH Agent 完成（Agent 只有一个 Archify 工具）；代码图谱仍由 Host 后台 job 完成；下一版把 7 个模块升级为「项目级 Supervisor + 模块子 agent」。完整设计见 [模块 Agent 架构设计](../docs/superpowers/specs/2026-12-02-arcvista-module-agents-design.md)。
 
 核心决策：
 
@@ -174,6 +205,15 @@ ArcVista 插件端的模块包括：
 - 最多 8 轮，受架构模型总时长约束；`reasoningEffort` 未指定时默认 `off`，避免思考占用全部输出预算；
 - 如果模型没有完成工具循环，插件回退到扫描事实生成的确定性候选（`source: scan-fallback`），状态保留失败原因；
 
+![系统架构](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-archify.png)
+
+*系统架构 · 工具条支持缩放、拖动、类型过滤、节点查找与路径追踪；产物路径在画布底部，并可用 Chrome 打开 `architecture.html`。*
+
+| 节点下钻 | 单独生成 / 重跑 |
+|---|---|
+| ![节点下钻](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-archify-drilldown.png) | ![单独生成系统架构](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-architecture-dialog.png) |
+| 子架构原地图层替换画布，面包屑为「系统架构 / 子节点 / 更深节点」，任意一级可点击返回 | 选择模型、上下文范围（扫描事实 / 再加源码片段）与自定义提示词，只影响本次生成 |
+
 ### 当前依赖表
 
 | 模块 | 当前实际使用 | 生态圈插件 | 现状 |
@@ -222,6 +262,10 @@ DSH 模型是 Host 服务，不是生态圈子插件；上表中的「DSH 模型
 - OpenSpec（Host 插件：技能 + `/opsx-*` 命令）
 - Archify（本地 skill + 渲染器）
 - Graphify（代码图谱运行时）
+
+![子插件安装](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-plugins.png)
+
+*生态圈安装 · 卡片显示本地版本、可用版本与安装 / 更新 / 卸载；底部显示实际目录并可一键复制。*
 
 ### 体积
 
@@ -281,6 +325,11 @@ Vite 会把 `public/plugins` 复制到 `dist/plugins`，随平台前端一起部
 
 插件包含 Client half，在 DSH 左侧全局面板列表注册 `sidebar.panellist`，并注册 `main` 中央窗口；同时 Host 启动一个 token 保护的 `127.0.0.1` Web 入口，可在普通浏览器打开完整 ArcVista。点击打开 **DSH 内的独立 ArcVista 主面板**：项目列表、系统原生文件夹选择、根目录清单识别（package.json / pom.xml / go.mod 等，自动填入可编辑名称与描述）、导入后立即进入详情、后台分析进度、移除项目、设置（远程同步 / 10 秒健康心跳 / 模型 / 三主题+跟随系统 / 中英文）、快照切换、版本对比、代码图谱，以及概览 / 系统架构（Archify + DSH 模型后台生成，可缩放、查看上下游与类型过滤，节点下钻生成子架构与详情） / 接口 / 规范 / Wiki / 工作流视图（实时 change、阶段、验收、归档，内置 SDD/Comet 说明抽屉）；同步按钮把元数据与工作流 change 摘要推送到平台。
 
+| 设置 | 浏览器版 |
+|---|---|
+| ![设置](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-settings.png) | ![浏览器版 ArcVista](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-web.png) |
+| 远程同步、10 秒健康心跳、模型、三主题 + 跟随系统、中英文 | 同一份 UI 也能在普通浏览器打开完整 ArcVista，不依赖 DSH 面板 |
+
 ## 安装
 
 ```bash
@@ -330,6 +379,11 @@ GET  /arcvista/api/capabilities
 
 Graphify 作为子插件按需安装，首次使用前在生态圈安装。项目详情点「构建代码图谱」即可索引；Graphify 在项目内抽取 AST，图数据写入 `.arcvista/codegraph/graphify.json`，不修改源码。ArcVista 分析时读取该文件，把跨单元调用/导入写入架构图；没有索引时保持结构推断。只有该文件真实存在时，代码图谱页才展示索引路径与跨单元关系；快照记录与产物不一致时会提示重新构建。
 
+| 代码图谱 | 分析报告 |
+|---|---|
+| ![代码图谱](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-codegraph.png) | ![Graphify 分析报告](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-graphify-report.png) |
+| 原生渲染 `graph.json`：搜索节点与文件、社区过滤、缩放锁与拖拽平移、节点详情 | 内嵌 `GRAPH_REPORT.md`：摘要、社区、God Nodes、结构异常与建议问题 |
+
 ## DSH 运行时桥
 
 插件通过 `ctx.get("pluginManager")` 暴露真实 bundle 操作。安装新包默认拒绝，需配置：
@@ -352,6 +406,13 @@ ARCVISTA_DSH_ALLOW_INSTALL=1
 └─ snapshots/
    └─ v001.json
 ```
+
+快照之间可以做版本对比：基准 / 目标版本使用与快照选择器一致的自定义下拉，「开始对比」由当前 DSH 模型生成报告并缓存到 `.arcvista/reports/`，下次可直接打开。
+
+| 版本对比 | 对比报告 |
+|---|---|
+| ![版本对比](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-compare.png) | ![版本对比报告](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-compare-report.png) |
+| 基准 / 目标快照下拉、已有报告列表与模型生成入口 | 报告作为项目子页面打开，含结论、摘要、关键变化、风险与建议 |
 
 ## 发布到 npm
 
