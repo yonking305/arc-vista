@@ -768,6 +768,40 @@ window.__ModuleLoader__.load({
       .av-page .av-af-tools button:hover { color:var(--av-ink); border-color:var(--av-line-3); }
       .av-page .av-af-tools button.on { color:var(--av-rust); border-color:rgba(226,108,61,.55); background:rgba(226,108,61,.08); }
       .av-page .av-af-tools .av-af-zoom { min-width:44px; color:var(--av-muted); font-size:10px; }
+      .av-page .av-af-method { display:inline-flex; align-items:center; gap:6px; height:25px; padding:0 8px; border:1px solid rgba(174,194,116,.38); border-radius:2px; background:rgba(174,194,116,.06); color:var(--av-sage); font:10px var(--av-mono); letter-spacing:.04em; cursor:pointer; }
+      .av-page .av-af-method:hover { border-color:rgba(174,194,116,.65); background:rgba(174,194,116,.12); }
+      .av-page .av-af-method i { width:6px; height:6px; border-radius:50%; background:currentColor; flex:0 0 auto; }
+      .av-page .av-af-method em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-af-method.scan { color:var(--av-amber); border-color:rgba(217,168,78,.4); background:rgba(217,168,78,.07); }
+      .av-page .av-af-method.reference, .av-page .av-af-method.unknown { color:var(--av-faint); border-color:var(--av-line-2); background:var(--av-panel); }
+      .av-page .av-method-dialog { width:min(780px,100%); }
+      .av-page .av-method-lead { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start; padding:12px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel-2); }
+      .av-page .av-method-lead p { flex:1 1 320px; margin:0; color:var(--av-muted); font-size:11px; line-height:1.65; }
+      .av-page .av-method-lead .av-af-warning { flex:1 1 100%; margin-top:2px; }
+      .av-page .av-method-badge { display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 8px; border:1px solid rgba(174,194,116,.4); border-radius:2px; color:var(--av-sage); font:9px var(--av-mono); letter-spacing:.06em; white-space:nowrap; }
+      .av-page .av-method-badge i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+      .av-page .av-method-badge.scan { color:var(--av-amber); border-color:rgba(217,168,78,.4); }
+      .av-page .av-method-badge.reference, .av-page .av-method-badge.unknown { color:var(--av-faint); border-color:var(--av-line-2); }
+      .av-page .av-method-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+      .av-page .av-method-cell { min-width:0; padding:9px 10px; border:1px solid var(--av-line); border-radius:2px; background:var(--av-bg-soft); }
+      .av-page .av-method-cell span { display:block; color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-method-cell b { display:block; margin-top:5px; color:var(--av-ink); font:11px/1.5 var(--av-sans); font-weight:500; overflow-wrap:anywhere; }
+      .av-page .av-method-section { border-top:1px solid var(--av-line); padding-top:12px; }
+      .av-page .av-method-section > h3 { margin:0 0 8px; color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.14em; text-transform:uppercase; }
+      .av-page .av-method-steps { display:flex; flex-direction:column; gap:7px; max-height:280px; overflow:auto; padding-right:4px; }
+      .av-page .av-method-step { padding:9px 10px; border:1px solid var(--av-line); border-left:2px solid var(--av-line-3); }
+      .av-page .av-method-step.ok { border-left-color:var(--av-sage); }
+      .av-page .av-method-step.failed { border-left-color:var(--av-danger); }
+      .av-page .av-method-step-head { display:flex; gap:10px; justify-content:space-between; align-items:baseline; }
+      .av-page .av-method-step-head b { color:var(--av-ink-2); font:11px var(--av-sans); font-weight:500; }
+      .av-page .av-method-step-head em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; white-space:nowrap; }
+      .av-page .av-method-step p { margin:6px 0 0; color:var(--av-muted); font-size:10px; line-height:1.55; }
+      .av-page .av-method-step code { display:block; margin-top:5px; color:var(--av-faint); font:9px/1.6 var(--av-mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+      .av-page .av-method-step code.in { color:var(--av-ink-2); }
+      .av-page .av-method-path { display:flex; gap:10px; align-items:baseline; margin-top:6px; color:var(--av-faint); font:9px var(--av-mono); }
+      .av-page .av-method-path span { flex:0 0 56px; text-transform:uppercase; letter-spacing:.08em; }
+      .av-page .av-method-path code { min-width:0; color:var(--av-ink-2); font:9px var(--av-mono); overflow-wrap:anywhere; }
+      .av-page .av-method-empty { color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-af-body { display:grid; grid-template-columns:minmax(0,1fr) 322px; height:clamp(520px,78vh,880px); }
       .av-page .av-af-canvas { position:relative; overflow:hidden; touch-action:none; cursor:grab; background-color:var(--av-af-paper); background-image:radial-gradient(var(--av-af-dot) .6px,transparent .7px); background-size:14px 14px; }
       .av-page .av-af-canvas.dragging { cursor:grabbing; }
@@ -2375,6 +2409,48 @@ window.__ModuleLoader__.load({
       return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
     }
 
+    function afMethodInfo(artifact) {
+      const source = String(artifact?.source || '');
+      if (source === 'scan-fallback') {
+        return {
+          key: 'scan',
+          label: tr('扫描图', 'Scan diagram'),
+          title: tr('确定性扫描图', 'Deterministic scan diagram'),
+          summary: tr('本次模型工具循环未完成，插件用扫描事实构建确定性 candidate，再经官方 Archify CLI 以 deliver / standard 渲染。图上的结构、标签与关系来自扫描器，不是模型作者结果。', 'The model tool loop did not finish this time. The plugin built a deterministic candidate from scan facts and rendered it with the official Archify CLI (deliver / standard). Structure, labels and relationships come from the scanner, not from model authoring.'),
+        };
+      }
+      if (source === 'archify+model') {
+        return {
+          key: 'model',
+          label: tr('模型作者 + Archify 校验', 'Model author + Archify'),
+          title: tr('模型作者 + Archify 校验', 'Model author + Archify'),
+          summary: tr('模型按 Archify skill 编写 candidate，插件执行官方 CLI，把 validate/deliver/finalize 的诊断作为 tool result 回填，模型据此迭代，直到 Archify 校验通过。', 'The model wrote the candidate following the Archify skill. The plugin ran the official CLI and fed validate/deliver/finalize diagnostics back as tool results, so the model could iterate until Archify accepted the artifact.'),
+        };
+      }
+      if (source === 'archify+agent') {
+        return {
+          key: 'model',
+          label: tr('Agent + Archify', 'Agent + Archify'),
+          title: tr('Scoped Agent + Archify', 'Scoped Agent + Archify'),
+          summary: tr('本次由 scoped DSH Agent 调用 Archify 工具生成，插件负责事实包与产物落盘。', 'A scoped DSH Agent called the Archify tool; the plugin provided the facts pack and stored the artifact.'),
+        };
+      }
+      if (source === 'reference-fallback') {
+        return {
+          key: 'reference',
+          label: tr('已有 Archify 图', 'Existing Archify diagram'),
+          title: tr('项目已有 Archify 图', 'Existing project Archify diagram'),
+          summary: tr('本次复用了项目中已有的 Archify 架构图，没有重新生成。', 'This version reused an existing Archify diagram from the project instead of regenerating it.'),
+        };
+      }
+      return {
+        key: 'unknown',
+        label: tr('未记录方式', 'Method not recorded'),
+        title: tr('未记录生成方式', 'Method not recorded'),
+        summary: tr('这个版本没有记录生成来源；可以重新生成以获得模型作者或扫描回退的明确标记。', 'This version has no recorded source. Regenerate to get an explicit model-author or scan-fallback marker.'),
+      };
+    }
+
     function ArchifyProcess({ stages, defaultOpen = false, compact = false }) {
       if (!Array.isArray(stages) || !stages.length) return null;
       return h('details', { className: `av-af-process ${compact ? 'compact' : ''}`, open: defaultOpen || undefined },
@@ -2417,9 +2493,78 @@ window.__ModuleLoader__.load({
       const [drill, setDrill] = useState(null);
       const [artifactOpenBusy, setArtifactOpenBusy] = useState(false);
       const [artifactOpenError, setArtifactOpenError] = useState('');
+      const [methodOpen, setMethodOpen] = useState(false);
       const [drillClock, setDrillClock] = useState(Date.now());
       const [drillStates, setDrillStates] = useState({});
 
+      useEffect(() => {
+        if (!methodOpen) return undefined;
+        const onKeyDown = (event) => { if (event.key === 'Escape') setMethodOpen(false); };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [methodOpen]);
+
+      const method = afMethodInfo(artifact);
+      const methodContext = artifact.context || null;
+      const methodStages = Array.isArray(artifact.stages) ? artifact.stages : [];
+      const methodCell = (label, value) => h('div', { className: 'av-method-cell', key: label }, h('span', null, label), h('b', null, value === undefined || value === null || value === '' ? '—' : value));
+      const methodBadge = h('span', { className: `av-method-badge ${method.key}` }, h('i', null), method.label);
+      const methodDialog = methodOpen ? h('div', {
+        className: 'av-folder-scrim',
+        onClick: (event) => { if (event.target === event.currentTarget) setMethodOpen(false); },
+      }, h('div', { className: 'av-arch-dialog av-method-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('系统画像的生成方式', 'How this portrait was made') },
+        h('div', { className: 'av-arch-dialog-head' },
+          h('div', null,
+            h('div', { className: 'av-kicker' }, 'ARCHIFY · METHOD'),
+            h('h2', null, tr('系统画像的生成方式', 'How this portrait was made')),
+            h('p', null, `${artifact.version || ''} · ${artifact.status || ''} · ${tr('来源', 'Source')} ${artifact.source || '—'}`)),
+          h('button', { className: 'av-af-close', type: 'button', onClick: () => setMethodOpen(false), title: tr('关闭', 'Close') }, '×')),
+        h('div', { className: 'av-arch-dialog-body' },
+          h('div', { className: 'av-method-lead' },
+            methodBadge,
+            h('p', null, method.summary),
+            artifact.warning ? h('div', { className: 'av-af-warning' }, artifact.warning) : null,
+            artifact.error ? h('div', { className: 'av-af-warning' }, artifact.error) : null),
+          h('div', { className: 'av-method-grid' },
+            methodCell(tr('组件', 'Components'), artifact.componentCount ?? nodes.length),
+            methodCell(tr('关系', 'Relationships'), artifact.connectionCount ?? connections.length),
+            methodCell(tr('模型', 'Model'), artifact.model?.model ? `${artifact.model.provider || ''} / ${artifact.model.model}` : '—'),
+            methodCell(tr('尝试', 'Attempts'), artifact.attempts ?? '—'),
+            methodCell(tr('耗时', 'Duration'), artifact.durationMs ? afDuration(artifact.durationMs) : '—'),
+            methodCell(tr('质量档', 'Quality'), artifact.quality || '—'),
+            methodCell(tr('生成时间', 'Generated'), artifact.generatedAt ? afMoment(artifact.generatedAt) : '—'),
+            methodCell(tr('状态', 'Status'), artifact.status || '—')),
+          h('section', { className: 'av-method-section' },
+            h('h3', null, tr('扫描范围', 'Scan scope')),
+            methodContext ? h('div', { className: 'av-method-grid' },
+              methodCell(tr('模块', 'Modules'), methodContext.modules),
+              methodCell(tr('接口', 'Endpoints'), methodContext.endpoints),
+              methodCell(tr('配置', 'Configs'), methodContext.configs),
+              methodCell(tr('源码片段', 'Source snippets'), methodContext.sources),
+              methodCell(tr('文件路径', 'File paths'), methodContext.files),
+              methodCell(tr('事实包字符', 'Fact characters'), methodContext.characters),
+              methodCell(tr('截断', 'Truncated'), methodContext.truncated ? tr('是', 'yes') : tr('否', 'no'))) : h('div', { className: 'av-method-empty' }, tr('这个版本没有记录扫描范围。', 'This version has no recorded scan scope.'))),
+          h('section', { className: 'av-method-section' },
+            h('h3', null, tr('生成过程', 'Pipeline')),
+            methodStages.length ? h('div', { className: 'av-method-steps' }, methodStages.map((stage, index) => h('div', {
+              key: `${stage.key || 'stage'}-${index}`,
+              className: `av-method-step ${stage.status === 'ok' ? 'ok' : stage.status === 'failed' ? 'failed' : ''}`,
+            },
+            h('div', { className: 'av-method-step-head' },
+              h('b', null, stage.label || stage.key || tr('阶段', 'Stage')),
+              h('em', null, `${stage.status || '—'}${stage.durationMs ? ` · ${afDuration(stage.durationMs)}` : ''}`)),
+            stage.details?.note ? h('p', null, stage.details.note) : null,
+            stage.details?.input ? h('code', { className: 'in' }, `${tr('输入', 'Input')}：${stage.details.input}`) : null,
+            stage.details?.output ? h('code', null, `${tr('输出', 'Output')}：${stage.details.output}`) : null,
+            stage.error ? h('code', null, `${tr('错误', 'Error')}：${stage.error}`) : null))) : h('div', { className: 'av-method-empty' }, tr('这个版本还没有记录生成过程。', 'This version has no recorded pipeline.'))),
+          h('section', { className: 'av-method-section' },
+            h('h3', null, tr('产物', 'Artifact')),
+            h('div', { className: 'av-method-path' }, h('span', null, tr('路径', 'Path')), h('code', null, artifact.path || '—')),
+            h('div', { className: 'av-method-path' }, h('span', null, tr('来源键', 'Source key')), h('code', null, artifact.source || '—')),
+            artifact.evidence?.referenceCount ? h('div', { className: 'av-method-path' }, h('span', null, tr('源码引用', 'Source refs')), h('code', null, String(artifact.evidence.referenceCount))) : null)),
+        h('div', { className: 'av-arch-dialog-foot' },
+          h('span', null, tr('详情来自本次 .arcvista/archify 状态文件；重新生成会写入新的阶段与来源。', 'Details come from this version’s .arcvista/archify status file; regenerating writes new stages and source.')),
+          h('div', null, h('button', { className: 'av-btn', type: 'button', onClick: () => setMethodOpen(false) }, tr('关闭', 'Close')))))) : null;
       const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
       const activeId = hovered || selected;
       const neighbors = useMemo(() => {
@@ -2876,6 +3021,8 @@ window.__ModuleLoader__.load({
             return h('button', { key: item.kind, type: 'button', className: `av-af-kind ${offKinds.has(item.kind) ? 'off' : ''}`, onClick: () => toggleKind(item.kind), 'aria-pressed': !offKinds.has(item.kind) },
               h('i', { style: { background: meta.color } }), item.label || meta.label, h('em', null, String(item.count)));
           })),
+          h('button', { className: `av-af-method ${method.key}`, type: 'button', onClick: () => setMethodOpen(true), title: tr('查看本次扫描与生成方式', 'View how this scan was made'), 'aria-haspopup': 'dialog', 'aria-expanded': methodOpen ? 'true' : 'false' },
+            h('i', null), h('span', null, method.label), h('em', null, tr('详情', 'Details'))),
           h('label', { className: 'av-af-search' }, '⌕', h('input', {
             value: query,
             onChange: (event) => setQuery(event.target.value),
@@ -2924,7 +3071,8 @@ window.__ModuleLoader__.load({
               h('code', null, artifact.path)),
             h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: artifactOpenBusy ? tr('打开中…','Opening…') : tr('用浏览器打开架构产物','Open architecture artifact in browser'), 'aria-label': tr('用浏览器打开架构产物','Open architecture artifact in browser') },
               h(ChromeMark, { size: 14 })),
-            artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null))));
+            artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null)),
+        methodDialog));
     }
 
     const EP_TOKEN_ZH = {

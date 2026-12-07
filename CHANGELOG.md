@@ -10,6 +10,7 @@
 - candidate 归一化补强：过滤 schema 之外的组件/连接字段，校验 icon/brand/pos/size，清理非法边界与连接路由，并删除 `meta.viewBox`。
 - 新增 scoped Agent 测试：真实 Archify CLI 校验、诊断迭代、命令白名单、无 Agent 回退、validate-only 回退、下钻 detail 落盘；插件测试 129/129。
 - 当前 DSH Host 不会调度插件注册的 scoped Agent 工具（schema 可见但不会调用）。系统画像改为插件直接驱动 `llm.stream` 工具循环：模型发起 `archify` 工具调用，插件执行官方 CLI 并回填诊断，从而真正走通模型作者链路；模型未完成工具循环时仍回退到确定性扫描候选（`source: scan-fallback`）。
+- 系统画像工具栏新增生成方式标签（模型作者 + Archify 校验 / 扫描图），点击打开详情弹框：扫描范围、模型与尝试次数、阶段耗时与诊断、产物路径，数据来自 `.arcvista/archify/status.json`。
 
 ## 1.0.0
 
