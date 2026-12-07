@@ -5,10 +5,23 @@ const TIMEOUT_MS = 180_000;
 
 function run(command, args, options = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { timeout: TIMEOUT_MS, maxBuffer: 1024 * 1024, ...options }, (error, stdout, stderr) => {
+    execFile(command, args, { timeout: TIMEOUT_MS, maxBuffer: 1024 * 1024, windowsHide: true, ...options }, (error, stdout, stderr) => {
       resolve({ error, stdout: String(stdout || '').trim(), stderr: String(stderr || '').trim() });
     });
   });
+}
+
+/** Decode the Windows picker's UTF-8/base64 payload without using the console code page. */
+export function decodeWindowsPickerOutput(raw) {
+  const text = String(raw || '').trim();
+  if (!text || !/^[A-Za-z0-9+/]+={0,2}$/.test(text) || text.length % 4 !== 0) return null;
+  try {
+    const decoded = Buffer.from(text, 'base64').toString('utf8').trim();
+    // Invalid UTF-8 produces U+FFFD; never return a mangled directory name.
+    return decoded && !decoded.includes('\uFFFD') ? decoded : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -39,12 +52,19 @@ export async function pickNativeDirectory(prompt = '选择 ArcVista 项目目录
       `$d.Description = '${prompt.replaceAll("'", "''")}'`,
       '$d.ShowNewFolderButton = $true',
       '$result = $d.ShowDialog($owner)',
-      "if ($result -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }",
+      // The selected path is written as base64 UTF-8. Windows console output
+      // encoding (OEM code page) cannot represent every path and would turn
+      // non-ASCII directory names into '?' before the host can read them.
+      "if ($result -eq [System.Windows.Forms.DialogResult]::OK) { $bytes = [System.Text.Encoding]::UTF8.GetBytes($d.SelectedPath); [Console]::Out.Write([Convert]::ToBase64String($bytes)) }",
       '$owner.Close()',
     ].join('; ');
-    const result = await run('powershell.exe', ['-NoProfile', '-Sta', '-Command', script]);
+    // -EncodedCommand carries the script (including a non-ASCII prompt) as
+    // UTF-16LE, avoiding a second command-line code-page conversion.
+    const encoded = Buffer.from(script, 'utf16le').toString('base64');
+    const result = await run('powershell.exe', ['-NoProfile', '-Sta', '-EncodedCommand', encoded], { windowsHide: true });
     if (result.error) return { path: null, cancelled: false, available: true, error: result.stderr || result.error.message };
-    return { path: result.stdout || null, cancelled: !result.stdout, available: true, error: null };
+    const selected = decodeWindowsPickerOutput(result.stdout);
+    return { path: selected, cancelled: !selected, available: true, error: null };
   }
 
   // Linux/BSD: prefer zenity, then kdialog.

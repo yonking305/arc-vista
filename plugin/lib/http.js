@@ -115,6 +115,15 @@ function parseNodePath(value) {
 }
 
 
+async function isDirectoryPath(value) {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    return (await stat(value)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -1149,6 +1158,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
               return;
             }
+            if (!(await isDirectoryPath(selected))) {
+              send(res, 422, { error: 'picker_path_not_found', message: '所选目录不存在或路径编码异常，请重新选择' });
+              return;
+            }
             send(res, 200, { kind: 'native', path: selected });
             return;
           }
@@ -1163,6 +1176,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           }
           if (result.cancelled || !result.path) {
             send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+            return;
+          }
+          if (!(await isDirectoryPath(result.path))) {
+            send(res, 422, { error: 'picker_path_not_found', message: '所选目录不存在或路径编码异常，请重新选择' });
             return;
           }
           send(res, 200, { kind: 'native', path: result.path });
@@ -1191,6 +1208,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             clearTimeout(timer);
             if (!selected) {
               send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+              return;
+            }
+            if (!(await isDirectoryPath(selected))) {
+              send(res, 422, { error: 'picker_path_not_found', message: '所选目录不存在或路径编码异常，请重新选择' });
               return;
             }
             send(res, 200, { kind: 'native', path: selected });
