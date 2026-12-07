@@ -426,7 +426,7 @@ npm publish
 
 ### 快照与系统架构
 
-一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：插件直接驱动模型工具循环（`llm.stream` + `archify` 工具）——模型读取事实包与随包 Archify skill/schema，自己编写 candidate 并调用 `archify`；插件执行官方 CLI（`validate` 快速迭代、`finalize`/`deliver` 出图），把诊断回填给模型继续迭代。有源码证据时 `finalize --repo-root`，无证据时 `deliver`。插件只负责事实包、candidate 落盘和紧凑诊断，**不再强制分层布局、不再生成一次性模型候选**，也不把模型坐标重置成固定网格；如果模型未完成工具循环或 Host LLM 不可用，插件回退到扫描事实生成的确定性候选（`source: scan-fallback`），保证系统画像仍可用。模型候选仍会做 schema 归一化（meta、卡片、组件类型、连接类型、来源标签），并删除会让 schema 失败的 `meta.viewBox`；架构上下文默认截断到 60k 字符（下钻 45k）。每个阶段都会把输入、输出和说明写入 `stages[].details`，系统画像页的「生成过程」可查看 Agent 与 Archify 各自做了什么。设置 → 分析与模型提供「测试 ReAct」，会实际创建 scoped Agent 并让模型调用 `react_probe`。
+一次分析生成一份不可变快照（`#18` 按项目递增）。快照先落盘，系统架构图作为独立后台任务运行：插件直接驱动模型工具循环（`llm.stream` + `archify` 工具）——模型读取事实包与随包 Archify skill/schema，自己编写 candidate 并调用 `archify`；插件执行官方 CLI（`validate` 快速迭代、`finalize`/`deliver` 出图），把诊断回填给模型继续迭代。有源码证据时 `finalize --repo-root`，无证据时 `deliver`。插件只负责事实包、candidate 落盘和紧凑诊断，**不再强制分层布局、不再生成一次性模型候选**，也不把模型坐标重置成固定网格；如果模型未完成工具循环或 Host LLM 不可用，插件回退到扫描事实生成的确定性候选（`source: scan-fallback`），保证系统画像仍可用。模型候选仍会做 schema 归一化（meta、卡片、组件类型、连接类型、来源标签），并删除会让 schema 失败的 `meta.viewBox`；架构上下文默认截断到 60k 字符（下钻 45k）。每个阶段都会把输入、输出和说明写入 `stages[].details`，系统画像页的「生成过程」可查看 Agent 与 Archify 各自做了什么。
 
 任务状态写入 `.arcvista/archify/vNNN/status.json`，记录 `queued / running / ready / failed / interrupted`、阶段、进度、耗时、模型、尝试次数与错误，并同步到快照 `payload.architecture`。模型调用、输出校验或渲染失败直接标记失败并保留原因，不降级到扫描图。节点下钻沿用同一管线，生成子架构与详情；下钻原地图层替换，面包屑可逐级返回并支持递归。手动生成弹窗可选择模型、上下文范围与自定义提示词。
 

@@ -1167,8 +1167,6 @@ window.__ModuleLoader__.load({
       .av-page .av-url-status { color:var(--av-faint); font:10px var(--av-mono); white-space:nowrap; }
       .av-page .av-url-status.ok { color:var(--av-sage); }
       .av-page .av-url-status.error { color:var(--av-danger); white-space:normal; }
-      .av-page .av-setting-row > .av-react-test-control { flex:0 1 min(560px,62%); min-width:300px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
-      .av-page .av-react-test-control .av-url-status { flex:1 1 100%; max-width:100%; text-align:right; line-height:1.45; overflow-wrap:anywhere; }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
       .av-page .av-plugin-version { margin-top:10px; }
@@ -1584,8 +1582,6 @@ window.__ModuleLoader__.load({
       .av-page .av-url-status { color:var(--av-faint); font:10px var(--av-mono); white-space:nowrap; }
       .av-page .av-url-status.ok { color:var(--av-sage); }
       .av-page .av-url-status.error { color:var(--av-danger); white-space:normal; }
-      .av-page .av-setting-row > .av-react-test-control { flex:0 1 min(560px,62%); min-width:300px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
-      .av-page .av-react-test-control .av-url-status { flex:1 1 100%; max-width:100%; text-align:right; line-height:1.45; overflow-wrap:anywhere; }
       .av-page .av-plugin-version { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-plugin-version em { color:var(--av-amber); font-style:normal; }
       .av-page .av-plugin-version { margin-top:10px; }
@@ -4483,7 +4479,6 @@ window.__ModuleLoader__.load({
       const [platformHealth, setPlatformHealth] = useState({ status: 'idle' });
       const [modelCatalog, setModelCatalog] = useState({ available: false, current: null, providers: [] });
       const [modelCheck, setModelCheck] = useState({ status: 'idle', message: '' });
-      const [reactTest, setReactTest] = useState({ status: 'idle', message: '' });
       const [modelSelection, setModelSelection] = useState(() => {
         try { return JSON.parse(window.localStorage.getItem('arcvista.modelSelection') || 'null'); } catch { return null; }
       });
@@ -4576,25 +4571,6 @@ window.__ModuleLoader__.load({
           setModelCheck({ status: 'error', message: String(failure?.message || failure) });
         }
       };
-      const testReact = async () => {
-        setReactTest({ status: 'running', message: '' });
-        try {
-          const response = await fetch('/arcvista/api/react/test', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ modelSelection }),
-          });
-          const data = await response.json().catch(() => null);
-          if (!response.ok) throw new Error(data?.message || data?.error || 'ReAct 自检失败');
-          setReactTest({
-            status: data?.ok ? 'ok' : 'error',
-            message: data?.message || (data?.ok ? 'ReAct 可用' : 'ReAct 不可用'),
-          });
-        } catch (failure) {
-          setReactTest({ status: 'error', message: String(failure?.message || failure) });
-        }
-      };
-
       const refreshCurrent = () => {
         setRefreshToken((token) => token + 1);
         if (!selected && !settingsOpen && !pluginsOpen) load();
@@ -5006,7 +4982,6 @@ window.__ModuleLoader__.load({
           value: String(options.modelTimeoutMs || 900000),
           onChange: (event) => setOptions((current) => ({ ...current, modelTimeoutMs: Number(event.target.value) || 900000 })),
         }, [60000, 120000, 180000, 300000, 600000, 900000, 1800000, 3600000].map((value) => h('option', { key: value, value: String(value) }, `${value / 60000} min`)))),
-        settingRow(tr('ReAct 自检', 'ReAct self-test'), tr('创建 scoped DSH Agent，注册 react_probe 工具，让模型实际调用一次。会发起一次模型请求。', 'Creates a scoped DSH Agent, registers a react_probe tool and makes the model call it once. This sends one model request.'), h('div', { className: 'av-url-row av-react-test-control' }, h('button', { className: 'av-btn sm', type: 'button', disabled: reactTest.status === 'running', onClick: testReact }, reactTest.status === 'running' ? tr('测试中…','Testing…') : tr('测试 ReAct','Test ReAct')), h('span', { className: `av-url-status ${reactTest.status === 'ok' ? 'ok' : reactTest.status === 'error' ? 'error' : ''}` }, reactTest.message))),
         settingRow(tr('分析范围', 'Analysis scope'), tr('默认只读；忽略 node_modules、dist、lockfile。', 'Read-only; ignores node_modules, dist and lockfiles.'), h('span', { className: 'av-sr-val' }, tr('只读 · 忽略构建产物', 'Read-only · ignore build output'))),
         settingRow(tr('产物目录', 'Output directory'), tr('每个项目根目录下的 .arcvista/，随 Git 提交。', 'Written to .arcvista/ in each project root, committed with Git.'), h('span', { className: 'av-sr-val' }, '.arcvista/')),
       ]);

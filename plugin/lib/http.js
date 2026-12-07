@@ -12,7 +12,6 @@ import { probePlatformHealth } from './platform-health.js';
 import { listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
 import { enrichEndpoints } from './endpoints.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
-import { testReactRuntime } from './react-test.js';
 import { gitInfo } from './git.js';
 import { generateCompareReport, listCompareReports, readCompareReport, saveCompareReport } from './compare-report.js';
 import { describeReadme } from './readme-description.js';
@@ -390,20 +389,6 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           }));
         } catch (error) {
           send(res, 502, { ok: false, error: 'model_check_failed', message: String(error?.message || error) });
-        }
-        return;
-      }
-
-      if (req.method === 'POST' && segments[0] === 'api' && segments[1] === 'react' && segments[2] === 'test' && segments.length === 3) {
-        const body = await readBody(req);
-        try {
-          send(res, 200, await testReactRuntime({
-            llm,
-            modelSelection: body.modelSelection || null,
-            timeoutMs: Math.min(Math.max(Number(body.timeoutMs) || 45_000, 5_000), 120_000),
-          }));
-        } catch (error) {
-          send(res, 502, { ok: false, code: 'react_test_failed', message: String(error?.message || error) });
         }
         return;
       }
