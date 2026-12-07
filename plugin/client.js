@@ -2782,7 +2782,9 @@ window.__ModuleLoader__.load({
           interrupted: tr('下钻已中断，可重试', 'Drilldown interrupted'),
         };
         for (const element of host.querySelectorAll('[data-node-id]')) {
-          const state = drillStates[afSafeNodeKey(element.getAttribute('data-node-id'))];
+          const nodeId = element.getAttribute('data-node-id');
+          const state = drillStates[afSafeNodeKey(nodeId)]
+            || Object.values(drillStates).find((candidate) => afSafeNodeKey(candidate.nodeId || candidate.key) === afSafeNodeKey(nodeId));
           if (!state) continue;
           const badge = afDrillBadge(state, labels);
           const rect = element.querySelector('rect:not(.c-mask)') || element.querySelector('rect');
