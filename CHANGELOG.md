@@ -12,6 +12,7 @@
 - 当前 DSH Host 不会调度插件注册的 scoped Agent 工具（schema 可见但不会调用）。系统画像改为插件直接驱动 `llm.stream` 工具循环：模型发起 `archify` 工具调用，插件执行官方 CLI 并回填诊断，从而真正走通模型作者链路；模型未完成工具循环时仍回退到确定性扫描候选（`source: scan-fallback`）。
 - 系统画像工具栏新增生成方式标签（模型作者 + Archify 校验 / 扫描图），点击打开详情弹框：扫描范围、模型与尝试次数、阶段耗时与诊断、产物路径，数据来自 `.arcvista/archify/status.json`。
 - 修复 Windows 原生目录选择器中文路径乱码与「分析找不到路径」：PowerShell 选择结果改为 UTF-8/base64 经 stdout 传回，脚本用 `-EncodedCommand`（UTF-16LE）传入，避开控制台 OEM 代码页；服务端再校验所选目录存在，乱码路径不会再被写入项目。
+- Windows 原生目录选择器改用现代 `IFileOpenDialog`（Explorer 风格，与 VS Code 一致），带 Quick Access、面包屑和「选择此文件夹」按钮；COM 不可用时回退到现代 `OpenFileDialog` 并推导父目录，替换旧的 WinForms `FolderBrowserDialog` 树形弹框。
 - 移除「ReAct 自检」按钮与 `/api/react/test`：它探测的是 scoped Agent 工具调用，而系统画像已改为插件直接驱动的 `llm.stream` 工具循环；保留会给出与真实链路无关的误导结果。
 
 ## 1.0.0
