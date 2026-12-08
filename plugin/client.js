@@ -3455,7 +3455,10 @@ window.__ModuleLoader__.load({
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
-      const [tab, setTab] = useState(() => window.localStorage.getItem('arcvista.projectTab') || 'overview');
+      const [tab, setTab] = useState(() => {
+        const stored = window.localStorage.getItem('arcvista.projectTab');
+        return stored === 'modules' ? 'portrait' : stored || 'overview';
+      });
       const [loading, setLoading] = useState(true);
       const [busy, setBusy] = useState(false);
       const [syncing, setSyncing] = useState(false);
@@ -4787,7 +4790,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'av-analysis-dot' }),
           h('b', null, tr('系统架构图生成中', 'Architecture generation running')),
           h('em', null, `${archifyProgress}% · ${afDuration(archifyElapsed)}${archifyForVersion?.stageLabel ? ` · ${archifyForVersion.stageLabel}` : ''}`),
-          h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('modules') }, tr('查看', 'Open'))),
+          h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('portrait') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
         h('div', { className: 'av-tabs' },
           tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label)),
@@ -4824,7 +4827,7 @@ window.__ModuleLoader__.load({
           tr(`已启用 ${reanalysis.length} 个模块，需要重新分析补齐数据。`, `${reanalysis.length} module(s) enabled; re-analyze to fill their data.`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setReanalysis([]); analyze(); } }, tr('立即分析', 'Analyze now')),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setReanalysis([]) }, tr('稍后', 'Later'))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, workflowDrawerEl, workflowLightboxEl);
+        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const PageStyle = () => h('style', { key: 'av-css' }, css);
