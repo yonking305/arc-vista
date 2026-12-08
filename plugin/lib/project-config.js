@@ -37,13 +37,14 @@ export const MODULE_CATALOG = [
   { id: 'endpoints', label: '接口清单', labelEn: 'Endpoints', description: '接口、服务与鉴权', descriptionEn: 'Routes, services and auth', removable: true, analysis: 'endpoints', backendOnly: true },
   { id: 'conventions', label: '规范', labelEn: 'Conventions', description: '按语言的静态规则', descriptionEn: 'Static rules by language', removable: true, analysis: 'conventions' },
   { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', description: '业务 Wiki 条目', descriptionEn: 'Business Wiki entries', removable: true, analysis: 'wiki' },
+  { id: 'process', label: '业务流程', labelEn: 'Business process', description: '业务域与流程图', descriptionEn: 'Business domains and flow graphs', removable: true, analysis: 'process' },
   { id: 'workflow', label: '工作流', labelEn: 'Workflow', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true, analysis: 'workflow' },
 ];
 
 export const DEFAULT_MODULES = {
-  mixed: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
-  backend: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
-  frontend: ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow'],
+  mixed: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
+  backend: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
+  frontend: ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow'],
 };
 
 export const TAG_CATALOG = [

@@ -1,0 +1,274 @@
+/**
+ * Archify-backed flow generation.
+ *
+ * The model authors a diagram in Archify's own `workflow` schema; the official
+ * CLI validates and renders it; the candidate is then mapped back into the
+ * editable process graph. Lanes carry the six fixed stages, so the mapping is
+ * lossless and the canvas keeps full structural editing.
+ */
+import { existsSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { compactDiagnostics, parseReceipt, runArchifyCli } from '../archify-cli.js';
+import { NODE_TYPES, PROCESS_STAGES, STAGE_IDS, normalizeGraph, safeRelativePath } from './flow.js';
+import { buildArchifyFlowPrompt } from './prompts.js';
+
+const DIAGRAM_TYPE = 'workflow';
+const ARCHIFY_NODE_TYPES = new Set(['frontend', 'backend', 'database', 'cloud', 'security', 'messagebus', 'external']);
+const VARIANTS = new Set(['default', 'emphasis', 'security', 'dashed']);
+const STAGE_SET = new Set(STAGE_IDS);
+const TYPE_SET = new Set(NODE_TYPES);
+const MAX_COL = 5;
+
+export function processArchifyPaths(projectRoot, businessId) {
+  const dir = path.join(projectRoot, '.arcvista', 'process', 'archify', businessId);
+  return {
+    dir,
+    candidateFile: path.join(dir, 'candidate.json'),
+    outputFile: path.join(dir, 'flow.html'),
+    artifactRelative: safeRelativePath(`.arcvista/process/archify/${businessId}/flow.html`),
+  };
+}
+
+function text(value, max) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function idOf(value, fallback) {
+  const raw = String(value ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return raw || fallback;
+}
+
+/**
+ * Force the candidate envelope we depend on: fixed diagram type, fixed lanes
+ * (the six stages) and a valid output path. Everything else is sanitized so a
+ * sloppy model reply still has a fair chance of passing the CLI gates.
+ */
+export function normalizeCandidate(parsed, { business, output = 'flow.html' } = {}) {
+  const source = parsed && typeof parsed === 'object' ? parsed : {};
+  const warnings = [];
+  const usedIds = new Set();
+  const occupied = new Set();
+  const nodes = [];
+  const rawNodes = Array.isArray(source.nodes) ? source.nodes.slice(0, 40) : [];
+
+  rawNodes.forEach((node, index) => {
+    if (!node || typeof node !== 'object') return;
+    const id = idOf(node.id, `n${index + 1}`);
+    if (usedIds.has(id)) return;
+    const lane = STAGE_SET.has(node.lane) ? node.lane : 'process';
+    let col = Number.isInteger(node.col) ? Math.max(0, Math.min(MAX_COL, node.col)) : 0;
+    while (occupied.has(`${lane}:${col}`) && col <= MAX_COL) col += 1;
+    if (occupied.has(`${lane}:${col}`)) {
+      warnings.push(`节点「${text(node.label, 20) || id}」在 ${lane} 阶段没有可用列，已丢弃。`);
+      return;
+    }
+    occupied.add(`${lane}:${col}`);
+    usedIds.add(id);
+    nodes.push({
+      id,
+      lane,
+      col,
+      type: ARCHIFY_NODE_TYPES.has(node.type) ? node.type : 'backend',
+      label: text(node.label, 60) || id,
+      sublabel: text(node.sublabel, 120),
+      ...(TYPE_SET.has(node.tag) ? { tag: node.tag } : {}),
+    });
+  });
+
+  const edges = [];
+  const edgeIds = new Set();
+  const edgeKeys = new Set();
+  for (const [index, edge] of (Array.isArray(source.edges) ? source.edges : []).entries()) {
+    if (!edge || typeof edge !== 'object') continue;
+    const from = idOf(edge.from, '');
+    const to = idOf(edge.to, '');
+    if (!usedIds.has(from) || !usedIds.has(to) || from === to) continue;
+    const label = text(edge.label, 40);
+    const key = `${from}->${to}->${label}`;
+    if (edgeKeys.has(key)) continue;
+    edgeKeys.add(key);
+    let id = idOf(edge.id, `e${index + 1}`);
+    if (edgeIds.has(id)) id = `e${index + 1}-${edgeIds.size}`;
+    edgeIds.add(id);
+    edges.push({
+      id,
+      from,
+      to,
+      ...(label ? { label } : {}),
+      variant: VARIANTS.has(edge.variant) ? edge.variant : 'default',
+    });
+  }
+
+  if (!nodes.length) warnings.push('模型没有给出任何节点。');
+  const candidate = {
+    schema_version: 2,
+    diagram_type: DIAGRAM_TYPE,
+    meta: {
+      title: text(business?.name, 80) || '业务流程',
+      output,
+      locale: 'zh-CN',
+      quality_profile: 'standard',
+    },
+    lanes: PROCESS_STAGES.map((stage) => ({ id: stage.id, label: stage.label })),
+    nodes,
+    edges,
+    cards: [],
+  };
+  return { candidate, warnings };
+}
+
+function degree(candidate) {
+  const incoming = new Map(candidate.nodes.map((node) => [node.id, 0]));
+  const outgoing = new Map(candidate.nodes.map((node) => [node.id, 0]));
+  for (const edge of candidate.edges) {
+    incoming.set(edge.to, (incoming.get(edge.to) || 0) + 1);
+    outgoing.set(edge.from, (outgoing.get(edge.from) || 0) + 1);
+  }
+  return { incoming, outgoing };
+}
+
+/**
+ * Map the validated Archify candidate back into the process DSL.
+ * `tag` wins when present; otherwise the shape of the graph decides.
+ */
+export function graphFromCandidate(candidate) {
+  const { incoming, outgoing } = degree(candidate);
+  const nodes = candidate.nodes.map((node) => {
+    let type = node.tag;
+    if (!TYPE_SET.has(type)) {
+      const out = outgoing.get(node.id) || 0;
+      const into = incoming.get(node.id) || 0;
+      if (into === 0) type = 'start';
+      else if (out === 0) type = 'end';
+      else if (out >= 2) type = 'decision';
+      else type = 'step';
+    }
+    return {
+      id: node.id,
+      type,
+      stage: STAGE_SET.has(node.lane) ? node.lane : 'process',
+      title: text(node.label, 80) || node.id,
+      detail: text(node.sublabel, 600),
+      owner: '',
+      evidence: [],
+      requirements: [],
+    };
+  });
+  const edges = candidate.edges.map((edge) => ({
+    id: edge.id,
+    from: edge.from,
+    to: edge.to,
+    label: text(edge.label, 40),
+    kind: edge.variant === 'security' ? 'failure' : edge.variant === 'dashed' ? 'async' : 'normal',
+  }));
+  return normalizeGraph({ nodes, edges });
+}
+
+function repairPrompt({ facts, candidate, diagnostics }) {
+  return [
+    `Archify 校验没有通过，请修正下面的 workflow candidate，并重新输出完整 JSON（不要解释、不要 markdown）。`,
+    '只改导致问题的节点/连线/阶段，其余保持一致。',
+    '诊断：',
+    ...(diagnostics.length ? diagnostics.map((line) => `- ${line}`) : ['- 未提供具体诊断，请对照 schema 检查枚举、lane、col 与连线端点。']),
+    '',
+    '候选：',
+    JSON.stringify(candidate),
+    '',
+    'facts（仅供核对业务内容，不要改写事实）：',
+    JSON.stringify(facts),
+  ].join('\n');
+}
+
+export async function writeCandidate(file, candidate) {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, `${JSON.stringify(candidate, null, 2)}\n`, 'utf8');
+}
+
+export async function finalizeCandidate({ dir, run = runArchifyCli, timeoutMs = 240_000, quality = 'standard' }) {
+  const result = await run({
+    cwd: dir,
+    args: ['finalize', DIAGRAM_TYPE, 'candidate.json', 'flow.html', '--json', '--quality', quality, '--out-dir', 'review'],
+    timeoutMs,
+  });
+  const receipt = parseReceipt(result.stdout);
+  const rendered = existsSync(path.join(dir, 'flow.html'));
+  const ok = !result.error && receipt?.ok !== false && rendered;
+  return {
+    ok,
+    receipt,
+    diagnostics: compactDiagnostics(receipt, { limit: 6, width: 300 }),
+    error: result.error ? String(result.error?.message || result.error) : null,
+  };
+}
+
+/**
+ * Author → validate/render → repair loop. Returns the validated candidate, the
+ * mapped graph and the HTML artifact path (relative to the project).
+ */
+export async function generateWithArchify({
+  project,
+  business,
+  facts,
+  llm,
+  options = {},
+  runModel,
+  run = runArchifyCli,
+  onStage = () => {},
+  maxRepairs = 2,
+}) {
+  const paths = processArchifyPaths(project.path, business.id);
+  await mkdir(paths.dir, { recursive: true });
+  let candidate = null;
+  let diagnostics = [];
+  let warnings = [];
+  let attempts = 0;
+
+  for (let round = 0; round <= maxRepairs; round += 1) {
+    attempts += 1;
+    await onStage({ key: 'candidate', label: round === 0 ? '模型编写 Archify 图' : '按诊断修正 Archify 图', progress: 40 + round * 6 });
+    const result = await runModel(llm, {
+      prompt: round === 0 ? buildArchifyFlowPrompt(facts) : repairPrompt({ facts, candidate, diagnostics }),
+      system: '你是严谨的业务流程建模助手，只输出请求的 JSON 对象。',
+      maxTokens: options.maxTokens || 16000,
+      options,
+    });
+    if (!result?.ok) {
+      const reason = result?.meta?.error || '模型调用失败或不可用。';
+      throw new Error(reason);
+    }
+    const normalized = normalizeCandidate(result.parsed, { business });
+    candidate = normalized.candidate;
+    warnings = normalized.warnings;
+    if (!candidate.nodes.length) throw new Error('模型没有给出可用的业务流程节点，请重试或改用模型直出。');
+    await writeCandidate(paths.candidateFile, candidate);
+
+    await onStage({ key: 'archify', label: 'Archify 校验与渲染', progress: 58 + round * 8 });
+    const finalized = await finalizeCandidate({
+      dir: paths.dir,
+      run,
+      timeoutMs: Math.max(30_000, Number(options.modelTimeoutMs) || 240_000),
+    });
+    if (finalized.ok) {
+      return {
+        candidate,
+        graph: graphFromCandidate(candidate),
+        artifact: paths.artifactRelative,
+        candidateFile: safeRelativePath(`.arcvista/process/archify/${business.id}/candidate.json`),
+        diagnostics: [],
+        attempts,
+        warnings,
+        model: result.meta?.model ? { provider: result.meta.provider, model: result.meta.model } : null,
+      };
+    }
+    diagnostics = finalized.diagnostics.length
+      ? finalized.diagnostics
+      : [finalized.error || 'Archify finalize 未通过。'];
+    if (round === maxRepairs) {
+      throw new Error(`Archify 校验未通过：${diagnostics.join('；')}`);
+    }
+  }
+  throw new Error('Archify 生成未完成。');
+}
+
+export { DIAGRAM_TYPE as ARCHIFY_DIAGRAM_TYPE };

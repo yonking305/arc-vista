@@ -11,11 +11,11 @@ import {
   projectTypeLabel,
 } from '../lib/project-config.js';
 
-test('default matrix: mixed 7, backend 7, frontend 6 without endpoints', () => {
-  assert.deepEqual(DEFAULT_MODULES.mixed, ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow']);
+test('default matrix: mixed 8, backend 8, frontend 7 without endpoints', () => {
+  assert.deepEqual(DEFAULT_MODULES.mixed, ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow']);
   assert.deepEqual(DEFAULT_MODULES.backend, DEFAULT_MODULES.mixed);
-  assert.deepEqual(DEFAULT_MODULES.frontend, ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow']);
-  assert.equal(MODULE_CATALOG.length, 7);
+  assert.deepEqual(DEFAULT_MODULES.frontend, ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow']);
+  assert.equal(MODULE_CATALOG.length, 8);
   assert.equal(PROJECT_TYPES.length, 3);
   assert.ok(TAG_CATALOG.includes('React'));
   assert.deepEqual(moduleIds(), DEFAULT_MODULES.mixed);

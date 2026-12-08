@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, stat, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { detectProject, normalizeDescription } from './manifest.js';
-import { normalizeProjectConfig } from './project-config.js';
+import { DEFAULT_MODULES, normalizeProjectConfig } from './project-config.js';
 
 const STORE_FILE = 'projects.json';
 
@@ -57,7 +57,22 @@ export class ProjectRegistry {
   migrateLegacyConfigs() {
     let changed = false;
     for (const project of this.projects) {
-      if (project.projectType) continue;
+      if (project.projectType) {
+        // A project that never customized its modules follows the current
+        // defaults. Add-only: a module the user removed stays removed.
+        if (project.configSource !== 'default') continue;
+        const defaults = DEFAULT_MODULES[project.projectType] || [];
+        const current = Array.isArray(project.enabledModules) ? project.enabledModules : [];
+        const missing = defaults.filter((id) => !current.includes(id));
+        if (!missing.length) continue;
+        project.enabledModules = normalizeProjectConfig({
+          projectType: project.projectType,
+          enabledModules: [...current, ...missing],
+          configSource: 'default',
+        }).enabledModules;
+        changed = true;
+        continue;
+      }
       const config = normalizeProjectConfig(
         { tags: project.stack, configSource: 'default' },
         { detected: { type: project.type, stack: project.stack } },

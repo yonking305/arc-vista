@@ -261,19 +261,29 @@ window.__ModuleLoader__.load({
       .av-page .av-drill-prompt-foot > span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
       .av-page .av-af-prompt-row { display:flex; align-items:center; gap:8px; padding:0 13px 8px; }
       .av-page .av-af-prompt-row em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; }
+      .av-page .av-af-prompt-btn { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 9px; border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.04em; cursor:pointer; }
+      .av-page .av-af-prompt-btn svg { flex:0 0 auto; }
+      .av-page .av-af-prompt-btn:hover { border-color:var(--av-rust); color:var(--av-rust); background:color-mix(in srgb,var(--av-rust-soft) 45%,transparent); }
+      .av-page .av-af-prompt-btn:focus-visible { outline:1px solid var(--av-rust); outline-offset:2px; }
       .av-page .av-config-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
       .av-page .av-config-head h2 { margin:2px 0 0; color:var(--av-ink); font:400 26px/1.1 var(--av-serif); }
       .av-page .av-config-body { display:grid; gap:16px; }
       .av-page .av-config-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; border-top:1px solid var(--av-line); padding-top:12px; }
       .av-page .av-config-foot > span { color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-foot > div, .av-page .av-config-foot > div { display:flex; align-items:center; gap:8px; }
       .av-page .av-config-table-wrap { overflow-x:auto; }
-      .av-page .av-config-table { width:100%; border-collapse:collapse; font:10px var(--av-mono); }
-      .av-page .av-config-table th, .av-page .av-config-table td { border-bottom:1px solid var(--av-line); padding:6px; text-align:left; white-space:nowrap; }
-      .av-page .av-config-table th { color:var(--av-muted); font-weight:400; }
+      .av-page .av-config-table { width:100%; min-width:620px; table-layout:fixed; border-collapse:collapse; font:10px var(--av-mono); }
+      .av-page .av-config-table th, .av-page .av-config-table td { height:34px; padding:0 6px; border-bottom:1px solid var(--av-line); text-align:center; vertical-align:middle; white-space:nowrap; }
+      .av-page .av-config-table th { height:30px; color:var(--av-muted); font-weight:400; letter-spacing:.1em; background:var(--av-panel-2); }
+      .av-page .av-config-table th:first-child, .av-page .av-config-table td:first-child { width:20%; padding-left:0; text-align:left; }
       .av-page .av-config-table td { color:var(--av-ink-2); }
-      .av-page .av-config-table td.on { color:var(--av-rust); text-align:center; }
-      .av-page .av-config-table td.off { color:var(--av-faint); text-align:center; }
-      .av-page .av-config-table caption { caption-side:bottom; padding-top:8px; color:var(--av-faint); font:10px/1.5 var(--av-mono); text-align:left; }
+      .av-page .av-config-table td b { color:var(--av-ink); font-weight:500; }
+      .av-page .av-config-table tbody tr:hover td { background:var(--av-panel-2); }
+      .av-page .av-config-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--av-rust); vertical-align:middle; }
+      .av-page .av-config-table td.off .av-config-dot { width:12px; height:1px; border-radius:0; background:var(--av-muted); }
+      .av-page .av-config-table caption { caption-side:bottom; padding:10px 0 0; color:var(--av-muted); font:10px/1.6 var(--av-mono); text-align:left; }
+      .av-page .av-tag-picker.av-config-tags { margin-top:14px; gap:8px 10px; }
+      .av-page .av-config-tags .av-tag-chip { padding:6px 10px; letter-spacing:.02em; }
       .av-page .av-type-chip { border-color:var(--av-rust); color:var(--av-ink); }
       .av-page .av-chip-edit { border:1px dashed var(--av-line-2); background:transparent; color:var(--av-muted); cursor:pointer; font:10px var(--av-mono); }
       .av-page .av-section-head { padding:12px 15px; border-bottom:1px solid var(--av-line); color:var(--av-ink-2); font:400 16px var(--av-serif); }
@@ -1778,12 +1788,173 @@ window.__ModuleLoader__.load({
       @media (max-width:980px) { .av-page .av-rail { grid-template-columns:1fr; } .av-page .av-info-grid { grid-template-columns:1fr; } .av-page .av-matrix .av-row { grid-template-columns:minmax(170px,2fr) 86px minmax(150px,auto); } .av-page .av-matrix .av-row > :nth-child(3), .av-page .av-matrix .av-row > :nth-child(4), .av-page .av-matrix .av-row > :nth-child(5), .av-page .av-matrix .av-row > :nth-child(6), .av-page .av-matrix .av-row > :nth-child(7) { display:none; } }
 
 
+
+      /* Business process */
+      .av-page .av-pc { display:flex; flex-direction:column; gap:12px; padding:12px 0 24px; }
+      .av-page .av-pc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+      .av-page .av-pc-title h2 { margin:4px 0 0; color:var(--av-ink); font:400 26px/1.15 var(--av-serif); }
+      .av-page .av-pc-title p { margin:6px 0 0; max-width:74ch; color:var(--av-faint); font:11px/1.7 var(--av-sans); }
+      .av-page .av-pc-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+      .av-page .av-pc-banner { border:1px solid var(--av-line-2); background:var(--av-panel-2); padding:10px 12px; display:grid; gap:8px; }
+      .av-page .av-pc-banner-row { display:flex; align-items:center; gap:8px; color:var(--av-ink-2); font:11px var(--av-sans); }
+      .av-page .av-pc-banner small { color:var(--av-faint); font:10px/1.6 var(--av-mono); }
+      .av-page .av-pc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+      .av-page .av-pc-kpi { border:1px solid var(--av-line); background:var(--av-panel); padding:10px 12px; display:grid; gap:2px; }
+      .av-page .av-pc-kpi b { color:var(--av-ink); font:400 22px/1.1 var(--av-serif); }
+      .av-page .av-pc-kpi span { color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-pc-section { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pc-section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-pc-section-head b { color:var(--av-ink-2); font:400 16px var(--av-serif); }
+      .av-page .av-pc-section-head span { color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-pc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; padding:14px; align-items:stretch; }
+      .av-page .av-pc-card { display:flex; flex-direction:column; gap:9px; border:1px solid var(--av-line); background:var(--av-panel); padding:14px 15px 15px; text-align:left; transition:border-color .15s ease, box-shadow .15s ease; }
+      .av-page button.av-pc-card { cursor:pointer; font:inherit; color:inherit; }
+      .av-page .av-pc-card:hover { border-color:var(--av-line-3); box-shadow:0 6px 18px rgba(20,16,10,.07); }
+      .av-page button.av-pc-card:hover { border-color:var(--av-rust); }
+      .av-page button.av-pc-card:hover .av-pc-open { color:var(--av-rust); }
+      .av-page .av-pc-card.candidate { border-left:3px solid var(--av-rust); }
+      .av-page .av-pc-card.candidate:hover { border-color:var(--av-rust); box-shadow:0 6px 18px rgba(181,86,63,.12); }
+      .av-page .av-pc-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+      .av-page .av-pc-card-title { display:grid; gap:3px; min-width:0; }
+      .av-page .av-pc-card-kicker { color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.14em; text-transform:uppercase; }
+      .av-page .av-pc-card-head h3 { margin:0; color:var(--av-ink); font:400 18px/1.2 var(--av-serif); }
+      .av-page .av-pc-card-desc { margin:0; color:var(--av-muted); font:11.5px/1.65 var(--av-sans); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+      .av-page .av-pc-card-field { display:grid; gap:4px; }
+      .av-page .av-pc-card-field > span { color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.1em; text-transform:uppercase; }
+      .av-page .av-pc-card-foot { display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:2px; }
+      .av-page .av-pc-card-foot .av-btn.subtle { border-color:transparent; color:var(--av-faint); }
+      .av-page .av-pc-card-foot .av-btn.subtle:hover { border-color:var(--av-line-2); color:var(--av-muted); }
+      .av-page .av-pc-card-footline { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:auto; padding-top:9px; border-top:1px dashed var(--av-line); }
+      .av-page .av-pc-card-footline em { color:var(--av-faint); font:9.5px var(--av-mono); font-style:normal; }
+      .av-page .av-pc-open { color:var(--av-muted); font:9.5px var(--av-mono); letter-spacing:.06em; transition:color .15s ease; }
+      .av-page .av-pc-metrics { display:flex; flex-wrap:wrap; gap:16px; align-items:baseline; }
+      .av-page .av-pc-metrics span { display:inline-flex; align-items:baseline; gap:4px; color:var(--av-muted); font:9.5px var(--av-mono); }
+      .av-page .av-pc-metrics b { color:var(--av-ink); font:400 16px/1 var(--av-serif); }
+      .av-page .av-pc-metrics .warn, .av-page .av-pc-metrics .warn b { color:var(--av-amber); }
+      .av-page .av-pc-card-hint { color:var(--av-amber); font:10px/1.65 var(--av-mono); }
+      .av-page .av-pc-confidence { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; padding-top:3px; }
+      .av-page .av-pc-confidence .meter { display:block; width:36px; height:4px; background:var(--av-line); }
+      .av-page .av-pc-confidence .meter i { display:block; height:100%; background:var(--av-rust); }
+      .av-page .av-pc-confidence em { color:var(--av-muted); font:9.5px var(--av-mono); font-style:normal; }
+      .av-page .av-pc-status { padding:1px 6px; border:1px solid var(--av-line-2); color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-pc-status.ready { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-pc-status.running, .av-page .av-pc-status.queued { border-color:var(--av-amber); color:var(--av-amber); }
+      .av-page .av-pc-status.running::before, .av-page .av-pc-status.queued::before { content:''; display:inline-block; width:5px; height:5px; margin-right:5px; border-radius:50%; background:currentColor; animation:av-pc-pulse 1.2s ease-in-out infinite; }
+      @keyframes av-pc-pulse { 0%,100% { opacity:.25 } 50% { opacity:1 } }
+      .av-page .av-pc-status.failed, .av-page .av-pc-status.interrupted { border-color:var(--av-danger); color:var(--av-danger); }
+      .av-page .av-pc-paths { display:flex; flex-wrap:wrap; gap:4px; }
+      .av-page .av-pc-paths code { border:1px solid var(--av-line); padding:2px 6px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:9.5px var(--av-mono); }
+      .av-page .av-pc-evidence { display:grid; gap:5px; }
+      .av-page .av-pc-evidence div { display:grid; gap:2px; min-width:0; }
+      .av-page .av-pc-evidence code { color:var(--av-ink-2); font:9.5px/1.5 var(--av-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-pc-evidence em { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--av-faint); font:9.5px/1.55 var(--av-mono); font-style:normal; }
+      .av-page .av-pc-empty { border:1px dashed var(--av-line-2); padding:36px 20px; display:grid; gap:12px; justify-items:center; text-align:center; color:var(--av-muted); font:12px/1.7 var(--av-sans); }
+      .av-page .av-pc-empty-actions { display:flex; gap:8px; }
+      .av-page .av-pc-crumbs { display:flex; align-items:center; gap:8px; padding-top:12px; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-pc-crumb { border:0; background:transparent; color:var(--av-muted); cursor:pointer; font:inherit; padding:0; }
+      .av-page .av-pc-crumb:hover { color:var(--av-rust); }
+      .av-page .av-pc-crumbs b { color:var(--av-ink-2); font-weight:400; }
+      .av-page .av-pc-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border:1px solid var(--av-line); background:var(--av-panel-2); padding:8px 12px; }
+      .av-page .av-pc-toolbar-meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--av-muted); font:10.5px var(--av-mono); }
+      .av-page .av-pc-save-error { color:var(--av-danger); font-style:normal; }
+      .av-page .av-pc-toolbar-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+      .av-page .av-pc-gen { display:inline-flex; align-items:center; gap:7px; }
+      .av-page .av-pc-gen > span { color:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-pc-gen .av-segment button { height:26px; padding:0 8px; font-size:10.5px; }
+      .av-page .av-pc-body { display:block; min-height:560px; }
+      .av-page .av-pc-canvas-wrap { position:relative; width:100%; height:clamp(560px,64vh,760px); border:1px solid var(--av-line); background:var(--av-bg-soft); }
+      .av-page .av-pc-canvas { width:100%; height:100%; min-height:560px; overflow:auto; cursor:grab; user-select:none; }
+      .av-page .av-pc-canvas svg { display:block; }
+      .av-page .av-pc-hint { position:absolute; left:12px; bottom:9px; color:var(--av-muted); font:10px var(--av-mono); pointer-events:none; }
+      .av-page .av-pc-col { fill:var(--av-panel-2); opacity:.45; }
+      .av-page .av-pc-col-label { fill:var(--av-muted); font:10.5px var(--av-mono); letter-spacing:.12em; }
+      .av-page .av-pc-edge { stroke:var(--av-line-3); stroke-width:1.2; }
+      .av-page .av-pc-edge.failure { stroke:var(--av-danger); stroke-dasharray:4 3; }
+      .av-page .av-pc-edge.async { stroke:var(--av-amber); stroke-dasharray:2 3; }
+      .av-page .av-pc-edge-label { fill:var(--av-ink-2); font:10.5px var(--av-mono); paint-order:stroke; stroke:var(--av-bg-soft); stroke-width:4px; }
+      .av-page .av-pc-node { cursor:pointer; }
+      .av-page .av-pc-node-box { fill:var(--av-panel); stroke:var(--av-line-2); stroke-width:1; }
+      .av-page .av-pc-node:hover .av-pc-node-box { stroke:var(--av-rust); }
+      .av-page .av-pc-node.on .av-pc-node-box { stroke:var(--av-rust); stroke-width:2; }
+      .av-page .av-pc-node.type-start .av-pc-node-box { fill:var(--av-rust-soft); }
+      .av-page .av-pc-node.type-end .av-pc-node-box { fill:var(--av-panel-2); }
+      .av-page .av-pc-node.type-decision .av-pc-node-box { stroke:var(--av-amber); }
+      .av-page .av-pc-node.type-subflow .av-pc-node-box { stroke-dasharray:4 3; }
+      .av-page .av-pc-node-title { fill:var(--av-ink); font:14px var(--av-sans); }
+      .av-page .av-pc-node-meta { fill:var(--av-muted); font:10.5px var(--av-mono); }
+      .av-page .av-pc-node-tag { fill:var(--av-rust); font:10px var(--av-mono); }
+      .av-page .av-pc-node-ev { fill:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-pc-panel { position:absolute; top:12px; right:12px; z-index:3; display:flex; flex-direction:column; width:min(384px, calc(100% - 24px)); max-height:calc(100% - 24px); border:1px solid var(--av-line-2); background:var(--av-panel); box-shadow:0 18px 44px rgba(20,16,10,.22); animation:av-pc-panel-in .14s ease-out; }
+      .av-page .av-pc-panel-head { flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 13px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-pc-panel-head h3 { margin:3px 0 0; color:var(--av-ink); font:400 18px/1.25 var(--av-serif); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+      .av-page .av-pc-panel-body { flex:1 1 auto; min-height:0; display:grid; gap:10px; padding:12px 13px; overflow:auto; }
+      .av-page .av-pc-panel-foot { flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 13px; border-top:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-pc-panel-foot span { color:var(--av-faint); font:9px var(--av-mono); }
+      @keyframes av-pc-panel-in { from { opacity:0; transform:translateX(10px); } to { opacity:1; transform:none; } }
+      .av-page .av-pc-panel-sec { display:grid; gap:6px; border-top:1px solid var(--av-line); padding-top:10px; }
+      .av-page .av-pc-panel-sec > b { color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-pc-field { display:grid; gap:4px; min-width:0; }
+      .av-page .av-pc-field > span { color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-pc-field input, .av-page .av-pc-field textarea, .av-page .av-pc-field select,
+      .av-page .av-pc-inline input, .av-page .av-pc-inline select, .av-page .av-pc-orphan select {
+        width:100%; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-ink); font:11px var(--av-mono); padding:6px 8px; outline:0;
+      }
+      .av-page .av-pc-field textarea { resize:vertical; line-height:1.6; }
+      .av-page .av-pc-field input:focus, .av-page .av-pc-field textarea:focus, .av-page .av-pc-field select:focus,
+      .av-page .av-pc-inline input:focus, .av-page .av-pc-inline select:focus { border-color:var(--av-rust); }
+      .av-page .av-pc-field small { color:var(--av-faint); font:9px/1.5 var(--av-mono); }
+      .av-page .av-pc-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+      .av-page .av-pc-icon { border:1px solid var(--av-line-2); background:transparent; color:var(--av-muted); width:22px; height:22px; line-height:1; cursor:pointer; font:12px var(--av-mono); }
+      .av-page .av-pc-icon:hover { border-color:var(--av-rust); color:var(--av-rust); }
+      .av-page .av-pc-icon.danger:hover { border-color:var(--av-danger); color:var(--av-danger); }
+      .av-page .av-pc-reqs { display:grid; gap:5px; }
+      .av-page .av-pc-req { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:start; border:1px solid var(--av-line); background:var(--av-panel-2); padding:6px 7px; }
+      .av-page .av-pc-req p { margin:0; color:var(--av-ink-2); font:12px/1.55 var(--av-sans); }
+      .av-page .av-pc-req-kind { padding:0 4px; border:1px solid var(--av-line-2); color:var(--av-muted); font:9px var(--av-mono); }
+      .av-page .av-pc-req-kind.kind-expectation { border-color:var(--av-amber); color:var(--av-amber); }
+      .av-page .av-pc-req-kind.kind-question { border-color:var(--av-line-3); color:var(--av-faint); }
+      .av-page .av-pc-inline { display:flex; gap:6px; align-items:center; }
+      .av-page .av-pc-inline input { flex:1 1 auto; min-width:0; }
+      .av-page .av-pc-inline select { flex:0 0 120px; width:auto; }
+      .av-page .av-pc-edges { display:grid; gap:4px; }
+      .av-page .av-pc-edge-row { display:flex; gap:6px; align-items:center; color:var(--av-muted); font:11px var(--av-mono); }
+      .av-page .av-pc-edge-row em { color:var(--av-faint); font-style:normal; }
+      .av-page .av-pc-edge-kind { color:var(--av-muted); }
+      .av-page .av-pc-edge-kind.failure { color:var(--av-danger); }
+      .av-page .av-pc-edge-kind.async { color:var(--av-amber); }
+      .av-page .av-pc-edge-name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); }
+      .av-page .av-pc-artifact { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--av-line); background:var(--av-panel-2); font:10px var(--av-mono); }
+      .av-page .av-pc-artifact-label { flex:0 0 auto; color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.12em; text-transform:uppercase; }
+      .av-page .av-pc-artifact code { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:10px var(--av-mono); }
+      .av-page .av-pc-orphans { border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pc-orphans-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:11px 14px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-pc-orphans-head b { color:var(--av-ink-2); font:400 15px var(--av-serif); }
+      .av-page .av-pc-orphans-head span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
+      .av-page .av-pc-orphan-list { display:grid; gap:8px; padding:12px; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
+      .av-page .av-pc-orphan { display:grid; gap:6px; border:1px solid var(--av-line); background:var(--av-panel-2); padding:9px 10px; }
+      .av-page .av-pc-orphan p { margin:0; color:var(--av-ink-2); font:11px/1.55 var(--av-sans); }
+      .av-page .av-pc-orphan > em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; }
+      .av-page .av-pc-dialog { display:flex; flex-direction:column; width:min(560px,94vw); max-height:86vh; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 24px 60px rgba(0,0,0,.3); }
+      .av-page .av-pc-dialog-head { padding:18px 20px 10px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-pc-dialog-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); }
+      .av-page .av-pc-dialog-head p { margin:6px 0 0; color:var(--av-faint); font:10px/1.6 var(--av-mono); }
+      .av-page .av-pc-dialog-body { display:grid; gap:12px; padding:14px 20px; overflow:auto; }
+      .av-page .av-pc-dialog-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px 16px; border-top:1px solid var(--av-line); }
+      .av-page .av-pc-dialog-foot > span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
+      .av-page .av-pc-dialog-foot > div { display:flex; gap:8px; }
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
       return h('span', { onClick: requestHome, title: 'ArcVista', style: { display: 'grid', placeItems: 'center', width: size, height: size, cursor: 'pointer', color: active ? 'var(--dsw-alias-brand-primary,#1d4ed8)' : 'inherit' } },
         h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
           h('circle', { cx: 12, cy: 12, r: 8.5 }), h('circle', { cx: 12, cy: 12, r: 3 }), h('path', { d: 'M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5' })));
+    }
+
+    function SlidersMark({ size = 12 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', 'aria-hidden': true },
+        h('path', { d: 'M1.5 5.5h4M8.6 5.5h5.9M1.5 10.5h7M12.4 10.5h2.1' }),
+        h('circle', { cx: 6.9, cy: 5.5, r: 1.7, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 10.7, cy: 10.5, r: 1.7, fill: 'currentColor', stroke: 'none' }));
     }
 
     function ChromeMark({ size = 13 }) {
@@ -3250,7 +3421,13 @@ window.__ModuleLoader__.load({
         outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.')),
         h('div', { className: 'av-af-sec' }, h('b', null, tr('深度分析','Deep analysis')), h('em', null, drill?.status === 'ready' ? tr('完成','Ready') : drillRunning ? tr('生成中','Running') : externalDrill ? tr('主架构已下钻','Drilled at top level') : '')),
         h('div', { className: 'av-af-prompt-row' },
-          h('button', { className: 'av-btn sm', type: 'button', onClick: openDrillPrompt }, tr('查看 / 调整提示词', 'View / edit prompt')),
+          h('button', {
+            className: 'av-af-prompt-btn',
+            type: 'button',
+            onClick: openDrillPrompt,
+            title: tr('查看 / 调整下钻提示词', 'View / edit the drilldown prompt'),
+            'aria-label': tr('查看 / 调整下钻提示词', 'View / edit the drilldown prompt'),
+          }, h(SlidersMark, { size: 12 }), tr('提示词', 'Prompt')),
           selectedNode.kind === 'external' ? h('em', null, tr('外部系统需补充要求', 'External systems need extra context')) : null),
         drillSection) : null;
 
@@ -3675,6 +3852,814 @@ window.__ModuleLoader__.load({
           h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
     }
 
+    function ProcessPanel({ project, modelSelection, options }) {
+      const base = `/arcvista/api/projects/${encodeURIComponent(project.id)}/process`;
+      const [overview, setOverview] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState('');
+      const [notice, setNotice] = useState('');
+      const [addOpen, setAddOpen] = useState(false);
+      const [addDraft, setAddDraft] = useState({ name: '', domain: '', summary: '' });
+      const [addBusy, setAddBusy] = useState(false);
+      const [addError, setAddError] = useState('');
+      const [currentId, setCurrentId] = useState(null);
+      const [detail, setDetail] = useState(null);
+      const [detailLoading, setDetailLoading] = useState(false);
+      const [selectedNodeId, setSelectedNodeId] = useState(null);
+      const [nodeForm, setNodeForm] = useState(null);
+      const [reqForm, setReqForm] = useState({ text: '', kind: 'rule' });
+      const [edgeForm, setEdgeForm] = useState({ to: '', label: '' });
+      const [orphanTarget, setOrphanTarget] = useState({});
+      const [saving, setSaving] = useState(false);
+      const [saveError, setSaveError] = useState('');
+      const [confirmRegen, setConfirmRegen] = useState(false);
+      const [confirmDelete, setConfirmDelete] = useState(false);
+      const [zoom, setZoom] = useState(1);
+      const [generator, setGenerator] = useState(() => window.localStorage.getItem('arcvista.processGenerator') || 'archify');
+      const dragRef = useRef(null);
+      const scrollRef = useRef(null);
+      const previousIdentify = useRef(null);
+
+      const postJson = async (url, body = {}, method = 'POST') => {
+        const response = await fetch(url, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || data.error || `HTTP ${response.status}`);
+        return data;
+      };
+
+      const loadOverview = async ({ silent = false } = {}) => {
+        if (!silent) setLoading(true);
+        try {
+          const response = await fetch(base, { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || '读取业务流程失败');
+          setOverview(data);
+          setError('');
+          return data;
+        } catch (failure) {
+          setError(String(failure.message || failure));
+          return null;
+        } finally {
+          if (!silent) setLoading(false);
+        }
+      };
+
+      const loadDetail = async (id) => {
+        setDetailLoading(true);
+        try {
+          const response = await fetch(`${base}/businesses/${encodeURIComponent(id)}`, { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || '读取流程图失败');
+          setDetail(data);
+          setSaveError('');
+        } catch (failure) {
+          setError(String(failure.message || failure));
+        } finally {
+          setDetailLoading(false);
+        }
+      };
+
+      useEffect(() => { loadOverview(); }, [project.id]);
+      useEffect(() => {
+        try { window.localStorage.setItem('arcvista.processGenerator', generator); } catch { /* ignore */ }
+      }, [generator]);
+      useEffect(() => {
+        if (!currentId) { setDetail(null); return; }
+        setSelectedNodeId(null);
+        setEdgeForm({ to: '', label: '' });
+        setZoom(1);
+        setFitToken((value) => value + 1);
+        loadDetail(currentId);
+      }, [currentId]);
+
+      const identifyStatus = overview?.identify?.status;
+      useEffect(() => {
+        if (identifyStatus !== 'queued' && identifyStatus !== 'running') return undefined;
+        const timer = setInterval(() => loadOverview({ silent: true }), 1500);
+        return () => clearInterval(timer);
+      }, [identifyStatus, project.id]);
+
+      useEffect(() => {
+        const status = overview?.identify?.status;
+        const previous = previousIdentify.current;
+        if ((previous === 'queued' || previous === 'running') && status === 'ready') {
+          const count = (overview?.candidates || []).filter((item) => item.state === 'new').length;
+          setNotice(count
+            ? tr(`识别完成：发现 ${count} 个可流程化的业务域。`, `Identification finished: ${count} candidate domain(s).`)
+            : tr('识别完成，没有发现新的候选业务。', 'Identification finished with no new candidates.'));
+        }
+        if ((previous === 'queued' || previous === 'running') && status === 'failed') {
+          setNotice(tr(`识别失败：${overview?.identify?.error || '未知错误'}`, `Identification failed: ${overview?.identify?.error || 'unknown error'}`));
+        }
+        previousIdentify.current = status;
+      }, [overview?.identify?.status]);
+
+      const generationStatus = detail?.generation?.status;
+      useEffect(() => {
+        if (!currentId || (generationStatus !== 'queued' && generationStatus !== 'running')) return undefined;
+        const timer = setInterval(async () => {
+          try {
+            const response = await fetch(`${base}/businesses/${encodeURIComponent(currentId)}/generate`, { cache: 'no-store' });
+            const data = await response.json();
+            if (!data?.job) return;
+            setDetail((current) => (current ? { ...current, generation: data.job } : current));
+            if (['ready', 'failed', 'interrupted'].includes(data.job.status)) {
+              clearInterval(timer);
+              loadDetail(currentId);
+              loadOverview({ silent: true });
+            }
+          } catch {
+            // The next tick retries; a transient read must not kill the poller.
+          }
+        }, 1200);
+        return () => clearInterval(timer);
+      }, [generationStatus, currentId]);
+
+      const startIdentify = async () => {
+        setNotice('');
+        setError('');
+        try {
+          await postJson(`${base}/identify`, {
+            modelSelection,
+            maxTokens: options?.modelMaxTokens,
+            modelTimeoutMs: options?.modelTimeoutMs,
+          });
+          await loadOverview({ silent: true });
+        } catch (failure) {
+          setError(String(failure.message || failure));
+        }
+      };
+
+      const adopt = async (key, generate) => {
+        setError('');
+        try {
+          const data = await postJson(`${base}/candidates/${encodeURIComponent(key)}/adopt`, { generate });
+          await loadOverview({ silent: true });
+          setCurrentId(data.business.id);
+        } catch (failure) {
+          setError(String(failure.message || failure));
+        }
+      };
+
+      const dismiss = async (key) => {
+        try {
+          await postJson(`${base}/candidates/${encodeURIComponent(key)}/dismiss`, {});
+          await loadOverview({ silent: true });
+        } catch (failure) {
+          setError(String(failure.message || failure));
+        }
+      };
+
+      const submitAdd = async () => {
+        setAddBusy(true);
+        setAddError('');
+        try {
+          const domainPaths = addDraft.domain.split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
+          const data = await postJson(`${base}/businesses`, {
+            name: addDraft.name.trim(),
+            summary: addDraft.summary.trim(),
+            domainPaths,
+            generate: true,
+          });
+          setAddOpen(false);
+          setAddDraft({ name: '', domain: '', summary: '' });
+          await loadOverview({ silent: true });
+          setCurrentId(data.business.id);
+        } catch (failure) {
+          setAddError(String(failure.message || failure));
+        } finally {
+          setAddBusy(false);
+        }
+      };
+
+      const graph = detail?.business?.graph || { nodes: [], edges: [] };
+      const layout = detail?.layout || null;
+      const orphanRequirements = detail?.business?.orphanRequirements || [];
+      const selectedNode = graph.nodes.find((node) => node.id === selectedNodeId) || null;
+      const generation = detail?.generation || null;
+      const generating = Boolean(generation && (generation.status === 'queued' || generation.status === 'running'));
+
+      useEffect(() => {
+        if (!selectedNodeId) return undefined;
+        const onKey = (event) => { if (event.key === 'Escape') setSelectedNodeId(null); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+      }, [selectedNodeId]);
+
+      useEffect(() => {
+        if (!selectedNode) { setNodeForm(null); return; }
+        setNodeForm({
+          title: selectedNode.title,
+          detail: selectedNode.detail || '',
+          owner: selectedNode.owner || '',
+          type: selectedNode.type,
+          stage: selectedNode.stage,
+        });
+      }, [selectedNodeId, detail?.business?.flow?.revision]);
+
+      const saveGraph = async (nodes, edges, orphans) => {
+        if (!currentId) return false;
+        setSaving(true);
+        setSaveError('');
+        try {
+          const body = { nodes, edges };
+          if (Array.isArray(orphans)) body.orphanRequirements = orphans;
+          const data = await postJson(`${base}/businesses/${encodeURIComponent(currentId)}/graph`, body, 'PUT');
+          setDetail((current) => (current ? { ...current, business: data.business, layout: data.layout } : current));
+          loadOverview({ silent: true });
+          return true;
+        } catch (failure) {
+          setSaveError(String(failure.message || failure));
+          return false;
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const commitNode = async (patch) => {
+        if (!selectedNode) return;
+        const nodes = graph.nodes.map((node) => (node.id === selectedNode.id ? { ...node, ...patch } : node));
+        await saveGraph(nodes, graph.edges);
+      };
+
+      const addNode = async () => {
+        const id = `n${Date.now().toString(36)}`;
+        const node = {
+          id,
+          type: 'step',
+          stage: selectedNode?.stage || 'process',
+          title: tr('新步骤', 'New step'),
+          detail: '',
+          owner: '',
+          evidence: [],
+          requirements: [],
+        };
+        if (await saveGraph([...graph.nodes, node], graph.edges)) setSelectedNodeId(id);
+      };
+
+      const deleteNode = async () => {
+        if (!selectedNode) return;
+        const nodes = graph.nodes.filter((node) => node.id !== selectedNode.id);
+        const edges = graph.edges.filter((edge) => edge.from !== selectedNode.id && edge.to !== selectedNode.id);
+        if (await saveGraph(nodes, edges, orphanRequirements)) setSelectedNodeId(null);
+      };
+
+      const addEdge = async () => {
+        if (!selectedNode || !edgeForm.to) return;
+        const label = edgeForm.label.trim();
+        const duplicate = graph.edges.some((edge) => edge.from === selectedNode.id && edge.to === edgeForm.to && (edge.label || '') === label);
+        if (duplicate) {
+          setSaveError(tr('这条连线已经存在。', 'This connection already exists.'));
+          return;
+        }
+        const ok = await saveGraph(graph.nodes, [...graph.edges, { from: selectedNode.id, to: edgeForm.to, label, kind: 'normal' }]);
+        if (ok) setEdgeForm({ to: '', label: '' });
+      };
+
+      const removeEdge = async (id) => saveGraph(graph.nodes, graph.edges.filter((edge) => edge.id !== id));
+
+      const addRequirement = async () => {
+        const text = reqForm.text.trim();
+        if (!selectedNode || !text) return;
+        const nodes = graph.nodes.map((node) => (
+          node.id === selectedNode.id
+            ? { ...node, requirements: [...(node.requirements || []), { text, kind: reqForm.kind }] }
+            : node
+        ));
+        if (await saveGraph(nodes, graph.edges, orphanRequirements)) setReqForm({ text: '', kind: 'rule' });
+      };
+
+      const removeRequirement = async (requirementId) => {
+        if (!selectedNode) return;
+        const nodes = graph.nodes.map((node) => (
+          node.id === selectedNode.id
+            ? { ...node, requirements: (node.requirements || []).filter((item) => item.id !== requirementId) }
+            : node
+        ));
+        await saveGraph(nodes, graph.edges, orphanRequirements);
+      };
+
+      const assignOrphan = async (index) => {
+        const target = orphanTarget[index];
+        if (!target) return;
+        const orphan = orphanRequirements[index];
+        const nodes = graph.nodes.map((node) => (
+          node.id === target
+            ? { ...node, requirements: [...(node.requirements || []), { text: orphan.text, kind: orphan.kind }] }
+            : node
+        ));
+        const rest = orphanRequirements.filter((_, position) => position !== index);
+        setOrphanTarget((map) => {
+          const next = { ...map };
+          delete next[index];
+          return next;
+        });
+        await saveGraph(nodes, graph.edges, rest);
+      };
+
+      const dropOrphan = async (index) => {
+        await saveGraph(graph.nodes, graph.edges, orphanRequirements.filter((_, position) => position !== index));
+      };
+
+      const regenerate = async () => {
+        setConfirmRegen(false);
+        setSaveError('');
+        try {
+          const data = await postJson(`${base}/businesses/${encodeURIComponent(currentId)}/generate`, {
+            generator,
+            modelSelection,
+            maxTokens: options?.modelMaxTokens,
+            modelTimeoutMs: options?.modelTimeoutMs,
+            contextMode: 'facts',
+          });
+          if (data.job) setDetail((current) => (current ? { ...current, generation: data.job } : current));
+          else await loadDetail(currentId);
+        } catch (failure) {
+          setSaveError(String(failure.message || failure));
+        }
+      };
+
+      // Opens the Archify-rendered workflow HTML with the system browser.
+      const openArtifact = async () => {
+        if (!currentId) return;
+        try {
+          const response = await fetch(`${base}/businesses/${encodeURIComponent(currentId)}/open`, { method: 'POST' });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.ok) throw new Error(data.message || tr('打开失败', 'Could not open the artifact'));
+        } catch (failure) {
+          setSaveError(String(failure.message || failure));
+        }
+      };
+
+      const onCanvasDown = (event) => {
+        if (event.button !== 0) return;
+        const viewport = scrollRef.current;
+        dragRef.current = { x: event.clientX, y: event.clientY, left: viewport?.scrollLeft || 0, top: viewport?.scrollTop || 0 };
+      };
+      const onCanvasMove = (event) => {
+        const drag = dragRef.current;
+        const viewport = scrollRef.current;
+        if (!drag || !viewport) return;
+        viewport.scrollLeft = drag.left - (event.clientX - drag.x);
+        viewport.scrollTop = drag.top - (event.clientY - drag.y);
+      };
+      const onCanvasUp = () => { dragRef.current = null; };
+      const zoomBy = (delta) => setZoom((value) => Math.round(Math.max(0.5, Math.min(2.5, value + delta)) * 100) / 100);
+      const applyFitWidth = () => {
+        const viewport = scrollRef.current;
+        const target = detail?.layout;
+        if (!viewport || !target?.width) return;
+        const next = Math.max(0.5, Math.min(2.5, Math.round(((viewport.clientWidth - 4) / target.width) * 100) / 100));
+        setZoom(next);
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+      };
+      const fitWidth = applyFitWidth;
+      // Opening a business (or regenerating) starts at "fit width"; manual
+      // zoom afterwards is kept until the layout changes size again.
+      const [fitToken, setFitToken] = useState(0);
+      useEffect(() => {
+        applyFitWidth();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [fitToken, detail?.layout?.width, currentId]);
+      const resetView = () => {
+        setFitToken((value) => value + 1);
+      };
+
+      const shortText = (value, limit) => {
+        const text = String(value || '');
+        return text.length > limit ? `${text.slice(0, limit)}…` : text;
+      };
+      const stateLabel = (stageId) => {
+        const stage = (overview?.stages || []).find((item) => item.id === stageId);
+        return stage ? tr(stage.label, stage.labelEn) : String(stageId || '');
+      };
+      const typeLabel = (typeId) => ({
+        start: tr('开始', 'Start'),
+        step: tr('步骤', 'Step'),
+        decision: tr('判断', 'Decision'),
+        end: tr('结束', 'End'),
+        subflow: tr('子流程', 'Subflow'),
+      }[typeId] || String(typeId || ''));
+      const requirementLabel = (kindId) => ({
+        rule: tr('规则', 'Rule'),
+        expectation: tr('期望', 'Expectation'),
+        question: tr('待确认', 'Question'),
+      }[kindId] || String(kindId || ''));
+      const generatorLabel = (value) => {
+        if (value === 'archify') return tr('Archify 生成', 'Archify generated');
+        if (value === 'manual') return tr('手动编辑', 'Edited manually');
+        return tr('模型直出', 'Direct model');
+      };
+      const flowStatusLabel = (status) => ({
+        idle: tr('未生成', 'Not generated'),
+        queued: tr('排队中', 'Queued'),
+        running: tr('生成中', 'Generating'),
+        ready: tr('已就绪', 'Ready'),
+        failed: tr('生成失败', 'Failed'),
+        interrupted: tr('已中断', 'Interrupted'),
+      }[status] || tr('未生成', 'Not generated'));
+
+      const businesses = overview?.businesses || [];
+      const candidates = (overview?.candidates || []).filter((item) => item.state === 'new');
+      const identify = overview?.identify || null;
+      const identifyRunning = Boolean(identify && (identify.status === 'queued' || identify.status === 'running'));
+      const kpi = (label, value) => h('div', { className: 'av-pc-kpi' }, h('b', null, String(value)), h('span', null, label));
+
+      const identifyBanner = identifyRunning ? h('div', { className: 'av-pc-banner' },
+        h('div', { className: 'av-pc-banner-row' },
+          h('span', { className: 'av-analysis-dot' }),
+          h('b', null, identify.stageLabel || tr('正在识别业务域', 'Identifying business domains')),
+          h('em', null, `${identify.progress || 0}%`)),
+        h('div', { className: 'av-progress' }, h('i', { style: { width: `${identify.progress || 0}%` } })),
+        h('small', null, tr('识别在本地 Host 后台运行，离开页面不会中断。', 'Runs in the local host; leaving the page will not stop it.'))) : null;
+
+      const generationBanner = generating ? h('div', { className: 'av-pc-banner' },
+        h('div', { className: 'av-pc-banner-row' },
+          h('span', { className: 'av-analysis-dot' }),
+          h('b', null, generation.stageLabel || tr('正在生成流程图', 'Generating the flow')),
+          h('em', null, `${generation.progress || 0}%`)),
+        h('div', { className: 'av-progress' }, h('i', { style: { width: `${generation.progress || 0}%` } })),
+        generation.stages?.length ? h('small', null, generation.stages.map((stage) => `${stage.label}${stage.status === 'done' ? ' ✓' : ''}`).join(' · ')) : null) : null;
+
+      const canvas = layout ? h('div', {
+        className: 'av-pc-canvas',
+        ref: scrollRef,
+        onMouseDown: onCanvasDown,
+        onMouseMove: onCanvasMove,
+        onMouseUp: onCanvasUp,
+        onMouseLeave: onCanvasUp,
+      },
+        h('svg', {
+          width: Math.round(layout.width * zoom),
+          height: Math.round(layout.height * zoom),
+          viewBox: `0 0 ${layout.width} ${layout.height}`,
+          role: 'img',
+          'aria-label': tr('业务流程图', 'Business process diagram'),
+        },
+          h('g', null,
+            (layout.columns || []).map((column) => h('g', { key: column.id },
+              h('rect', { className: 'av-pc-col', x: column.x - 9, y: 34, width: column.w + 18, height: Math.max(40, layout.height - 46), rx: 2 }),
+              h('text', { className: 'av-pc-col-label', x: column.x + column.w / 2, y: 22, textAnchor: 'middle' }, tr(column.label, column.labelEn)))),
+            layout.edges.map((edge) => h('g', { key: edge.id },
+              h('path', { className: `av-pc-edge ${edge.kind}`, d: edge.d, fill: 'none' }),
+              edge.label ? h('text', { className: 'av-pc-edge-label', x: edge.labelX, y: edge.labelY - 5, textAnchor: 'middle' }, edge.label) : null)),
+            layout.nodes.map((position) => {
+              const node = graph.nodes.find((item) => item.id === position.id);
+              if (!node) return null;
+              return h('g', {
+                key: node.id,
+                className: `av-pc-node type-${node.type} ${node.id === selectedNodeId ? 'on' : ''}`,
+                transform: `translate(${position.x} ${position.y})`,
+                onClick: () => setSelectedNodeId(node.id),
+              },
+                h('rect', { className: 'av-pc-node-box', width: position.w, height: position.h, rx: node.type === 'decision' ? 5 : 3 }),
+                h('text', { className: 'av-pc-node-title', x: 12, y: 30 }, shortText(node.title, 20)),
+                h('text', { className: 'av-pc-node-meta', x: 12, y: 51 }, `${typeLabel(node.type)} · ${stateLabel(node.stage)}`),
+                (node.requirements || []).length
+                  ? h('text', { className: 'av-pc-node-tag', x: position.w - 12, y: position.h - 12, textAnchor: 'end' }, `${tr('需求', 'Req')} ${node.requirements.length}`)
+                  : null,
+                (node.evidence || []).length
+                  ? h('text', { className: 'av-pc-node-ev', x: 12, y: position.h - 12 }, `${node.evidence.length} ${tr('条证据', 'evidence')}`)
+                  : null);
+            })))) : null;
+
+      const edgeRows = selectedNode
+        ? graph.edges.filter((edge) => edge.from === selectedNode.id || edge.to === selectedNode.id)
+        : [];
+
+      const nodePanel = selectedNode ? h('aside', {
+        className: 'av-pc-panel',
+        role: 'dialog',
+        'aria-modal': 'false',
+        'aria-label': tr('节点详情', 'Node details'),
+      },
+        h('div', { className: 'av-pc-panel-head' },
+          h('div', { style: { minWidth: 0 } },
+            h('div', { className: 'av-kicker' }, typeLabel(selectedNode.type)),
+            h('h3', null, selectedNode.title)),
+          h('button', {
+            className: 'av-pc-icon',
+            type: 'button',
+            title: tr('关闭面板（Esc）', 'Close panel (Esc)'),
+            'aria-label': tr('关闭面板', 'Close panel'),
+            onClick: () => setSelectedNodeId(null),
+          }, '×')),
+        h('div', { className: 'av-pc-panel-body' },
+          h('label', { className: 'av-pc-field' },
+            h('span', null, tr('标题', 'Title')),
+            h('input', {
+              value: nodeForm?.title || '',
+              maxLength: 80,
+              disabled: generating,
+              onChange: (event) => setNodeForm((form) => ({ ...form, title: event.target.value })),
+              onBlur: () => { if (nodeForm && nodeForm.title.trim() && nodeForm.title !== selectedNode.title) commitNode({ title: nodeForm.title.trim() }); },
+            })),
+          h('div', { className: 'av-pc-row' },
+            h('label', { className: 'av-pc-field' },
+              h('span', null, tr('类型', 'Type')),
+              h('select', { value: selectedNode.type, disabled: generating, onChange: (event) => commitNode({ type: event.target.value }) },
+                (overview?.nodeTypes || ['start', 'step', 'decision', 'end', 'subflow']).map((type) => h('option', { key: type, value: type }, typeLabel(type))))),
+            h('label', { className: 'av-pc-field' },
+              h('span', null, tr('阶段', 'Stage')),
+              h('select', { value: selectedNode.stage, disabled: generating, onChange: (event) => commitNode({ stage: event.target.value }) },
+                (overview?.stages || []).map((stage) => h('option', { key: stage.id, value: stage.id }, tr(stage.label, stage.labelEn)))))),
+          h('label', { className: 'av-pc-field' },
+            h('span', null, tr('业务说明', 'Description')),
+            h('textarea', {
+              rows: 3,
+              maxLength: 600,
+              value: nodeForm?.detail || '',
+              disabled: generating,
+              onChange: (event) => setNodeForm((form) => ({ ...form, detail: event.target.value })),
+              onBlur: () => { if (nodeForm && nodeForm.detail !== (selectedNode.detail || '')) commitNode({ detail: nodeForm.detail }); },
+            })),
+          h('label', { className: 'av-pc-field' },
+            h('span', null, tr('所属目录', 'Owner directory')),
+            h('input', {
+              value: nodeForm?.owner || '',
+              maxLength: 240,
+              placeholder: 'src/main/java/com/shop/order',
+              disabled: generating,
+              onChange: (event) => setNodeForm((form) => ({ ...form, owner: event.target.value })),
+              onBlur: () => { if (nodeForm && nodeForm.owner !== (selectedNode.owner || '')) commitNode({ owner: nodeForm.owner.trim() }); },
+            })),
+          (selectedNode.evidence || []).length ? h('div', { className: 'av-pc-panel-sec' },
+            h('b', null, tr('证据', 'Evidence')),
+            h('div', { className: 'av-pc-evidence' }, selectedNode.evidence.map((item) => h('div', { key: item.path },
+              h('code', null, item.path),
+              item.label ? h('em', null, item.label) : null)))) : null,
+          h('div', { className: 'av-pc-panel-sec' },
+            h('b', null, `${tr('需求', 'Requirements')} ${selectedNode.requirements?.length || 0}`),
+            h('div', { className: 'av-pc-reqs' }, (selectedNode.requirements || []).map((requirement) => h('div', { key: requirement.id || requirement.text, className: 'av-pc-req' },
+              h('span', { className: `av-pc-req-kind kind-${requirement.kind}` }, requirementLabel(requirement.kind)),
+              h('p', null, requirement.text),
+              h('button', { className: 'av-pc-icon', type: 'button', title: tr('删除需求', 'Delete requirement'), disabled: generating, onClick: () => removeRequirement(requirement.id) }, '×')))),
+            h('div', { className: 'av-pc-inline' },
+              h('input', {
+                value: reqForm.text,
+                maxLength: 400,
+                disabled: generating,
+                placeholder: tr('补充业务需求 / 规则，回车添加', 'Add a business rule, press Enter'),
+                onChange: (event) => setReqForm((form) => ({ ...form, text: event.target.value })),
+                onKeyDown: (event) => { if (event.key === 'Enter') addRequirement(); },
+              }),
+              h('select', { value: reqForm.kind, disabled: generating, onChange: (event) => setReqForm((form) => ({ ...form, kind: event.target.value })) },
+                ['rule', 'expectation', 'question'].map((kind) => h('option', { key: kind, value: kind }, requirementLabel(kind)))),
+              h('button', { className: 'av-btn sm', type: 'button', disabled: generating || !reqForm.text.trim(), onClick: addRequirement }, tr('添加', 'Add')))),
+          h('div', { className: 'av-pc-panel-sec' },
+            h('b', null, tr('连线', 'Connections')),
+            h('div', { className: 'av-pc-edges' }, edgeRows.map((edge) => {
+              const outgoing = edge.from === selectedNode.id;
+              const other = graph.nodes.find((node) => node.id === (outgoing ? edge.to : edge.from));
+              return h('div', { key: edge.id, className: 'av-pc-edge-row' },
+                h('span', { className: `av-pc-edge-kind ${edge.kind}` }, outgoing ? '→' : '←'),
+                h('span', { className: 'av-pc-edge-name' }, other ? shortText(other.title, 16) : '—'),
+                edge.label ? h('em', null, edge.label) : null,
+                h('button', { className: 'av-pc-icon', type: 'button', title: tr('删除连线', 'Delete connection'), disabled: generating, onClick: () => removeEdge(edge.id) }, '×'));
+            })),
+            h('div', { className: 'av-pc-inline' },
+              h('select', { value: edgeForm.to, disabled: generating, onChange: (event) => setEdgeForm((form) => ({ ...form, to: event.target.value })) },
+                [h('option', { key: '', value: '' }, tr('连接到…', 'Connect to…'))].concat(
+                  graph.nodes.filter((node) => node.id !== selectedNode.id).map((node) => h('option', { key: node.id, value: node.id }, shortText(node.title, 20))),
+                )),
+              h('input', {
+                value: edgeForm.label,
+                maxLength: 40,
+                disabled: generating,
+                placeholder: tr('条件，如「成功」', 'Condition, e.g. success'),
+                onChange: (event) => setEdgeForm((form) => ({ ...form, label: event.target.value })),
+                onKeyDown: (event) => { if (event.key === 'Enter') addEdge(); },
+              }),
+              h('button', { className: 'av-btn sm', type: 'button', disabled: generating || !edgeForm.to, onClick: addEdge }, tr('连线', 'Connect'))
+            )
+          )
+        ),
+        h('div', { className: 'av-pc-panel-foot' },
+          h('button', { className: 'av-btn sm danger', type: 'button', disabled: generating, onClick: () => setConfirmDelete(true) }, tr('删除节点', 'Delete node')),
+          h('span', null, saving ? tr('保存中…', 'Saving…') : tr('改完失焦自动保存', 'Saved on blur'))
+        )
+      ) : null;
+
+      const artifactBar = detail?.business?.flow?.artifact ? h('div', { className: 'av-pc-artifact' },
+        h('span', { className: 'av-pc-artifact-label' }, tr('产物', 'Artifact')),
+        h('code', { title: detail.business.flow.artifact }, detail.business.flow.artifact),
+        h('button', { className: 'av-btn sm', type: 'button', onClick: openArtifact }, tr('用浏览器打开', 'Open in browser'))) : null;
+
+      const orphanSection = orphanRequirements.length ? h('div', { className: 'av-pc-orphans' },
+        h('div', { className: 'av-pc-orphans-head' },
+          h('b', null, tr('未挂载需求', 'Unassigned requirements')),
+          h('span', null, tr('重新生成后没能自动挂上的需求，可以指派到节点或删除。', 'Requirements that could not be re-attached after regeneration.'))),
+        h('div', { className: 'av-pc-orphan-list' }, orphanRequirements.map((requirement, index) => h('div', { key: `${requirement.text}-${index}`, className: 'av-pc-orphan' },
+          h('p', null, requirement.text),
+          requirement.fromNodeTitle ? h('em', null, tr(`原属「${requirement.fromNodeTitle}」`, `was on "${requirement.fromNodeTitle}"`)) : null,
+          h('div', { className: 'av-pc-inline' },
+            h('select', {
+              value: orphanTarget[index] || '',
+              onChange: (event) => setOrphanTarget((map) => ({ ...map, [index]: event.target.value })),
+            },
+              [h('option', { key: '', value: '' }, tr('指派到节点…', 'Assign to node…'))].concat(
+                graph.nodes.map((node) => h('option', { key: node.id, value: node.id }, shortText(node.title, 20))),
+              )),
+            h('button', { className: 'av-btn sm', type: 'button', disabled: !orphanTarget[index], onClick: () => assignOrphan(index) }, tr('指派', 'Assign')),
+            h('button', { className: 'av-btn sm', type: 'button', onClick: () => dropOrphan(index) }, tr('删除', 'Delete'))))))) : null;
+
+      const addDialog = addOpen ? h('div', {
+        className: 'av-import-scrim',
+        onMouseDown: (event) => { if (event.target === event.currentTarget && !addBusy) setAddOpen(false); },
+      },
+        h('section', { className: 'av-pc-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('添加业务', 'Add business') },
+          h('div', { className: 'av-pc-dialog-head' },
+            h('div', { className: 'av-kicker' }, 'ARCVISTA · PROCESS'),
+            h('h2', null, tr('添加业务', 'Add business')),
+            h('p', null, tr('输入业务名称；关键领域目录用来让模型只在这些代码里找依据。', 'Name the business; key directories scope where the model looks for evidence.'))),
+          h('div', { className: 'av-pc-dialog-body' },
+            h('label', { className: 'av-pc-field' },
+              h('span', null, `${tr('业务名称', 'Business name')} *`),
+              h('input', {
+                value: addDraft.name,
+                maxLength: 60,
+                autoFocus: true,
+                placeholder: tr('例如：订单', 'e.g. Orders'),
+                onChange: (event) => setAddDraft((draft) => ({ ...draft, name: event.target.value })),
+              })),
+            h('label', { className: 'av-pc-field' },
+              h('span', null, tr('关键领域目录（可选）', 'Key domain directories (optional)')),
+              h('textarea', {
+                rows: 3,
+                value: addDraft.domain,
+                placeholder: 'src/main/java/com/shop/order',
+                onChange: (event) => setAddDraft((draft) => ({ ...draft, domain: event.target.value })),
+              }),
+              h('small', null, tr('一行一个相对路径；不填则在全项目范围内找。', 'One relative path per line; leave empty to search the whole project.'))),
+            h('label', { className: 'av-pc-field' },
+              h('span', null, tr('业务说明（可选）', 'Description (optional)')),
+              h('textarea', {
+                rows: 2,
+                value: addDraft.summary,
+                onChange: (event) => setAddDraft((draft) => ({ ...draft, summary: event.target.value })),
+              })),
+            addError ? h('div', { className: 'av-error' }, addError) : null),
+          h('div', { className: 'av-pc-dialog-foot' },
+            h('span', null, tr('添加后立即生成流程图。', 'The flow is generated right after adding.')),
+            h('div', null,
+              h('button', { className: 'av-btn', type: 'button', disabled: addBusy, onClick: () => setAddOpen(false) }, tr('取消', 'Cancel')),
+              h('button', { className: 'av-btn primary', type: 'button', disabled: addBusy || !addDraft.name.trim(), onClick: submitAdd }, addBusy ? tr('添加中…', 'Adding…') : tr('添加并生成', 'Add & generate')))))) : null;
+
+      const confirmRegenDialog = h(ConfirmDialog, {
+        open: confirmRegen,
+        title: tr('重新生成流程图？', 'Regenerate the flow?'),
+        message: tr('模型会替换节点与连线；你添加的需求会按节点标题尽量保留，挂不上的会进入「未挂载需求」。', 'The model replaces nodes and connections; your requirements are kept by node title and leftovers move to unassigned.'),
+        confirmLabel: tr('重新生成', 'Regenerate'),
+        onConfirm: regenerate,
+        onCancel: () => setConfirmRegen(false),
+      });
+      const confirmDeleteDialog = h(ConfirmDialog, {
+        open: confirmDelete,
+        danger: true,
+        title: tr('删除节点？', 'Delete node?'),
+        message: tr(`将删除「${selectedNode?.title || ''}」以及它的所有连线。`, 'The node and all of its connections are removed.'),
+        confirmLabel: tr('删除', 'Delete'),
+        onConfirm: async () => { setConfirmDelete(false); await deleteNode(); },
+        onCancel: () => setConfirmDelete(false),
+      });
+
+      if (!currentId) {
+        if (loading && !overview) return h('div', { className: 'av-loading' }, tr('读取业务流程…', 'Loading business process…'));
+        const enabled = overview ? overview.enabled !== false : true;
+        return h('div', { className: 'av-pc' },
+          h('div', { className: 'av-pc-head' },
+            h('div', { className: 'av-pc-title' },
+              h('div', { className: 'av-kicker' }, 'ARCVISTA · PROCESS'),
+              h('h2', null, tr('业务流程', 'Business process')),
+              h('p', null, tr('从业务方向看系统：先识别可流程化的业务域，再为每个业务生成并编辑流程图。', 'A business-first view: identify candidate domains, then generate and edit a flow for each.'))),
+            h('div', { className: 'av-pc-actions' },
+              h('button', { className: 'av-btn sm', type: 'button', disabled: identifyRunning, onClick: startIdentify }, identifyRunning ? tr('识别中…', 'Identifying…') : tr('识别可流程化业务', 'Identify domains')),
+              h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => { setAddError(''); setAddOpen(true); } }, tr('+ 添加业务', '+ Add business')))),
+          !enabled ? h('div', { className: 'av-sync-note' }, tr('当前项目没有启用「业务流程」模块，可以在页签右侧的「模块」里打开。', 'The process module is not enabled for this project; enable it from the Modules menu.')) : null,
+          error ? h('div', { className: 'av-error', style: { marginTop: 12 } }, error) : null,
+          notice ? h('div', { className: 'av-sync-note' }, notice) : null,
+          identify?.status === 'failed' && identify.error ? h('div', { className: 'av-error', style: { marginTop: 8 } }, `${tr('识别失败', 'Identification failed')}：${identify.error}`) : null,
+          identifyBanner,
+          h('div', { className: 'av-pc-kpis' },
+            kpi(tr('业务域', 'Businesses'), businesses.length),
+            kpi(tr('已生成流程图', 'Flows ready'), businesses.filter((item) => item.flowStatus === 'ready').length),
+            kpi(tr('待采纳候选', 'New candidates'), candidates.length),
+            kpi(tr('需求条目', 'Requirements'), businesses.reduce((total, item) => total + (item.requirementCount || 0), 0))),
+          candidates.length ? h('div', { className: 'av-pc-section' },
+            h('div', { className: 'av-pc-section-head' },
+              h('b', null, tr('识别出的业务候选', 'Identified candidates')),
+              h('span', null, tr(`${candidates.length} 个待处理`, `${candidates.length} pending`))),
+            h('div', { className: 'av-pc-grid' }, candidates.map((candidate) => {
+              const confidence = Math.round((candidate.confidence || 0) * 100);
+              return h('div', { key: candidate.key, className: 'av-pc-card candidate' },
+                h('div', { className: 'av-pc-card-head' },
+                  h('div', { className: 'av-pc-card-title' },
+                    h('span', { className: 'av-pc-card-kicker' }, tr('候选业务', 'Candidate')),
+                    h('h3', null, candidate.name)),
+                  h('span', { className: 'av-pc-confidence', title: tr(`置信度 ${confidence}%`, `confidence ${confidence}%`) },
+                    h('span', { className: 'meter' }, h('i', { style: { width: `${confidence}%` } })),
+                    h('em', null, `${confidence}%`))),
+                h('p', { className: 'av-pc-card-desc' }, candidate.summary || tr('无说明', 'No summary')),
+                candidate.domainPaths?.length ? h('div', { className: 'av-pc-card-field' },
+                  h('span', null, tr('关键领域目录', 'Key directories')),
+                  h('div', { className: 'av-pc-paths' }, candidate.domainPaths.map((item) => h('code', { key: item, title: item }, item)))) : null,
+                candidate.evidence?.length ? h('div', { className: 'av-pc-card-field' },
+                  h('span', null, tr('证据', 'Evidence')),
+                  h('div', { className: 'av-pc-evidence' }, candidate.evidence.slice(0, 3).map((item) => h('div', { key: item.path },
+                    h('code', { title: item.path }, item.path),
+                    item.label ? h('em', null, item.label) : null)))) : null,
+                h('div', { className: 'av-pc-card-foot' },
+                  h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => adopt(candidate.key, true) }, tr('采纳并生成', 'Adopt & generate')),
+                  h('button', { className: 'av-btn sm', type: 'button', onClick: () => adopt(candidate.key, false) }, tr('仅采纳', 'Adopt')),
+                  h('button', { className: 'av-btn sm subtle', type: 'button', onClick: () => dismiss(candidate.key) }, tr('忽略', 'Dismiss'))));
+            }))) : null,
+          businesses.length ? h('div', { className: 'av-pc-section' },
+            h('div', { className: 'av-pc-section-head' },
+              h('b', null, tr('业务域', 'Business domains')),
+              h('span', null, tr(`${businesses.length} 个`, `${businesses.length}`))),
+            h('div', { className: 'av-pc-grid' }, businesses.map((business) => h('button', {
+              key: business.id,
+              className: 'av-pc-card business',
+              type: 'button',
+              onClick: () => setCurrentId(business.id),
+            },
+              h('div', { className: 'av-pc-card-head' },
+                h('div', { className: 'av-pc-card-title' }, h('h3', null, business.name)),
+                h('span', { className: `av-pc-status ${business.flowStatus}` }, flowStatusLabel(business.flowStatus))),
+              h('p', { className: 'av-pc-card-desc' }, business.summary || tr('还没有业务说明', 'No description yet')),
+              (business.flowStatus === 'running' || business.flowStatus === 'queued')
+                ? h('div', { className: 'av-pc-card-hint' }, tr('正在生成流程图，完成后这里显示节点与需求统计。', 'Generating the flow; node and requirement counts appear once it completes.'))
+                : h('div', { className: 'av-pc-metrics' },
+                  h('span', null, h('b', null, String(business.nodeCount)), tr('节点', 'nodes')),
+                  h('span', null, h('b', null, String(business.edgeCount)), tr('连线', 'edges')),
+                  h('span', null, h('b', null, String(business.requirementCount)), tr('需求', 'reqs')),
+                  business.orphanCount ? h('span', { className: 'warn' }, h('b', null, String(business.orphanCount)), tr('未挂载', 'unassigned')) : null),
+              h('div', { className: 'av-pc-card-footline' },
+                h('em', null, business.updatedAt ? `${tr('更新', 'Updated')} ${new Date(business.updatedAt).toLocaleString('zh-CN')}` : ''),
+                h('span', { className: 'av-pc-open' }, tr('打开 →', 'Open →'))))))) : h('div', { className: 'av-pc-empty' },
+            h('p', null, businesses.length || candidates.length ? '' : tr('还没有业务域。先点「识别可流程化业务」，或者手动添加一个。', 'No business domains yet. Identify candidates or add one manually.')),
+            businesses.length || candidates.length ? null : h('div', { className: 'av-pc-empty-actions' },
+              h('button', { className: 'av-btn primary', type: 'button', onClick: startIdentify }, tr('识别可流程化业务', 'Identify domains')),
+              h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(true) }, tr('+ 添加业务', '+ Add business')))),
+          addDialog);
+      }
+
+      const businessName = detail?.business?.name || '';
+      return h('div', { className: 'av-pc' },
+        h('div', { className: 'av-pc-crumbs' },
+          h('button', { className: 'av-pc-crumb', type: 'button', onClick: () => { setCurrentId(null); setDetail(null); } }, tr('业务流程', 'Business process')),
+          h('span', null, '/'),
+          h('b', null, businessName || tr('读取中…', 'Loading…'))),
+        h('div', { className: 'av-pc-toolbar' },
+          h('div', { className: 'av-pc-toolbar-meta' },
+            h('span', null, `${graph.nodes.length} ${tr('节点', 'nodes')} · ${graph.edges.length} ${tr('连线', 'edges')} · ${tr('修订', 'rev')} ${detail?.business?.flow?.revision ?? 0}`),
+            detail?.business?.flow?.generator ? h('em', null, generatorLabel(detail.business.flow.generator)) : null,
+            detail?.business?.flow?.model ? h('em', null, `${detail.business.flow.model.provider}/${detail.business.flow.model.model}`) : null,
+            saving ? h('em', null, tr('保存中…', 'Saving…')) : null,
+            saveError ? h('em', { className: 'av-pc-save-error' }, saveError) : null,
+            h('em', null, `${tr('缩放', 'Zoom')} ${Math.round(zoom * 100)}%`),
+            detailLoading ? h('em', null, tr('读取中…', 'Loading…')) : null),
+          h('div', { className: 'av-pc-toolbar-actions' },
+            h('div', { className: 'av-pc-gen', title: tr('生成方式', 'Generator') },
+              h('span', null, tr('生成方式', 'Generator')),
+              h('div', { className: 'av-segment' },
+                [['archify', 'Archify'], ['model', tr('模型直出', 'Model')]].map(([value, label]) => h('button', {
+                  key: value,
+                  type: 'button',
+                  className: generator === value ? 'on' : '',
+                  disabled: generating,
+                  onClick: () => setGenerator(value),
+                }, label)))),
+            detail?.business?.flow?.artifact ? h('button', { className: 'av-btn sm', type: 'button', onClick: openArtifact }, tr('打开 Archify HTML', 'Open Archify HTML')) : null,
+            h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: () => setConfirmRegen(true) }, generating ? tr('生成中…', 'Generating…') : tr('重新生成', 'Regenerate')),
+            h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: addNode }, tr('+ 节点', '+ Node')),
+            h('button', { className: 'av-btn sm', type: 'button', title: tr('缩小', 'Zoom out'), onClick: () => zoomBy(-0.1) }, '−'),
+            h('button', { className: 'av-btn sm', type: 'button', title: tr('放大', 'Zoom in'), onClick: () => zoomBy(0.1) }, '+'),
+            h('button', { className: 'av-btn sm', type: 'button', onClick: fitWidth }, tr('适应宽度', 'Fit width')),
+            h('button', { className: 'av-btn sm', type: 'button', onClick: resetView }, tr('复位视图', 'Reset view')))),
+        detail?.business?.flow?.warning ? h('div', { className: 'av-sync-note' }, detail.business.flow.warning) : null,
+        generationBanner,
+        generation?.status === 'failed' && !generating ? h('div', { className: 'av-error' }, `${tr('生成失败', 'Generation failed')}：${generation.error || ''}`) : null,
+        generation?.status === 'interrupted' ? h('div', { className: 'av-error' }, tr('上次生成被宿主重启中断，请重新生成。', 'The last run was interrupted by a host restart; regenerate.')) : null,
+        !graph.nodes.length && !generating
+          ? h('div', { className: 'av-pc-empty' },
+            h('p', null, tr('这个业务还没有流程图。', 'This business has no flow yet.')),
+            h('button', { className: 'av-btn primary', type: 'button', onClick: regenerate }, tr('生成流程图', 'Generate flow')))
+          : h('div', { className: 'av-pc-body' },
+            h('div', { className: 'av-pc-canvas-wrap' }, canvas,
+              h('div', { className: 'av-pc-hint' }, tr('点击节点编辑；拖拽平移画布。', 'Click a node to edit; drag the canvas to pan.')),
+              nodePanel)),
+        artifactBar,
+        orphanSection,
+        confirmRegenDialog,
+        confirmDeleteDialog);
+    }
+
     function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken, appConfig = null }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
@@ -3718,7 +4703,7 @@ window.__ModuleLoader__.load({
       const [config, setConfig] = useState({
         projectType: project.projectType || 'mixed',
         tags: Array.isArray(project.tags) ? project.tags : [],
-        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
+        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
       });
       const [moduleOpen, setModuleOpen] = useState(false);
       const [moduleDraft, setModuleDraft] = useState(config.enabledModules);
@@ -3790,7 +4775,7 @@ window.__ModuleLoader__.load({
         const next = {
           projectType: project.projectType || 'mixed',
           tags: Array.isArray(project.tags) ? project.tags : [],
-          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
+          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
         };
         setConfig(next);
         setModuleDraft(next.enabledModules);
@@ -4209,8 +5194,8 @@ window.__ModuleLoader__.load({
         const defaults = appConfig?.defaults?.[typeId];
         if (Array.isArray(defaults) && defaults.length) return defaults;
         return typeId === 'frontend'
-          ? ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow']
-          : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'];
+          ? ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow']
+          : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'];
       };
       const tabs = moduleCatalog
         .filter((module) => module.id === 'overview' || config.enabledModules.includes(module.id))
@@ -5063,7 +6048,7 @@ window.__ModuleLoader__.load({
           tr(`已启用 ${reanalysis.length} 个模块，需要重新分析补齐数据。`, `${reanalysis.length} module(s) enabled; re-analyze to fill their data.`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setReanalysis([]); analyze(); } }, tr('立即分析', 'Analyze now')),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setReanalysis([]) }, tr('稍后', 'Later'))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, typeConfirmDialog, workflowDrawerEl, workflowLightboxEl);
+        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : tab === 'process' ? h(ProcessPanel, { project, modelSelection, options }) : workflowShell), compareDialog, archifyDialog, configDialog, typeConfirmDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const PageStyle = () => h('style', { key: 'av-css' }, css);
@@ -5081,7 +6066,7 @@ window.__ModuleLoader__.load({
       const [pluginsOpen, setPluginsOpen] = useState(initialViewRef.current.page === 'plugins');
       const viewRestoredRef = useRef(initialViewRef.current.page !== 'detail');
       const [refreshToken, setRefreshToken] = useState(0);
-      const [pluginVersion, setPluginVersion] = useState('1.0.3');
+      const [pluginVersion, setPluginVersion] = useState('1.0.4');
       const [subplugins, setSubplugins] = useState([]);
       const [subpluginsLoaded, setSubpluginsLoaded] = useState(false);
       const [subpluginPlatform, setSubpluginPlatform] = useState({ url: '', online: false, error: null });
@@ -5725,21 +6710,26 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'av-config-table-wrap' },
             h('table', { className: 'av-config-table' },
               h('thead', null, h('tr', null,
-                h('th', null, tr('项目类型', 'Project type')),
-                appConfig.modules.map((module) => h('th', { key: module.id }, tr(module.label, module.labelEn))))),
+                h('th', { scope: 'col' }, tr('项目类型', 'Project type')),
+                appConfig.modules.map((module) => h('th', { key: module.id, scope: 'col' }, tr(module.label, module.labelEn))))),
               h('tbody', null, appConfig.projectTypes.map((type) => h('tr', { key: type.id },
                 h('td', null, h('b', null, tr(type.label, type.labelEn))),
                 appConfig.modules.map((module) => {
                   const on = Array.isArray(type.moduleIds) && type.moduleIds.includes(module.id);
-                  return h('td', { key: module.id, className: on ? 'on' : 'off' }, on ? '●' : '—');
+                  return h('td', { key: module.id, className: on ? 'on' : 'off' },
+                    h('span', {
+                      className: 'av-config-dot',
+                      role: 'img',
+                      'aria-label': tr(on ? '已启用' : '未启用', on ? 'Enabled' : 'Not enabled'),
+                    }));
                 })))),
               h('caption', null, tr('固定映射，项目内可在此基础上增删；概览固定启用。', 'Fixed mapping; projects can add or remove modules, and Overview stays enabled.'))))
           : h('div', { className: 'av-empty' }, tr('读取配置…', 'Loading config…')),
-        appConfig?.tags?.length ? h('div', { className: 'av-tag-picker', style: { marginTop: 12 } },
+        appConfig?.tags?.length ? h('div', { className: 'av-tag-picker av-config-tags' },
           appConfig.tags.map((tag) => h('span', { key: tag, className: 'av-tag-chip' }, tag))) : null,
       ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
-        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.3'),
+        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.4'),
         h('p', null, tr('本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。', 'A local-first system observatory. The plugin runs in DSH; the platform gathers metadata.')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('数据目录', 'Data dir')), h('b', null, '~/.dsh/arcvista')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('快照', 'Snapshots')), h('b', null, String(stats.snapshots)))));

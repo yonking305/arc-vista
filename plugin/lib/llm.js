@@ -456,5 +456,7 @@ export function createLlmBridge(ctx) {
     };
   }
 
-  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
+  // `callJson` is the one-shot structured call used by the process module:
+  // it owns the stream, timeout and JSON extraction so callers stay simple.
+  return { enrich, enrichWiki, selection, resolveSelection, stream, listModels, check, callJson, available: () => Boolean(resolveLlm()), planCodeGraph, summarizeCodeGraph };
 }

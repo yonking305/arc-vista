@@ -5,6 +5,7 @@ import { commitSnapshot } from './git.js';
 import { buildWiki } from './wiki.js';
 import { moduleIds, normalizeProjectConfig } from './project-config.js';
 import { startArchitectureJob } from './archify-jobs.js';
+import { ProcessStore } from './process/store.js';
 
 function statusForHealth(health) {
   if (health >= 80) return 'ok';
@@ -77,6 +78,11 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     error: null,
   } : null;
   await emit('写入 .arcvista 快照', 94);
+  // Business processes are user-editable project artifacts: the snapshot only
+  // carries a summary + graphs so version history and platform sync see them.
+  const processStore = enabled.has('process') ? new ProcessStore(project.path) : null;
+  const process = processStore ? await processStore.payload().catch(() => null) : null;
+  const processFiles = processStore ? await processStore.artifactFiles().catch(() => []) : [];
   const artifacts = await writeSnapshot({
     root: project.path,
     project,
@@ -86,6 +92,8 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     version: snapshotVersion,
     architecture: queuedArchitecture,
     config,
+    process,
+    processFiles,
   });
   let architectureJob = null;
   if (portraitEnabled) {

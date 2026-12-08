@@ -570,8 +570,8 @@ test('project config API creates, patches and reports modules needing analysis',
   try {
     const config = await fetch(`${base}/api/config`).then((response) => response.json());
     assert.equal(config.projectTypes.length, 3);
-    assert.equal(config.modules.length, 7);
-    assert.deepEqual(config.defaults.frontend, ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow']);
+    assert.equal(config.modules.length, 8);
+    assert.deepEqual(config.defaults.frontend, ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow']);
 
     const created = await fetch(`${base}/api/projects`, {
       method: 'POST',

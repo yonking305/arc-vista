@@ -27,6 +27,16 @@ import {
 import { scanWorkflows } from './workflow/index.js';
 import { readWorkflowDetail } from './workflow/detail.js';
 import { statTarget } from './workflow/fs.js';
+import { EDGE_KINDS, NODE_TYPES, PROCESS_STAGES, REQUIREMENT_KINDS, layoutGraph } from './process/flow.js';
+import { ProcessStore } from './process/store.js';
+import {
+  clearFlowJob,
+  getFlowState,
+  getIdentifyState,
+  isFlowRunning,
+  startFlowJob,
+  startIdentifyJob,
+} from './process/jobs.js';
 
 const JSON_LIMIT = 1_000_000;
 const REMOVABLE_ARTIFACT_DIRS = new Set(['.arcvista', '.comet', 'graphify-out']);
@@ -299,7 +309,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           ok: true,
           name: 'ArcVista',
           cn: '观界',
-          version: '1.0.3',
+          version: '1.0.4',
           architectureApi: 3,
           dataDir,
           model: selection ? { provider: selection.provider, model: selection.model } : null,
@@ -635,6 +645,191 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             removedArtifacts,
             missingArtifacts,
           });
+          return;
+        }
+
+        // --- Business process module -------------------------------------
+        if (segments[3] === 'process' && segments.length >= 4) {
+          const store = new ProcessStore(project.path);
+          const processOptions = (body = {}) => ({
+            generator: body.generator === 'model' ? 'model' : 'archify',
+            contextMode: body.contextMode === 'sources' ? 'sources' : 'facts',
+            customPrompt: typeof body.customPrompt === 'string' ? body.customPrompt : '',
+            modelSelection: body.modelSelection || null,
+            maxTokens: tokenLimit(body.maxTokens),
+            modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+          });
+          try {
+            if (req.method === 'GET' && segments.length === 4) {
+              const index = await store.list();
+              send(res, 200, {
+                ok: true,
+                enabled: Array.isArray(project.enabledModules) ? project.enabledModules.includes('process') : true,
+                stages: PROCESS_STAGES,
+                nodeTypes: NODE_TYPES,
+                edgeKinds: EDGE_KINDS,
+                requirementKinds: REQUIREMENT_KINDS,
+                identify: await getIdentifyState(project, store),
+                candidates: index.candidates,
+                businesses: index.businesses,
+              });
+              return;
+            }
+
+            if (segments[4] === 'identify' && segments.length === 5) {
+              if (req.method === 'POST') {
+                const body = await readBody(req);
+                const result = startIdentifyJob({
+                  project,
+                  store,
+                  llm,
+                  options: {
+                    modelSelection: body.modelSelection || null,
+                    maxTokens: tokenLimit(body.maxTokens),
+                    modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+                  },
+                });
+                send(res, result.started ? 202 : 200, { ok: true, ...result });
+                return;
+              }
+              if (req.method === 'GET') {
+                send(res, 200, { ok: true, job: await getIdentifyState(project, store) });
+                return;
+              }
+            }
+
+            if (segments[4] === 'candidates' && segments[5] && segments[6] === 'adopt' && req.method === 'POST') {
+              const body = await readBody(req);
+              const business = await store.adoptCandidate(decodeURIComponent(segments[5]), {
+                name: body.name,
+                summary: body.summary,
+                domainPaths: body.domainPaths,
+              });
+              const job = body.generate === false
+                ? null
+                : startFlowJob({ project, store, businessId: business.id, llm, options: processOptions(body) }).job;
+              send(res, 201, { ok: true, business, layout: layoutGraph(business.graph), job });
+              return;
+            }
+
+            if (segments[4] === 'candidates' && segments[5] && segments[6] === 'dismiss' && req.method === 'POST') {
+              send(res, 200, { ok: true, candidate: await store.dismissCandidate(decodeURIComponent(segments[5])) });
+              return;
+            }
+
+            if (segments[4] === 'businesses') {
+              if (req.method === 'POST' && segments.length === 5) {
+                const body = await readBody(req);
+                const business = await store.add({
+                  name: body.name,
+                  summary: body.summary,
+                  domainPaths: body.domainPaths,
+                  source: 'manual',
+                });
+                const job = body.generate === false
+                  ? null
+                  : startFlowJob({ project, store, businessId: business.id, llm, options: processOptions(body) }).job;
+                send(res, 201, { ok: true, business, layout: layoutGraph(business.graph), job });
+                return;
+              }
+
+              if (segments[5]) {
+                const businessId = decodeURIComponent(segments[5]);
+                const current = await store.read(businessId);
+                if (!current) {
+                  send(res, 404, { ok: false, error: 'business_not_found', message: '业务不存在。' });
+                  return;
+                }
+
+                if (req.method === 'GET' && segments.length === 6) {
+                  send(res, 200, {
+                    ok: true,
+                    business: current,
+                    layout: layoutGraph(current.graph),
+                    generation: await getFlowState(project, store, businessId),
+                  });
+                  return;
+                }
+
+                if (req.method === 'PATCH' && segments.length === 6) {
+                  const body = await readBody(req);
+                  const business = await store.update(businessId, body);
+                  send(res, 200, { ok: true, business, layout: layoutGraph(business.graph) });
+                  return;
+                }
+
+                if (req.method === 'DELETE' && segments.length === 6) {
+                  clearFlowJob(project.id, businessId);
+                  const removed = await store.remove(businessId);
+                  send(res, removed ? 200 : 404, { ok: removed, removed });
+                  return;
+                }
+
+                if (segments[6] === 'graph' && req.method === 'PUT' && segments.length === 7) {
+                  if (isFlowRunning(project.id, businessId)) {
+                    send(res, 409, { ok: false, error: 'generating', message: '流程图正在生成，完成后才能编辑。' });
+                    return;
+                  }
+                  const body = await readBody(req);
+                  const business = await store.saveGraph(businessId, {
+                    nodes: body.nodes,
+                    edges: body.edges,
+                    ...(Object.prototype.hasOwnProperty.call(body, 'orphanRequirements') ? { orphanRequirements: body.orphanRequirements } : {}),
+                  });
+                  send(res, 200, { ok: true, business, layout: layoutGraph(business.graph) });
+                  return;
+                }
+
+                if (segments[6] === 'open' && req.method === 'POST' && segments.length === 7) {
+                  const artifact = current.flow?.artifact;
+                  if (!artifact) {
+                    send(res, 404, { ok: false, error: 'artifact_missing', message: '这个业务还没有 Archify 生成的 HTML。' });
+                    return;
+                  }
+                  const root = path.resolve(project.path);
+                  const file = path.join(root, artifact);
+                  if (file !== root && !file.startsWith(`${root}${path.sep}`)) {
+                    send(res, 400, { ok: false, error: 'invalid_artifact', message: '产物路径不安全。' });
+                    return;
+                  }
+                  const opened = await openExternal(file);
+                  send(res, opened ? 200 : 500, { ok: opened, path: file });
+                  return;
+                }
+
+                if (segments[6] === 'generate' && segments.length === 7) {
+                  if (req.method === 'GET') {
+                    send(res, 200, { ok: true, job: await getFlowState(project, store, businessId) });
+                    return;
+                  }
+                  if (req.method === 'POST') {
+                    if (isFlowRunning(project.id, businessId)) {
+                      send(res, 409, { ok: false, error: 'generating', message: '流程图正在生成中，请等待完成。' });
+                      return;
+                    }
+                    const body = await readBody(req);
+                    const result = startFlowJob({
+                      project,
+                      store,
+                      businessId,
+                      llm,
+                      options: processOptions(body),
+                    });
+                    send(res, result.started ? 202 : 200, { ok: true, ...result });
+                    return;
+                  }
+                }
+              }
+            }
+
+            send(res, 404, { ok: false, error: 'not_found', message: '未知的业务流程接口。' });
+          } catch (error) {
+            send(res, error?.statusCode || 500, {
+              ok: false,
+              error: error?.code || 'process_failed',
+              message: String(error?.message || error),
+            });
+          }
           return;
         }
 
@@ -1214,6 +1409,15 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             workflow = workflowSyncSummary(snapshot.payload?.workflow);
             warnings.push(`工作流扫描失败，已使用快照摘要：${String(error?.message || error)}`);
           }
+          // Business processes are edited outside the snapshot, so re-read them
+          // at sync time; the platform then sees edits without a re-analysis.
+          let processPayload = snapshot.payload?.process || null;
+          try {
+            const processEnabled = Array.isArray(project.enabledModules) ? project.enabledModules.includes('process') : true;
+            if (processEnabled) processPayload = await new ProcessStore(project.path).payload();
+          } catch (error) {
+            warnings.push(`业务流程读取失败，已使用快照摘要：${String(error?.message || error)}`);
+          }
           try {
             const safeProject = {
               slug: project.id,
@@ -1239,6 +1443,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                   detected: Boolean(snapshot.payload.comet.detected),
                   counts: snapshot.payload.comet.counts || null,
                 } : null,
+                process: processPayload,
                 readme: null,
                 git: snapshot.payload?.git?.isRepo ? {
                   isRepo: true,

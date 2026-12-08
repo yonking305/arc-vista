@@ -25,6 +25,7 @@ ArcVista 在本地看清系统，在平台让组织看清项目。
 - 可选调用 DSH 当前默认模型补充摘要与观察项，并改写业务 Wiki 的核心条目；模型不可用时退回确定性内容；
 - 写入项目 `.arcvista/` 快照（profile / snapshot / manifest / wiki），可选 Git 提交（仅 `commit: true`）；
 - 快照完成后由后台生成系统架构图，见「系统画像」；
+- 业务流程：默认用 Archify 生成流程图（工作流 candidate 经官方 CLI validate/deliver/finalize，产物 `.arcvista/process/archify/<业务id>/flow.html`），也可切换「模型直出」；点节点在浮动弹框里改标题/说明/阶段、加需求或连线；- 业务流程：识别可流程化的业务域（领域模块级），或手动添加业务（名称 + 可选关键领域目录）；模型按固定阶段生成结构化流程图，页面可编辑节点/连线并给节点追加需求条目，重新生成时按标题保留需求；
 - 实时扫描 Native / Classic / OpenSpec / 自定义工作流产物，展示 change、阶段、负责人、验收进度、预计结束与归档；
 - 向平台推送项目、快照与需求元数据（不含源码），同步时携带清洗后的 workflow change 摘要，平台据此写入 `workflow_changes` 并提供月度指标与 SDD 交付看板。
 
@@ -67,6 +68,11 @@ DELETE /arcvista/api/projects/:id                  { remove?: [".arcvista" | ".c
 POST /arcvista/api/projects/:id/analyze            { useModel?, commit?, modelSelection?, maxTokens?, modelTimeoutMs? }
 GET  /arcvista/api/projects/:id/snapshots
 GET  /arcvista/api/projects/:id/snapshots/:version
+GET  /arcvista/api/projects/:id/process                         # 候选 + 业务 + 识别状态
+POST /arcvista/api/projects/:id/process/identify                  # 识别业务域（后台 job）
+POST /arcvista/api/projects/:id/process/businesses                # 手动添加业务
+PUT  /arcvista/api/projects/:id/process/businesses/:bid/graph     # 保存用户编辑的流程图
+POST /arcvista/api/projects/:id/process/businesses/:bid/generate  # 生成 / 重新生成流程图
 GET  /arcvista/api/projects/:id/workflow           ?refresh=1
 GET  /arcvista/api/projects/:id/workflow/change    ?id=...
 GET  /arcvista/api/projects/:id/workflow/guide

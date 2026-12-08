@@ -110,7 +110,7 @@ export async function updateSnapshotArchitecture(root, version, architecture) {
   return true;
 }
 
-export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null, moduleAgents = null, partial = false, config = null }) {
+export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null, moduleAgents = null, partial = false, config = null, process = null, processFiles = [] }) {
   const dir = path.join(root, ARTIFACT_DIR);
   const snapshotsDir = path.join(dir, 'snapshots');
   await mkdir(snapshotsDir, { recursive: true });
@@ -161,6 +161,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki,
       scan: scan.scan,
       wiki: wiki || null,
       architecture: architectureMeta,
+      process: process || null,
       moduleAgents: moduleAgents || undefined,
       config: config || null,
     },
@@ -191,7 +192,7 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki,
     project: project.id,
     snapshot: snapshot.version,
     generatedAt: snapshot.createdAt,
-    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`, ...wikiArtifacts.files, ...architectureFiles],
+    files: [relativeFile, `${ARTIFACT_DIR}/profile.json`, `${ARTIFACT_DIR}/manifest.json`, ...wikiArtifacts.files, ...architectureFiles, ...(Array.isArray(processFiles) ? processFiles : [])],
   };
 
   await writeFile(path.join(root, relativeFile), `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');

@@ -180,7 +180,7 @@ Supervisor
 ArcVista 插件端的模块包括：
 
 ```text
-概览 · 系统画像 · 代码图谱 · 规范 · 业务 Wiki · 工作流
+概览 · 系统画像 · 代码图谱 · 规范 · 业务 Wiki · 业务流程 · 工作流
 ```
 
 **所有模块需要插件能力时，只能从 ArcVista 生态圈解析已安装插件**，安装根目录为：
@@ -349,7 +349,7 @@ dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 > cd plugin && npm pack --pack-destination ../.build
 > ```
 >
-> 然后在 DSH 的 Plugins / Add plugin 中选择 `.build/dsh-arcvista-1.0.3.tgz`。源码更新后重新 pack 并安装新 tgz。
+> 然后在 DSH 的 Plugins / Add plugin 中选择 `.build/dsh-arcvista-1.0.4.tgz`。源码更新后重新 pack 并安装新 tgz。
 
 ## HTTP API
 

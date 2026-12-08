@@ -136,3 +136,37 @@ test('init migrates legacy project records once', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('init adds newly defaulted modules to default-configured projects only', async () => {
+  const root = await fixtureProject();
+  const dir = await dataDir();
+  try {
+    const legacyDefaults = ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'];
+    await writeFile(path.join(dir, 'projects.json'), `${JSON.stringify({
+      version: 1,
+      projects: [
+        {
+          id: 'default-proj', name: 'default', path: root, kind: '多模块后端服务', type: 'backend', stack: [],
+          projectType: 'backend', tags: [], enabledModules: legacyDefaults, configSource: 'default',
+          createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          id: 'manual-proj', name: 'manual', path: root, kind: '多模块后端服务', type: 'backend', stack: [],
+          projectType: 'backend', tags: [], enabledModules: legacyDefaults, configSource: 'manual',
+          createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    }, null, 2)}\n`, 'utf8');
+
+    const registry = new ProjectRegistry(dir);
+    await registry.init();
+    const auto = await registry.get('default-proj');
+    const manual = await registry.get('manual-proj');
+    assert.deepEqual(auto.enabledModules, DEFAULT_MODULES.backend);
+    assert.ok(auto.enabledModules.includes('process'));
+    assert.deepEqual(manual.enabledModules, legacyDefaults, 'manual module choices must not be rewritten');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
+  }
+});
