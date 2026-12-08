@@ -775,6 +775,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 404, { error: 'parent_artifact_unavailable', message: '上游架构图尚未生成，无法读取下钻提示词。' });
             return;
           }
+          const paths = drilldownArtifactPaths(project, snapshot.version, nodeId, nodePath);
+          let stored = null;
+          try { stored = JSON.parse(await readFile(paths.prompt, 'utf8')); } catch { stored = null; }
+          const contextMode = url.searchParams.get('contextMode') === 'sources' || (url.searchParams.get('contextMode') !== 'default' && stored?.contextMode === 'sources') ? 'sources' : 'default';
           let context;
           try {
             context = await buildDrilldownContext({
@@ -782,15 +786,12 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               snapshot,
               artifact: parent,
               nodeId,
-              options: { contextMode: url.searchParams.get('contextMode') === 'sources' ? 'sources' : 'default' },
+              options: { contextMode },
             });
           } catch (error) {
             send(res, 404, { error: 'node_not_found', message: String(error?.message || error) });
             return;
           }
-          const paths = drilldownArtifactPaths(project, snapshot.version, nodeId, nodePath);
-          let stored = null;
-          try { stored = JSON.parse(await readFile(paths.prompt, 'utf8')); } catch { stored = null; }
           const customPrompt = typeof stored?.customPrompt === 'string' ? stored.customPrompt : '';
           const prompt = await buildArchifyAuthoringPrompt({
             project,
@@ -808,7 +809,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             system: prompt.system,
             user: prompt.user,
             customPrompt,
-            contextMode: stored?.contextMode === 'sources' ? 'sources' : 'default',
+            contextMode,
             updatedAt: stored?.updatedAt || null,
           });
           return;

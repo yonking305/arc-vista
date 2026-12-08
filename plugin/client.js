@@ -2816,7 +2816,15 @@ window.__ModuleLoader__.load({
           const pathQuery = drillStack.length ? `&path=${encodeURIComponent(JSON.stringify(drillStack.map((frame) => frame.nodeId)))}` : '';
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown/prompt?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(selected)}${pathQuery}`, { cache: 'no-store' });
           const data = await response.json().catch(() => null);
-          if (!response.ok) throw new Error(data?.message || data?.error || tr('读取提示词失败', 'Could not load the prompt'));
+          if (!response.ok) {
+            if (response.status === 404 && data?.error === 'not_found') {
+              setDrillPromptData({ node: byId[selected] || null, stats: {}, system: '', user: '', customPrompt: '', contextMode: 'default', previewUnavailable: true });
+              setDrillPromptCustom('');
+              setDrillPromptContextMode('default');
+              return;
+            }
+            throw new Error(data?.message || data?.error || tr('读取提示词失败', 'Could not load the prompt'));
+          }
           setDrillPromptData(data);
           setDrillPromptCustom(typeof data.customPrompt === 'string' ? data.customPrompt : '');
           setDrillPromptContextMode(data.contextMode === 'sources' ? 'sources' : 'default');
@@ -3287,27 +3295,34 @@ window.__ModuleLoader__.load({
 
       const promptNode = drillPromptData?.node || selectedNode;
       const promptStats = drillPromptData?.stats || {};
+      const promptPreview = drillPromptData?.previewUnavailable
+        ? h('div', { className: 'av-drill-prompt-note' },
+          tr('当前 Host 还没有加载提示词预览接口，重启 DSH 后可查看完整提示词；额外要求仍会用于本次下钻。', 'The running Host does not expose prompt preview yet; restart DSH to see the full prompt. Extra instructions still apply to this run.'))
+        : drillPromptData
+          ? h(React.Fragment, null,
+            h('div', { className: 'av-drill-prompt-stats' },
+              h('span', null, `${promptNode?.kind || 'component'} · ${promptNode?.label || ''}`),
+              h('span', null, `${tr('文件', 'Files')} ${promptStats.files || 0}`),
+              h('span', null, `${tr('接口', 'Endpoints')} ${promptStats.endpoints || 0}`),
+              h('span', null, `${tr('配置', 'Configs')} ${promptStats.configs || 0}`),
+              h('span', null, `${tr('源码片段', 'Sources')} ${promptStats.sources || 0}`),
+              promptStats.truncated ? h('em', null, tr('已截断', 'truncated')) : null),
+            promptNode?.kind === 'external' ? h('div', { className: 'av-drill-prompt-note' },
+              tr('这是外部系统节点，没有本地源码。请在下方补充上下文或分析要求后再下钻，否则结果只能基于邻居关系推断。', 'This is an external system with no local source. Add context or instructions below before drilling; otherwise the result can only infer from neighbors.')) : null,
+            h('details', { className: 'av-drill-prompt-system' },
+              h('summary', null, tr('系统提示词（Archify 契约）', 'System prompt (Archify contract)')),
+              h('pre', null, drillPromptData.system || '')),
+            h('div', { className: 'av-drill-prompt-field' },
+              h('span', null, tr('本次完整提示词（只读）', 'Full prompt for this run (read-only)')),
+              h('pre', { className: 'av-drill-prompt-pre' }, drillPromptData.user || '')))
+          : null;
       const drillPromptContent = drillPromptLoading
         ? h('div', { className: 'av-empty' }, tr('读取提示词…', 'Loading prompt…'))
         : drillPromptError
           ? h('div', { className: 'av-error' }, drillPromptError)
           : drillPromptData
             ? h(React.Fragment, null,
-              h('div', { className: 'av-drill-prompt-stats' },
-                h('span', null, `${promptNode?.kind || 'component'} · ${promptNode?.label || ''}`),
-                h('span', null, `${tr('文件', 'Files')} ${promptStats.files || 0}`),
-                h('span', null, `${tr('接口', 'Endpoints')} ${promptStats.endpoints || 0}`),
-                h('span', null, `${tr('配置', 'Configs')} ${promptStats.configs || 0}`),
-                h('span', null, `${tr('源码片段', 'Sources')} ${promptStats.sources || 0}`),
-                promptStats.truncated ? h('em', null, tr('已截断', 'truncated')) : null),
-              promptNode?.kind === 'external' ? h('div', { className: 'av-drill-prompt-note' },
-                tr('这是外部系统节点，没有本地源码。请在下方补充上下文或分析要求后再下钻，否则结果只能基于邻居关系推断。', 'This is an external system with no local source. Add context or instructions below before drilling; otherwise the result can only infer from neighbors.')) : null,
-              h('details', { className: 'av-drill-prompt-system' },
-                h('summary', null, tr('系统提示词（Archify 契约）', 'System prompt (Archify contract)')),
-                h('pre', null, drillPromptData.system || '')),
-              h('div', { className: 'av-drill-prompt-field' },
-                h('span', null, tr('本次完整提示词（只读）', 'Full prompt for this run (read-only)')),
-                h('pre', { className: 'av-drill-prompt-pre' }, drillPromptData.user || '')),
+              promptPreview,
               h('label', { className: 'av-drill-prompt-field' },
                 h('span', null, tr('额外要求', 'Extra instructions')),
                 h('textarea', {
