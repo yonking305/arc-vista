@@ -148,6 +148,32 @@ function dshPackageName(entry) {
   return entry.packageName || entry.id;
 }
 
+const REMOVE_FAILURE_LABELS = {
+  'not-removable': '这个 bundle 不在 DSH 的可卸载清单里',
+  'stop-profile': '该 bundle 已在本次 DSH 启动中加载，请重启 DSH 后再卸载',
+  'bundle-in-use': 'bundle 仍在运行，请重启 DSH 后再卸载',
+  'management-required': '这是 DSH 管理插件，不能用 ArcVista 卸载',
+};
+
+function removalFailure(name, result) {
+  const error = result?.error || null;
+  const diagnostic = typeof error?.diagnostic === 'string' ? error.diagnostic.trim() : '';
+  const label = error?.code ? REMOVE_FAILURE_LABELS[error.code] || `DSH 返回 ${error.code}` : '';
+  const output = typeof result?.packageResult?.output === 'string' ? result.packageResult.output.trim().slice(-400) : '';
+  const detail = diagnostic || label || output;
+  return `DSH 插件卸载失败（${name}）${detail ? `：${detail}` : ''}`;
+}
+
+async function trackedByDsh(dsh, packageName) {
+  if (typeof dsh?.listBundles !== 'function') return true;
+  try {
+    const bundles = await dsh.listBundles();
+    return Array.isArray(bundles) ? bundles.some((bundle) => bundle?.name === packageName) : true;
+  } catch {
+    return true;
+  }
+}
+
 export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot, dsh = null, onSkillsChanged = null } = {}) {
   const recordsPath = path.join(dataDir, 'subplugins.json');
   const packagesRoot = path.join(dataDir, 'packages');
@@ -353,14 +379,25 @@ export function createSubpluginService({ dataDir = defaultDataDir(), pluginRoot,
           results.push({ id, ok: true, legacy: true, hidden: true, message: '已隐藏旧内置版本，可从平台重新安装。' });
           continue;
         }
+        let note = null;
         if (definition.kind === 'dsh-bundle') {
           if (!dsh?.remove) throw new Error('DSH plugin manager 不支持卸载');
-          removed = await dsh.remove(dshPackageName(definition));
-          if (removed?.application === 'failed' || removed?.ok === false) throw new Error('DSH 插件卸载失败');
+          const packageName = dshPackageName(definition);
+          if (await trackedByDsh(dsh, packageName)) {
+            removed = await dsh.remove(packageName);
+            if (removed?.application === 'failed' || removed?.ok === false) {
+              // A failure after pnpm removed the dependency is not retryable through the manager:
+              // DSH no longer lists the bundle, so finish by cleaning the ArcVista-owned copy.
+              if (await trackedByDsh(dsh, packageName)) throw new Error(removalFailure(packageName, removed));
+              note = { recovered: true, message: 'DSH 已移除这个 bundle 的依赖，继续清理了本地副本。' };
+            }
+          } else {
+            note = { dshMissing: true, message: 'DSH 已不再跟踪这个 bundle，只清理了本地副本。' };
+          }
         }
         if (record?.path && insidePackages(record.path)) await rm(record.path, { recursive: true, force: true });
         await deleteRecord(id);
-        results.push({ id, ok: true, restartRequired: removed?.application === 'restart-required' });
+        results.push({ id, ok: true, restartRequired: removed?.application === 'restart-required', ...(note || {}) });
       } catch (error) {
         results.push({ id, ok: false, error: String(error?.message || error) });
       }

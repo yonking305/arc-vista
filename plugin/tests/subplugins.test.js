@@ -149,9 +149,10 @@ test('installs a DSH bundle through the verified local path', async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
     const calls = [];
+    let tracked = [{ name: 'comet-dsh-plugin' }];
     const dsh = {
       available: () => true,
-      listBundles: async () => [],
+      listBundles: async () => tracked,
       install: async (directory, options) => { calls.push({ directory, options }); return { ok: true }; },
     };
     const service = createSubpluginService({ dataDir, pluginRoot, dsh });
@@ -164,13 +165,110 @@ test('installs a DSH bundle through the verified local path', async () => {
     assert.equal(calls[0].options.allowLocal, true);
     assert.equal(calls[0].options.packageName, 'comet-dsh-plugin');
     let removedName = null;
-    dsh.remove = async (name) => { removedName = name; return { application: 'restart-required' }; };
+    dsh.remove = async (name) => { removedName = name; tracked = []; return { application: 'restart-required' }; };
     const removed = await service.uninstall(['comet']);
     assert.equal(removed.items[0].ok, true);
     assert.equal(removed.items[0].restartRequired, true);
     assert.equal(removedName, 'comet-dsh-plugin');
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+async function writeInstalledBundle(dataDir, { id = 'comet', packageName = 'comet-dsh-plugin', version = '0.5.7' } = {}) {
+  const dir = path.join(dataDir, 'packages', id, version);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: packageName, version }));
+  await writeFile(path.join(dataDir, 'subplugins.json'), JSON.stringify({
+    schema: 1,
+    installed: {
+      [id]: { id, version, kind: 'dsh-bundle', packageName, path: dir, installedAt: '2026-12-08T00:00:00.000Z' },
+    },
+  }));
+  return dir;
+}
+
+test('uninstalls a DSH bundle ArcVista records after DSH dropped it', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-dsh-missing-'));
+  try {
+    const dataDir = path.join(root, 'data');
+    const dir = await writeInstalledBundle(dataDir);
+    let removeCalls = 0;
+    const dsh = {
+      available: () => true,
+      listBundles: async () => [],
+      remove: async () => { removeCalls += 1; return { application: 'applied' }; },
+    };
+    const service = createSubpluginService({ dataDir, pluginRoot: path.join(root, 'plugin'), dsh });
+    const result = await service.uninstall(['comet']);
+    assert.equal(result.items[0].ok, true);
+    assert.equal(result.items[0].dshMissing, true);
+    assert.equal(removeCalls, 0);
+    await assert.rejects(readFile(path.join(dir, 'package.json')), { code: 'ENOENT' });
+    const records = JSON.parse(await readFile(path.join(dataDir, 'subplugins.json'), 'utf8'));
+    assert.equal(records.installed.comet, undefined);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('reports why DSH refuses to remove a bundle that is still tracked', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-dsh-refused-'));
+  try {
+    const dataDir = path.join(root, 'data');
+    const dir = await writeInstalledBundle(dataDir);
+    const dsh = {
+      available: () => true,
+      listBundles: async () => [{ name: 'comet-dsh-plugin' }],
+      remove: async () => ({ application: 'failed', error: { code: 'bundle-in-use' } }),
+    };
+    const service = createSubpluginService({ dataDir, pluginRoot: path.join(root, 'plugin'), dsh });
+    const result = await service.uninstall(['comet']);
+    assert.equal(result.items[0].ok, false);
+    assert.match(result.items[0].error, /bundle 仍在运行/);
+    assert.equal(JSON.parse(await readFile(path.join(dir, 'package.json'), 'utf8')).name, 'comet-dsh-plugin');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('surfaces the DSH operation diagnostic when removal fails', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-dsh-diagnostic-'));
+  try {
+    const dataDir = path.join(root, 'data');
+    await writeInstalledBundle(dataDir);
+    const dsh = {
+      available: () => true,
+      listBundles: async () => [{ name: 'comet-dsh-plugin' }],
+      remove: async () => ({ application: 'failed', error: { code: 'operation-error', diagnostic: 'reload failed' } }),
+    };
+    const service = createSubpluginService({ dataDir, pluginRoot: path.join(root, 'plugin'), dsh });
+    const result = await service.uninstall(['comet']);
+    assert.equal(result.items[0].ok, false);
+    assert.match(result.items[0].error, /reload failed/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('finishes the local cleanup when DSH fails after dropping the dependency', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-subplugin-dsh-recovered-'));
+  try {
+    const dataDir = path.join(root, 'data');
+    const dir = await writeInstalledBundle(dataDir);
+    let tracked = true;
+    const dsh = {
+      available: () => true,
+      listBundles: async () => (tracked ? [{ name: 'comet-dsh-plugin' }] : []),
+      remove: async () => { tracked = false; return { application: 'failed', error: { code: 'operation-error', diagnostic: 'reload failed' } }; },
+    };
+    const service = createSubpluginService({ dataDir, pluginRoot: path.join(root, 'plugin'), dsh });
+    const result = await service.uninstall(['comet']);
+    assert.equal(result.items[0].ok, true);
+    assert.equal(result.items[0].recovered, true);
+    await assert.rejects(readFile(path.join(dir, 'package.json')), { code: 'ENOENT' });
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
