@@ -343,6 +343,14 @@ dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 
 > 更新插件源码后，刷新页面只会重载 Client half；`/arcvista` API 所在的 Host half 需要重启 DSH（或禁用 / 启用一次 bundle）才会加载新代码。
 
+> **DSH NEXT 桌面端安装提示**：以 `link:` 方式安装本体时，启用/禁用可能触发 HMR 的 `ENOENT ... node_modules/node_modules`（HMR 对链接目录的包根解析问题）。稳定做法是先打包再安装副本：
+>
+> ```bash
+> cd plugin && npm pack --pack-destination ../.build
+> ```
+>
+> 然后在 DSH 的 Plugins / Add plugin 中选择 `.build/dsh-arcvista-1.0.3.tgz`。源码更新后重新 pack 并安装新 tgz。
+
 ## HTTP API
 
 ```text
