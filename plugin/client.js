@@ -1022,6 +1022,11 @@ window.__ModuleLoader__.load({
       .av-page .av-arch-dialog-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); letter-spacing:-.02em; }
       .av-page .av-arch-dialog-head p { margin:5px 0 0; color:var(--av-muted); font-size:10px; }
       .av-page .av-arch-dialog-body { display:flex; flex-direction:column; gap:14px; padding:16px 20px; }
+      .av-page .av-arch-target { display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel-2); color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-arch-target span { letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-arch-target b { color:var(--av-ink); font:12px var(--av-sans); font-weight:500; }
+      .av-page .av-arch-target code { margin-left:auto; color:var(--av-faint); font:9px var(--av-mono); overflow-wrap:anywhere; }
+      .av-page .av-arch-error { padding:7px 9px; border:1px solid rgba(226,102,74,.35); border-radius:2px; color:var(--av-danger); font:10px/1.5 var(--av-mono); }
       .av-page .av-arch-field { display:flex; flex-direction:column; gap:6px; color:var(--av-ink-2); font:10px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
       .av-page .av-arch-textarea { width:100%; min-height:96px; padding:9px 10px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); font:10px/1.6 var(--av-sans); resize:vertical; outline:none; }
       .av-page .av-arch-textarea:focus { border-color:var(--av-line-3); }
@@ -2504,9 +2509,10 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('keydown', onKeyDown);
       }, [methodOpen]);
 
-      const method = afMethodInfo(artifact);
-      const methodContext = artifact.context || null;
-      const methodStages = Array.isArray(artifact.stages) ? artifact.stages : [];
+      const methodView = activeFrame?.drill || artifact;
+      const method = afMethodInfo(methodView);
+      const methodContext = methodView.context || methodView.statusInfo?.context || null;
+      const methodStages = Array.isArray(methodView.stages) ? methodView.stages : [];
       const methodCell = (label, value) => h('div', { className: 'av-method-cell', key: label }, h('span', null, label), h('b', null, value === undefined || value === null || value === '' ? '—' : value));
       const methodBadge = h('span', { className: `av-method-badge ${method.key}` }, h('i', null), method.label);
       const methodDialog = methodOpen ? h('div', {
@@ -2517,23 +2523,23 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('div', { className: 'av-kicker' }, 'ARCHIFY · METHOD'),
             h('h2', null, tr('系统画像的生成方式', 'How this portrait was made')),
-            h('p', null, `${artifact.version || ''} · ${artifact.status || ''} · ${tr('来源', 'Source')} ${artifact.source || '—'}`)),
+            h('p', null, `${methodView.version || ''} · ${methodView.status || ''} · ${tr('来源', 'Source')} ${methodView.source || '—'}`)),
           h('button', { className: 'av-af-close', type: 'button', onClick: () => setMethodOpen(false), title: tr('关闭', 'Close') }, '×')),
         h('div', { className: 'av-arch-dialog-body' },
           h('div', { className: 'av-method-lead' },
             methodBadge,
             h('p', null, method.summary),
-            artifact.warning ? h('div', { className: 'av-af-warning' }, artifact.warning) : null,
-            artifact.error ? h('div', { className: 'av-af-warning' }, artifact.error) : null),
+            methodView.warning ? h('div', { className: 'av-af-warning' }, methodView.warning) : null,
+            methodView.error ? h('div', { className: 'av-af-warning' }, methodView.error) : null),
           h('div', { className: 'av-method-grid' },
-            methodCell(tr('组件', 'Components'), artifact.componentCount ?? nodes.length),
-            methodCell(tr('关系', 'Relationships'), artifact.connectionCount ?? connections.length),
-            methodCell(tr('模型', 'Model'), artifact.model?.model ? `${artifact.model.provider || ''} / ${artifact.model.model}` : '—'),
-            methodCell(tr('尝试', 'Attempts'), artifact.attempts ?? '—'),
-            methodCell(tr('耗时', 'Duration'), artifact.durationMs ? afDuration(artifact.durationMs) : '—'),
-            methodCell(tr('质量档', 'Quality'), artifact.quality || '—'),
-            methodCell(tr('生成时间', 'Generated'), artifact.generatedAt ? afMoment(artifact.generatedAt) : '—'),
-            methodCell(tr('状态', 'Status'), artifact.status || '—')),
+            methodCell(tr('组件', 'Components'), methodView.componentCount ?? nodes.length),
+            methodCell(tr('关系', 'Relationships'), methodView.connectionCount ?? connections.length),
+            methodCell(tr('模型', 'Model'), methodView.model?.model ? `${methodView.model.provider || ''} / ${methodView.model.model}` : '—'),
+            methodCell(tr('尝试', 'Attempts'), methodView.attempts ?? '—'),
+            methodCell(tr('耗时', 'Duration'), methodView.durationMs ? afDuration(methodView.durationMs) : '—'),
+            methodCell(tr('质量档', 'Quality'), methodView.quality || '—'),
+            methodCell(tr('生成时间', 'Generated'), methodView.generatedAt ? afMoment(methodView.generatedAt) : '—'),
+            methodCell(tr('状态', 'Status'), methodView.status || '—')),
           h('section', { className: 'av-method-section' },
             h('h3', null, tr('扫描范围', 'Scan scope')),
             methodContext ? h('div', { className: 'av-method-grid' },
@@ -2559,9 +2565,9 @@ window.__ModuleLoader__.load({
             stage.error ? h('code', null, `${tr('错误', 'Error')}：${stage.error}`) : null))) : h('div', { className: 'av-method-empty' }, tr('这个版本还没有记录生成过程。', 'This version has no recorded pipeline.'))),
           h('section', { className: 'av-method-section' },
             h('h3', null, tr('产物', 'Artifact')),
-            h('div', { className: 'av-method-path' }, h('span', null, tr('路径', 'Path')), h('code', null, artifact.path || '—')),
-            h('div', { className: 'av-method-path' }, h('span', null, tr('来源键', 'Source key')), h('code', null, artifact.source || '—')),
-            artifact.evidence?.referenceCount ? h('div', { className: 'av-method-path' }, h('span', null, tr('源码引用', 'Source refs')), h('code', null, String(artifact.evidence.referenceCount))) : null)),
+            h('div', { className: 'av-method-path' }, h('span', null, tr('路径', 'Path')), h('code', null, methodView.path || '—')),
+            h('div', { className: 'av-method-path' }, h('span', null, tr('来源键', 'Source key')), h('code', null, methodView.source || '—')),
+            methodView.evidence?.referenceCount ? h('div', { className: 'av-method-path' }, h('span', null, tr('源码引用', 'Source refs')), h('code', null, String(methodView.evidence.referenceCount))) : null)),
         h('div', { className: 'av-arch-dialog-foot' },
           h('span', null, tr('详情来自本次 .arcvista/archify 状态文件；重新生成会写入新的阶段与来源。', 'Details come from this version’s .arcvista/archify status file; regenerating writes new stages and source.')),
           h('div', null, h('button', { className: 'av-btn', type: 'button', onClick: () => setMethodOpen(false) }, tr('关闭', 'Close')))))) : null;
@@ -3124,7 +3130,13 @@ window.__ModuleLoader__.load({
             },
           })),
           h('div', { className: 'av-af-tools' },
-            onRegenerate ? h('button', { type: 'button', onClick: onRegenerate, disabled: busy, title: tr('重新生成系统架构图','Regenerate architecture'), 'aria-label': tr('重新生成系统架构图','Regenerate architecture') }, busy ? '…' : '↻') : null,
+            onRegenerate ? h('button', {
+              type: 'button',
+              onClick: () => onRegenerate(activeFrame ? { nodeId: activeFrame.nodeId, nodePath: drillStack.slice(0, -1).map((frame) => frame.nodeId), label: activeFrame.label } : null),
+              disabled: busy,
+              title: activeFrame ? `${tr('重新生成子架构', 'Regenerate sub-architecture')}：${activeFrame.label}` : tr('重新生成系统架构图', 'Regenerate architecture'),
+              'aria-label': activeFrame ? `${tr('重新生成子架构', 'Regenerate sub-architecture')}：${activeFrame.label}` : tr('重新生成系统架构图', 'Regenerate architecture'),
+            }, busy ? '…' : activeFrame ? tr('重新生成', 'Regenerate') : '↻') : null,
             h('button', { type: 'button', className: pathMode ? 'on' : '', onClick: togglePath, title: tr('追踪有向路径','Trace directed path'), 'aria-label': tr('追踪有向路径','Trace directed path') }, tr('路径','Path')),
             h('button', { type: 'button', onClick: () => applyZoom(zoom * 0.87), title: tr('缩小','Zoom out'), 'aria-label': tr('缩小','Zoom out') }, '−'),
             h('button', { type: 'button', className: 'av-af-zoom', onClick: resetView, title: tr('重置视图','Reset view'), 'aria-label': tr('重置视图','Reset view') }, `${Math.round(zoom * 100)}%`),
@@ -3417,6 +3429,9 @@ window.__ModuleLoader__.load({
       const [archifyState, setArchifyState] = useState('idle');
       const [archifyBusy, setArchifyBusy] = useState(false);
       const [archifyDialogOpen, setArchifyDialogOpen] = useState(false);
+      const [archifyTarget, setArchifyTarget] = useState(null);
+      const [archifyFormError, setArchifyFormError] = useState('');
+      const [artifactEpoch, setArtifactEpoch] = useState(0);
       const [archifyForm, setArchifyForm] = useState({ provider: '', model: '', reasoningEffort: '', contextMode: 'default', customPrompt: '' });
       const [clock, setClock] = useState(Date.now());
       const [error, setError] = useState('');
@@ -3839,8 +3854,17 @@ window.__ModuleLoader__.load({
           h('div', null, h('strong', null, risk.title), h('span', null, risk.detail)),
           h('em', { style: { fontStyle: 'normal', fontSize: 9, color: 'var(--dsw-alias-label-secondary)' } }, risk.severity || ''))) : h('div', { className: 'av-empty' }, '没有发现架构风险'));
 
-      const openArchifyDialog = () => {
+      const openArchifyDialog = (target = null) => {
         if (!version) return;
+        const nextTarget = target && typeof target === 'object' && target.nodeId
+          ? {
+            nodeId: String(target.nodeId),
+            nodePath: Array.isArray(target.nodePath) ? target.nodePath.map(String) : [],
+            label: String(target.label || target.nodeId),
+          }
+          : null;
+        setArchifyTarget(nextTarget);
+        setArchifyFormError('');
         const providers = modelCatalog?.providers || [];
         const provider = archifyForm.provider || modelSelection?.provider || modelCatalog?.current?.provider || providers[0]?.id || '';
         const providerInfo = providers.find((item) => item.id === provider);
@@ -3855,9 +3879,10 @@ window.__ModuleLoader__.load({
       };
       const startArchitectureGeneration = async () => {
         if (!version || archifyBusy) return;
+        const target = archifyTarget;
         setArchifyBusy(true);
-        setArchifyDialogOpen(false);
-        setArchifyState('loading');
+        setArchifyFormError('');
+        if (!target) setArchifyState('loading');
         try {
           const body = {
             version,
@@ -3866,6 +3891,10 @@ window.__ModuleLoader__.load({
             maxTokens: options?.modelMaxTokens,
             modelTimeoutMs: options?.modelTimeoutMs,
           };
+          if (target) {
+            body.nodeId = target.nodeId;
+            body.nodePath = target.nodePath || [];
+          }
           if (archifyForm.provider && archifyForm.model) {
             body.modelSelection = {
               provider: archifyForm.provider,
@@ -3873,15 +3902,22 @@ window.__ModuleLoader__.load({
               ...(archifyForm.reasoningEffort ? { reasoningEffort: archifyForm.reasoningEffort } : {}),
             };
           }
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/archify`, {
+          const endpoint = target
+            ? `/arcvista/api/projects/${encodeURIComponent(project.id)}/archify/drilldown`
+            : `/arcvista/api/projects/${encodeURIComponent(project.id)}/archify`;
+          const response = await fetch(endpoint, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(body),
           });
           const data = await response.json().catch(() => null);
-          if (!response.ok) {
-            setArchify({ available: false, status: 'failed', version, error: data?.message || data?.error || `HTTP ${response.status}` });
-            setArchifyState('failed');
+          if (!response.ok) throw new Error(data?.message || data?.error || `HTTP ${response.status}`);
+          if (target) {
+            setArchifyDialogOpen(false);
+            setArchifyTarget(null);
+            // Remount the portrait view so the drill stack returns to the parent
+            // level, where the node badge now shows the new running/ready job.
+            setArtifactEpoch((value) => value + 1);
             return;
           }
           const next = data || { available: false, status: 'failed', version, error: '生成失败' };
@@ -3889,9 +3925,14 @@ window.__ModuleLoader__.load({
           if (!next.available && !next.error) next.error = data?.message || data?.error || null;
           setArchify(next);
           setArchifyState(next.available ? 'ready' : (next.status || 'failed'));
+          setArchifyDialogOpen(false);
+          setArchifyTarget(null);
         } catch (failure) {
-          setArchify({ available: false, status: 'failed', version, error: String(failure.message || failure) });
-          setArchifyState('failed');
+          setArchifyFormError(String(failure?.message || failure));
+          if (!target) {
+            setArchify({ available: false, status: 'failed', version, error: String(failure?.message || failure) });
+            setArchifyState('failed');
+          }
         } finally {
           setArchifyBusy(false);
         }
@@ -3966,13 +4007,13 @@ window.__ModuleLoader__.load({
                 archifyStageChips.length ? h('div', { className: 'av-af-stages' }, archifyStageChips) : null,
                 archifyStages.length ? h(ArchifyProcess, { stages: archifyStages, defaultOpen: true }) : null,
                 h('p', { className: 'av-af-state-note' }, tr('如果刚更新过插件但仍失败，请重启 DSH 以加载新的插件宿主。', 'If this keeps failing after an update, restart DSH so the new plugin host is loaded.')),
-                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('重新生成', 'Regenerate')))
+                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: () => openArchifyDialog(null) }, tr('重新生成', 'Regenerate')))
               : h('div', { className: 'av-af-state' },
                 h('b', null, tr('该快照还没有系统架构图', 'No architecture for this snapshot')),
                 h('p', null, tr('自动分析会用 Archify + DSH 模型为对应版本生成一次。也可以现在手动生成。', 'Automatic analysis generates one with Archify + the DSH model for this version. You can also generate it now.')),
                 archifyForVersion?.error ? h('code', null, String(archifyForVersion.error)) : null,
                 archifyHostHint ? h('p', { className: 'av-af-state-note' }, tr('插件宿主尚未加载架构接口，请先重启 DSH 再生成。', 'The plugin host has not loaded the architecture API yet. Restart DSH first.')) : null,
-                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: openArchifyDialog }, tr('生成系统架构图', 'Generate architecture')));
+                h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: () => openArchifyDialog(null) }, tr('生成系统架构图', 'Generate architecture')));
       const archifyModelOptions = [];
       for (const provider of modelCatalog?.providers || []) {
         for (const model of provider.models || []) {
@@ -3986,11 +4027,18 @@ window.__ModuleLoader__.load({
       }, h('div', { className: 'av-arch-dialog' },
         h('div', { className: 'av-arch-dialog-head' },
           h('div', null,
-            h('div', { className: 'av-kicker' }, 'ARCHIFY · MANUAL'),
-            h('h2', null, tr('单独生成系统架构图', 'Generate architecture')),
-            h('p', null, tr('选择模型、上下文范围和自定义提示词。', 'Choose the model, context scope and custom prompt.'))),
+            h('div', { className: 'av-kicker' }, archifyTarget ? 'ARCHIFY · SUB-ARCHITECTURE' : 'ARCHIFY · MANUAL'),
+            h('h2', null, archifyTarget ? `${tr('重新生成子架构', 'Regenerate sub-architecture')} · ${archifyTarget.label}` : tr('单独生成系统架构图', 'Generate architecture')),
+            h('p', null, archifyTarget
+              ? tr(`当前模块：${archifyTarget.label}；只重新分析该节点，不重新生成总架构。`, `Current module: ${archifyTarget.label}; only this node is re-analyzed, not the whole system.`)
+              : tr('选择模型、上下文范围和自定义提示词。', 'Choose the model, context scope and custom prompt.'))),
           h('button', { className: 'av-af-close', type: 'button', onClick: () => setArchifyDialogOpen(false), title: tr('关闭', 'Close') }, '×')),
         h('div', { className: 'av-arch-dialog-body' },
+          h('div', { className: 'av-arch-target' },
+            h('span', null, tr('当前模块', 'Current module')),
+            h('b', null, archifyTarget ? archifyTarget.label : tr('整个系统架构', 'Whole system architecture')),
+            archifyTarget ? h('code', null, ['系统架构', ...(archifyTarget.nodePath || []), archifyTarget.label].join(' / ')) : null),
+          archifyFormError ? h('div', { className: 'av-arch-error' }, archifyFormError) : null,
           h('label', { className: 'av-arch-field' },
             h('span', null, tr('模型', 'Model')),
             h('select', { className: 'av-select', value: archifyModelValue, onChange: (event) => {
@@ -4008,12 +4056,14 @@ window.__ModuleLoader__.load({
             h('span', null, tr('自定义提示词', 'Custom prompt')),
             h('textarea', { className: 'av-arch-textarea', rows: 4, maxLength: 4000, value: archifyForm.customPrompt, onChange: (event) => setArchifyForm((current) => ({ ...current, customPrompt: event.target.value })), placeholder: tr('例如：重点分析网关路由、鉴权、订单链路与数据边界；不要省略 stat 服务。', 'For example: focus on gateway routes, auth, order flow and data boundaries; do not omit the stat service.') }))),
         h('div', { className: 'av-arch-dialog-foot' },
-          h('span', null, tr('自动分析使用默认方案；这里只影响本次手动生成。', 'Automatic analysis uses defaults; this only affects this manual run.')),
+          h('span', null, archifyTarget
+            ? tr('只影响当前子架构，不影响总架构。', 'Only affects this sub-architecture, not the whole system.')
+            : tr('自动分析使用默认方案；这里只影响本次手动生成。', 'Automatic analysis uses defaults; this only affects this manual run.')),
           h('div', null,
             h('button', { className: 'av-btn', type: 'button', onClick: () => setArchifyDialogOpen(false) }, tr('取消', 'Cancel')),
-            h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: startArchitectureGeneration }, archifyBusy ? tr('启动中…', 'Starting…') : tr('开始生成', 'Start')))))) : null;
+            h('button', { className: 'av-btn primary', type: 'button', disabled: archifyBusy, onClick: startArchitectureGeneration }, archifyBusy ? tr('启动中…', 'Starting…') : archifyTarget ? tr('重新生成子架构', 'Regenerate sub-architecture') : tr('开始生成', 'Start')))))) : null;
       const portraitView = archifyForVersion?.available
-        ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
+        ? h(ArchifyArtifactView, { artifact: archifyForVersion, projectId: project.id, maxTokens: options?.modelMaxTokens, modelTimeoutMs: options?.modelTimeoutMs, key: `${archifyForVersion.version}:${archifyForVersion.generatedAt}:${artifactEpoch}`, onRegenerate: openArchifyDialog, busy: archifyBusy })
         : h('div', { className: 'av-portrait' }, portraitStateView);
       useEffect(() => {
         if (tab !== 'codegraph' || !graphFile?.exists) {
