@@ -576,13 +576,33 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
       if (existing.length) {
         projectId = existing[0].id;
         await connection.query(
-          `UPDATE projects SET name = ?, kind = ?, status = ?, owner_name = COALESCE(NULLIF(?, ''), owner_name), stack = ?, updated_at = NOW() WHERE id = ?`,
-          [project.name || project.slug, project.kind || 'unknown', project.status || 'idle', project.ownerName || '', JSON.stringify(project.stack || []), projectId],
+          `UPDATE projects SET name = ?, kind = ?, status = ?, owner_name = COALESCE(NULLIF(?, ''), owner_name), stack = ?, project_type = ?, tags = ?, enabled_modules = ?, updated_at = NOW() WHERE id = ?`,
+          [
+            project.name || project.slug,
+            project.kind || 'unknown',
+            project.status || 'idle',
+            project.ownerName || '',
+            JSON.stringify(project.stack || []),
+            project.projectType || null,
+            JSON.stringify(project.tags || []),
+            JSON.stringify(project.enabledModules || []),
+            projectId,
+          ],
         );
       } else {
         const [inserted] = await connection.query(
-          `INSERT INTO projects (slug, name, kind, status, owner_name, stack) VALUES (?, ?, ?, ?, ?, ?)`,
-          [project.slug, project.name || project.slug, project.kind || 'unknown', project.status || 'idle', project.ownerName || '', JSON.stringify(project.stack || [])],
+          `INSERT INTO projects (slug, name, kind, status, owner_name, stack, project_type, tags, enabled_modules) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            project.slug,
+            project.name || project.slug,
+            project.kind || 'unknown',
+            project.status || 'idle',
+            project.ownerName || '',
+            JSON.stringify(project.stack || []),
+            project.projectType || null,
+            JSON.stringify(project.tags || []),
+            JSON.stringify(project.enabledModules || []),
+          ],
         );
         projectId = inserted.insertId;
       }

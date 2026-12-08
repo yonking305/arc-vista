@@ -71,6 +71,37 @@ test('POST /api/sync/ingest upserts project, snapshot and requirements', async (
   }
 });
 
+test('POST /api/sync/ingest stores project type, tags and enabled modules', async () => {
+  const db = fakeDb();
+  const app = await buildApp({ db, logger: false, auth: false });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/sync/ingest',
+      payload: {
+        project: {
+          slug: 'acme',
+          name: 'Acme',
+          kind: '前端应用',
+          status: 'ok',
+          projectType: 'frontend',
+          tags: ['React', 'Vite'],
+          enabledModules: ['overview', 'wiki'],
+        },
+        snapshot: { version: '#1', payload: { config: { projectType: 'frontend' } } },
+      },
+    });
+    assert.equal(response.statusCode, 201);
+    const insert = db.calls.find(([sql]) => sql.includes('INSERT INTO projects'));
+    assert.ok(insert, 'project insert exists');
+    assert.ok(insert[1].includes('frontend'));
+    assert.ok(insert[1].includes(JSON.stringify(['React', 'Vite'])));
+    assert.ok(insert[1].includes(JSON.stringify(['overview', 'wiki'])));
+  } finally {
+    await app.close();
+  }
+});
+
 test('GET snapshot detail returns parsed payload', async () => {
   const db = {
     async query(sql) {

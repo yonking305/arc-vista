@@ -1137,6 +1137,9 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               status: project.status,
               ownerName: snapshot.payload?.git?.author || project.ownerName || '',
               stack: snapshot.payload?.frameworks || [],
+              projectType: project.projectType || null,
+              tags: project.tags || [],
+              enabledModules: project.enabledModules || [],
             };
             const safeSnapshot = {
               ...snapshot,
