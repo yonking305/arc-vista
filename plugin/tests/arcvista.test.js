@@ -526,6 +526,100 @@ test('plugin HTTP API imports, analyzes and lists snapshots', async () => {
   }
 });
 
+test('project config API creates, patches and reports modules needing analysis', async () => {
+  const root = await fixtureProject();
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-config-'));
+  const registry = new ProjectRegistry(dataDir);
+  const handler = createArcVistaHandler({ registry, llm: null, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const config = await fetch(`${base}/api/config`).then((response) => response.json());
+    assert.equal(config.projectTypes.length, 3);
+    assert.equal(config.modules.length, 7);
+    assert.deepEqual(config.defaults.frontend, ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow']);
+
+    const created = await fetch(`${base}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'acme', projectType: 'mixed', tags: ['React', 'Vite'], configSource: 'model' }),
+    });
+    assert.equal(created.status, 201);
+    const createdBody = await created.json();
+    assert.equal(createdBody.project.projectType, 'mixed');
+    assert.deepEqual(createdBody.project.enabledModules, config.defaults.mixed);
+
+    await mkdir(path.join(root, '.arcvista', 'snapshots'), { recursive: true });
+    await writeFile(path.join(root, '.arcvista', 'snapshots', 'v001.json'), JSON.stringify({
+      version: '#1',
+      payload: {
+        config: { enabledModules: config.defaults.frontend },
+        units: [],
+        modules: [],
+        endpoints: [],
+        map: { clients: [], services: [], gateway: null, libraries: [], data: [], edges: [] },
+        risks: [],
+        conventions: null,
+        workflow: null,
+        codeGraph: null,
+        requirements: [],
+        wiki: null,
+        architecture: null,
+      },
+    }));
+
+    const patched = await fetch(`${base}/api/projects/acme/config`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectType: 'frontend' }),
+    });
+    assert.equal(patched.status, 200);
+    const patchBody = await patched.json();
+    assert.equal(patchBody.project.projectType, 'frontend');
+    assert.deepEqual(patchBody.project.enabledModules, config.defaults.frontend);
+    assert.equal(patchBody.resetModules, true);
+    assert.deepEqual(patchBody.needsReanalysis, []);
+
+    const added = await fetch(`${base}/api/projects/acme/config`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabledModules: ['overview', 'endpoints'] }),
+    });
+    const addedBody = await added.json();
+    assert.deepEqual(addedBody.project.enabledModules, ['overview', 'endpoints']);
+    assert.deepEqual(addedBody.needsReanalysis, ['endpoints']);
+
+    const invalidType = await fetch(`${base}/api/projects/acme/config`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectType: 'nope' }),
+    });
+    assert.equal(invalidType.status, 400);
+    assert.equal((await invalidType.json()).error, 'invalid_project_type');
+
+    const unknownModule = await fetch(`${base}/api/projects/acme/config`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabledModules: ['nope'] }),
+    });
+    assert.equal(unknownModule.status, 400);
+    assert.equal((await unknownModule.json()).error, 'unknown_module');
+
+    const codegraph = await fetch(`${base}/api/projects/acme/codegraph`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(codegraph.status, 409);
+    assert.equal((await codegraph.json()).error, 'module_disabled');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('project removal deletes only the selected artifact directories', async () => {
   const root = await fixtureProject();
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-remove-'));

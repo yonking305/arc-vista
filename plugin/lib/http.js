@@ -15,6 +15,13 @@ import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 import { gitInfo } from './git.js';
 import { generateCompareReport, listCompareReports, readCompareReport, saveCompareReport } from './compare-report.js';
 import { describeReadme } from './readme-description.js';
+import {
+  DEFAULT_MODULES,
+  MODULE_CATALOG,
+  PROJECT_TYPES,
+  TAG_CATALOG,
+  isKnownModule,
+} from './project-config.js';
 import { scanWorkflows } from './workflow/index.js';
 import { readWorkflowDetail } from './workflow/detail.js';
 import { statTarget } from './workflow/fs.js';
@@ -301,6 +308,17 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         return;
       }
 
+      if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'config' && segments.length === 2) {
+        send(res, 200, {
+          version: 1,
+          projectTypes: PROJECT_TYPES.map((type) => ({ ...type, moduleIds: DEFAULT_MODULES[type.id] })),
+          modules: MODULE_CATALOG,
+          tags: TAG_CATALOG,
+          defaults: DEFAULT_MODULES,
+        });
+        return;
+      }
+
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'platform' && segments[2] === 'health' && segments.length === 3) {
         const target = url.searchParams.get('url');
         if (!target) {
@@ -476,7 +494,14 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           send(res, 400, { error: 'path_required', message: '请求体需要 path（本地项目目录）' });
           return;
         }
-        const result = await registry.add({ projectPath: body.path, name: body.name, description: body.description });
+        const result = await registry.add({
+          projectPath: body.path,
+          name: body.name,
+          description: body.description,
+          projectType: body.projectType,
+          tags: body.tags,
+          configSource: body.configSource,
+        });
         send(res, result.created ? 201 : 200, result);
         return;
       }
@@ -485,6 +510,54 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         const project = await registry.get(decodeURIComponent(segments[2]));
         if (!project) {
           send(res, 404, { error: 'project_not_found' });
+          return;
+        }
+
+        if (req.method === 'PATCH' && segments.length === 4 && segments[3] === 'config') {
+          const body = await readBody(req);
+          const hasType = Object.prototype.hasOwnProperty.call(body, 'projectType');
+          const hasTags = Object.prototype.hasOwnProperty.call(body, 'tags');
+          const hasModules = Object.prototype.hasOwnProperty.call(body, 'enabledModules');
+          if (!hasType && !hasTags && !hasModules) {
+            send(res, 400, { error: 'config_required', message: '请求体至少包含 projectType、tags、enabledModules 之一。' });
+            return;
+          }
+          if (hasType && !PROJECT_TYPES.some((type) => type.id === body.projectType)) {
+            send(res, 400, { error: 'invalid_project_type', projectType: body.projectType });
+            return;
+          }
+          if (hasTags && !Array.isArray(body.tags)) {
+            send(res, 400, { error: 'invalid_tags', message: 'tags 必须是字符串数组。' });
+            return;
+          }
+          if (hasModules && !Array.isArray(body.enabledModules)) {
+            send(res, 400, { error: 'invalid_enabled_modules', message: 'enabledModules 必须是模块 id 数组。' });
+            return;
+          }
+          if (hasModules) {
+            const unknown = body.enabledModules.find((id) => !isKnownModule(id));
+            if (unknown) {
+              send(res, 400, { error: 'unknown_module', module: unknown });
+              return;
+            }
+          }
+          const result = await registry.updateConfig(project.id, {
+            ...(hasType ? { projectType: body.projectType } : {}),
+            ...(hasTags ? { tags: body.tags } : {}),
+            ...(hasModules ? { enabledModules: body.enabledModules } : {}),
+            configSource: 'manual',
+          });
+          const snapshots = await readSnapshots(project.path);
+          const analyzed = snapshots[0]?.payload?.config?.enabledModules;
+          const needsReanalysis = Array.isArray(analyzed)
+            ? result.project.enabledModules.filter((id) => !analyzed.includes(id))
+            : [];
+          send(res, 200, {
+            project: result.project,
+            needsReanalysis,
+            resetModules: result.resetModules,
+            truncatedTags: result.truncatedTags,
+          });
           return;
         }
 
@@ -912,6 +985,10 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         }
 
         if (segments[3] === 'codegraph' && segments.length === 4 && (req.method === 'GET' || req.method === 'POST')) {
+          if (Array.isArray(project.enabledModules) && !project.enabledModules.includes('codegraph')) {
+            send(res, 409, { error: 'module_disabled', module: 'codegraph', message: '代码图谱模块已关闭，请先在模块管理中启用。' });
+            return;
+          }
           if (req.method === 'GET') {
             const state = await getCodeGraphState(project);
             send(res, 200, { ok: true, ...state });
