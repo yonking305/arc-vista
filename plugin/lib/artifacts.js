@@ -110,7 +110,7 @@ export async function updateSnapshotArchitecture(root, version, architecture) {
   return true;
 }
 
-export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null, moduleAgents = null, partial = false }) {
+export async function writeSnapshot({ root, project, scan, model, version, wiki, architecture = null, moduleAgents = null, partial = false, config = null }) {
   const dir = path.join(root, ARTIFACT_DIR);
   const snapshotsDir = path.join(dir, 'snapshots');
   await mkdir(snapshotsDir, { recursive: true });
@@ -162,11 +162,12 @@ export async function writeSnapshot({ root, project, scan, model, version, wiki,
       wiki: wiki || null,
       architecture: architectureMeta,
       moduleAgents: moduleAgents || undefined,
+      config: config || null,
     },
   };
 
   const profile = {
-    project: { id: project.id, name: project.name, path: project.path, kind: snapshot.kind },
+    project: { id: project.id, name: project.name, path: project.path, kind: snapshot.kind, config: config || null },
     snapshot: {
       version: snapshot.version,
       file: relativeFile,

@@ -4,6 +4,7 @@ import { gitInfo } from './git.js';
 import { loadGraphify } from './graphify.js';
 import { extractRequirements } from './requirements.js';
 import { cometFromCatalog } from './comet.js';
+import { moduleIds } from './project-config.js';
 import { scanWorkflows } from './workflow/index.js';
 import { walkProject } from './walk.js';
 import { fallbackName, humanize, parseControllerSource, translateName } from './endpoints.js';
@@ -405,6 +406,19 @@ function makeDdd(units, walk) {
   };
 }
 
+function emptyComet() {
+  return {
+    detected: false,
+    location: null,
+    specs: 0,
+    locations: [],
+    changes: [],
+    counts: { total: 0, active: 0, archived: 0 },
+    phases: {},
+    tasks: { total: 0, done: 0, open: 0, progress: 0 },
+  };
+}
+
 function makeHealth({ coverage, risks, walk, hasReadme, hasComet }) {
   let score = 90;
   if (coverage < 10) score -= 18;
@@ -429,18 +443,26 @@ function buildSummary({ units, endpoints, modules, comet, kind }) {
 }
 
 export async function scanProject(root, options = {}) {
+  const enabled = new Set(
+    Array.isArray(options.enabledModules) && options.enabledModules.length
+      ? options.enabledModules
+      : moduleIds(),
+  );
   const walk = await walkProject(root, { maxFiles: options.maxFiles ?? 20_000, maxDepth: options.maxDepth ?? 18 });
   const units = await detectUnits(root, walk);
   const kind = projectKind(units);
   const modules = makeModules(units, walk);
-  const endpoints = await collectEndpoints(root, walk, units);
-  const conventions = makeConventions(units, walk);
+  const endpoints = enabled.has('endpoints') ? await collectEndpoints(root, walk, units) : [];
+  const conventions = enabled.has('conventions') ? makeConventions(units, walk) : null;
   const ddd = makeDdd(units, walk);
   const map = await buildMap(units, walk, root);
-  const workflow = await scanWorkflows(root, { projectId: options.projectId ?? null });
-  const comet = cometFromCatalog(workflow);
-  const requirements = await extractRequirements(root, { projectId: options.projectId ?? null, catalog: workflow });
-  const codeGraph = await loadGraphify(root, units);
+  // Requirements feed the platform SDD page, so the workflow catalog is still
+  // scanned when the workflow tab is disabled; only its payload is withheld.
+  const catalog = await scanWorkflows(root, { projectId: options.projectId ?? null });
+  const workflow = enabled.has('workflow') ? catalog : null;
+  const comet = enabled.has('workflow') ? cometFromCatalog(catalog) : emptyComet();
+  const requirements = await extractRequirements(root, { projectId: options.projectId ?? null, catalog });
+  const codeGraph = enabled.has('codegraph') ? await loadGraphify(root, units) : null;
   if (codeGraph?.edges?.length) {
     map.structuralEdges = map.edges;
     map.edges = [...codeGraph.edges, ...map.structuralEdges];
@@ -459,7 +481,7 @@ export async function scanProject(root, options = {}) {
   }
   const hasReadme = walk.files.some((file) => /^README\.(md|txt)$/i.test(file.name));
   const hasLockfile = walk.files.some((file) => /^(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock|go\.sum)$/.test(file.name));
-  const hasTests = conventions.hasTests;
+  const hasTests = conventions?.hasTests ?? walk.files.some((file) => TEST_PATTERN.test(file.rel));
   const sourceFiles = walk.files.filter((file) => SOURCE_EXT.has(file.ext));
   const testFiles = walk.files.filter((file) => TEST_PATTERN.test(file.rel));
   const coverage = sourceFiles.length ? clamp(Math.round((testFiles.length / sourceFiles.length) * 100), 0, 95) : 0;
@@ -469,12 +491,12 @@ export async function scanProject(root, options = {}) {
   else if (coverage < 15) risks.push({ id: 'low-coverage', severity: 'medium', title: '测试覆盖偏低', detail: '测试文件相对源码文件比例较低，核心路径仍缺少自动化验证。', evidence: `${coverage}% 估算覆盖` });
   if (!hasReadme) risks.push({ id: 'no-readme', severity: 'medium', title: '缺少 README', detail: '新成员与模型都缺少项目入口说明。', evidence: 'README not found' });
   if (!hasLockfile) risks.push({ id: 'no-lockfile', severity: 'medium', title: '依赖版本未锁定', detail: '未检测到 lockfile，构建不可复现。', evidence: 'lockfile not found' });
-  if (!comet.detected) risks.push({ id: 'no-workflow', severity: 'low', title: '没有工作流产物', detail: '需求进度无法自动同步到平台。', evidence: 'docs/comet not found' });
+  if (enabled.has('workflow') && !catalog.detected) risks.push({ id: 'no-workflow', severity: 'low', title: '没有工作流产物', detail: '需求进度无法自动同步到平台。', evidence: 'docs/comet not found' });
   if (walk.truncated) risks.push({ id: 'scan-truncated', severity: 'medium', title: '扫描被截断', detail: '项目超过扫描上限，部分模块可能未纳入分析。', evidence: `${walk.files.length} 个文件` });
   const largest = [...modules].sort((a, b) => b.files - a.files)[0];
   if (largest && largest.files > 250) risks.push({ id: 'large-module', severity: 'medium', title: `${largest.name} 体积偏大`, detail: '单个模块文件数超过 250，建议拆分。', evidence: `${largest.files} 个文件` });
 
-  const health = makeHealth({ coverage, risks, walk, hasReadme, hasComet: comet.detected });
+  const health = makeHealth({ coverage, risks, walk, hasReadme, hasComet: catalog.detected });
   const git = await gitInfo(root);
   const readmeText = walk.files.find((file) => /^README\.(md|txt)$/i.test(file.name));
   const readme = readmeText ? await readTextSafe(path.join(root, ...readmeText.rel.split('/')), 12 * 1024) : null;

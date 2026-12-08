@@ -3,6 +3,7 @@ import { scanProject } from './scanner.js';
 import { nextVersion, versionFolder, writeSnapshot } from './artifacts.js';
 import { commitSnapshot } from './git.js';
 import { buildWiki } from './wiki.js';
+import { moduleIds, normalizeProjectConfig } from './project-config.js';
 import { startArchitectureJob } from './archify-jobs.js';
 
 function statusForHealth(health) {
@@ -11,11 +12,22 @@ function statusForHealth(health) {
   return 'risk';
 }
 
-export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, modelMaxTokens = null, modelTimeoutMs = null, architecture: withArchitecture = true }) {
+export async function analyzeProject({ project, registry, llm, useModel = false, commit = false, version, onProgress, modelSelection = null, modelMaxTokens = null, modelTimeoutMs = null, architecture: withArchitecture = true, enabledModules = null }) {
   if (!project?.path) throw new Error('project path is missing');
   const emit = async (stage, progress) => { if (onProgress) await onProgress({ stage, progress }); };
+  const requestedModules = Array.isArray(enabledModules) && enabledModules.length
+    ? enabledModules
+    : (Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : moduleIds());
+  const enabled = new Set(requestedModules);
+  const config = normalizeProjectConfig({
+    projectType: project.projectType,
+    tags: project.tags,
+    enabledModules: requestedModules,
+    configSource: project.configSource,
+    configUpdatedAt: project.configUpdatedAt,
+  }, { detected: { type: project.type, stack: project.stack } });
   await emit('读取项目文件', 8);
-  const scan = await scanProject(project.path, { projectId: project.id });
+  const scan = await scanProject(project.path, { projectId: project.id, enabledModules: [...enabled] });
   await emit('生成系统画像', 58);
   let model = null;
   if (useModel && llm) {
@@ -39,15 +51,16 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
   }
 
   await emit('提取规范与需求', 72);
-  const wiki = buildWiki(scan, { projectName: project.name });
-  if (useModel && llm?.enrichWiki && model?.meta?.status === 'ok') {
+  const wiki = enabled.has('wiki') ? buildWiki(scan, { projectName: project.name }) : null;
+  if (wiki && useModel && llm?.enrichWiki && model?.meta?.status === 'ok') {
     const enriched = await llm.enrichWiki(wiki, scan, { projectName: project.name, modelSelection, maxTokens: modelMaxTokens || undefined, timeoutMs: modelTimeoutMs || undefined });
     wiki.model = enriched?.meta || null;
     if (enriched?.changed) wiki.source = 'model+scan';
   }
-  await emit('构建业务 Wiki', 84);
+  if (wiki) await emit('构建业务 Wiki', 84);
   const snapshotVersion = version || (await nextVersion(project.path));
-  const queuedArchitecture = withArchitecture === false ? null : {
+  const portraitEnabled = withArchitecture !== false && enabled.has('portrait');
+  const queuedArchitecture = portraitEnabled ? {
     version: snapshotVersion,
     folder: versionFolder(snapshotVersion),
     status: 'queued',
@@ -62,7 +75,7 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     source: 'archify+agent',
     model: null,
     error: null,
-  };
+  } : null;
   await emit('写入 .arcvista 快照', 94);
   const artifacts = await writeSnapshot({
     root: project.path,
@@ -72,9 +85,10 @@ export async function analyzeProject({ project, registry, llm, useModel = false,
     wiki,
     version: snapshotVersion,
     architecture: queuedArchitecture,
+    config,
   });
   let architectureJob = null;
-  if (withArchitecture !== false) {
+  if (portraitEnabled) {
     await emit('排队生成系统架构图', 97);
     try {
       architectureJob = await startArchitectureJob({
