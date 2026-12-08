@@ -5,7 +5,9 @@ import { pool } from './db.js';
 
 const projectColumns = `
   p.id, p.slug, p.name, p.kind, p.owner_name AS ownerName,
-  p.status, p.repo_url AS repoUrl, p.stack, p.updated_at AS updatedAt,
+  p.status, p.repo_url AS repoUrl, p.stack,
+  p.project_type AS projectType, p.tags, p.enabled_modules AS enabledModules,
+  p.updated_at AS updatedAt,
   (SELECT COUNT(*) FROM requirements r WHERE r.project_id = p.id) AS requirementCount,
   (SELECT COUNT(*) FROM project_plugins pp WHERE pp.project_id = p.id) AS pluginCount,
   (SELECT COUNT(*) FROM project_plugins pp WHERE pp.project_id = p.id AND pp.state = 'enabled') AS enabledPluginCount,
@@ -338,11 +340,19 @@ function normalizeRequirement(row) {
 }
 
 function normalizeProject(row) {
-  let stack = row.stack;
-  if (typeof stack === 'string') {
-    try { stack = JSON.parse(stack); } catch { stack = []; }
-  }
-  return { ...row, stack: Array.isArray(stack) ? stack : [] };
+  const parseList = (value) => {
+    let parsed = value;
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed); } catch { parsed = []; }
+    }
+    return Array.isArray(parsed) ? parsed : [];
+  };
+  return {
+    ...row,
+    stack: parseList(row.stack),
+    tags: parseList(row.tags),
+    enabledModules: parseList(row.enabledModules),
+  };
 }
 
 export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
@@ -568,6 +578,9 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
       return reply.code(400).send({ error: 'project_slug_and_snapshot_version_required' });
     }
 
+    const projectType = project.projectType || null;
+    const projectTags = Array.isArray(project.tags) ? JSON.stringify(project.tags) : null;
+    const projectModules = Array.isArray(project.enabledModules) ? JSON.stringify(project.enabledModules) : null;
     const connection = await db.getConnection();
     try {
       await connection.beginTransaction();
@@ -576,16 +589,21 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
       if (existing.length) {
         projectId = existing[0].id;
         await connection.query(
-          `UPDATE projects SET name = ?, kind = ?, status = ?, owner_name = COALESCE(NULLIF(?, ''), owner_name), stack = ?, project_type = ?, tags = ?, enabled_modules = ?, updated_at = NOW() WHERE id = ?`,
+          `UPDATE projects SET name = ?, kind = ?, status = ?, owner_name = COALESCE(NULLIF(?, ''), owner_name), stack = ?,
+             project_type = COALESCE(?, project_type),
+             tags = COALESCE(?, tags),
+             enabled_modules = COALESCE(?, enabled_modules),
+             updated_at = NOW()
+           WHERE id = ?`,
           [
             project.name || project.slug,
             project.kind || 'unknown',
             project.status || 'idle',
             project.ownerName || '',
             JSON.stringify(project.stack || []),
-            project.projectType || null,
-            JSON.stringify(project.tags || []),
-            JSON.stringify(project.enabledModules || []),
+            projectType,
+            projectTags,
+            projectModules,
             projectId,
           ],
         );
@@ -599,9 +617,9 @@ export async function buildApp({ db = pool, logger = true, auth = true } = {}) {
             project.status || 'idle',
             project.ownerName || '',
             JSON.stringify(project.stack || []),
-            project.projectType || null,
-            JSON.stringify(project.tags || []),
-            JSON.stringify(project.enabledModules || []),
+            projectType,
+            projectTags,
+            projectModules,
           ],
         );
         projectId = inserted.insertId;

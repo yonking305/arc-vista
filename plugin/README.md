@@ -9,6 +9,9 @@ ArcVista 观界在 DSH 内的 Host 插件，独立发布为 npm 包 `dsh-arcvist
 ## 当前能力
 
 - 注册本地项目目录；
+- 导入时设置项目类型（混合型 / 纯后端 / 纯前端）与技术标签；DSH 模型根据 README 建议，用户可修改；
+- 项目详情页签右侧“模块”管理：按类型默认启用 7 / 7 / 6 个模块，项目内可增删；删除会隐藏页签并跳过对应分析；
+- 插件设置页提供只读“项目类型与模块”矩阵，数据来自 `GET /arcvista/api/config`；
 - 只读扫描：单元 / 模块 / 接口 / 规范线索 / DDD 线索 / 风险；
 - 可选调用 DSH 当前默认模型补充摘要与观察项；
 - 写入项目 `.arcvista/` 快照（profile / snapshot / manifest）；
@@ -344,8 +347,10 @@ dsh plugin --profile web add /absolute/path/to/arc-vista/plugin
 
 ```text
 GET  /arcvista/health
+GET  /arcvista/api/config                # 项目类型、模块、标签目录与默认矩阵
 GET  /arcvista/api/projects
-POST /arcvista/api/projects              { path, name? }
+POST /arcvista/api/projects              { path, name?, projectType?, tags? }
+PATCH /arcvista/api/projects/:id/config  { projectType?, tags?, enabledModules? }
 POST /arcvista/api/projects/:id/analyze  { useModel?, commit? }
 GET  /arcvista/api/projects/:id
 GET  /arcvista/api/projects/:id/snapshots

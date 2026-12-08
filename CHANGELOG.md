@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 项目类型、标签与模块配置
+
+- 导入项目时支持选择项目类型（混合型 / 纯后端 / 纯前端）与技术标签；DSH 模型根据 README 建议类型和标签，用户可修改，模型不可用时回退清单检测。
+- 三类项目拥有默认分析模块矩阵：混合型与纯后端 7 个，纯前端 6 个（不含接口清单）；概览固定启用。
+- 项目详情页签右侧新增“模块”管理弹层，可批量增删模块；删除模块会隐藏页签并跳过对应分析（系统画像、代码图谱、接口、规范、Wiki、工作流）。
+- 插件设置页新增只读“项目类型与模块”矩阵，数据来自 `GET /arcvista/api/config`。
+- 项目记录新增 `projectType / tags / enabledModules / configSource / configUpdatedAt`，旧项目首次读取时自动迁移；快照写入 `payload.config`。
+- 平台新增 `projects.project_type / tags / enabled_modules` 三列与迁移脚本，ingest 写入并在项目矩阵、详情页签展示。
+- 新增 `project-config` / 注册表 / 分析裁剪 / 平台同步测试；插件 146 个、平台 13 个测试通过。
+
 ### 系统画像改为 scoped Agent + Archify CLI
 
 - 系统画像与下钻不再由插件生成一次性 candidate，也不再强制分层布局：scoped DSH Agent 自己编写 candidate，并通过唯一的 `archify` 工具调用官方 CLI（`validate` → `deliver` / `finalize`）。

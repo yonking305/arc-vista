@@ -5,7 +5,7 @@ Node.js + Fastify + MySQL 的 ArcVista 平台 API 骨架。
 ## 能力
 
 - `GET /api/health` 健康检查；
-- `GET /api/projects` 项目列表（含最新快照摘要）；
+- `GET /api/projects` 项目列表（含最新快照摘要、项目类型、标签与启用模块）；
 - `GET /api/projects/:slug` 项目详情 + 在途需求；
 - `GET /api/projects/:slug/workflow` 项目工作流 change + 项目级月度指标；
 - `GET /api/workflow/changes?status=active|archived|all&project=<slug>&limit=100` 工作流 change 列表；
@@ -41,6 +41,12 @@ mysql -u root -p < db/migrate-requirements-sdd.sql
 
 ```bash
 mysql -u root -p < db/migrate-workflow-changes.sql
+```
+
+已有数据库新增项目类型、标签与启用模块（只需执行一次）：
+
+```bash
+mysql -u root -p < db/migrate-project-config.sql
 ```
 
 ## 测试

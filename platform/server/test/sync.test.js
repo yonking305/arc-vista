@@ -102,6 +102,37 @@ test('POST /api/sync/ingest stores project type, tags and enabled modules', asyn
   }
 });
 
+test('GET /api/projects returns parsed project type, tags and modules', async () => {
+  const db = {
+    async query(sql) {
+      if (sql.includes('FROM projects p')) {
+        return [[{
+          id: 7,
+          slug: 'acme',
+          name: 'Acme',
+          kind: '前端应用',
+          projectType: 'frontend',
+          tags: JSON.stringify(['React', 'Vite']),
+          enabledModules: JSON.stringify(['overview', 'wiki']),
+          stack: JSON.stringify([]),
+        }]];
+      }
+      return [[]];
+    },
+  };
+  const app = await buildApp({ db, logger: false, auth: false });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/projects' });
+    assert.equal(response.statusCode, 200);
+    const project = response.json().items[0];
+    assert.equal(project.projectType, 'frontend');
+    assert.deepEqual(project.tags, ['React', 'Vite']);
+    assert.deepEqual(project.enabledModules, ['overview', 'wiki']);
+  } finally {
+    await app.close();
+  }
+});
+
 test('GET snapshot detail returns parsed payload', async () => {
   const db = {
     async query(sql) {

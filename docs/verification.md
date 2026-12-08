@@ -274,3 +274,18 @@ ArcVista 插件可选读取 GitNexus 索引：
 - 浏览器验证：手动生成弹窗（模型/上下文/自定义提示词）、运行中阶段与实时耗时、完成后 15 组件富架构图、节点下钻子图与详情弹窗均正常；切换节点/版本不会串状态；扫描器补充小程序/Python 后，codespace 识别到 16 个模块，模型上下文关系显示真实模块名；模型失败时状态直接为 failed 并展示原因；设置中的输出上限（最高 384k）与超时（最高 60 分钟）会传入摘要、Wiki、架构与下钻等所有分析模型调用。
 - 截图：[plugin-archify.png](screenshots/plugin-archify.png)、[plugin-archify-drilldown.png](screenshots/plugin-archify-drilldown.png)、[plugin-codegraph.png](screenshots/plugin-codegraph.png)、[plugin-graphify-report.png](screenshots/plugin-graphify-report.png)、[plugin-compare.png](screenshots/plugin-compare.png)、[plugin-compare-report.png](screenshots/plugin-compare-report.png)、[plugin-web.png](screenshots/plugin-web.png)；
 - 插件测试 129/129 通过（Web Server token/静态资源/API 代理、fake model stream 生成、失败直报、下钻、宿主中断、HTTP 绑定、Graphify 图/报告、版本对比、README 描述、项目状态与移除保护、子插件清单/校验/安装/卸载、架构长标签/上下文限制、Archify schema/tool prompt、阶段输入/输出详情、插件直驱模型工具循环 + Archify 工具（validate/deliver/finalize、诊断迭代、命令白名单、无工具调用回退）、candidate 归一化与 viewBox 清理）；架构画布在 day/night 主题下分别验证为浅色暖纸与深色节点；浏览器版已验证项目列表、系统画像、Graphify 关系图、深链、刷新保留 token、无 token/无效 token 错误页。真实 DSH 模型输出需在应用 Host 中运行验证。
+
+## 项目类型、标签与模块配置（2026-12-08）
+
+- 自动化验证：
+  - `pnpm test`：插件 146/146、平台 13/13 通过；
+  - `pnpm check`：插件全部 `node --check` 通过；
+  - `pnpm build:web`：Vite 生产构建通过。
+- 覆盖点：
+  - 项目类型/标签归一化、默认模块矩阵、概览强制启用；
+  - 项目记录迁移（旧记录按 `type + stack` 推断一次，幂等）；
+  - `GET /api/config`、创建项目带类型/标签、`PATCH /projects/:id/config` 四种语义、`needsReanalysis`、关闭代码图谱后 `/codegraph` 409；
+  - 分析裁剪：关闭接口/规范/图谱/画像/Wiki 后对应 payload 为空，工作流关闭仍保留需求；
+  - 平台 ingest 写入 `project_type / tags / enabled_modules`，读取时解析 JSON，旧客户端缺字段时用 `COALESCE` 保留旧值；
+  - 插件同步 payload 带项目类型、标签与启用模块，仍不含本地路径/README。
+- 待人工验证：DSH 面板与浏览器版的导入弹框、模块弹层、设置矩阵、平台详情页签需要重启 DSH Host（Host half 改动不会热加载）后走一遍；自动化测试无法覆盖真实 React 渲染。

@@ -3491,7 +3491,7 @@ window.__ModuleLoader__.load({
       const [config, setConfig] = useState({
         projectType: project.projectType || 'mixed',
         tags: Array.isArray(project.tags) ? project.tags : [],
-        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview'],
+        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
       });
       const [moduleOpen, setModuleOpen] = useState(false);
       const [moduleDraft, setModuleDraft] = useState(config.enabledModules);
@@ -3562,7 +3562,7 @@ window.__ModuleLoader__.load({
         const next = {
           projectType: project.projectType || 'mixed',
           tags: Array.isArray(project.tags) ? project.tags : [],
-          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview'],
+          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'],
         };
         setConfig(next);
         setModuleDraft(next.enabledModules);

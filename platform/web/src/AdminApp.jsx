@@ -56,6 +56,16 @@ const STATUS = {
   idle: { color: 'default', text: '待接入' },
 };
 
+const PROJECT_TYPE_LABELS = {
+  mixed: '混合型',
+  backend: '纯后端',
+  frontend: '纯前端',
+};
+
+function projectTypeLabel(projectType, fallback) {
+  return PROJECT_TYPE_LABELS[projectType] || fallback || '未设置';
+}
+
 function mapProject(item) {
   return {
     ...item,
@@ -69,6 +79,9 @@ function mapProject(item) {
     coverage: item.coverage ?? 0,
     risk: item.riskCount ?? item.risk ?? 0,
     stack: item.stack || [],
+    projectType: item.projectType || null,
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    enabledModules: Array.isArray(item.enabledModules) ? item.enabledModules : [],
     status: item.status || 'idle',
   };
 }
@@ -604,13 +617,14 @@ function ProjectsPage({ projects, onOpen }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const filtered = projects.filter((project) => {
-    const matches = `${project.name} ${project.owner} ${project.kind}`.toLowerCase().includes(query.toLowerCase());
-    return matches && (status === 'all' || project.status === status);
+    const text = `${project.name} ${project.owner} ${project.kind} ${projectTypeLabel(project.projectType, '')} ${(project.tags || []).join(' ')}`.toLowerCase();
+    return text.includes(query.toLowerCase()) && (status === 'all' || project.status === status);
   });
   const columns = [
     { title: '系统', dataIndex: 'name', render: (value, project) => <><Text strong>{value}</Text><div className="table-sub">{project.kind}</div></> },
+    { title: '类型', key: 'projectType', width: 90, render: (_, project) => <Tag color="blue">{projectTypeLabel(project.projectType, project.kind)}</Tag> },
     { title: '负责人', dataIndex: 'owner', width: 100 },
-    { title: '技术栈', dataIndex: 'stack', render: (stack) => stack.slice(0, 3).map((tech) => <Tag key={tech}>{tech}</Tag>) },
+    { title: '技术栈', key: 'stack', render: (_, project) => (project.tags?.length ? project.tags : project.stack).slice(0, 3).map((tech) => <Tag key={tech}>{tech}</Tag>) },
     { title: '接入状态', key: 'sync', width: 100, render: (_, project) => syncLabel(project) },
     { title: '能力', key: 'plugins', width: 105, render: (_, project) => project.pluginCount ? <Tag color="blue">{project.enabledPluginCount}/{project.pluginCount}</Tag> : <Tag>未配置</Tag> },
     { title: '最近同步', dataIndex: 'lastSnapshotAt', width: 140, render: formatTime },
@@ -873,6 +887,11 @@ function ProjectDetail({ project, onBack }) {
     return () => { alive = false; };
   }, [project.slug, tab, workflowRetry]);
   const payload = snapshot?.payload || null;
+  const config = detail || project;
+  const enabledModules = Array.isArray(config.enabledModules) && config.enabledModules.length ? config.enabledModules : null;
+  const showModule = (id) => !enabledModules || enabledModules.includes(id);
+  const typeLabel = projectTypeLabel(config.projectType, config.kind);
+  const tags = config.tags?.length ? config.tags : (config.stack || []);
   const current = snapshots.find((item) => item.version === version);
   const modules = payload?.modules || [];
   const endpoints = payload?.endpoints || [];
@@ -1037,13 +1056,25 @@ function ProjectDetail({ project, onBack }) {
         )
         : <Card><div className="wf-spin"><Spin /></div></Card>;
 
+  const tabItems = [
+    { key: 'overview', label: '概览', children: overview },
+    ...(showModule('portrait') ? [{ key: 'modules', label: '系统画像', children: modulesTab }] : []),
+    ...(showModule('endpoints') ? [{ key: 'endpoints', label: '接口清单', children: endpointsTab }] : []),
+    ...(showModule('conventions') ? [{ key: 'conventions', label: '规范', children: conventionsTab }] : []),
+    ...(showModule('wiki') ? [{ key: 'wiki', label: '业务 Wiki', children: wikiTab }] : []),
+    ...(showModule('workflow') ? [{ key: 'workflow', label: '工作流', children: workflowTab }] : []),
+  ];
+  useEffect(() => {
+    if (!tabItems.some((item) => item.key === tab)) setTab('overview');
+  }, [detail?.enabledModules, tab]);
+
   return (
     <div className="page-stack">
       <Button type="link" onClick={onBack} className="back-button">← 返回项目列表</Button>
       <Card>
         <div className="detail-head">
           <div>
-            <Space size={6} wrap><Tag color="blue">{project.kind}</Tag>{project.stack.slice(0, 4).map((tech) => <Tag key={tech}>{tech}</Tag>)}</Space>
+            <Space size={6} wrap><Tag color="blue">{typeLabel}</Tag>{tags.slice(0, 4).map((tech) => <Tag key={tech}>{tech}</Tag>)}</Space>
             <Title level={2} style={{ margin: '12px 0 4px' }}>{project.name}</Title>
             <Text type="secondary">{project.owner} · {syncLabel(project)} · 最近同步 {formatTime(project.lastSnapshotAt)}</Text>
           </div>
@@ -1053,14 +1084,7 @@ function ProjectDetail({ project, onBack }) {
           </Space>
         </div>
       </Card>
-      {loading ? <Card><Spin /></Card> : <Tabs activeKey={tab} onChange={setTab} items={[
-        { key: 'overview', label: '概览', children: overview },
-        { key: 'modules', label: '系统画像', children: modulesTab },
-        { key: 'endpoints', label: '接口清单', children: endpointsTab },
-        { key: 'conventions', label: '规范', children: conventionsTab },
-        { key: 'wiki', label: '业务 Wiki', children: wikiTab },
-        { key: 'workflow', label: '工作流', children: workflowTab },
-      ]} />}
+      {loading ? <Card><Spin /></Card> : <Tabs activeKey={tab} onChange={setTab} items={tabItems} />}
     </div>
   );
 }

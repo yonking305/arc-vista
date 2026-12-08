@@ -776,6 +776,9 @@ test('sync sends metadata without local paths or README content', async () => {
     assert.equal(response.status, 200);
     assert.equal(received.project.slug, 'acme');
     assert.equal(received.project.path, undefined);
+    assert.equal(received.project.projectType, 'mixed');
+    assert.ok(received.project.enabledModules.includes('overview'));
+    assert.ok(Array.isArray(received.project.tags));
     assert.equal(received.snapshot.payload.readme, null);
     assert.equal(received.snapshot.payload.git, null);
     assert.equal(received.requirements.length, 1);

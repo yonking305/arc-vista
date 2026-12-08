@@ -13,7 +13,10 @@ projects 1 ─── n snapshots
 |---|---|
 | `slug` | 项目唯一标识，平台 URL / 同步使用 |
 | `name` | 展示名 |
-| `kind` | 多项目组合 / 单体 + 小程序 / 后端微服务… |
+| `kind` | 扫描识别的项目形态（多项目组合 / 后端服务 / 前端应用…） |
+| `project_type` | 用户确认的项目类型：`mixed` / `backend` / `frontend`；旧数据为 `NULL` 时前端回退 `kind` |
+| `tags` | 用户选择的技术标签 JSON 数组（如 `["React","Vite"]`） |
+| `enabled_modules` | 该项目启用的分析模块 id JSON 数组；`NULL` 时视为全部 |
 | `owner_name` | 负责人显示名 |
 | `status` | `ok` / `warn` / `risk` / `idle` |
 | `repo_url` | 可选；平台不存代码 |
@@ -29,7 +32,7 @@ projects 1 ─── n snapshots
 | `commit_sha` | 快照提交短哈希 |
 | `file_path` | 项目内 `.arcvista/...` 路径（仅引用） |
 | `health` / `endpoint_count` / `module_count` / `risk_count` / `coverage` | 对比用的摘要指标 |
-| `payload` | 扩展 JSON；后续可存模块/端点摘要 |
+| `payload` | 扩展 JSON；包含 `units / modules / endpoints / map / risks / wiki` 等，以及分析时的 `config`（项目类型、标签、启用模块） |
 
 ## requirements
 
