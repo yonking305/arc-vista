@@ -233,6 +233,13 @@ window.__ModuleLoader__.load({
       .av-page .av-module-foot > span { flex:1; }
       .av-page .av-reanalysis { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
       .av-page .av-config-dialog { width:min(620px,92vw); padding:20px; background:var(--av-panel); border:1px solid var(--av-line); }
+      .av-page .av-confirm-dialog { width:min(460px,92vw); padding:22px; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 24px 60px rgba(0,0,0,.28); }
+      .av-page .av-confirm-dialog.danger { border-color:rgba(181,86,63,.55); }
+      .av-page .av-confirm-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 28px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-confirm-message { margin:14px 0 0; color:var(--av-ink-2); font:12px/1.7 var(--av-sans); }
+      .av-page .av-confirm-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+      .av-page .av-confirm-foot .av-btn.danger { background:var(--av-danger); border-color:var(--av-danger); color:#fff; }
+      .av-page .av-confirm-foot .av-btn.danger:disabled { opacity:.55; }
       .av-page .av-config-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
       .av-page .av-config-head h2 { margin:2px 0 0; color:var(--av-ink); font:400 26px/1.1 var(--av-serif); }
       .av-page .av-config-body { display:grid; gap:16px; }
@@ -1774,6 +1781,26 @@ window.__ModuleLoader__.load({
       if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, tr('需关注','Watch'));
       if (project.latestVersion) return h('span', { className: 'av-tag ok' }, tr('已接入','Connected'));
       return h('span', { className: 'av-tag' }, tr('待同步','Not synced'));
+    }
+
+    function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, danger = false, busy = false, onConfirm, onCancel }) {
+      if (!open) return null;
+      return h('div', {
+        className: 'av-folder-scrim',
+        onMouseDown: (event) => { if (event.target === event.currentTarget && !busy) onCancel?.(); },
+      }, h('section', {
+        className: `av-confirm-dialog ${danger ? 'danger' : ''}`,
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': title,
+      },
+        h('div', { className: 'av-confirm-head' },
+          h('div', { className: 'av-kicker' }, 'ARCVISTA'),
+          h('h2', null, title)),
+        h('p', { className: 'av-confirm-message' }, message),
+        h('div', { className: 'av-confirm-foot' },
+          h('button', { className: 'av-btn', type: 'button', disabled: busy, onClick: () => onCancel?.() }, cancelLabel || tr('取消', 'Cancel')),
+          h('button', { className: `av-btn ${danger ? 'danger' : 'primary'}`, type: 'button', disabled: busy, onClick: () => onConfirm?.() }, busy ? tr('处理中…', 'Working…') : (confirmLabel || tr('确认', 'Confirm'))))));
     }
 
     function typeFromDetection(detection) {
@@ -3545,6 +3572,7 @@ window.__ModuleLoader__.load({
       const [configDraftTags, setConfigDraftTags] = useState(config.tags);
       const [configTagInput, setConfigTagInput] = useState('');
       const [configSaving, setConfigSaving] = useState(false);
+      const [typeConfirmOpen, setTypeConfirmOpen] = useState(false);
       const [configError, setConfigError] = useState('');
       const [workflowData, setWorkflowData] = useState(null);
       const [workflowLoading, setWorkflowLoading] = useState(tab === 'workflow');
@@ -3837,10 +3865,11 @@ window.__ModuleLoader__.load({
         setConfigOpen(true);
       };
 
-      const saveConfig = async () => {
+      const saveConfig = async (skipTypeConfirm = false) => {
         if (configSaving) return;
         const typeChanged = configDraftType !== config.projectType;
-        if (typeChanged && !window.confirm(tr('将按新类型重置模块配置，是否继续？', 'Changing the project type resets the module configuration. Continue?'))) return;
+        if (typeChanged && !skipTypeConfirm) { setTypeConfirmOpen(true); return; }
+        setTypeConfirmOpen(false);
         setConfigSaving(true); setConfigError('');
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/config`, {
@@ -4794,6 +4823,16 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn', type: 'button', disabled: configSaving, onClick: () => setConfigOpen(false) }, tr('取消', 'Cancel')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: configSaving, onClick: saveConfig }, configSaving ? tr('保存中…', 'Saving…') : tr('保存', 'Save'))))));
 
+      const typeConfirmDialog = typeConfirmOpen ? h(ConfirmDialog, {
+        open: true,
+        title: tr('修改项目类型？', 'Change project type?'),
+        message: tr('将按新类型重置模块配置，当前项目里手动增删的模块会被覆盖。是否继续？', 'Changing the type resets the module configuration and overwrites manual module changes. Continue?'),
+        confirmLabel: tr('继续', 'Continue'),
+        busy: configSaving,
+        onConfirm: () => { setTypeConfirmOpen(false); saveConfig(true); },
+        onCancel: () => { if (!configSaving) setTypeConfirmOpen(false); },
+      }) : null;
+
       return h('div', null,
         h('div', { className: 'av-project-head' },
           h('div', null,
@@ -4866,7 +4905,7 @@ window.__ModuleLoader__.load({
           tr(`已启用 ${reanalysis.length} 个模块，需要重新分析补齐数据。`, `${reanalysis.length} module(s) enabled; re-analyze to fill their data.`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setReanalysis([]); analyze(); } }, tr('立即分析', 'Analyze now')),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setReanalysis([]) }, tr('稍后', 'Later'))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, workflowDrawerEl, workflowLightboxEl);
+        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, typeConfirmDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const PageStyle = () => h('style', { key: 'av-css' }, css);
@@ -4890,6 +4929,7 @@ window.__ModuleLoader__.load({
       const [subpluginPlatform, setSubpluginPlatform] = useState({ url: '', online: false, error: null });
       const [subpluginJob, setSubpluginJob] = useState(null);
       const [uninstalling, setUninstalling] = useState('');
+      const [uninstallTarget, setUninstallTarget] = useState(null);
       const [subpluginError, setSubpluginError] = useState('');
       const [frontendCheck, setFrontendCheck] = useState({ status: 'idle', message: '' });
       const [subpluginsOnboarded, setSubpluginsOnboarded] = useState(() => window.localStorage.getItem('arcvista.subpluginsOnboarded') === '1');
@@ -5593,12 +5633,13 @@ window.__ModuleLoader__.load({
         setSubpluginsOnboarded(true);
         setPluginsOpen(false);
       };
-      const uninstallSubplugin = async (plugin) => {
-        const legacy = plugin.source === 'legacy';
-        const message = legacy
-          ? tr(`隐藏 ${plugin.name} 的旧内置版本？不会删除源码，之后可从平台重新安装。`, `Hide the legacy ${plugin.name} asset? Source files are kept and you can reinstall from the platform.`)
-          : tr(`卸载 ${plugin.name}？会移除本地安装目录${plugin.kind === 'dsh-bundle' ? '和 DSH profile 中的 bundle' : ''}，之后可从平台重新安装。`, `Uninstall ${plugin.name}? Its local install directory${plugin.kind === 'dsh-bundle' ? ' and the profile bundle' : ''} will be removed; you can reinstall from the platform.`);
-        if (!window.confirm(message)) return;
+      const requestUninstall = (plugin) => {
+        setSubpluginError('');
+        setUninstallTarget(plugin);
+      };
+      const confirmUninstall = async () => {
+        const plugin = uninstallTarget;
+        if (!plugin || uninstalling) return;
         setUninstalling(plugin.id); setSubpluginError('');
         try {
           const response = await fetch('/arcvista/api/subplugins/uninstall', {
@@ -5616,8 +5657,23 @@ window.__ModuleLoader__.load({
           setSubpluginError(String(failure?.message || failure));
         } finally {
           setUninstalling('');
+          setUninstallTarget(null);
         }
       };
+      const uninstallDialog = uninstallTarget ? h(ConfirmDialog, {
+        open: true,
+        title: uninstallTarget.source === 'legacy'
+          ? tr(`隐藏 ${uninstallTarget.name}？`, `Hide ${uninstallTarget.name}?`)
+          : tr(`卸载 ${uninstallTarget.name}？`, `Uninstall ${uninstallTarget.name}?`),
+        message: uninstallTarget.source === 'legacy'
+          ? tr('会隐藏旧内置版本，不会删除源码；之后可从平台重新安装。', 'The legacy asset will be hidden and its source kept; you can reinstall from the platform.')
+          : tr(`会移除本地安装目录${uninstallTarget.kind === 'dsh-bundle' ? '和 DSH profile 中的 bundle' : ''}，之后可从平台重新安装。`, `Its local install directory${uninstallTarget.kind === 'dsh-bundle' ? ' and the profile bundle' : ''} will be removed; you can reinstall from the platform.`),
+        confirmLabel: uninstallTarget.source === 'legacy' ? tr('隐藏', 'Hide') : tr('卸载', 'Uninstall'),
+        danger: uninstallTarget.source !== 'legacy',
+        busy: uninstalling === uninstallTarget.id,
+        onConfirm: confirmUninstall,
+        onCancel: () => { if (!uninstalling) setUninstallTarget(null); },
+      }) : null;
       const missingPlugins = subplugins.filter((plugin) => !plugin.installed);
       const installRunning = subpluginJob?.status === 'running';
       const canInstall = Boolean(subpluginPlatform?.online) && !installRunning;
@@ -5666,7 +5722,7 @@ window.__ModuleLoader__.load({
                   className: 'av-btn sm danger',
                   type: 'button',
                   disabled: Boolean(uninstalling) || installRunning,
-                  onClick: () => uninstallSubplugin(plugin),
+                  onClick: () => requestUninstall(plugin),
                 }, uninstalling === plugin.id ? tr('卸载中…','Removing…') : tr('卸载','Uninstall'))
                 : null,
               (!plugin.installed || plugin.updateAvailable || failed) ? h('button', {
@@ -5692,7 +5748,7 @@ window.__ModuleLoader__.load({
               : tr('前端地址暂不可用，无法下载子插件','The package URL is unavailable; subplugins cannot be downloaded')),
           h('span', null, subpluginError || subpluginPlatform?.error || tr('请在设置中配置前端地址，并确认 platform/web 已部署 plugins/ 目录。','Configure the Web URL and make sure platform/web deploys plugins/.')),
           h('div', { className: 'av-plugin-onboard-actions' }, h('button', { className: 'av-btn sm', type: 'button', disabled: frontendCheck.status === 'checking', onClick: checkFrontend }, frontendCheck.status === 'checking' ? tr('检测中…','Checking…') : tr('检测前端','Check frontend')), h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setSettingsOpen(true); setPluginsOpen(false); } }, tr('去设置','Settings')), frontendCheck.message ? h('span', { className: `av-url-status ${frontendCheck.status}` }, frontendCheck.message) : null)) : null,
-        h('div', { className: 'av-plugin-grid' }, pluginCards)));
+        h('div', { className: 'av-plugin-grid' }, pluginCards), uninstallDialog));
 
       const settingsView = h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' },
         h(TopBar, { projectName: tr('设置', 'Settings'), query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => setSettingsOpen(false), onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }),
