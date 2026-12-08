@@ -202,7 +202,7 @@ ArcVista 插件端的模块包括：
 - 插件用 `llm.stream` 把系统提示词、事实包和唯一的 `archify` 工具 schema 发给当前模型；
 - 模型在流里发起 `archify` 工具调用（`candidate` + `command`：`validate` / `deliver` / `finalize`，下钻另带 `detail`）；
 - 插件执行官方 Archify CLI、落盘 `candidate.json`/`architecture.html`/`detail.json`，把紧凑诊断作为 tool result 回填，模型据此继续调用；
-- 最多 8 轮，受架构模型总时长约束；`reasoningEffort` 未指定时默认 `off`，避免思考占用全部输出预算；
+- 最多 8 轮，受架构模型总时长约束；只有模型选择里显式指定了 `reasoningEffort` 才传入，否则沿用 DSH/provider 的默认值；
 - 如果模型没有完成工具循环，插件回退到扫描事实生成的确定性候选（`source: scan-fallback`），状态保留失败原因；
 
 ![系统架构](https://raw.githubusercontent.com/yonking305/arc-vista/main/docs/screenshots/plugin-archify.png)

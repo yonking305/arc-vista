@@ -47,7 +47,7 @@ async function streamOnce({ llm, selection, prompt, messages, tools, maxTokens, 
   const stream = llm.stream({
     provider: selection.provider,
     model: selection.model,
-    reasoningEffort: selection.reasoningEffort || 'off',
+    ...(selection.reasoningEffort ? { reasoningEffort: selection.reasoningEffort } : {}),
     system: prompt.system,
     messages,
     tools,
