@@ -297,7 +297,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           ok: true,
           name: 'ArcVista',
           cn: '观界',
-          version: '1.0.0',
+          version: '1.0.3',
           architectureApi: 3,
           dataDir,
           model: selection ? { provider: selection.provider, model: selection.model } : null,

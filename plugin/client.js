@@ -4842,7 +4842,7 @@ window.__ModuleLoader__.load({
       const [pluginsOpen, setPluginsOpen] = useState(initialViewRef.current.page === 'plugins');
       const viewRestoredRef = useRef(initialViewRef.current.page !== 'detail');
       const [refreshToken, setRefreshToken] = useState(0);
-      const [pluginVersion, setPluginVersion] = useState('1.0.1');
+      const [pluginVersion, setPluginVersion] = useState('1.0.3');
       const [subplugins, setSubplugins] = useState([]);
       const [subpluginsLoaded, setSubpluginsLoaded] = useState(false);
       const [subpluginPlatform, setSubpluginPlatform] = useState({ url: '', online: false, error: null });
@@ -5500,7 +5500,7 @@ window.__ModuleLoader__.load({
         h('p', { className: 'av-settings-warning', style: { marginTop: 10 } }, tr('只读。标签可在导入或项目信息中修改。', 'Read-only. Tags can be changed during import or in project info.')),
       ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
-        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.1'),
+        h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.3'),
         h('p', null, tr('本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。', 'A local-first system observatory. The plugin runs in DSH; the platform gathers metadata.')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('数据目录', 'Data dir')), h('b', null, '~/.dsh/arcvista')),
         h('div', { className: 'av-stat-row' }, h('span', null, tr('快照', 'Snapshots')), h('b', null, String(stats.snapshots)))));
