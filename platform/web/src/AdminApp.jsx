@@ -464,6 +464,462 @@ function RiskList({ items }) {
   );
 }
 
+/* 业务流程（process）只读：快照 payload.process 的结构见 docs/superpowers/specs/2026-12-08-arcvista-process-design.md */
+const PROCESS_STAGES = [
+  { key: 'trigger', label: '触发' },
+  { key: 'validate', label: '校验' },
+  { key: 'process', label: '领域处理' },
+  { key: 'persist', label: '数据变更' },
+  { key: 'notify', label: '通知' },
+  { key: 'respond', label: '响应' },
+];
+const PROCESS_STAGE_LABELS = Object.fromEntries(PROCESS_STAGES.map((stage) => [stage.key, stage.label]));
+
+const PROCESS_NODE_TYPES = {
+  start: { label: '起点', color: 'green', fill: '#effaf3', stroke: '#12b76a', text: '#066647' },
+  step: { label: '步骤', color: 'default', fill: '#ffffff', stroke: '#cbd5e1', text: '#1f2937' },
+  decision: { label: '判断', color: 'gold', fill: '#fff9ec', stroke: '#f59e0b', text: '#92400e' },
+  end: { label: '结束', color: 'purple', fill: '#eef2ff', stroke: '#6366f1', text: '#3730a3' },
+  subflow: { label: '子流程', color: 'cyan', fill: '#f7f3ff', stroke: '#8b5cf6', text: '#5b21b6', dashed: true },
+};
+
+const PROCESS_FLOW_STATUS = {
+  idle: { label: '未生成', color: 'default' },
+  queued: { label: '排队中', color: 'blue' },
+  running: { label: '生成中', color: 'processing' },
+  ready: { label: '已就绪', color: 'green' },
+  failed: { label: '生成失败', color: 'red' },
+  interrupted: { label: '已中断', color: 'orange' },
+};
+
+const PROCESS_REQUIREMENT_KINDS = {
+  rule: { label: '规则', color: 'blue' },
+  expectation: { label: '期望', color: 'cyan' },
+  question: { label: '待确认', color: 'orange' },
+};
+
+const PROCESS_EDGE_STYLES = {
+  normal: { color: '#94a3b8' },
+  failure: { color: '#d92d20' },
+  async: { color: '#7c3aed' },
+};
+
+const PROCESS_NODE_WIDTH = 176;
+const PROCESS_NODE_HEIGHT = 62;
+const PROCESS_COL_GAP = 72;
+const PROCESS_ROW_GAP = 30;
+const PROCESS_PAD_X = 18;
+const PROCESS_PAD_TOP = 64;
+const PROCESS_PAD_BOTTOM = 20;
+
+function processNodeType(value) {
+  return PROCESS_NODE_TYPES[value] || PROCESS_NODE_TYPES.step;
+}
+
+function processFlowTag(status) {
+  const meta = PROCESS_FLOW_STATUS[status] || { label: '未知', color: 'default' };
+  return <Tag color={meta.color}>{meta.label}</Tag>;
+}
+
+function processBusinessStatus(business) {
+  if (business?.flowStatus) return business.flowStatus;
+  const nodes = business?.graph?.nodes;
+  return Array.isArray(nodes) && nodes.length ? 'ready' : 'idle';
+}
+
+function processRequirementTotal(graph) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+  return nodes.reduce((total, node) => total + (Array.isArray(node?.requirements) ? node.requirements.length : 0), 0);
+}
+
+function splitProcessTitle(value, perLine, maxLines) {
+  const text = String(value || '').trim();
+  if (!text) return ['未命名节点'];
+  const chars = [...text];
+  if (chars.length <= perLine) return [text];
+  const lines = [];
+  for (let index = 0; index < chars.length && lines.length < maxLines; index += perLine) {
+    lines.push(chars.slice(index, index + perLine).join(''));
+  }
+  if (chars.length > perLine * maxLines) {
+    lines[lines.length - 1] = `${chars.slice(perLine * (maxLines - 1), perLine * maxLines - 1).join('')}…`;
+  }
+  return lines;
+}
+
+function processStageColumns(graph) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+  const buckets = new Map(PROCESS_STAGES.map((stage) => [stage.key, []]));
+  const extras = [];
+  nodes.forEach((node, index) => {
+    if (!node || typeof node !== 'object') return;
+    const stage = typeof node.stage === 'string' && node.stage ? node.stage : 'process';
+    if (!buckets.has(stage)) {
+      buckets.set(stage, []);
+      extras.push(stage);
+    }
+    buckets.get(stage).push({ ...node, id: node.id || `node-${index}` });
+  });
+  return [...PROCESS_STAGES.map((stage) => stage.key), ...extras]
+    .map((key) => ({ key, label: PROCESS_STAGE_LABELS[key] || key, nodes: buckets.get(key) || [] }));
+}
+
+function processEdgeGeometry(edge, source, target) {
+  const kind = PROCESS_EDGE_STYLES[edge.kind] ? edge.kind : 'normal';
+  const sourceX = source.x + source.w;
+  const sourceY = source.y + source.h / 2;
+  const forward = target.x > source.x + source.w * 0.5;
+  let targetX;
+  let targetY;
+  let control1;
+  let control2;
+  if (forward) {
+    targetX = target.x;
+    targetY = target.y + target.h / 2;
+    const bend = Math.max(32, (targetX - sourceX) * 0.45);
+    control1 = [sourceX + bend, sourceY];
+    control2 = [targetX - bend, targetY];
+  } else {
+    targetX = target.x + target.w;
+    targetY = target.y + target.h / 2;
+    control1 = [sourceX + 40, sourceY];
+    control2 = [targetX + 40, targetY];
+  }
+  const rawLabel = typeof edge.label === 'string' ? edge.label.trim() : '';
+  const label = [...rawLabel].length > 6 ? `${[...rawLabel].slice(0, 6).join('')}…` : rawLabel;
+  return {
+    id: edge.id || `${edge.from}-${edge.to}`,
+    from: edge.from,
+    to: edge.to,
+    kind,
+    color: PROCESS_EDGE_STYLES[kind].color,
+    path: `M ${sourceX} ${sourceY} C ${control1[0]} ${control1[1]}, ${control2[0]} ${control2[1]}, ${targetX} ${targetY}`,
+    label: label || null,
+    labelX: (sourceX + 3 * control1[0] + 3 * control2[0] + targetX) / 8,
+    labelY: (sourceY + 3 * control1[1] + 3 * control2[1] + targetY) / 8,
+    labelWidth: label ? Math.min(96, [...label].length * 10 + 12) : 0,
+  };
+}
+
+function processGraphLayout(graph) {
+  const columns = processStageColumns(graph);
+  const positions = new Map();
+  const nodes = [];
+  let maxRows = 1;
+  columns.forEach((column, columnIndex) => {
+    column.x = PROCESS_PAD_X + columnIndex * (PROCESS_NODE_WIDTH + PROCESS_COL_GAP);
+    maxRows = Math.max(maxRows, column.nodes.length);
+    column.nodes.forEach((node, rowIndex) => {
+      const item = {
+        id: node.id,
+        node,
+        x: column.x,
+        y: PROCESS_PAD_TOP + rowIndex * (PROCESS_NODE_HEIGHT + PROCESS_ROW_GAP),
+        w: PROCESS_NODE_WIDTH,
+        h: PROCESS_NODE_HEIGHT,
+      };
+      positions.set(item.id, item);
+      nodes.push(item);
+    });
+  });
+  const edges = (Array.isArray(graph?.edges) ? graph.edges : [])
+    .filter((edge) => edge && edge.from !== edge.to && positions.has(edge.from) && positions.has(edge.to))
+    .map((edge) => processEdgeGeometry(edge, positions.get(edge.from), positions.get(edge.to)));
+  return {
+    width: PROCESS_PAD_X * 2 + columns.length * (PROCESS_NODE_WIDTH + PROCESS_COL_GAP) - PROCESS_COL_GAP,
+    height: PROCESS_PAD_TOP + maxRows * (PROCESS_NODE_HEIGHT + PROCESS_ROW_GAP) - PROCESS_ROW_GAP + PROCESS_PAD_BOTTOM,
+    columns,
+    nodes,
+    edges,
+    positions,
+  };
+}
+
+function ProcessNode({ item, selected, onSelect }) {
+  const meta = processNodeType(item.node.type);
+  const isDecision = item.node.type === 'decision';
+  const pill = item.node.type === 'start' || item.node.type === 'end';
+  const lines = splitProcessTitle(item.node.title, isDecision ? 8 : 11, 2);
+  const centerX = item.x + item.w / 2;
+  const centerY = item.y + item.h / 2;
+  const shapeProps = {
+    fill: meta.fill,
+    stroke: selected ? '#1d4ed8' : meta.stroke,
+    strokeWidth: selected ? 2.4 : 1.4,
+    strokeDasharray: meta.dashed ? '5 4' : undefined,
+  };
+  return (
+    <g onClick={() => onSelect(item.id)} style={{ cursor: 'pointer' }}>
+      <title>{`${item.node.title || '未命名节点'}${item.node.detail ? `\n${item.node.detail}` : ''}`}</title>
+      {selected ? (
+        <rect
+          x={item.x - 3}
+          y={item.y - 3}
+          width={item.w + 6}
+          height={item.h + 6}
+          rx={pill ? (item.h + 6) / 2 : 11}
+          fill="none"
+          stroke="#1d4ed8"
+          strokeWidth={1}
+          strokeDasharray="4 3"
+          opacity={0.7}
+        />
+      ) : null}
+      {isDecision ? (
+        <polygon points={`${centerX},${item.y + 2} ${item.x + item.w - 4},${centerY} ${centerX},${item.y + item.h - 2} ${item.x + 4},${centerY}`} {...shapeProps} />
+      ) : (
+        <rect x={item.x} y={item.y} width={item.w} height={item.h} rx={pill ? item.h / 2 : 9} {...shapeProps} />
+      )}
+      {isDecision ? (
+        <>
+          <text x={centerX} y={centerY + (lines.length > 1 ? -2 : 4)} textAnchor="middle" fontSize="11" fontWeight="600" fill={meta.text}>{lines[0]}</text>
+          {lines[1] ? <text x={centerX} y={centerY + 14} textAnchor="middle" fontSize="11" fontWeight="600" fill={meta.text}>{lines[1]}</text> : null}
+        </>
+      ) : pill ? (
+        <>
+          <text x={centerX} y={centerY + (lines.length > 1 ? -2 : 4)} textAnchor="middle" fontSize="12" fontWeight="600" fill={meta.text}>{lines[0]}</text>
+          {lines[1] ? <text x={centerX} y={centerY + 14} textAnchor="middle" fontSize="12" fontWeight="600" fill={meta.text}>{lines[1]}</text> : null}
+        </>
+      ) : (
+        <>
+          <text x={item.x + 10} y={item.y + 15} fontSize="9" fontWeight="600" letterSpacing=".06em" fill={meta.stroke}>{meta.label}</text>
+          <text x={item.x + 10} y={item.y + (lines.length > 1 ? 35 : 40)} fontSize="12" fontWeight="600" fill={meta.text}>{lines[0]}</text>
+          {lines[1] ? <text x={item.x + 10} y={item.y + 49} fontSize="12" fontWeight="600" fill={meta.text}>{lines[1]}</text> : null}
+        </>
+      )}
+    </g>
+  );
+}
+
+function ProcessGraph({ layout, selectedId, onSelect }) {
+  return (
+    <div className="bp-canvas">
+      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} role="img" aria-label="业务流程图">
+        <defs>
+          {Object.entries(PROCESS_EDGE_STYLES).map(([kind, style]) => (
+            <marker key={kind} id={`bp-arrow-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill={style.color} />
+            </marker>
+          ))}
+        </defs>
+        {layout.columns.map((column) => (
+          <g key={column.key}>
+            <rect x={column.x - 10} y={4} width={PROCESS_NODE_WIDTH + 20} height={layout.height - 12} rx={12} fill="#fbfcfe" stroke="#eef1f6" />
+            <text x={column.x + PROCESS_NODE_WIDTH / 2} y={26} textAnchor="middle" fontSize="12" fontWeight="600" fill="#1d4ed8">{column.label}</text>
+            <text x={column.x + PROCESS_NODE_WIDTH / 2} y={43} textAnchor="middle" fontSize="10" fill="#98a2b3">{column.nodes.length ? `${column.nodes.length} 个节点` : '—'}</text>
+          </g>
+        ))}
+        {layout.edges.map((edge) => {
+          const dimmed = Boolean(selectedId) && edge.from !== selectedId && edge.to !== selectedId;
+          return (
+            <g key={edge.id} opacity={dimmed ? 0.35 : 1}>
+              <path
+                d={edge.path}
+                fill="none"
+                stroke={edge.color}
+                strokeWidth={edge.kind === 'normal' ? 1.4 : 1.7}
+                strokeDasharray={edge.kind === 'async' ? '6 4' : undefined}
+                markerEnd={`url(#bp-arrow-${edge.kind})`}
+              />
+              {edge.label ? (
+                <g>
+                  <rect x={edge.labelX - edge.labelWidth / 2} y={edge.labelY - 8} width={edge.labelWidth} height={16} rx={4} fill="#ffffff" />
+                  <text x={edge.labelX} y={edge.labelY + 3.5} textAnchor="middle" fontSize="10" fill={edge.color}>{edge.label}</text>
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
+        {layout.nodes.map((item) => (
+          <ProcessNode key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function ProcessGraphLegend() {
+  return (
+    <div className="bp-legend">
+      {Object.entries(PROCESS_NODE_TYPES).map(([key, meta]) => (
+        <span key={key}><i className={`bp-mark is-${key}`} />{meta.label}</span>
+      ))}
+      <span><i className="bp-line" />正常</span>
+      <span><i className="bp-line is-failure" />失败</span>
+      <span><i className="bp-line is-async" />异步</span>
+      <span className="bp-legend-hint">画布较宽时可横向滚动查看</span>
+    </div>
+  );
+}
+
+function ProcessPanel({ process }) {
+  const [businessId, setBusinessId] = useState(null);
+  const [nodeId, setNodeId] = useState(null);
+  const businesses = Array.isArray(process?.businesses) ? process.businesses.filter((item) => item && typeof item === 'object') : [];
+  const business = businesses.find((item) => item.id === businessId) || businesses[0] || null;
+  const graph = business?.graph || null;
+  const layout = useMemo(() => processGraphLayout(graph), [graph]);
+  const selected = nodeId ? layout.positions.get(nodeId) || null : null;
+  const totalNodes = businesses.reduce((total, item) => total + (item.nodeCount ?? (Array.isArray(item.graph?.nodes) ? item.graph.nodes.length : 0)), 0);
+  const totalRequirements = businesses.reduce((total, item) => total + (item.requirementCount ?? processRequirementTotal(item.graph)), 0);
+  const readyBusinesses = businesses.filter((item) => processBusinessStatus(item) === 'ready').length;
+
+  if (!businesses.length) {
+    return (
+      <Card>
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={(
+            <Space direction="vertical" size={2}>
+              <Text strong>该项目还没有识别业务流程</Text>
+              <Text type="secondary" className="bp-empty-note">在 ArcVista 插件端「业务流程」中识别业务域并同步快照后，这里会显示只读流程图。</Text>
+            </Space>
+          )}
+        />
+      </Card>
+    );
+  }
+
+  const businessStatus = processBusinessStatus(business);
+  const domainPaths = Array.isArray(business.domainPaths) ? business.domainPaths.filter(Boolean) : [];
+  const nodeMeta = selected ? processNodeType(selected.node.type) : null;
+  const stageLabel = selected ? (PROCESS_STAGE_LABELS[selected.node.stage] || selected.node.stage || '未分组') : '';
+  const evidence = selected && Array.isArray(selected.node.evidence) ? selected.node.evidence.filter(Boolean) : [];
+  const requirements = selected && Array.isArray(selected.node.requirements) ? selected.node.requirements.filter(Boolean) : [];
+
+  return (
+    <div className="detail-stack">
+      <Row gutter={[16, 16]}>
+        {[
+          ['业务', process?.businessCount ?? businesses.length, ''],
+          ['已生成流程图', readyBusinesses, ''],
+          ['候选业务', process?.candidateCount ?? 0, ''],
+          ['需求条目', totalRequirements, ''],
+        ].map(([label, value, kind]) => (
+          <Col key={label} xs={12} md={8} xl={6}>
+            <Card size="small"><Statistic title={label} value={value} valueStyle={kind === 'risk' ? { color: '#cf1322' } : undefined} /></Card>
+          </Col>
+        ))}
+      </Row>
+      <div className="bp-shell">
+        <Card size="small" className="bp-list-card" title="业务列表" extra={<Text type="secondary" className="bp-list-note">{businesses.length} 个 · 共 {totalNodes} 节点</Text>}>
+          <div className="bp-list">
+            {businesses.map((item) => {
+              const active = business?.id === item.id;
+              const status = processBusinessStatus(item);
+              const nodeCount = item.nodeCount ?? (Array.isArray(item.graph?.nodes) ? item.graph.nodes.length : 0);
+              const requirementCount = item.requirementCount ?? processRequirementTotal(item.graph);
+              return (
+                <button
+                  key={item.id || item.name}
+                  type="button"
+                  className={`bp-biz${active ? ' is-active' : ''}`}
+                  onClick={() => { setBusinessId(item.id); setNodeId(null); }}
+                >
+                  <span className="bp-biz-head">
+                    <span className="bp-biz-name" title={item.name || item.id}>{item.name || item.id || '未命名业务'}</span>
+                    {processFlowTag(status)}
+                  </span>
+                  <span className="bp-biz-summary">{item.summary || '暂无业务说明'}</span>
+                  <span className="bp-biz-meta">
+                    <span>{nodeCount} 节点</span>
+                    <span>{requirementCount} 需求</span>
+                    {item.revision !== null && item.revision !== undefined ? <span>修订 {item.revision}</span> : null}
+                  </span>
+                  {Array.isArray(item.domainPaths) && item.domainPaths[0] ? <span className="bp-biz-path" title={item.domainPaths.join('\n')}>{item.domainPaths[0]}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+        <div className="bp-main">
+          <Card
+            size="small"
+            title={<Space size={8} wrap><Text strong>{business.name || business.id || '未命名业务'}</Text>{processFlowTag(businessStatus)}{business.source ? <Tag>{business.source === 'manual' ? '手动创建' : business.source === 'model' ? '模型识别' : business.source}</Tag> : null}</Space>}
+            extra={<Text type="secondary" className="bp-list-note">更新于 {formatTime(business.updatedAt)}</Text>}
+          >
+            <Paragraph type="secondary" className="bp-desc">{business.summary || '暂无业务说明'}</Paragraph>
+            {domainPaths.length ? (
+              <div className="bp-tags">
+                {domainPaths.map((path) => <Tag key={path} className="bp-path-tag" title={path}>{path}</Tag>)}
+              </div>
+            ) : null}
+            {layout.nodes.length ? (
+              <>
+                <ProcessGraph layout={layout} selectedId={selected?.id || null} onSelect={setNodeId} />
+                <ProcessGraphLegend />
+              </>
+            ) : (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={<Space direction="vertical" size={2}><Text type="secondary">该业务还没有生成流程图</Text><Text type="secondary" className="bp-empty-note">在 ArcVista 插件端生成流程图后，重新同步快照即可在这里查看。</Text></Space>}
+              />
+            )}
+          </Card>
+          <Card
+            size="small"
+            title="节点详情"
+            extra={selected ? <Text type="secondary" className="bp-list-note">{stageLabel}</Text> : <Text type="secondary" className="bp-list-note">只读</Text>}
+          >
+            {selected ? (
+              <div>
+                <div className="bp-detail-head">
+                  <Text strong className="bp-detail-title">{selected.node.title || '未命名节点'}</Text>
+                  <Tag color={nodeMeta.color}>{nodeMeta.label}</Tag>
+                  <Tag color="blue">{stageLabel}</Tag>
+                </div>
+                <Paragraph type="secondary" className="bp-desc">{selected.node.detail || '暂无节点说明'}</Paragraph>
+                <div className="bp-detail-meta">
+                  <span>所属目录：{selected.node.owner ? <Text code>{selected.node.owner}</Text> : '—'}</span>
+                  <span>节点：{selected.node.id}</span>
+                  <span>阶段：{stageLabel}</span>
+                </div>
+                <div className="bp-subhead">证据（{evidence.length}）</div>
+                {evidence.length ? (
+                  <div className="bp-evidence">
+                    {evidence.map((item, index) => (
+                      <div className="bp-evidence-row" key={`${item.path || 'evidence'}-${index}`}>
+                        <span className="bp-evidence-path">{item.path || '—'}</span>
+                        <span>{item.label || ''}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <div className="bp-empty-hint">没有关联证据</div>}
+                <div className="bp-subhead">需求条目（{requirements.length}）</div>
+                {requirements.length ? (
+                  <div>
+                    {requirements.map((item, index) => {
+                      const kind = PROCESS_REQUIREMENT_KINDS[item.kind] || { label: '需求', color: 'default' };
+                      return (
+                        <div className="bp-req" key={item.id || `requirement-${index}`}>
+                          <Tag color={kind.color}>{kind.label}</Tag>
+                          <span className="bp-req-text">{item.text || '—'}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : <div className="bp-empty-hint">没有需求条目</div>}
+              </div>
+            ) : (
+              <>
+                <div className="bp-empty-hint">点击流程图中的节点，查看详情、所属目录、证据与需求条目。</div>
+                <Descriptions column={2} size="small">
+                  <Descriptions.Item label="业务说明">{business.summary || '—'}</Descriptions.Item>
+                  <Descriptions.Item label="来源">{business.source === 'manual' ? '手动创建' : business.source === 'model' ? '模型识别' : '—'}</Descriptions.Item>
+                  <Descriptions.Item label="领域目录">{domainPaths.length ? domainPaths.join('、') : '—'}</Descriptions.Item>
+                  <Descriptions.Item label="修订">{business.revision ?? '—'}</Descriptions.Item>
+                  <Descriptions.Item label="更新时间">{formatTime(business.updatedAt)}</Descriptions.Item>
+                  <Descriptions.Item label="识别时间">{formatTime(process?.identifiedAt)}</Descriptions.Item>
+                </Descriptions>
+              </>
+            )}
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Login({ onLogin }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -897,6 +1353,7 @@ function ProjectDetail({ project, onBack }) {
   const endpoints = payload?.endpoints || [];
   const risks = payload?.risks || [];
   const conventions = payload?.conventions;
+  const businessProcess = payload?.process || null;
 
   const overview = (
     <div className="detail-stack">
@@ -951,6 +1408,8 @@ function ProjectDetail({ project, onBack }) {
   const wikiTab = <Card>
     {payload?.wiki?.articles?.length ? <List itemLayout="vertical" dataSource={payload.wiki.articles} renderItem={(article) => <List.Item key={article.id} extra={<Tag>{article.category}</Tag>}><List.Item.Meta title={article.title} description={article.summary} /><Paragraph type="secondary" ellipsis={{ rows: 3, expandable: true, symbol: '展开' }}>{article.sections?.flatMap((section) => section.paragraphs || []).join(' ') || '暂无正文'}</Paragraph></List.Item>} /> : <Empty description="当前快照没有 Wiki payload" />}
   </Card>;
+
+  const processTab = <ProcessPanel process={businessProcess} />;
 
   const workflowSummary = workflowDetail?.metrics?.summary;
   const workflowRows = workflowDetail?.changes || [];
@@ -1062,6 +1521,7 @@ function ProjectDetail({ project, onBack }) {
     ...(showModule('endpoints') ? [{ key: 'endpoints', label: '接口清单', children: endpointsTab }] : []),
     ...(showModule('conventions') ? [{ key: 'conventions', label: '规范', children: conventionsTab }] : []),
     ...(showModule('wiki') ? [{ key: 'wiki', label: '业务 Wiki', children: wikiTab }] : []),
+    ...(showModule('process') ? [{ key: 'process', label: '业务流程', children: processTab }] : []),
     ...(showModule('workflow') ? [{ key: 'workflow', label: '工作流', children: workflowTab }] : []),
   ];
   useEffect(() => {

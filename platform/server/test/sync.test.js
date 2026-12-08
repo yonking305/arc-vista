@@ -102,6 +102,108 @@ test('POST /api/sync/ingest stores project type, tags and enabled modules', asyn
   }
 });
 
+test('POST /api/sync/ingest stores snapshot payload.process untouched', async () => {
+  const db = fakeDb();
+  const app = await buildApp({ db, logger: false, auth: false });
+  try {
+    const processPayload = {
+      identifiedAt: '2026-12-08T09:14:00.000Z',
+      businessCount: 1,
+      candidateCount: 0,
+      businesses: [{
+        id: 'order',
+        name: '订单',
+        summary: '从加购到下单、取消的订单生命周期',
+        source: 'model',
+        flowStatus: 'ready',
+        revision: 3,
+        nodeCount: 2,
+        edgeCount: 1,
+        requirementCount: 1,
+        domainPaths: ['src/main/java/com/shop/order'],
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'start', stage: 'trigger', title: '用户提交订单', detail: '', owner: 'src/main/java/com/shop/order', evidence: [{ path: 'order/OrderController.java', label: 'create' }], requirements: [] },
+            { id: 'n2', type: 'decision', stage: 'validate', title: '库存是否充足', detail: '不足时提示可预约', owner: 'src/main/java/com/shop/inventory', evidence: [], requirements: [{ id: 'r1', text: '库存不足时应提示可预约', kind: 'rule' }] },
+          ],
+          edges: [{ id: 'e1', from: 'n1', to: 'n2', label: '提交', kind: 'failure' }],
+        },
+      }],
+    };
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/sync/ingest',
+      payload: {
+        project: { slug: 'acme', name: 'Acme', kind: '后端服务', enabledModules: ['overview', 'process'] },
+        snapshot: { version: '#2', payload: { process: processPayload } },
+      },
+    });
+    assert.equal(response.statusCode, 201);
+    const insert = db.calls.find(([sql]) => sql.includes('INSERT INTO snapshots'));
+    assert.ok(insert, 'snapshot insert exists');
+    assert.deepEqual(JSON.parse(insert[1][9]).process, processPayload);
+    const projectInsert = db.calls.find(([sql]) => sql.includes('INSERT INTO projects'));
+    assert.ok(projectInsert[1].includes(JSON.stringify(['overview', 'process'])), 'process module is persisted on the project');
+  } finally {
+    await app.close();
+  }
+});
+
+test('GET snapshot detail returns payload.process for the read-only flow tab', async () => {
+  const processPayload = {
+    identifiedAt: '2026-12-08T09:14:00.000Z',
+    businessCount: 1,
+    candidateCount: 2,
+    businesses: [{
+      id: 'order',
+      name: '订单',
+      flowStatus: 'ready',
+      revision: 3,
+      nodeCount: 2,
+      edgeCount: 1,
+      requirementCount: 0,
+      domainPaths: ['src/main/java/com/shop/order'],
+      graph: {
+        nodes: [
+          { id: 'n1', type: 'start', stage: 'trigger', title: '用户提交订单', detail: '', owner: 'src/main/java/com/shop/order', evidence: [], requirements: [] },
+          { id: 'n2', type: 'step', stage: 'persist', title: '写入订单', detail: '', owner: 'src/main/java/com/shop/order', evidence: [], requirements: [] },
+        ],
+        edges: [{ id: 'e1', from: 'n1', to: 'n2', label: '', kind: 'async' }],
+      },
+    }],
+  };
+  const db = {
+    async query(sql) {
+      if (sql.includes('SELECT id, slug, name FROM projects')) return [[{ id: 7, slug: 'acme', name: 'Acme' }]];
+      if (sql.includes('SELECT id FROM projects')) return [[{ id: 7 }]];
+      if (sql.includes('FROM snapshots WHERE project_id')) {
+        return [[{
+          id: 11,
+          version: '#2',
+          health: 82,
+          endpointCount: 0,
+          moduleCount: 0,
+          riskCount: 0,
+          coverage: 0,
+          createdAt: '2026-12-08 09:20:00',
+          payload: JSON.stringify({ process: processPayload }),
+        }]];
+      }
+      return [[]];
+    },
+  };
+  const app = await buildApp({ db, logger: false, auth: false });
+  try {
+    const response = await app.inject({ method: 'GET', url: '/api/projects/acme/snapshots/%232' });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.deepEqual(body.payload.process, processPayload);
+    assert.equal(body.payload.process.businesses[0].graph.nodes[1].stage, 'persist');
+  } finally {
+    await app.close();
+  }
+});
+
 test('GET /api/projects returns parsed project type, tags and modules', async () => {
   const db = {
     async query(sql) {
