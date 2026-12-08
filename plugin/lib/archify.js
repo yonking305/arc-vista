@@ -54,6 +54,7 @@ export function drilldownArtifactPaths(project, version, nodeId, nodePath = []) 
     nodeRelativeDir: path.join(base.relativeDir, 'nodes', nodeKey),
     detail: path.join(dir, 'detail.json'),
     nodeStatus: path.join(dir, 'status.json'),
+    prompt: path.join(dir, 'prompt.json'),
     nodeCandidate: path.join(dir, 'candidate.json'),
     nodeHtml: path.join(dir, 'architecture.html'),
   };

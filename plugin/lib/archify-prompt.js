@@ -125,6 +125,11 @@ function taskPrompt({ project, context, kind, node, customPrompt }) {
       'detail 只能使用事实包中的接口、文件与配置；evidence 只能引用“可用证据路径”。',
     );
   }
+  if (drilldown && node?.kind === 'external') lines.push(
+    '',
+    '# 外部系统约束',
+    '这个节点是外部系统，通常没有本地源码或配置。优先使用“用户额外要求”、邻居关系和接口线索推断；detail.evidence 可以为空，但 summary 与 risks 必须明确标注“外部系统 / 推断 / 低证据”。',
+  );
   if (customPrompt) lines.push('', '# 用户额外要求', String(customPrompt).slice(0, 2000));
   return { system: null, user: lines.join('\n') };
 }

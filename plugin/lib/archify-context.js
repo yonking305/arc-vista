@@ -293,6 +293,7 @@ export async function buildDrilldownContext({ project, snapshot, artifact, nodeI
   sections.push(`# 上游关系\n${incoming.length ? incoming.map((connection) => `- ${connection.from} -> ${node.label}${connection.label ? ` [${connection.label}]` : ''}`).join('\n') : '无'}`);
   sections.push(`# 下游关系\n${outgoing.length ? outgoing.map((connection) => `- ${node.label} -> ${connection.to}${connection.label ? ` [${connection.label}]` : ''}`).join('\n') : '无'}`);
   sections.push(`# 邻居\n${neighbors.length ? neighbors.map((item) => `- ${item.label} (${item.kind})`).join('\n') : '无'}`);
+  if (node.kind === 'external') sections.push('# 证据说明\n- 外部系统节点，没有本地源码和配置；只依据节点标签、上下游关系与接口线索推断。');
   sections.push(`# 接口\n${endpoints.length ? endpoints.slice(0, 40).map((endpoint) => `- ${endpoint.method} ${endpoint.path} (${endpoint.auth || '—'})`).join('\n') : '没有提取到接口'}`);
   if (files.length) sections.push(`# 模块文件路径\n${files.slice(0, 80).join('\n')}`);
   if (configs.length) sections.push(`# 模块配置\n${configs.map((config) => `=== ${config.path} ===\n${numbered(config.text)}`).join('\n\n')}`);

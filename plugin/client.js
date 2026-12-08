@@ -240,6 +240,27 @@ window.__ModuleLoader__.load({
       .av-page .av-confirm-foot { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
       .av-page .av-confirm-foot .av-btn.danger { background:var(--av-danger); border-color:var(--av-danger); color:#fff; }
       .av-page .av-confirm-foot .av-btn.danger:disabled { opacity:.55; }
+      .av-page .av-drill-prompt-dialog { display:flex; flex-direction:column; width:min(900px,94vw); max-height:86vh; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 24px 60px rgba(0,0,0,.3); }
+      .av-page .av-drill-prompt-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:18px 20px 12px; border-bottom:1px solid var(--av-line); }
+      .av-page .av-drill-prompt-head h2 { margin:2px 0 0; color:var(--av-ink); font:400 26px/1.1 var(--av-serif); }
+      .av-page .av-drill-prompt-head p { margin:5px 0 0; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-body { display:grid; gap:12px; padding:14px 20px; overflow:auto; }
+      .av-page .av-drill-prompt-stats { display:flex; flex-wrap:wrap; gap:6px; }
+      .av-page .av-drill-prompt-stats span { border:1px solid var(--av-line-2); padding:3px 6px; color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-stats em { color:var(--av-danger); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-note { border-left:2px solid var(--av-rust); padding:8px 10px; background:rgba(181,86,63,.06); color:var(--av-ink-2); font:11px/1.6 var(--av-sans); }
+      .av-page .av-drill-prompt-system summary { cursor:pointer; color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-system pre,
+      .av-page .av-drill-prompt-pre { margin:6px 0 0; padding:10px; max-height:260px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--av-bg-soft); border:1px solid var(--av-line); color:var(--av-ink-2); font:10px/1.6 var(--av-mono); }
+      .av-page .av-drill-prompt-field { display:grid; gap:6px; }
+      .av-page .av-drill-prompt-field > span { color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-field textarea { width:100%; resize:vertical; background:var(--av-bg-soft); border:1px solid var(--av-line-2); color:var(--av-ink-2); padding:8px 9px; font:11px/1.6 var(--av-mono); outline:none; }
+      .av-page .av-drill-prompt-field textarea:focus { border-color:var(--av-line-3); }
+      .av-page .av-drill-prompt-context { display:flex; align-items:center; gap:10px; color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-drill-prompt-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px 16px; border-top:1px solid var(--av-line); }
+      .av-page .av-drill-prompt-foot > span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
+      .av-page .av-af-prompt-row { display:flex; align-items:center; gap:8px; padding:0 13px 8px; }
+      .av-page .av-af-prompt-row em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; }
       .av-page .av-config-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
       .av-page .av-config-head h2 { margin:2px 0 0; color:var(--av-ink); font:400 26px/1.1 var(--av-serif); }
       .av-page .av-config-body { display:grid; gap:16px; }
@@ -2578,6 +2599,13 @@ window.__ModuleLoader__.load({
       const dragRef = useRef(null);
       const suppressClick = useRef(false);
       const [drill, setDrill] = useState(null);
+      const [drillPromptOpen, setDrillPromptOpen] = useState(false);
+      const [drillPromptLoading, setDrillPromptLoading] = useState(false);
+      const [drillPromptError, setDrillPromptError] = useState('');
+      const [drillPromptData, setDrillPromptData] = useState(null);
+      const [drillPromptCustom, setDrillPromptCustom] = useState('');
+      const [drillPromptContextMode, setDrillPromptContextMode] = useState('default');
+      const [drillPromptSaving, setDrillPromptSaving] = useState(false);
       const [artifactOpenBusy, setArtifactOpenBusy] = useState(false);
       const [artifactOpenError, setArtifactOpenError] = useState('');
       const [methodOpen, setMethodOpen] = useState(false);
@@ -2756,15 +2784,18 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         setSelected(null); setDrill(null); setQuery(''); setOffKinds(new Set());
         setZoom(1); setPan({ x: 0, y: 0 }); setPathFrom(''); setPathTo(''); setPathMode(false);
+        setDrillPromptOpen(false); setDrillPromptData(null);
       }, [drillStack]);
 
-      const startDrill = async () => {
+      const startDrill = async (options = {}) => {
         if (!selected || !artifact.version || !projectId) return;
+        const customPrompt = typeof options.customPrompt === 'string' ? options.customPrompt : '';
+        const contextMode = options.contextMode === 'sources' ? 'sources' : 'default';
         try {
           const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ version: artifact.version, nodeId: selected, nodePath, maxTokens, modelTimeoutMs }),
+            body: JSON.stringify({ version: artifact.version, nodeId: selected, nodePath, maxTokens, modelTimeoutMs, customPrompt, contextMode }),
           });
           const data = await response.json().catch(() => null);
           const next = data?.error && !data.status ? { ...data, status: 'failed' } : (data || { status: 'failed', error: tr('生成失败', 'Generation failed') });
@@ -2773,6 +2804,51 @@ window.__ModuleLoader__.load({
         } catch (error) {
           setDrill({ status: 'failed', error: String(error.message || error) });
         }
+      };
+
+      const openDrillPrompt = async () => {
+        if (!selected || !artifact.version || !projectId) return;
+        setDrillPromptOpen(true);
+        setDrillPromptLoading(true);
+        setDrillPromptError('');
+        setDrillPromptData(null);
+        try {
+          const pathQuery = drillStack.length ? `&path=${encodeURIComponent(JSON.stringify(drillStack.map((frame) => frame.nodeId)))}` : '';
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(projectId)}/archify/drilldown/prompt?version=${encodeURIComponent(artifact.version)}&node=${encodeURIComponent(selected)}${pathQuery}`, { cache: 'no-store' });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || tr('读取提示词失败', 'Could not load the prompt'));
+          setDrillPromptData(data);
+          setDrillPromptCustom(typeof data.customPrompt === 'string' ? data.customPrompt : '');
+          setDrillPromptContextMode(data.contextMode === 'sources' ? 'sources' : 'default');
+        } catch (error) {
+          setDrillPromptError(String(error?.message || error));
+        } finally {
+          setDrillPromptLoading(false);
+        }
+      };
+
+      const closeDrillPrompt = () => {
+        if (!drillPromptSaving) setDrillPromptOpen(false);
+      };
+
+      const beginDrill = () => {
+        if (selectedNode?.kind === 'external') {
+          openDrillPrompt();
+          return;
+        }
+        startDrill();
+      };
+
+      const confirmDrillPrompt = async () => {
+        if (!drillPromptData || drillPromptSaving) return;
+        if (drillPromptData.node?.kind === 'external' && !drillPromptCustom.trim()) {
+          setDrillPromptError(tr('外部系统需要补充上下文或分析要求后才能下钻。', 'External systems need extra context or instructions before drilldown.'));
+          return;
+        }
+        setDrillPromptSaving(true);
+        setDrillPromptOpen(false);
+        await startDrill({ customPrompt: drillPromptCustom.trim(), contextMode: drillPromptContextMode });
+        setDrillPromptSaving(false);
       };
 
       const drillSection = !drill
@@ -2785,7 +2861,7 @@ window.__ModuleLoader__.load({
                 h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => enterExternalDrill(externalDrill) }, tr('进入已有子架构', 'Open existing sub-architecture')))
               : h(React.Fragment, null,
                 h('p', { className: 'av-af-none' }, tr('深度分析尚未开始，点击按钮后才会调用模型。', 'Deep analysis has not started; the model runs only after you click.')),
-                h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('开始深度分析', 'Start deep analysis'))))
+                h('button', { className: 'av-btn sm', type: 'button', onClick: beginDrill }, tr('开始深度分析', 'Start deep analysis'))))
           : drillRunning
             ? h('div', { className: 'av-af-drill' },
               h('div', { className: 'av-af-progress-head' }, h('b', null, tr('模型分析中', 'Model analysis')), h('em', null, `${drillProgress}%`)),
@@ -2801,7 +2877,7 @@ window.__ModuleLoader__.load({
               : h('div', { className: 'av-af-drill' },
                 h('p', { className: 'av-af-none' }, tr('深度分析失败。', 'Deep analysis failed.')),
                 drill.error ? h('code', { className: 'av-af-drill-error' }, String(drill.error)) : null,
-                h('button', { className: 'av-btn sm', type: 'button', onClick: startDrill }, tr('重试', 'Retry')));
+                h('button', { className: 'av-btn sm', type: 'button', onClick: beginDrill }, tr('重试', 'Retry')));
 
       useEffect(() => {
         const host = hostRef.current;
@@ -3165,6 +3241,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-af-sec' }, h('b', null, tr('下游','Downstream')), h('em', null, String(outgoing.length))),
         outgoing.length ? outgoing.map((connection) => relationRow(connection, 'to')) : h('p', { className: 'av-af-none' }, tr('没有下游关系。','No downstream relationship.')),
         h('div', { className: 'av-af-sec' }, h('b', null, tr('深度分析','Deep analysis')), h('em', null, drill?.status === 'ready' ? tr('完成','Ready') : drillRunning ? tr('生成中','Running') : externalDrill ? tr('主架构已下钻','Drilled at top level') : '')),
+        h('div', { className: 'av-af-prompt-row' },
+          h('button', { className: 'av-btn sm', type: 'button', onClick: openDrillPrompt }, tr('查看 / 调整提示词', 'View / edit prompt')),
+          selectedNode.kind === 'external' ? h('em', null, tr('外部系统需补充要求', 'External systems need extra context')) : null),
         drillSection) : null;
 
       const cardsBlock = h('div', { className: 'av-af-cards' },
@@ -3205,6 +3284,70 @@ window.__ModuleLoader__.load({
           setArtifactOpenBusy(false);
         }
       };
+
+      const promptNode = drillPromptData?.node || selectedNode;
+      const promptStats = drillPromptData?.stats || {};
+      const drillPromptContent = drillPromptLoading
+        ? h('div', { className: 'av-empty' }, tr('读取提示词…', 'Loading prompt…'))
+        : drillPromptError
+          ? h('div', { className: 'av-error' }, drillPromptError)
+          : drillPromptData
+            ? h(React.Fragment, null,
+              h('div', { className: 'av-drill-prompt-stats' },
+                h('span', null, `${promptNode?.kind || 'component'} · ${promptNode?.label || ''}`),
+                h('span', null, `${tr('文件', 'Files')} ${promptStats.files || 0}`),
+                h('span', null, `${tr('接口', 'Endpoints')} ${promptStats.endpoints || 0}`),
+                h('span', null, `${tr('配置', 'Configs')} ${promptStats.configs || 0}`),
+                h('span', null, `${tr('源码片段', 'Sources')} ${promptStats.sources || 0}`),
+                promptStats.truncated ? h('em', null, tr('已截断', 'truncated')) : null),
+              promptNode?.kind === 'external' ? h('div', { className: 'av-drill-prompt-note' },
+                tr('这是外部系统节点，没有本地源码。请在下方补充上下文或分析要求后再下钻，否则结果只能基于邻居关系推断。', 'This is an external system with no local source. Add context or instructions below before drilling; otherwise the result can only infer from neighbors.')) : null,
+              h('details', { className: 'av-drill-prompt-system' },
+                h('summary', null, tr('系统提示词（Archify 契约）', 'System prompt (Archify contract)')),
+                h('pre', null, drillPromptData.system || '')),
+              h('div', { className: 'av-drill-prompt-field' },
+                h('span', null, tr('本次完整提示词（只读）', 'Full prompt for this run (read-only)')),
+                h('pre', { className: 'av-drill-prompt-pre' }, drillPromptData.user || '')),
+              h('label', { className: 'av-drill-prompt-field' },
+                h('span', null, tr('额外要求', 'Extra instructions')),
+                h('textarea', {
+                  rows: 5,
+                  value: drillPromptCustom,
+                  placeholder: tr('例如：这是微信小程序 API，重点分析登录、支付回调与消息推送的依赖。', 'For example: this is the WeChat Mini Program API; focus on login, payment callbacks and message push.'),
+                  onChange: (event) => { setDrillPromptCustom(event.target.value); if (drillPromptError) setDrillPromptError(''); },
+                })),
+              h('div', { className: 'av-drill-prompt-context' },
+                h('span', null, tr('上下文范围', 'Context scope')),
+                h('div', { className: 'av-segment' },
+                  [['default', tr('扫描事实', 'Scan facts')], ['sources', tr('再加源码片段', 'Add source snippets')]].map(([value, label]) => h('button', {
+                    key: value,
+                    type: 'button',
+                    className: drillPromptContextMode === value ? 'on' : '',
+                    onClick: () => setDrillPromptContextMode(value),
+                  }, label)))))
+            : null;
+
+      const drillPromptDialog = drillPromptOpen ? h('div', {
+        className: 'av-folder-scrim',
+        onMouseDown: (event) => { if (event.target === event.currentTarget) closeDrillPrompt(); },
+      }, h('section', { className: 'av-drill-prompt-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('下钻提示词', 'Drilldown prompt') },
+        h('div', { className: 'av-drill-prompt-head' },
+          h('div', null,
+            h('div', { className: 'av-kicker' }, 'ARCHIFY · DRILLDOWN PROMPT'),
+            h('h2', null, tr('下钻提示词', 'Drilldown prompt')),
+            h('p', null, `${selectedNode?.label || selected || ''}${selectedNode ? ` · ${afKind(selectedNode.kind).label}` : ''}${artifact.version ? ` · ${artifact.version}` : ''}`)),
+          h('button', { className: 'av-af-close', type: 'button', disabled: drillPromptSaving, onClick: closeDrillPrompt, title: tr('关闭', 'Close') }, '×')),
+        h('div', { className: 'av-drill-prompt-body' }, drillPromptContent),
+        h('div', { className: 'av-drill-prompt-foot' },
+          h('span', null, tr('额外要求会按项目 / 版本 / 节点保存，下次下钻自动带出。', 'Extra instructions are saved per project, version and node.')),
+          h('div', null,
+            h('button', { className: 'av-btn', type: 'button', disabled: drillPromptSaving, onClick: closeDrillPrompt }, tr('取消', 'Cancel')),
+            h('button', {
+              className: 'av-btn primary',
+              type: 'button',
+              disabled: drillPromptSaving || drillPromptLoading || !drillPromptData || (promptNode?.kind === 'external' && !drillPromptCustom.trim()),
+              onClick: confirmDrillPrompt,
+            }, drillPromptSaving ? tr('处理中…', 'Working…') : drill?.status === 'ready' ? tr('保存并重新生成', 'Save & regenerate') : tr('保存并开始下钻', 'Save & start')))))) : null;
 
       return h(React.Fragment, null, h('div', { className: 'av-af' },
         h('div', { className: 'av-af-head' },
@@ -3292,7 +3435,7 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-af-browser', type: 'button', disabled: artifactOpenBusy, onClick: openArtifactInBrowser, title: artifactOpenBusy ? tr('打开中…','Opening…') : tr('用浏览器打开架构产物','Open architecture artifact in browser'), 'aria-label': tr('用浏览器打开架构产物','Open architecture artifact in browser') },
               h(ChromeMark, { size: 14 })),
             artifactOpenError ? h('span', { className: 'av-af-open-error' }, artifactOpenError) : null)),
-        methodDialog));
+        methodDialog, drillPromptDialog));
     }
 
     const EP_TOKEN_ZH = {

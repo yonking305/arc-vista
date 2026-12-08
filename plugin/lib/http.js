@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { lstat, readFile, rm, stat, unlink } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { normalizeVersion, readSnapshot, readSnapshots } from './artifacts.js';
 import { analyzeProject } from './analyzer.js';
 import { getCodeGraphState, startCodeGraphJob } from './codegraph-jobs.js';
@@ -9,7 +9,9 @@ import { pickNativeDirectory } from './native-picker.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probePlatformHealth } from './platform-health.js';
-import { listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
+import { drilldownArtifactPaths, listDrilldownStatuses, readArchifyArtifact, readDrilldownArtifact } from './archify.js';
+import { buildDrilldownContext } from './archify-context.js';
+import { buildArchifyAuthoringPrompt } from './archify-prompt.js';
 import { enrichEndpoints } from './endpoints.js';
 import { startArchitectureJob, startDrilldownJob } from './archify-jobs.js';
 import { gitInfo } from './git.js';
@@ -752,6 +754,66 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
 
+        if (segments[3] === 'archify' && segments[4] === 'drilldown' && segments[5] === 'prompt' && segments.length === 6 && req.method === 'GET') {
+          const snapshots = await readSnapshots(project.path);
+          const requested = url.searchParams.get('version');
+          const snapshot = requested ? snapshots.find((item) => item.version === normalizeVersion(requested)) : snapshots[0];
+          if (!snapshot) {
+            send(res, 404, { error: 'snapshot_required' });
+            return;
+          }
+          const nodeId = String(url.searchParams.get('node') || '').trim();
+          if (!nodeId) {
+            send(res, 400, { error: 'nodeId_required' });
+            return;
+          }
+          const nodePath = parseNodePath(url.searchParams.get('path'));
+          const parent = nodePath.length
+            ? await readDrilldownArtifact(project, snapshot.version, nodePath[nodePath.length - 1], nodePath.slice(0, -1)).catch(() => null)
+            : await readArchifyArtifact(project, { version: snapshot.version }).catch(() => null);
+          if (!parent?.available) {
+            send(res, 404, { error: 'parent_artifact_unavailable', message: '上游架构图尚未生成，无法读取下钻提示词。' });
+            return;
+          }
+          let context;
+          try {
+            context = await buildDrilldownContext({
+              project,
+              snapshot,
+              artifact: parent,
+              nodeId,
+              options: { contextMode: url.searchParams.get('contextMode') === 'sources' ? 'sources' : 'default' },
+            });
+          } catch (error) {
+            send(res, 404, { error: 'node_not_found', message: String(error?.message || error) });
+            return;
+          }
+          const paths = drilldownArtifactPaths(project, snapshot.version, nodeId, nodePath);
+          let stored = null;
+          try { stored = JSON.parse(await readFile(paths.prompt, 'utf8')); } catch { stored = null; }
+          const customPrompt = typeof stored?.customPrompt === 'string' ? stored.customPrompt : '';
+          const prompt = await buildArchifyAuthoringPrompt({
+            project,
+            context,
+            kind: 'drilldown',
+            node: context.node,
+            customPrompt,
+          });
+          send(res, 200, {
+            version: snapshot.version,
+            nodeId,
+            nodePath,
+            node: context.node,
+            stats: context.stats,
+            system: prompt.system,
+            user: prompt.user,
+            customPrompt,
+            contextMode: stored?.contextMode === 'sources' ? 'sources' : 'default',
+            updatedAt: stored?.updatedAt || null,
+          });
+          return;
+        }
+
         if (segments[3] === 'archify' && segments[4] === 'drilldown' && segments.length === 5 && (req.method === 'GET' || req.method === 'POST')) {
           const snapshots = await readSnapshots(project.path);
           const body = req.method === 'POST' ? await readBody(req) : {};
@@ -770,6 +832,28 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           let started = null;
           if (req.method === 'POST') {
             const modelSelection = body.modelSelection?.provider && body.modelSelection?.model ? body.modelSelection : null;
+            const contextMode = body.contextMode === 'sources' ? 'sources' : 'default';
+            const customPrompt = typeof body.customPrompt === 'string' ? body.customPrompt.slice(0, 4000) : '';
+            const parent = nodePath.length
+              ? await readDrilldownArtifact(project, snapshot.version, nodePath[nodePath.length - 1], nodePath.slice(0, -1)).catch(() => null)
+              : await readArchifyArtifact(project, { version: snapshot.version }).catch(() => null);
+            const targetNode = (parent?.nodes || []).find((node) => node.id === nodeId) || null;
+            if (!targetNode) {
+              send(res, 404, { error: 'node_not_found', message: '架构图中没有这个节点。' });
+              return;
+            }
+            if (targetNode.kind === 'external' && !customPrompt.trim()) {
+              send(res, 400, {
+                error: 'external_context_required',
+                message: '外部系统没有本地源码，请先在提示词中补充上下文或分析要求，再开始下钻。',
+              });
+              return;
+            }
+            const paths = drilldownArtifactPaths(project, snapshot.version, nodeId, nodePath);
+            try {
+              await mkdir(path.dirname(paths.prompt), { recursive: true });
+              await writeFile(paths.prompt, `${JSON.stringify({ customPrompt, contextMode, updatedAt: new Date().toISOString() }, null, 2)}\n`, 'utf8');
+            } catch { /* best effort: the prompt is still passed to this run */ }
             try {
               started = await startDrilldownJob({
                 project,
@@ -780,8 +864,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                 nodePath,
                 options: {
                   version: snapshot.version,
-                  contextMode: body.contextMode === 'sources' ? 'sources' : 'default',
-                  customPrompt: typeof body.customPrompt === 'string' ? body.customPrompt.slice(0, 4000) : '',
+                  contextMode,
+                  customPrompt,
                   modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
                   maxTokens: tokenLimit(body.maxTokens),
                 },
