@@ -40,6 +40,7 @@ DSH 保持运行时，可以在普通浏览器打开完整的 ArcVista：
 - **系统画像**：scoped DSH Agent 通过 Archify 工具（validate → finalize）生成；节点下钻改为原地图层替换，带面包屑并支持递归下钻；产物路径在底部，可一键用浏览器打开；
 - **代码图谱**：Graphify 默认引擎，在项目内生成 `graphify-out/{graph.html,GRAPH_REPORT.md,graph.json,cache/}`；ArcVista 页面原生渲染可搜索、按社区过滤、滚轮缩放（带锁）的关系图，并内嵌 `GRAPH_REPORT.md`；
 - **版本对比**：自定义快照下拉框选择两个版本，DSH 模型生成对比报告并缓存；报告作为项目子页面打开，面包屑为「所有项目 / 项目 / 版本对比」；
+- **业务流程**：识别可流程化的业务域（领域模块级）或手动添加业务；流程图默认用 **Archify** 生成（官方 CLI 校验渲染，产物 `flow.html`），也可切换模型直出；生成后可编辑节点、连线并给节点追加需求；重新生成时按标题保留需求；平台项目详情只读展示；
 - **工作流**：实时扫描 Native / Classic / OpenSpec / 自定义工作流产物，展示 change、阶段、验收、预计结束与归档；内置 SDD/Comet 说明抽屉；同步到平台后按 change 汇总月度 SDD 指标；
 - **项目移除**：可选择清理 `.arcvista`、`.comet`、`graphify-out` 等产物，源码与 `.git` 始终保留；
 - **模型设置**：全局动态选择模型；摘要、Wiki、架构、下钻、代码图谱解读与版本对比共用当前设置，输出上限最高 384k。
@@ -327,7 +328,7 @@ arc-vista/
 | 模块 | 状态 |
 |---|---|
 | `design/prototype` | 可交互，已按最新反馈调整（无侧栏、版本切换 / 对比、五插件入口、插件管理迁移） |
-| `plugin` | 已实现：项目注册、状态矩阵、只读扫描、README 模型描述、DSH 模型增强、`.arcvista/` 快照、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别、SDD/Comet 说明抽屉、Graphify 代码图谱与报告、Archify 系统架构与原地下钻、LLM 版本对比报告、Git 提交、平台同步、DSH 运行时桥；已在本机 DSH 安装并跑通 |
+| `plugin` | 已实现：项目注册、状态矩阵、只读扫描、README 模型描述、DSH 模型增强、`.arcvista/` 快照、业务 Wiki、Native / Classic / OpenSpec / 自定义工作流实时识别、业务流程识别与可编辑流程图、SDD/Comet 说明抽屉、Graphify 代码图谱与报告、Archify 系统架构与原地下钻、LLM 版本对比报告、Git 提交、平台同步、DSH 运行时桥；已在本机 DSH 安装并跑通 |
 | `platform/web` | React + Ant Design 管理端：左侧导航、登录、组织交付总览（SDD 交付节奏）、项目接入、SDD 交付、插件管理与设置 |
 | `platform/server` | 项目 / 快照 / 需求 / 工作流 change 同步、月度 SDD 指标、版本 diff、同步 ingest、管理员登录 API + MySQL schema/seed；同步与指标流程用注入 DB 测试覆盖 |
 | 项目视图 | 概览 / 系统画像 / 代码图谱 / 接口清单 / 规范 / 业务 Wiki 由真实快照渲染；工作流页实时读取项目产物；无后端项目自动隐藏接口清单与接口统计 |
@@ -335,7 +336,7 @@ arc-vista/
 
 **已验证**
 
-- `pnpm test`：插件 128 个测试、平台 11 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装）；
+- `pnpm test`：插件 184 个测试、平台 15 个测试通过（含工作流适配器、同步脱敏、平台 ingest / metrics / changes / 项目 workflow API、子插件清单/校验/安装、业务流程 DSL/存储/API/客户端渲染）；
 - `pnpm build:web`：React 生产构建通过；
 - 插件安装到本机 DSH 后，`/arcvista/health`、项目导入、扫描、DSH 模型增强、快照写盘、可选 Git 提交均已实际跑通（用 CloudMall 的 Git archive 副本验证，未修改原仓库）；
 - 使用临时 MySQL 8.0.28（独立 datadir，3308）完成真实联调：插件快照 → 平台 ingest → React 项目详情显示真实快照与需求；本机已有 3306 实例未被修改；
