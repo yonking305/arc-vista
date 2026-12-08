@@ -31,13 +31,13 @@ export const PROJECT_TYPES = [
 ];
 
 export const MODULE_CATALOG = [
-  { id: 'overview', label: '概览', labelEn: 'Overview', removable: false, analysis: null },
-  { id: 'portrait', label: '系统画像', labelEn: 'Portrait', removable: true, analysis: 'archify' },
-  { id: 'codegraph', label: '代码图谱', labelEn: 'Code graph', removable: true, analysis: 'graphify' },
-  { id: 'endpoints', label: '接口清单', labelEn: 'Endpoints', removable: true, analysis: 'endpoints', backendOnly: true },
-  { id: 'conventions', label: '规范', labelEn: 'Conventions', removable: true, analysis: 'conventions' },
-  { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', removable: true, analysis: 'wiki' },
-  { id: 'workflow', label: '工作流', labelEn: 'Workflow', removable: true, analysis: 'workflow' },
+  { id: 'overview', label: '概览', labelEn: 'Overview', description: '健康度与关键指标', descriptionEn: 'Health and key metrics', removable: false, analysis: null },
+  { id: 'portrait', label: '系统画像', labelEn: 'Portrait', description: '系统架构与节点下钻', descriptionEn: 'Architecture and drilldown', removable: true, analysis: 'archify' },
+  { id: 'codegraph', label: '代码图谱', labelEn: 'Code graph', description: 'Graphify 代码关系图', descriptionEn: 'Graphify relationship graph', removable: true, analysis: 'graphify' },
+  { id: 'endpoints', label: '接口清单', labelEn: 'Endpoints', description: '接口、服务与鉴权', descriptionEn: 'Routes, services and auth', removable: true, analysis: 'endpoints', backendOnly: true },
+  { id: 'conventions', label: '规范', labelEn: 'Conventions', description: '按语言的静态规则', descriptionEn: 'Static rules by language', removable: true, analysis: 'conventions' },
+  { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', description: '业务 Wiki 条目', descriptionEn: 'Business Wiki entries', removable: true, analysis: 'wiki' },
+  { id: 'workflow', label: '工作流', labelEn: 'Workflow', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true, analysis: 'workflow' },
 ];
 
 export const DEFAULT_MODULES = {

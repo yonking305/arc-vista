@@ -214,6 +214,40 @@ window.__ModuleLoader__.load({
       .av-page .av-tab { padding:9px 13px; color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; border-bottom:2px solid transparent; }
       .av-page .av-tab:hover { color:var(--av-ink-2); }
       .av-page .av-tab.on { color:var(--av-ink); border-bottom-color:var(--av-rust); }
+      .av-page .av-tabs-actions { position:relative; margin-left:auto; display:flex; align-items:center; }
+      .av-page .av-modules-btn { white-space:nowrap; }
+      .av-page .av-module-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:320px; padding:14px; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 18px 40px rgba(0,0,0,.35); }
+      .av-page .av-module-pop-head { display:grid; gap:4px; margin-bottom:10px; }
+      .av-page .av-module-pop-head b { color:var(--av-ink); font:600 13px var(--av-sans); }
+      .av-page .av-module-pop-head span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
+      .av-page .av-module-list { display:grid; gap:4px; max-height:320px; overflow:auto; }
+      .av-page .av-module-row { display:flex; align-items:flex-start; gap:8px; padding:6px; border:1px solid transparent; border-radius:2px; cursor:pointer; }
+      .av-page .av-module-row:hover { border-color:var(--av-line); }
+      .av-page .av-module-row.locked { opacity:.7; cursor:default; }
+      .av-page .av-module-row input { margin-top:2px; accent-color:var(--av-rust); }
+      .av-page .av-module-row span { display:grid; gap:2px; }
+      .av-page .av-module-row b { color:var(--av-ink-2); font:600 12px var(--av-sans); }
+      .av-page .av-module-row small { color:var(--av-muted); font:10px/1.4 var(--av-mono); }
+      .av-page .av-module-error { margin-top:8px; color:var(--av-risk); font:10px var(--av-mono); }
+      .av-page .av-module-foot { display:flex; align-items:center; gap:8px; margin-top:12px; border-top:1px solid var(--av-line); padding-top:10px; }
+      .av-page .av-module-foot > span { flex:1; }
+      .av-page .av-reanalysis { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+      .av-page .av-config-dialog { width:min(620px,92vw); padding:20px; background:var(--av-panel); border:1px solid var(--av-line); }
+      .av-page .av-config-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
+      .av-page .av-config-head h2 { margin:2px 0 0; color:var(--av-ink); font:400 26px/1.1 var(--av-serif); }
+      .av-page .av-config-body { display:grid; gap:16px; }
+      .av-page .av-config-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; border-top:1px solid var(--av-line); padding-top:12px; }
+      .av-page .av-config-foot > span { color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-config-table-wrap { overflow-x:auto; }
+      .av-page .av-config-table { width:100%; border-collapse:collapse; font:10px var(--av-mono); }
+      .av-page .av-config-table th, .av-page .av-config-table td { border-bottom:1px solid var(--av-line); padding:6px; text-align:left; white-space:nowrap; }
+      .av-page .av-config-table th { color:var(--av-muted); font-weight:400; }
+      .av-page .av-config-table td { color:var(--av-ink-2); }
+      .av-page .av-config-table td.on { color:var(--av-rust); text-align:center; }
+      .av-page .av-config-table td.off { color:var(--av-faint); text-align:center; }
+      .av-page .av-config-table caption { caption-side:bottom; padding-top:8px; color:var(--av-faint); font:10px/1.5 var(--av-mono); text-align:left; }
+      .av-page .av-type-chip { border-color:var(--av-rust); color:var(--av-ink); }
+      .av-page .av-chip-edit { border:1px dashed var(--av-line-2); background:transparent; color:var(--av-muted); cursor:pointer; font:10px var(--av-mono); }
       .av-page .av-section-head { padding:12px 15px; border-bottom:1px solid var(--av-line); color:var(--av-ink-2); font:400 16px var(--av-serif); }
       .av-page .av-section-head span { color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-ep-summary { display:flex; flex-wrap:wrap; gap:20px; padding:11px 15px; border-bottom:1px solid var(--av-line); color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.04em; }
@@ -3417,7 +3451,7 @@ window.__ModuleLoader__.load({
           h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
     }
 
-    function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken }) {
+    function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken, appConfig = null }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
       const [snapshot, setSnapshot] = useState(null);
@@ -3454,6 +3488,22 @@ window.__ModuleLoader__.load({
       const [archifyForm, setArchifyForm] = useState({ provider: '', model: '', reasoningEffort: '', contextMode: 'default', customPrompt: '' });
       const [clock, setClock] = useState(Date.now());
       const [error, setError] = useState('');
+      const [config, setConfig] = useState({
+        projectType: project.projectType || 'mixed',
+        tags: Array.isArray(project.tags) ? project.tags : [],
+        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview'],
+      });
+      const [moduleOpen, setModuleOpen] = useState(false);
+      const [moduleDraft, setModuleDraft] = useState(config.enabledModules);
+      const [moduleSaving, setModuleSaving] = useState(false);
+      const [moduleError, setModuleError] = useState('');
+      const [reanalysis, setReanalysis] = useState([]);
+      const [configOpen, setConfigOpen] = useState(false);
+      const [configDraftType, setConfigDraftType] = useState(config.projectType);
+      const [configDraftTags, setConfigDraftTags] = useState(config.tags);
+      const [configTagInput, setConfigTagInput] = useState('');
+      const [configSaving, setConfigSaving] = useState(false);
+      const [configError, setConfigError] = useState('');
       const [workflowData, setWorkflowData] = useState(null);
       const [workflowLoading, setWorkflowLoading] = useState(tab === 'workflow');
       const [workflowError, setWorkflowError] = useState('');
@@ -3508,6 +3558,17 @@ window.__ModuleLoader__.load({
         finally { setLoading(false); }
       };
       useEffect(() => { loadDetail(); }, [project.id]);
+      useEffect(() => {
+        const next = {
+          projectType: project.projectType || 'mixed',
+          tags: Array.isArray(project.tags) ? project.tags : [],
+          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview'],
+        };
+        setConfig(next);
+        setModuleDraft(next.enabledModules);
+        setModuleOpen(false);
+        setReanalysis([]);
+      }, [project.id]);
       useEffect(() => {
         onSubpage?.(reportView ? tr('版本对比', 'Version compare') : null);
         return () => onSubpage?.(null);
@@ -3706,6 +3767,66 @@ window.__ModuleLoader__.load({
         finally { setBusy(false); }
       };
 
+      const applyModules = async () => {
+        if (moduleSaving) return;
+        setModuleSaving(true); setModuleError('');
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/config`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ enabledModules: moduleDraft }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '保存模块失败');
+          setConfig((current) => ({ ...current, enabledModules: data.project.enabledModules }));
+          setModuleDraft(data.project.enabledModules);
+          setModuleOpen(false);
+          if (data.needsReanalysis?.length) setReanalysis(data.needsReanalysis);
+          onChanged?.();
+        } catch (failure) { setModuleError(String(failure?.message || failure)); }
+        finally { setModuleSaving(false); }
+      };
+
+      const openConfigDialog = () => {
+        setConfigDraftType(config.projectType);
+        setConfigDraftTags(config.tags);
+        setConfigTagInput('');
+        setConfigError('');
+        setConfigOpen(true);
+      };
+
+      const saveConfig = async () => {
+        if (configSaving) return;
+        const typeChanged = configDraftType !== config.projectType;
+        if (typeChanged && !window.confirm(tr('将按新类型重置模块配置，是否继续？', 'Changing the project type resets the module configuration. Continue?'))) return;
+        setConfigSaving(true); setConfigError('');
+        try {
+          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}/config`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ projectType: configDraftType, tags: configDraftTags }),
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(data?.message || data?.error || '保存项目信息失败');
+          setConfig({ projectType: data.project.projectType, tags: data.project.tags, enabledModules: data.project.enabledModules });
+          setModuleDraft(data.project.enabledModules);
+          setConfigOpen(false);
+          if (data.needsReanalysis?.length) setReanalysis(data.needsReanalysis);
+          onChanged?.();
+        } catch (failure) { setConfigError(String(failure?.message || failure)); }
+        finally { setConfigSaving(false); }
+      };
+
+      const toggleConfigTag = (tag) => {
+        setConfigDraftTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
+      };
+      const addConfigTag = () => {
+        const value = configTagInput.trim().slice(0, 40);
+        if (!value) return;
+        setConfigDraftTags((current) => current.some((item) => item.toLowerCase() === value.toLowerCase()) ? current : [...current, value]);
+        setConfigTagInput('');
+      };
+
       const syncPlatform = async () => {
         if (!syncEnabled || !version || platformHealth.status !== 'online') return;
         setSyncing(true); setSyncMessage('');
@@ -3835,18 +3956,39 @@ window.__ModuleLoader__.load({
       const codeGraph = payload?.codeGraph || null;
       const unitNames = new Map((payload?.units || []).map((unit) => [unit.id, unit.name]));
       const hasBackend = Boolean(map?.services?.length || map?.gateway || modules.some((module) => /后端|backend/i.test(`${module.unit || ''} ${module.type || ''}`)));
-      const tabs = [
-        ['overview', tr('概览','Overview')],
-        ['modules', tr('系统画像','Portrait')],
-        ['codegraph', tr('代码图谱','Code graph')],
-        ...(hasBackend ? [['endpoints', tr('接口清单','Endpoints')]] : []),
-        ['conventions', tr('规范','Conventions')],
-        ['wiki', tr('业务 Wiki','Business Wiki')],
-        ['workflow', tr('工作流','Workflow')],
+      const fallbackModules = [
+        { id: 'overview', label: '概览', labelEn: 'Overview', description: '健康度与关键指标', descriptionEn: 'Health and key metrics', removable: false },
+        { id: 'portrait', label: '系统画像', labelEn: 'Portrait', description: '系统架构与节点下钻', descriptionEn: 'Architecture and drilldown', removable: true },
+        { id: 'codegraph', label: '代码图谱', labelEn: 'Code graph', description: 'Graphify 代码关系图', descriptionEn: 'Graphify relationship graph', removable: true },
+        { id: 'endpoints', label: '接口清单', labelEn: 'Endpoints', description: '接口、服务与鉴权', descriptionEn: 'Routes, services and auth', removable: true },
+        { id: 'conventions', label: '规范', labelEn: 'Conventions', description: '按语言的静态规则', descriptionEn: 'Static rules by language', removable: true },
+        { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', description: '业务 Wiki 条目', descriptionEn: 'Business Wiki entries', removable: true },
+        { id: 'workflow', label: '工作流', labelEn: 'Workflow', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true },
       ];
+      const fallbackTypes = [
+        { id: 'mixed', label: '混合型', labelEn: 'Mixed', description: '多渠道前端 + 后端微服务', descriptionEn: 'Multi-channel frontend + backend services' },
+        { id: 'backend', label: '纯后端', labelEn: 'Backend', description: '只有服务端代码', descriptionEn: 'Server-side code only' },
+        { id: 'frontend', label: '纯前端', labelEn: 'Frontend', description: '只有客户端/页面代码', descriptionEn: 'Client/page code only' },
+      ];
+      const moduleCatalog = appConfig?.modules?.length ? appConfig.modules : fallbackModules;
+      const typeOptions = appConfig?.projectTypes?.length ? appConfig.projectTypes : fallbackTypes;
+      const typeLabel = (id) => {
+        const type = typeOptions.find((item) => item.id === id);
+        return type ? tr(type.label, type.labelEn) : id;
+      };
+      const defaultModulesFor = (typeId) => {
+        const defaults = appConfig?.defaults?.[typeId];
+        if (Array.isArray(defaults) && defaults.length) return defaults;
+        return typeId === 'frontend'
+          ? ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'workflow']
+          : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'workflow'];
+      };
+      const tabs = moduleCatalog
+        .filter((module) => module.id === 'overview' || config.enabledModules.includes(module.id))
+        .map((module) => [module.id, tr(module.label, module.labelEn)]);
       useEffect(() => {
-        if (payload && !hasBackend && tab === 'endpoints') setTab('overview');
-      }, [payload, hasBackend, tab]);
+        if (!tabs.some(([key]) => key === tab)) setTab('overview');
+      }, [config.enabledModules, tab]);
 
       const overview = h('div', { className: 'av-section' },
         h('div', { className: 'av-kv' },
@@ -4563,6 +4705,53 @@ window.__ModuleLoader__.load({
             h('button', { className: 'av-btn', type: 'button', onClick: () => setCompareOpen(false) }, tr('取消','Cancel')),
             h('button', { className: 'av-btn primary', type: 'button', disabled: compareBusy || compareFrom === compareTo, onClick: startCompare }, compareBusy ? tr('生成报告中…','Generating…') : tr('开始对比','Start compare')))))) : null;
 
+      const configDialog = configOpen && h('div', {
+        className: 'av-folder-scrim',
+        onMouseDown: (event) => { if (event.target === event.currentTarget && !configSaving) setConfigOpen(false); },
+      }, h('section', { className: 'av-config-dialog', role: 'dialog', 'aria-label': tr('编辑项目信息', 'Edit project info') },
+        h('div', { className: 'av-config-head' },
+          h('div', null, h('div', { className: 'av-kicker' }, 'PROJECT CONFIG'), h('h2', null, tr('编辑项目信息', 'Edit project info'))),
+          h('button', { className: 'av-import-close', type: 'button', disabled: configSaving, onClick: () => setConfigOpen(false), title: tr('关闭', 'Close') }, '×')),
+        h('div', { className: 'av-config-body' },
+          h('div', { className: 'av-import-field' },
+            h('span', null, tr('项目类型', 'Project type')),
+            h('div', { className: 'av-type-grid' }, typeOptions.map((type) => h('button', {
+              key: type.id,
+              type: 'button',
+              className: `av-type-card ${configDraftType === type.id ? 'on' : ''}`,
+              onClick: () => setConfigDraftType(type.id),
+            }, h('b', null, tr(type.label, type.labelEn)), h('small', null, tr(type.description || '', type.descriptionEn || '')))))),
+          h('div', { className: 'av-import-field' },
+            h('span', null, tr('技术标签', 'Technology tags')),
+            h('div', { className: 'av-tag-picker' },
+              (appConfig?.tags || []).map((tag) => h('button', {
+                key: tag,
+                type: 'button',
+                className: `av-tag-chip ${configDraftTags.includes(tag) ? 'on' : ''}`,
+                onClick: () => toggleConfigTag(tag),
+              }, tag)),
+              configDraftTags.filter((tag) => !(appConfig?.tags || []).includes(tag)).map((tag) => h('button', {
+                key: tag,
+                type: 'button',
+                className: 'av-tag-chip on custom',
+                onClick: () => toggleConfigTag(tag),
+              }, tag)),
+              h('div', { className: 'av-tag-add' },
+                h('input', {
+                  type: 'text',
+                  value: configTagInput,
+                  placeholder: tr('自定义标签', 'Custom tag'),
+                  onChange: (event) => setConfigTagInput(event.target.value),
+                  onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addConfigTag(); } },
+                }),
+                h('button', { className: 'av-btn sm', type: 'button', onClick: addConfigTag }, tr('添加', 'Add'))))),
+          configError && h('div', { className: 'av-error' }, configError)),
+        h('div', { className: 'av-config-foot' },
+          h('span', null, tr('修改类型会按新类型重置模块配置', 'Changing the type resets the module configuration')),
+          h('div', null,
+            h('button', { className: 'av-btn', type: 'button', disabled: configSaving, onClick: () => setConfigOpen(false) }, tr('取消', 'Cancel')),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: configSaving, onClick: saveConfig }, configSaving ? tr('保存中…', 'Saving…') : tr('保存', 'Save'))))));
+
       return h('div', null,
         h('div', { className: 'av-project-head' },
           h('div', null,
@@ -4570,7 +4759,10 @@ window.__ModuleLoader__.load({
             h('h1', null, project.name),
             h('p', null, `${project.path} · ${project.lastSyncedAt ? `已同步 ${new Date(project.lastSyncedAt).toLocaleString('zh-CN')}` : '未同步平台'} · ${snapshot?.createdAt ? new Date(snapshot.createdAt).toLocaleString('zh-CN') : '尚未分析'}`),
             projectDescription && h('p', { className: 'av-project-description' }, projectDescription),
-            h('div', { className: 'av-chips' }, (techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech))),
+            h('div', { className: 'av-chips' },
+              h('span', { className: 'av-chip av-type-chip' }, typeLabel(config.projectType)),
+              (config.tags.length ? config.tags : techStack || []).slice(0, 8).map((tech) => h('span', { className: 'av-chip', key: tech }, tech)),
+              h('button', { className: 'av-chip av-chip-edit', type: 'button', onClick: openConfigDialog }, tr('编辑项目信息', 'Edit project info'))),
             (git?.isRepo || gitRemote) ? h('div', { className: 'av-project-git' },
               h('span', { className: 'av-tag' }, 'GIT'),
               gitRemote
@@ -4597,8 +4789,42 @@ window.__ModuleLoader__.load({
           h('em', null, `${archifyProgress}% · ${afDuration(archifyElapsed)}${archifyForVersion?.stageLabel ? ` · ${archifyForVersion.stageLabel}` : ''}`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('modules') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
-        h('div', { className: 'av-tabs' }, tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, workflowDrawerEl, workflowLightboxEl);
+        h('div', { className: 'av-tabs' },
+          tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label)),
+          h('div', { className: 'av-tabs-actions' },
+            h('button', {
+              className: 'av-btn sm av-modules-btn',
+              type: 'button',
+              disabled: moduleSaving || detail?.analysisStatus === 'running',
+              onClick: () => { setModuleDraft(config.enabledModules); setModuleError(''); setModuleOpen((open) => !open); },
+            }, `${tr('模块', 'Modules')} ${config.enabledModules.length}`),
+            moduleOpen && h('div', { className: 'av-module-pop' },
+              h('div', { className: 'av-module-pop-head' },
+                h('b', null, tr('模块管理', 'Manage modules')),
+                h('span', null, tr('取消勾选会隐藏页签并跳过对应分析。', 'Unchecked modules are hidden and their analysis is skipped.'))),
+              h('div', { className: 'av-module-list' }, moduleCatalog.map((module) => {
+                const locked = module.removable === false;
+                const checked = locked || moduleDraft.includes(module.id);
+                return h('label', { key: module.id, className: `av-module-row ${locked ? 'locked' : ''}` },
+                  h('input', {
+                    type: 'checkbox',
+                    checked,
+                    disabled: locked,
+                    onChange: () => setModuleDraft((current) => checked ? current.filter((id) => id !== module.id) : [...current, module.id]),
+                  }),
+                  h('span', null, h('b', null, tr(module.label, module.labelEn)), h('small', null, tr(module.description || '', module.descriptionEn || ''))));
+              })),
+              moduleError && h('div', { className: 'av-module-error' }, moduleError),
+              h('div', { className: 'av-module-foot' },
+                h('button', { className: 'av-btn sm', type: 'button', onClick: () => setModuleDraft(defaultModulesFor(config.projectType)) }, tr('恢复默认', 'Restore defaults')),
+                h('span', null, ''),
+                h('button', { className: 'av-btn sm', type: 'button', onClick: () => setModuleOpen(false) }, tr('取消', 'Cancel')),
+                h('button', { className: 'av-btn sm primary', type: 'button', disabled: moduleSaving, onClick: applyModules }, moduleSaving ? tr('保存中…', 'Saving…') : tr('应用', 'Apply')))))),
+        reanalysis.length > 0 && h('div', { className: 'av-sync-note av-reanalysis' },
+          tr(`已启用 ${reanalysis.length} 个模块，需要重新分析补齐数据。`, `${reanalysis.length} module(s) enabled; re-analyze to fill their data.`),
+          h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setReanalysis([]); analyze(); } }, tr('立即分析', 'Analyze now')),
+          h('button', { className: 'av-btn sm', type: 'button', onClick: () => setReanalysis([]) }, tr('稍后', 'Later'))),
+        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'modules' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : workflowShell), compareDialog, archifyDialog, configDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const PageStyle = () => h('style', { key: 'av-css' }, css);
@@ -5254,6 +5480,25 @@ window.__ModuleLoader__.load({
         settingRow(tr('模型调用', 'Model calls'), tr('代码片段只在本次请求内使用，不训练、不落盘。', 'Code snippets are used per request; not trained or stored.'), h('span', { className: 'av-sr-val' }, 'DSH')),
         settingRow(tr('日志', 'Logs'), tr('保留 7 天，可随时清空。', 'Retained for 7 days; clear at any time.'), h('span', { className: 'av-sr-val' }, tr('7 天', '7 days'))),
       ]);
+      const projectConfigPanel = panel(tr('项目类型与模块', 'Project types & modules'), 'READ ONLY', [
+        appConfig?.modules?.length && appConfig?.projectTypes?.length
+          ? h('div', { className: 'av-config-table-wrap' },
+            h('table', { className: 'av-config-table' },
+              h('thead', null, h('tr', null,
+                h('th', null, tr('项目类型', 'Project type')),
+                appConfig.modules.map((module) => h('th', { key: module.id }, tr(module.label, module.labelEn))))),
+              h('tbody', null, appConfig.projectTypes.map((type) => h('tr', { key: type.id },
+                h('td', null, h('b', null, tr(type.label, type.labelEn))),
+                appConfig.modules.map((module) => {
+                  const on = Array.isArray(type.moduleIds) && type.moduleIds.includes(module.id);
+                  return h('td', { key: module.id, className: on ? 'on' : 'off' }, on ? '●' : '—');
+                })))),
+              h('caption', null, tr('固定映射，项目内可在此基础上增删；概览固定启用。', 'Fixed mapping; projects can add or remove modules, and Overview stays enabled.'))))
+          : h('div', { className: 'av-empty' }, tr('读取配置…', 'Loading config…')),
+        appConfig?.tags?.length ? h('div', { className: 'av-tag-picker', style: { marginTop: 12 } },
+          appConfig.tags.map((tag) => h('span', { key: tag, className: 'av-tag-chip' }, tag))) : null,
+        h('p', { className: 'av-settings-warning', style: { marginTop: 10 } }, tr('只读。标签可在导入或项目信息中修改。', 'Read-only. Tags can be changed during import or in project info.')),
+      ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
         h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.1'),
         h('p', null, tr('本地优先的系统观测台。插件在 DSH 内运行，平台汇集元数据。', 'A local-first system observatory. The plugin runs in DSH; the platform gathers metadata.')),
@@ -5416,12 +5661,12 @@ window.__ModuleLoader__.load({
           h('div', { className: 'av-settings-actions' },
             h('button', { className: 'av-btn primary', type: 'button', onClick: () => { setSettingsSaved(true); setTimeout(() => setSettingsSaved(false), 2200); } }, settingsSaved ? tr('已保存', 'Saved') : tr('保存设置', 'Save settings')))),
         h('div', { className: 'av-settings-grid' },
-          h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, interfacePanel, privacyPanel),
+          h('div', { className: 'av-settings-col' }, syncPanel, modelPanel, projectConfigPanel, interfacePanel, privacyPanel),
           h('aside', { className: 'av-settings-rail' }, aboutPanel, doctorPanel)), addDialog, folderModal));
 
       if (pluginsOpen) return pluginsView;
       if (settingsOpen) return settingsView;
-      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, platformHealth, refreshToken })), addDialog, folderModal);
+      if (selected) return h('div', { className: pageClass }, h(PageStyle), h('div', { className: 'av-wrap' }, h(TopBar, { projectName: selected.name, subpage, query, onQuery: setQuery, onAdd: openAddProject, onRefresh: refreshCurrent, onOpenBrowser: openInBrowser, onSettings: () => { setSettingsOpen(true); setPluginsOpen(false); }, onPlugins: () => { setPluginsOpen(true); setSettingsOpen(false); }, syncAt: selected.lastSyncedAt || lastSyncAt, theme, syncEnabled: syncReady, health: platformHealth, modelCheck, onCheckModel: checkModel }), h(ProjectDetailView, { project: selected, onChanged: load, onSubpage: setSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled: syncReady, platformHealth, refreshToken, appConfig })), addDialog, folderModal);
 
       const projectList = loading
         ? h('div', { className: 'av-loading' }, '读取项目…')
