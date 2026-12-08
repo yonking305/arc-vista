@@ -5497,7 +5497,6 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'av-empty' }, tr('读取配置…', 'Loading config…')),
         appConfig?.tags?.length ? h('div', { className: 'av-tag-picker', style: { marginTop: 12 } },
           appConfig.tags.map((tag) => h('span', { key: tag, className: 'av-tag-chip' }, tag))) : null,
-        h('p', { className: 'av-settings-warning', style: { marginTop: 10 } }, tr('只读。标签可在导入或项目信息中修改。', 'Read-only. Tags can be changed during import or in project info.')),
       ]);
       const aboutPanel = h('section', { className: 'av-panel' }, h('div', { className: 'av-panel-body av-about' },
         h('div', { className: 'av-tag', style: { color: 'var(--av-rust)' } }, 'ARCVISTA 1.0.3'),
