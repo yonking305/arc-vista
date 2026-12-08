@@ -903,6 +903,9 @@ window.__ModuleLoader__.load({
       .av-page .av-af-svg-host .av-af-edge-path { opacity:1; }
       .av-page .av-af-svg-host path.av-af-edge-path { stroke:#b5563f; stroke-width:2px; stroke-dasharray:none; }
       .av-page .av-af-svg-host .av-af-edge-path .t-edge-default { fill:#b5563f; }
+      .av-page .av-af-svg-host .av-af-edge-particle { opacity:.95; filter:drop-shadow(0 0 2px currentColor); pointer-events:none; }
+      .av-page .av-af-svg-host .av-af-edge-particle.av-af-edge-dim { opacity:.1; }
+      @media (prefers-reduced-motion: reduce) { .av-page .av-af-svg-host .av-af-edge-particle { display:none; } }
       .av-page .av-af-svg-host [data-legend] { display:none; }
       .av-page .av-af-hint { position:absolute; left:13px; bottom:10px; z-index:2; padding:4px 7px; border:1px solid #e2dccb; background:rgba(251,249,243,.9); color:#9a9484; font:10px var(--av-mono); letter-spacing:.05em; pointer-events:none; }
       .av-page .av-af-pathbar { position:absolute; left:13px; top:12px; z-index:2; display:flex; align-items:center; gap:9px; max-width:calc(100% - 26px); padding:5px 8px; border:1px solid #e2dccb; background:rgba(251,249,243,.94); color:#4e5145; font:10px var(--av-mono); }
@@ -2801,6 +2804,42 @@ window.__ModuleLoader__.load({
           element.classList.toggle('av-af-edge-path', onPath);
         }
       }, [byId, activeId, neighbors, matches, pathNodeIds, pathEdgeKeys, offKinds]);
+
+      useEffect(() => {
+        const host = hostRef.current;
+        const svg = host?.querySelector('svg');
+        if (!svg) return;
+        svg.querySelectorAll('[data-edge-particle]').forEach((element) => element.remove());
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+        const edges = [...svg.querySelectorAll('path[data-edge-from]')];
+        edges.forEach((edge, index) => {
+          if (!edge.getAttribute('id')) edge.setAttribute('id', `av-af-edge-source-${index}`);
+          const id = edge.getAttribute('id');
+          let fill = 'currentColor';
+          try {
+            const stroke = window.getComputedStyle(edge).stroke;
+            if (stroke && stroke !== 'none') fill = stroke;
+          } catch { /* keep currentColor */ }
+          const particle = document.createElementNS(AF_SVG, 'circle');
+          particle.setAttribute('class', 'av-af-edge-particle');
+          particle.setAttribute('data-edge-particle', '1');
+          particle.setAttribute('data-edge-from', edge.getAttribute('data-edge-from') || '');
+          particle.setAttribute('data-edge-to', edge.getAttribute('data-edge-to') || '');
+          particle.setAttribute('r', '2.2');
+          particle.setAttribute('fill', fill);
+          const motion = document.createElementNS(AF_SVG, 'animateMotion');
+          motion.setAttribute('dur', `${2.6 + (index % 5) * 0.5}s`);
+          motion.setAttribute('begin', `${(index % 7) * 0.28}s`);
+          motion.setAttribute('repeatCount', 'indefinite');
+          motion.setAttribute('rotate', 'auto');
+          const mpath = document.createElementNS(AF_SVG, 'mpath');
+          mpath.setAttribute('href', `#${id}`);
+          mpath.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#${id}`);
+          motion.appendChild(mpath);
+          particle.appendChild(motion);
+          svg.appendChild(particle);
+        });
+      }, [view.svg, artifact.svg, artifact.version, drillStack.length]);
 
       useEffect(() => {
         const svg = hostRef.current?.querySelector('svg');
