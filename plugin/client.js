@@ -1862,28 +1862,58 @@ window.__ModuleLoader__.load({
       .av-page .av-pc-gen > span { color:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; }
       .av-page .av-pc-gen .av-segment button { height:26px; padding:0 8px; font-size:10.5px; }
       .av-page .av-pc-body { display:block; min-height:560px; }
-      .av-page .av-pc-canvas-wrap { position:relative; width:100%; height:clamp(560px,64vh,760px); border:1px solid var(--av-line); background:var(--av-bg-soft); }
-      .av-page .av-pc-canvas { width:100%; height:100%; min-height:560px; overflow:auto; cursor:grab; user-select:none; }
+      .av-page .av-pc-canvas-wrap { position:relative; width:100%; border:1px solid var(--av-line); background:var(--av-bg-soft); }
+      .av-page .av-pc-canvas { width:100%; height:100%; overflow:auto; cursor:grab; user-select:none; }
       .av-page .av-pc-canvas svg { display:block; }
-      .av-page .av-pc-hint { position:absolute; left:12px; bottom:9px; color:var(--av-muted); font:10px var(--av-mono); pointer-events:none; }
-      .av-page .av-pc-col { fill:var(--av-panel-2); opacity:.45; }
-      .av-page .av-pc-col-label { fill:var(--av-muted); font:10.5px var(--av-mono); letter-spacing:.12em; }
-      .av-page .av-pc-edge { stroke:var(--av-line-3); stroke-width:1.2; }
-      .av-page .av-pc-edge.failure { stroke:var(--av-danger); stroke-dasharray:4 3; }
-      .av-page .av-pc-edge.async { stroke:var(--av-amber); stroke-dasharray:2 3; }
-      .av-page .av-pc-edge-label { fill:var(--av-ink-2); font:10.5px var(--av-mono); paint-order:stroke; stroke:var(--av-bg-soft); stroke-width:4px; }
-      .av-page .av-pc-node { cursor:pointer; }
-      .av-page .av-pc-node-box { fill:var(--av-panel); stroke:var(--av-line-2); stroke-width:1; }
-      .av-page .av-pc-node:hover .av-pc-node-box { stroke:var(--av-rust); }
-      .av-page .av-pc-node.on .av-pc-node-box { stroke:var(--av-rust); stroke-width:2; }
-      .av-page .av-pc-node.type-start .av-pc-node-box { fill:var(--av-rust-soft); }
-      .av-page .av-pc-node.type-end .av-pc-node-box { fill:var(--av-panel-2); }
-      .av-page .av-pc-node.type-decision .av-pc-node-box { stroke:var(--av-amber); }
-      .av-page .av-pc-node.type-subflow .av-pc-node-box { stroke-dasharray:4 3; }
-      .av-page .av-pc-node-title { fill:var(--av-ink); font:14px var(--av-sans); }
-      .av-page .av-pc-node-meta { fill:var(--av-muted); font:10.5px var(--av-mono); }
-      .av-page .av-pc-node-tag { fill:var(--av-rust); font:10px var(--av-mono); }
-      .av-page .av-pc-node-ev { fill:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-pc-hint { position:absolute; right:12px; top:8px; color:var(--av-faint); font:9.5px var(--av-mono); pointer-events:none; }
+      .av-page .av-pc-lane-box { fill:var(--av-panel); stroke:var(--av-line); stroke-width:1; }
+      .av-page .av-pc-lane-dots { opacity:.5; }
+      .av-page .av-pc-dot { fill:var(--av-line-2); }
+      .av-page .av-pc-lane-number { fill:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; }
+      .av-page .av-pc-lane-label { fill:var(--av-muted); font:11px var(--av-mono); letter-spacing:.1em; }
+      .av-page .av-pc-lane.stage-trigger .av-pc-lane-label { fill:#4a7fb5; }
+      .av-page .av-pc-lane.stage-validate .av-pc-lane-label { fill:#a8762a; }
+      .av-page .av-pc-lane.stage-process .av-pc-lane-label { fill:#5f8a64; }
+      .av-page .av-pc-lane.stage-persist .av-pc-lane-label { fill:#7b6ba8; }
+      .av-page .av-pc-lane.stage-notify .av-pc-lane-label { fill:#bf7a3f; }
+      .av-page .av-pc-lane.stage-respond .av-pc-lane-label { fill:#4f8a7d; }
+      .av-page .av-pc-edge { stroke:var(--av-line-3); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+      .av-page .av-pc-edge.failure { stroke:var(--av-danger); stroke-dasharray:6 4; }
+      .av-page .av-pc-edge.async { stroke:var(--av-amber); stroke-dasharray:3 4; }
+      .av-page .av-pc-arrow { fill:var(--av-line-3); }
+      .av-page .av-pc-arrow.failure { fill:var(--av-danger); }
+      .av-page .av-pc-arrow.async { fill:var(--av-amber); }
+      .av-page .av-pc-edge-chip rect { fill:var(--av-bg-soft); stroke:var(--av-line); }
+      .av-page .av-pc-edge-chip text { fill:var(--av-ink-2); font:10px var(--av-mono); }
+      .av-page .av-pc-card { cursor:pointer; }
+      .av-page .av-pc-card-box { fill:color-mix(in srgb, var(--stage-color,#8a8a8a) 8%, var(--av-panel)); stroke:color-mix(in srgb, var(--stage-color,#8a8a8a) 34%, var(--av-line-2)); stroke-width:1; }
+      .av-page .av-pc-card:hover .av-pc-card-box { stroke:var(--av-rust); }
+      .av-page .av-pc-card.on .av-pc-card-box { stroke:var(--av-rust); stroke-width:2; }
+      .av-page .av-pc-card.stage-trigger { --stage-color:#4a7fb5; }
+      .av-page .av-pc-card.stage-validate { --stage-color:#a8762a; }
+      .av-page .av-pc-card.stage-process { --stage-color:#5f8a64; }
+      .av-page .av-pc-card.stage-persist { --stage-color:#7b6ba8; }
+      .av-page .av-pc-card.stage-notify { --stage-color:#bf7a3f; }
+      .av-page .av-pc-card.stage-respond { --stage-color:#4f8a7d; }
+      .av-page .av-pc-card.type-subflow .av-pc-card-box { stroke-dasharray:5 4; }
+      .av-page .av-pc-card.type-decision .av-pc-card-box { stroke-width:1.6; }
+      .av-page .av-pc-card-glyph-box { fill:color-mix(in srgb, var(--stage-color,#8a8a8a) 16%, transparent); }
+      .av-page .av-pc-card-glyph-path { fill:var(--stage-color,#8a8a8a); }
+      .av-page .av-pc-card-title { fill:var(--av-ink); font:600 13.5px var(--av-sans); }
+      .av-page .av-pc-card-sub { fill:var(--av-muted); font:10.5px var(--av-sans); }
+      .av-page .av-pc-card-kind { fill:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; }
+      .av-page .av-pc-card-ev { fill:var(--av-faint); font:9.5px var(--av-mono); }
+      .av-page .av-pc-card-req rect { fill:color-mix(in srgb, var(--av-rust) 12%, var(--av-panel)); stroke:color-mix(in srgb, var(--av-rust) 40%, var(--av-line)); }
+      .av-page .av-pc-card-req text { fill:var(--av-rust); font:9.5px var(--av-mono); }
+      .av-page .av-pc-legend { position:absolute; left:12px; bottom:10px; z-index:2; display:flex; gap:12px; align-items:center; padding:5px 10px; border:1px solid var(--av-line); background:color-mix(in srgb, var(--av-panel) 92%, transparent); color:var(--av-muted); font:9.5px var(--av-mono); }
+      .av-page .av-pc-legend span { display:inline-flex; gap:5px; align-items:center; }
+      .av-page .av-pc-legend svg { width:10px; height:10px; }
+      .av-page .av-pc-legend svg path { fill:var(--av-muted); }
+      .av-page .av-pc-zoombar { position:absolute; right:12px; bottom:10px; z-index:2; display:flex; align-items:center; gap:2px; padding:3px 5px; border:1px solid var(--av-line); background:color-mix(in srgb, var(--av-panel) 92%, transparent); color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-pc-zoombar button { border:0; background:transparent; color:var(--av-muted); width:22px; height:22px; cursor:pointer; font:12px var(--av-mono); }
+      .av-page .av-pc-zoombar button:hover { color:var(--av-rust); }
+      .av-page .av-pc-zoombar span { min-width:38px; text-align:center; }
+      .av-page .av-pc-zoombar .av-pc-zoombar-fit { width:auto; padding:0 7px; font-size:9.5px; }
       .av-page .av-pc-panel { position:absolute; top:12px; right:12px; z-index:3; display:flex; flex-direction:column; width:min(384px, calc(100% - 24px)); max-height:calc(100% - 24px); border:1px solid var(--av-line-2); background:var(--av-panel); box-shadow:0 18px 44px rgba(20,16,10,.22); animation:av-pc-panel-in .14s ease-out; }
       .av-page .av-pc-panel-head { flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 13px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
       .av-page .av-pc-panel-head h3 { margin:3px 0 0; color:var(--av-ink); font:400 18px/1.25 var(--av-serif); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
@@ -4286,6 +4316,27 @@ window.__ModuleLoader__.load({
         h('div', { className: 'av-progress' }, h('i', { style: { width: `${generation.progress || 0}%` } })),
         generation.stages?.length ? h('small', null, generation.stages.map((stage) => `${stage.label}${stage.status === 'done' ? ' ✓' : ''}`).join(' · ')) : null) : null;
 
+      const glyphPath = (type) => ({
+        start: 'M2.5 1.5 L11 6.5 L2.5 11.5 Z',
+        step: 'M2 2.5 H11 V10.5 H2 Z',
+        decision: 'M6.5 1 L12 6.5 L6.5 12 L1 6.5 Z',
+        end: 'M2 2.5 H11 V10.5 H2 Z',
+        subflow: 'M1.5 2.5 H6 V10.5 H1.5 Z M7 2.5 H11.5 V10.5 H7 Z',
+      }[type] || 'M2 2.5 H11 V10.5 H2 Z');
+      const wrapText = (value, maxChars, maxLines) => {
+        const text = String(value || '').replace(/\s+/g, ' ').trim();
+        if (!text) return [];
+        const lines = [];
+        let rest = text;
+        while (rest && lines.length < maxLines) {
+          if (rest.length <= maxChars) { lines.push(rest); rest = ''; break; }
+          lines.push(rest.slice(0, maxChars));
+          rest = rest.slice(maxChars);
+        }
+        if (rest && lines.length) lines[lines.length - 1] = `${lines[lines.length - 1].slice(0, Math.max(1, maxChars - 1))}…`;
+        return lines;
+      };
+
       const canvas = layout ? h('div', {
         className: 'av-pc-canvas',
         ref: scrollRef,
@@ -4301,31 +4352,57 @@ window.__ModuleLoader__.load({
           role: 'img',
           'aria-label': tr('业务流程图', 'Business process diagram'),
         },
+          h('defs', null,
+            ['normal', 'failure', 'async'].map((kind) => h('marker', {
+              key: kind,
+              id: `av-pc-arrow-${kind}`,
+              viewBox: '0 0 8 8',
+              refX: 7,
+              refY: 4,
+              markerWidth: 7,
+              markerHeight: 7,
+              orient: 'auto-start-reverse',
+              markerUnits: 'userSpaceOnUse',
+            }, h('path', { className: `av-pc-arrow ${kind}`, d: 'M 0 1 L 7 4 L 0 7 Z' }))),
+            h('pattern', { id: 'av-pc-dots', width: 16, height: 16, patternUnits: 'userSpaceOnUse' },
+              h('circle', { className: 'av-pc-dot', cx: 2, cy: 2, r: 1 }))),
           h('g', null,
-            (layout.columns || []).map((column) => h('g', { key: column.id },
-              h('rect', { className: 'av-pc-col', x: column.x - 9, y: 34, width: column.w + 18, height: Math.max(40, layout.height - 46), rx: 2 }),
-              h('text', { className: 'av-pc-col-label', x: column.x + column.w / 2, y: 22, textAnchor: 'middle' }, tr(column.label, column.labelEn)))),
-            layout.edges.map((edge) => h('g', { key: edge.id },
-              h('path', { className: `av-pc-edge ${edge.kind}`, d: edge.d, fill: 'none' }),
-              edge.label ? h('text', { className: 'av-pc-edge-label', x: edge.labelX, y: edge.labelY - 5, textAnchor: 'middle' }, edge.label) : null)),
+            (layout.lanes || []).map((lane) => h('g', { key: lane.id, className: `av-pc-lane stage-${lane.id}` },
+              h('rect', { className: 'av-pc-lane-box', x: lane.x, y: lane.y, width: lane.w, height: lane.h, rx: 14 }),
+              h('rect', { className: 'av-pc-lane-dots', x: lane.x + 1, y: lane.y + 1, width: lane.w - 2, height: lane.h - 2, rx: 13, fill: 'url(#av-pc-dots)' }),
+              h('text', { className: 'av-pc-lane-number', x: lane.x + 16, y: lane.y + 22 }, lane.number),
+              h('text', { className: 'av-pc-lane-label', x: lane.x + 44, y: lane.y + 22 }, tr(lane.label, lane.labelEn)))),
+            layout.edges.map((edge) => h('g', { key: edge.id, className: `av-pc-edge-group ${edge.kind}` },
+              h('path', { className: `av-pc-edge ${edge.kind}`, d: edge.d, fill: 'none', markerEnd: `url(#av-pc-arrow-${edge.kind})` }),
+              edge.label ? h('g', { className: 'av-pc-edge-chip' },
+                h('rect', { x: edge.labelX - (edge.labelW || 40) / 2, y: edge.labelY - 12, width: edge.labelW || 40, height: 17, rx: 8.5 }),
+                h('text', { x: edge.labelX, y: edge.labelY }, edge.label)) : null)),
             layout.nodes.map((position) => {
               const node = graph.nodes.find((item) => item.id === position.id);
               if (!node) return null;
+              const subLines = wrapText(node.detail, 19, 2);
+              const reqs = (node.requirements || []).length;
+              const evidence = (node.evidence || []).length;
               return h('g', {
                 key: node.id,
-                className: `av-pc-node type-${node.type} ${node.id === selectedNodeId ? 'on' : ''}`,
+                className: `av-pc-card stage-${node.stage} type-${node.type} ${node.id === selectedNodeId ? 'on' : ''}`,
                 transform: `translate(${position.x} ${position.y})`,
                 onClick: () => setSelectedNodeId(node.id),
               },
-                h('rect', { className: 'av-pc-node-box', width: position.w, height: position.h, rx: node.type === 'decision' ? 5 : 3 }),
-                h('text', { className: 'av-pc-node-title', x: 12, y: 30 }, shortText(node.title, 20)),
-                h('text', { className: 'av-pc-node-meta', x: 12, y: 51 }, `${typeLabel(node.type)} · ${stateLabel(node.stage)}`),
-                (node.requirements || []).length
-                  ? h('text', { className: 'av-pc-node-tag', x: position.w - 12, y: position.h - 12, textAnchor: 'end' }, `${tr('需求', 'Req')} ${node.requirements.length}`)
+                h('rect', { className: 'av-pc-card-box', width: position.w, height: position.h, rx: node.type === 'decision' ? 14 : 12 }),
+                h('g', { className: 'av-pc-card-glyph', transform: 'translate(13 14)' },
+                  h('rect', { className: 'av-pc-card-glyph-box', width: 18, height: 18, rx: 5 }),
+                  h('path', { className: 'av-pc-card-glyph-path', d: glyphPath(node.type), transform: 'translate(3 3)' })),
+                h('text', { className: 'av-pc-card-title', x: 39, y: 27 }, shortText(node.title, 15)),
+                subLines.length
+                  ? h('text', { className: 'av-pc-card-sub', x: 13, y: 47 },
+                    subLines.map((line, index) => h('tspan', { key: index, x: 13, dy: index === 0 ? 0 : 14 }, line)))
                   : null,
-                (node.evidence || []).length
-                  ? h('text', { className: 'av-pc-node-ev', x: 12, y: position.h - 12 }, `${node.evidence.length} ${tr('条证据', 'evidence')}`)
-                  : null);
+                h('text', { className: 'av-pc-card-kind', x: 13, y: position.h - 12 }, typeLabel(node.type)),
+                reqs ? h('g', { className: 'av-pc-card-req' },
+                  h('rect', { x: position.w - 62, y: position.h - 26, width: 49, height: 16, rx: 8 }),
+                  h('text', { x: position.w - 37.5, y: position.h - 14, textAnchor: 'middle' }, `${tr('需求', 'Req')} ${reqs}`)) : null,
+                evidence ? h('text', { className: 'av-pc-card-ev', x: position.w - (reqs ? 70 : 13), y: position.h - 12, textAnchor: 'end' }, `${evidence} ${tr('条证据', 'evidence')}`) : null);
             })))) : null;
 
       const edgeRows = selectedNode
@@ -4638,10 +4715,7 @@ window.__ModuleLoader__.load({
             detail?.business?.flow?.artifact ? h('button', { className: 'av-btn sm', type: 'button', onClick: openArtifact }, tr('打开 Archify HTML', 'Open Archify HTML')) : null,
             h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: () => setConfirmRegen(true) }, generating ? tr('生成中…', 'Generating…') : tr('重新生成', 'Regenerate')),
             h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: addNode }, tr('+ 节点', '+ Node')),
-            h('button', { className: 'av-btn sm', type: 'button', title: tr('缩小', 'Zoom out'), onClick: () => zoomBy(-0.1) }, '−'),
-            h('button', { className: 'av-btn sm', type: 'button', title: tr('放大', 'Zoom in'), onClick: () => zoomBy(0.1) }, '+'),
-            h('button', { className: 'av-btn sm', type: 'button', onClick: fitWidth }, tr('适应宽度', 'Fit width')),
-            h('button', { className: 'av-btn sm', type: 'button', onClick: resetView }, tr('复位视图', 'Reset view')))),
+            h('button', { className: 'av-btn sm', type: 'button', title: tr('复位视图', 'Reset view'), onClick: resetView }, tr('复位视图', 'Reset view')))),
         detail?.business?.flow?.warning ? h('div', { className: 'av-sync-note' }, detail.business.flow.warning) : null,
         generationBanner,
         generation?.status === 'failed' && !generating ? h('div', { className: 'av-error' }, `${tr('生成失败', 'Generation failed')}：${generation.error || ''}`) : null,
@@ -4651,8 +4725,20 @@ window.__ModuleLoader__.load({
             h('p', null, tr('这个业务还没有流程图。', 'This business has no flow yet.')),
             h('button', { className: 'av-btn primary', type: 'button', onClick: regenerate }, tr('生成流程图', 'Generate flow')))
           : h('div', { className: 'av-pc-body' },
-            h('div', { className: 'av-pc-canvas-wrap' }, canvas,
+            h('div', {
+              className: 'av-pc-canvas-wrap',
+              style: { height: `${Math.min(880, Math.max(340, Math.round((layout?.height || 320) * zoom) + 24))}px` },
+            }, canvas,
               h('div', { className: 'av-pc-hint' }, tr('点击节点编辑；拖拽平移画布。', 'Click a node to edit; drag the canvas to pan.')),
+              h('div', { className: 'av-pc-legend' },
+                [['start', tr('开始', 'Start')], ['step', tr('步骤', 'Step')], ['decision', tr('判断', 'Decision')], ['end', tr('结束', 'End')], ['subflow', tr('子流程', 'Subflow')]].map(([type, label]) => h('span', { key: type },
+                  h('svg', { width: 10, height: 10, viewBox: '0 0 13 13', 'aria-hidden': true }, h('path', { d: glyphPath(type) })),
+                  label))),
+              h('div', { className: 'av-pc-zoombar' },
+                h('button', { type: 'button', title: tr('缩小', 'Zoom out'), 'aria-label': tr('缩小', 'Zoom out'), onClick: () => zoomBy(-0.1) }, '−'),
+                h('span', null, `${Math.round(zoom * 100)}%`),
+                h('button', { type: 'button', title: tr('放大', 'Zoom in'), 'aria-label': tr('放大', 'Zoom in'), onClick: () => zoomBy(0.1) }, '+'),
+                h('button', { className: 'av-pc-zoombar-fit', type: 'button', title: tr('适应宽度', 'Fit width'), onClick: fitWidth }, tr('适应宽度', 'Fit'))),
               nodePanel)),
         artifactBar,
         orphanSection,

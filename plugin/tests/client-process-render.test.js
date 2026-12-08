@@ -88,11 +88,12 @@ function layout() {
   return {
     width: 1200,
     height: 400,
-    columns: stages.map((stage, index) => ({ id: stage.id, label: stage.label, labelEn: stage.labelEn, x: 44 + index * 296, w: 208 })),
+    lanes: stages.map((stage, index) => ({ id: stage.id, label: stage.label, labelEn: stage.labelEn, number: `0${index + 1}`, x: 28 + index * 290, y: 10, w: 272, h: 340 })),
+    columns: stages.map((stage, index) => ({ id: stage.id, label: stage.label, labelEn: stage.labelEn, x: 46 + index * 290, w: 236 })),
     nodes: [
-      { id: 'n1', x: 44, y: 44, w: 208, h: 78, column: 0, row: 0, stage: 'trigger' },
-      { id: 'n2', x: 340, y: 44, w: 208, h: 78, column: 1, row: 0, stage: 'validate' },
-      { id: 'n3', x: 636, y: 44, w: 208, h: 78, column: 5, row: 0, stage: 'respond' },
+      { id: 'n1', x: 46, y: 44, w: 236, h: 96, column: 0, row: 0, stage: 'trigger' },
+      { id: 'n2', x: 336, y: 44, w: 236, h: 96, column: 1, row: 0, stage: 'validate' },
+      { id: 'n3', x: 1206, y: 44, w: 236, h: 96, column: 5, row: 0, stage: 'respond' },
     ],
     edges: [
       { id: 'e1', from: 'n1', to: 'n2', kind: 'normal', label: '', d: 'M 252 83 C 300 83 300 83 340 83', labelX: 296, labelY: 83 },

@@ -105,14 +105,17 @@ test('layout places one column per stage and keeps every node', () => {
   }
 });
 
-test('layout routes backward edges through the loop lane below the graph', () => {
+test('layout routes every edge orthogonally and keeps backward wires in the canvas', () => {
   const graph = normalizeGraph(sample());
   const layout = layoutGraph(graph);
+  for (const edge of layout.edges) {
+    assert.ok(!edge.d.includes('C'), `edge ${edge.id} must not use a bezier`);
+    assert.ok(edge.d.startsWith('M '));
+    assert.ok(edge.labelY > 0 && edge.labelY < layout.height);
+  }
   const back = layout.edges.find((edge) => edge.id === 'e4');
   assert.ok(back);
-  assert.ok(back.d.includes('L'));
-  const nodesBottom = Math.max(...layout.nodes.map((node) => node.y + node.h));
-  assert.ok(back.labelY > nodesBottom);
+  assert.ok(back.d.includes('H'), 'backward wires use orthogonal segments');
 });
 
 test('empty graph still produces a usable canvas size', () => {

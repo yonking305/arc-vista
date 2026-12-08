@@ -35,12 +35,17 @@ export const LIMITS = {
 };
 
 export const GEOMETRY = {
-  nodeWidth: 208,
-  nodeHeight: 88,
-  gapX: 88,
-  gapY: 40,
-  padding: 44,
-  loopLane: 76,
+  nodeWidth: 236,
+  nodeHeight: 96,
+  gapY: 30,
+  padding: 28,
+  laneGap: 18,
+  lanePaddingX: 18,
+  laneHeader: 34,
+  lanePaddingBottom: 26,
+  laneTop: 10,
+  loopLane: 96,
+  cornerRadius: 9,
 };
 
 const NODE_ID_PATTERN = /^[A-Za-z0-9._-]{1,40}$/;
@@ -290,15 +295,28 @@ function breadthOrder(graph) {
   return order;
 }
 
+/** Approximate chip width for an edge label (CJK is roughly full-width). */
+export function edgeLabelWidth(label) {
+  const text = String(label || '');
+  let width = 0;
+  for (const char of text) width += /[\u3000-\u9fff\uff00-\uffef]/.test(char) ? 10.6 : 6.4;
+  return Math.round(width + 16);
+}
+
 /**
- * Deterministic layered layout: one column per stage, rows in breadth-first
- * order from the start nodes. Returns absolute geometry plus an SVG path for
- * every edge, so the renderer only draws.
+ * Deterministic layered layout: one lane per stage, rows in breadth-first
+ * order from the start nodes.
+ *
+ * The renderer only draws: every lane, node card and edge arrives with final
+ * geometry (including rounded elbow paths and label anchors), so the canvas
+ * stays a pure function of the graph.
  */
 export function layoutGraph(graph) {
-  const { nodeWidth, nodeHeight, gapX, gapY, padding, loopLane } = GEOMETRY;
+  const g = GEOMETRY;
   const nodes = graph?.nodes || [];
-  if (!nodes.length) return { width: 640, height: 260, nodes: [], edges: [] };
+  if (!nodes.length) {
+    return { width: 720, height: 300, lanes: [], columns: [], nodes: [], edges: [] };
+  }
 
   const order = breadthOrder(graph);
   const rank = new Map(order.map((id, index) => [id, index]));
@@ -307,84 +325,125 @@ export function layoutGraph(graph) {
   for (const list of columns.values()) list.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 
   const maxRows = Math.max(...[...columns.values()].map((list) => list.length), 1);
-  const width = padding * 2 + STAGE_IDS.length * nodeWidth + (STAGE_IDS.length - 1) * gapX;
-  const contentHeight = maxRows * nodeHeight + (maxRows - 1) * gapY;
-  const height = padding * 2 + contentHeight + loopLane;
+  const laneWidth = g.nodeWidth + g.lanePaddingX * 2;
+  const laneHeight = g.laneHeader + maxRows * g.nodeHeight + (maxRows - 1) * g.gapY + g.lanePaddingBottom;
+  const width = g.padding * 2 + STAGE_IDS.length * laneWidth + (STAGE_IDS.length - 1) * g.laneGap;
+  const height = g.laneTop + laneHeight + g.loopLane;
 
+  const lanes = [];
   const positions = new Map();
-  let column = 0;
-  for (const stage of STAGE_IDS) {
-    const list = columns.get(stage) || [];
-    list.forEach((node, row) => {
+  STAGE_IDS.forEach((stage, index) => {
+    const x = g.padding + index * (laneWidth + g.laneGap);
+    lanes.push({
+      id: stage,
+      label: PROCESS_STAGES[index].label,
+      labelEn: PROCESS_STAGES[index].labelEn,
+      number: String(index + 1).padStart(2, '0'),
+      x,
+      y: g.laneTop,
+      w: laneWidth,
+      h: laneHeight,
+    });
+    (columns.get(stage) || []).forEach((node, row) => {
       positions.set(node.id, {
         id: node.id,
-        x: padding + column * (nodeWidth + gapX),
-        y: padding + row * (nodeHeight + gapY),
-        w: nodeWidth,
-        h: nodeHeight,
-        column,
+        x: x + g.lanePaddingX,
+        y: g.laneTop + g.laneHeader + row * (g.nodeHeight + g.gapY),
+        w: g.nodeWidth,
+        h: g.nodeHeight,
+        column: index,
         row,
         stage,
       });
     });
-    column += 1;
-  }
+  });
 
-  const loopY = padding + contentHeight + 34;
   const edges = [];
   for (const edge of graph.edges || []) {
     const from = positions.get(edge.from);
     const to = positions.get(edge.to);
     if (!from || !to) continue;
-    const forward = to.column > from.column;
+    const srcLane = lanes[from.column];
+    const dstLane = lanes[to.column];
+    const backward = to.column < from.column;
+    const x1 = from.x + from.w;
+    const y1 = from.y + from.h / 2;
+    // Backward wires enter the target's right edge; forward wires its left.
+    const x2 = backward ? to.x + to.w : to.x;
+    const y2 = to.y + to.h / 2;
     let d;
     let labelX;
     let labelY;
-    if (forward) {
-      const x1 = from.x + from.w;
-      const y1 = from.y + from.h / 2;
-      const x2 = to.x;
-      const y2 = to.y + to.h / 2;
-      const pull = Math.max(24, Math.min(96, (x2 - x1) / 2));
-      d = `M ${x1} ${y1} C ${x1 + pull} ${y1} ${x2 - pull} ${y2} ${x2} ${y2}`;
+
+    if (from.column === to.column) {
+      // Same stage: drop straight down (or up) along the card centre.
+      const cx = from.x + from.w / 2;
+      if (to.row > from.row) {
+        d = `M ${cx} ${from.y + from.h} V ${to.y}`;
+        labelY = (from.y + from.h + to.y) / 2;
+      } else {
+        d = `M ${cx} ${from.y} V ${to.y + to.h}`;
+        labelY = (from.y + to.y + to.h) / 2;
+      }
+      labelX = cx + Math.min(70, Math.abs(y2 - y1) / 2 + 40);
+    } else if (from.row === to.row) {
+      // Same row: a single horizontal wire.
+      d = `M ${x1} ${y1} H ${x2}`;
       labelX = (x1 + x2) / 2;
-      labelY = (y1 + y2) / 2;
+      labelY = y1 - 9;
     } else {
-      const x1 = from.x + from.w / 2;
-      const y1 = from.y + from.h;
-      const x2 = to.x + to.w / 2;
-      const y2 = to.y + to.h;
-      const lane = Math.min(loopY, height - 12);
-      d = `M ${x1} ${y1} L ${x1} ${lane} L ${x2} ${lane} L ${x2} ${y2}`;
-      labelX = (x1 + x2) / 2;
-      labelY = lane;
+      // Different row: hop into the lane padding, run along the bus below the
+      // lanes, then climb back up inside the target lane's padding. Cards are
+      // never crossed.
+      const railY = g.laneTop + laneHeight + 26;
+      const srcIn = srcLane.x + srcLane.w - 6;
+      const dstIn = backward ? dstLane.x + dstLane.w - 6 : dstLane.x + 6;
+      d = `M ${x1} ${y1} H ${srcIn} V ${railY} H ${dstIn} V ${y2} H ${x2}`;
+      labelX = (srcIn + dstIn) / 2;
+      labelY = railY - 13;
     }
-    edges.push({ id: edge.id, from: edge.from, to: edge.to, kind: edge.kind, label: edge.label, d, labelX, labelY });
+    edges.push({
+      id: edge.id,
+      from: edge.from,
+      to: edge.to,
+      kind: edge.kind,
+      label: edge.label,
+      d,
+      labelX,
+      labelY,
+      labelW: edge.label ? edgeLabelWidth(edge.label) : 0,
+      railY: d.includes(' V ') ? labelY - 12 : null,
+    });
+  }
+
+  // Keep bus labels from colliding: stack overlapping ones downward.
+  const placed = [];
+  for (const edge of edges) {
+    if (!edge.label || edge.railY == null) continue;
+    const half = edge.labelW / 2 + 5;
+    let row = 0;
+    while (placed.some((item) => item.row === row && Math.abs(item.x - edge.labelX) < item.half + half)) row += 1;
+    placed.push({ x: edge.labelX, half, row });
+    // Alternate above/below the wire so stacked labels never sit on the line.
+    edge.labelY = edge.railY + (row % 2 === 0 ? -11 : 13) + Math.floor(row / 2) * 24;
   }
 
   return {
     width,
     height,
+    lanes,
     columns: PROCESS_STAGES.map((stage, index) => ({
       id: stage.id,
       label: stage.label,
       labelEn: stage.labelEn,
-      x: padding + index * (nodeWidth + gapX),
-      w: nodeWidth,
+      x: lanes[index].x + g.lanePaddingX,
+      w: g.nodeWidth,
     })),
     nodes: [...positions.values()],
     edges,
   };
 }
 
-/**
- * Re-attach user requirements after the model replaced the graph.
- *
- * Matching is by exact node title, never by node id: a regenerated graph
- * renumbers nodes freely, so an id match can silently attach a rule to a
- * different business step. A requirement whose title disappeared becomes an
- * orphan the user can re-assign instead.
- */
 export function remapRequirements(previousGraph, nextGraph) {
   const next = nextGraph && Array.isArray(nextGraph.nodes) ? nextGraph : emptyGraph();
   const previous = previousGraph && Array.isArray(previousGraph.nodes) ? previousGraph : emptyGraph();

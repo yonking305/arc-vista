@@ -136,14 +136,17 @@ export function graphFromCandidate(candidate) {
   const { incoming, outgoing } = degree(candidate);
   const nodes = candidate.nodes.map((node) => {
     let type = node.tag;
+    const out = outgoing.get(node.id) || 0;
+    const into = incoming.get(node.id) || 0;
     if (!TYPE_SET.has(type)) {
-      const out = outgoing.get(node.id) || 0;
-      const into = incoming.get(node.id) || 0;
       if (into === 0) type = 'start';
       else if (out === 0) type = 'end';
       else if (out >= 2) type = 'decision';
       else type = 'step';
     }
+    // A second entry point is still a start: otherwise its whole branch would
+    // read as "unreachable from the start".
+    if (into === 0 && type !== 'end') type = 'start';
     return {
       id: node.id,
       type,
