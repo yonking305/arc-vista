@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, stat, writeFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { detectProject, normalizeDescription } from './manifest.js';
+import { normalizeProjectConfig } from './project-config.js';
 
 const STORE_FILE = 'projects.json';
 
@@ -24,6 +25,10 @@ async function readJson(file) {
   }
 }
 
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
+
 export class ProjectRegistry {
   constructor(dataDir) {
     this.dataDir = dataDir;
@@ -40,11 +45,27 @@ export class ProjectRegistry {
         await mkdir(this.dataDir, { recursive: true });
         const stored = await readJson(this.file);
         this.projects = Array.isArray(stored?.projects) ? stored.projects : [];
+        const migrated = this.migrateLegacyConfigs();
+        if (migrated) await this.save();
         this.ready = true;
         return this;
       })();
     }
     return this.initializing;
+  }
+
+  migrateLegacyConfigs() {
+    let changed = false;
+    for (const project of this.projects) {
+      if (project.projectType) continue;
+      const config = normalizeProjectConfig(
+        { tags: project.stack, configSource: 'default' },
+        { detected: { type: project.type, stack: project.stack } },
+      );
+      Object.assign(project, config);
+      changed = true;
+    }
+    return changed;
   }
 
   async save() {
@@ -64,7 +85,7 @@ export class ProjectRegistry {
     return this.projects.find((project) => project.id === id) || null;
   }
 
-  async add({ projectPath, name, description }) {
+  async add({ projectPath, name, description, projectType, tags, configSource }) {
     await this.init();
     if (!projectPath) throw new Error('projectPath is required');
     const resolved = path.resolve(projectPath);
@@ -73,11 +94,23 @@ export class ProjectRegistry {
     const real = await realpath(resolved);
     const duplicate = this.projects.find((project) => project.path === real);
     const detected = await detectProject(real);
+
     if (duplicate) {
       const patch = {};
       if (!duplicate.kind) Object.assign(patch, { kind: detected.kind, type: detected.type, stack: detected.stack, manifests: detected.manifests, manifestVersion: detected.version, packageManager: detected.packageManager });
       if (name) patch.name = name;
       if (description) patch.description = normalizeDescription(description) || '';
+      if (projectType || tags !== undefined) {
+        const typeChanged = projectType && projectType !== duplicate.projectType;
+        const config = normalizeProjectConfig({
+          projectType: projectType || duplicate.projectType,
+          tags: tags !== undefined ? tags : duplicate.tags,
+          enabledModules: typeChanged ? undefined : duplicate.enabledModules,
+          configSource: configSource || 'manual',
+          configUpdatedAt: new Date().toISOString(),
+        }, { detected });
+        Object.assign(patch, config);
+      }
       if (Object.keys(patch).length) await this.update(duplicate.id, patch);
       return { project: duplicate, created: false, detected };
     }
@@ -90,6 +123,12 @@ export class ProjectRegistry {
       index += 1;
     }
     const now = new Date().toISOString();
+    const config = normalizeProjectConfig({
+      projectType,
+      tags,
+      configSource: configSource || (projectType || tags?.length ? 'manual' : 'default'),
+      configUpdatedAt: now,
+    }, { detected });
     const project = {
       id,
       name: name || detected.name || path.basename(real),
@@ -102,6 +141,7 @@ export class ProjectRegistry {
       manifests: detected.manifests,
       manifestVersion: detected.version,
       packageManager: detected.packageManager,
+      ...config,
       status: 'idle',
       latestVersion: null,
       health: null,
@@ -120,6 +160,30 @@ export class ProjectRegistry {
     Object.assign(project, patch, { updatedAt: new Date().toISOString() });
     await this.save();
     return project;
+  }
+
+  async updateConfig(id, patch = {}) {
+    await this.init();
+    const project = this.projects.find((item) => item.id === id);
+    if (!project) return null;
+    const typeProvided = hasOwn(patch, 'projectType');
+    const tagsProvided = hasOwn(patch, 'tags');
+    const modulesProvided = hasOwn(patch, 'enabledModules') && Array.isArray(patch.enabledModules);
+    const typeChanged = typeProvided && patch.projectType !== project.projectType;
+    const config = normalizeProjectConfig({
+      projectType: typeProvided ? patch.projectType : project.projectType,
+      tags: tagsProvided ? patch.tags : project.tags,
+      enabledModules: modulesProvided ? patch.enabledModules : (typeChanged ? undefined : project.enabledModules),
+      configSource: patch.configSource || project.configSource || 'manual',
+      configUpdatedAt: new Date().toISOString(),
+    }, { detected: { type: project.type, stack: project.stack } });
+    Object.assign(project, config, { updatedAt: config.configUpdatedAt });
+    await this.save();
+    return {
+      project,
+      resetModules: typeChanged && !modulesProvided,
+      truncatedTags: tagsProvided && Array.isArray(patch.tags) && patch.tags.length !== config.tags.length,
+    };
   }
 
   async remove(id) {
