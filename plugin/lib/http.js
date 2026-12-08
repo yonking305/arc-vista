@@ -1190,14 +1190,8 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
           return;
         }
         try {
-          const result = await describeReadme({ llm, root: target, name: body.name });
-          if (!result.available) {
-            send(res, 404, {
-              error: result.reason || 'readme_unavailable',
-              message: result.reason === 'readme_missing' ? '项目没有 README.md，已保留清单/README 摘要。' : 'README 内容不足，已保留清单摘要。',
-            });
-            return;
-          }
+          const detected = await detectProject(target).catch(() => null);
+          const result = await describeReadme({ llm, root: target, name: body.name, detected });
           send(res, 200, { ok: true, ...result });
         } catch (error) {
           const message = String(error?.message || error);

@@ -169,6 +169,39 @@ test('README description endpoint summarizes through the DSH model', async () =>
   }
 });
 
+test('README description returns the model suggested type and catalog tags', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-readme-type-'));
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-readme-type-data-'));
+  await writeFile(path.join(root, 'README.md'), '# Demo\n\nThis project helps teams observe services and dependencies safely.\n');
+  const registry = new ProjectRegistry(dataDir);
+  const llm = {
+    async resolveSelection() { return { provider: 'test', model: 'fake-config' }; },
+    async *stream() {
+      yield { type: 'text-delta', text: JSON.stringify({ description: '一个前端观测项目。', projectType: 'frontend', tags: ['React', 'Vite', 'Unknown'] }) };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    },
+  };
+  const handler = createArcVistaHandler({ registry, llm, dataDir, picker: null });
+  const server = createServer((req, res) => { handler(req, res); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/arcvista`;
+  try {
+    const response = await fetch(`${base}/api/directory/describe`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: root, name: 'demo' }),
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.projectType, 'frontend');
+    assert.deepEqual(data.tags, ['React', 'Vite']);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('serves the Graphify graph and report artifacts', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-api-'));
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-api-data-'));

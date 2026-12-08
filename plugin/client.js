@@ -1090,7 +1090,19 @@ window.__ModuleLoader__.load({
       .av-page .av-import-meta input:focus, .av-page .av-import-meta textarea:focus { border-color:var(--av-line-3); }
       .av-page .av-desc-busy { margin-left:8px; color:var(--av-rust); font:10px var(--av-mono); font-style:normal; letter-spacing:.04em; }
       .av-page .av-desc-note { margin:6px 0 10px 122px; color:var(--av-faint); font:10px/1.5 var(--av-mono); }
-      @media (max-width:760px) { .av-page .av-desc-note { margin-left:0; } }
+      .av-page .av-import-config { display:grid; gap:14px; margin-top:16px; }
+      .av-page .av-import-field > span { display:block; margin-bottom:8px; color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.04em; }
+      .av-page .av-type-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+      .av-page .av-type-card { display:grid; gap:4px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); padding:10px; text-align:left; cursor:pointer; font:inherit; }
+      .av-page .av-type-card.on { border-color:var(--av-rust); box-shadow:inset 0 0 0 1px var(--av-rust); }
+      .av-page .av-type-card b { font:600 12px var(--av-sans); }
+      .av-page .av-type-card small { color:var(--av-muted); font:10px/1.5 var(--av-mono); }
+      .av-page .av-tag-picker { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+      .av-page .av-tag-chip { border:1px solid var(--av-line-2); border-radius:2px; background:transparent; color:var(--av-muted); padding:5px 8px; font:10px var(--av-mono); cursor:pointer; }
+      .av-page .av-tag-chip.on { border-color:var(--av-rust); color:var(--av-ink); }
+      .av-page .av-tag-add { display:flex; align-items:center; gap:6px; }
+      .av-page .av-tag-add input { width:120px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-bg-soft); color:var(--av-ink-2); padding:5px 7px; font:10px var(--av-mono); outline:none; }
+      @media (max-width:760px) { .av-page .av-desc-note { margin-left:0; } .av-page .av-type-grid { grid-template-columns:1fr; } }
 
       .av-page .av-import-recents-head { padding-bottom:8px; border-bottom:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.1em; }
       .av-page .av-import-recent { display:flex; align-items:center; gap:11px; width:100%; padding:9px 0; border:0; border-bottom:1px solid var(--av-line); background:transparent; text-align:left; color:var(--av-ink-2); cursor:pointer; }
@@ -1725,6 +1737,13 @@ window.__ModuleLoader__.load({
       if (project.status === 'warn') return h('span', { className: 'av-tag warn' }, tr('需关注','Watch'));
       if (project.latestVersion) return h('span', { className: 'av-tag ok' }, tr('已接入','Connected'));
       return h('span', { className: 'av-tag' }, tr('待同步','Not synced'));
+    }
+
+    function typeFromDetection(detection) {
+      const type = String(detection?.type || '');
+      if (type === 'frontend') return 'frontend';
+      if (type === 'backend' || type === 'data') return 'backend';
+      return 'mixed';
     }
 
     function CodeGraphCanvas({ units, edges, names }) {
@@ -4634,6 +4653,12 @@ window.__ModuleLoader__.load({
       const [addError, setAddError] = useState('');
       const [draftName, setDraftName] = useState('');
       const [draftDescription, setDraftDescription] = useState('');
+      const [draftType, setDraftType] = useState('mixed');
+      const [draftTags, setDraftTags] = useState([]);
+      const [draftTagInput, setDraftTagInput] = useState('');
+      const [appConfig, setAppConfig] = useState(null);
+      const configTouched = useRef(false);
+      const modelSuggested = useRef(false);
       const [descriptionBusy, setDescriptionBusy] = useState(false);
       const [descriptionNote, setDescriptionNote] = useState('');
       const descriptionRequest = useRef(0);
@@ -4824,6 +4849,11 @@ window.__ModuleLoader__.load({
         }).catch(() => {});
       }, [refreshToken]);
       useEffect(() => {
+        fetch('/arcvista/api/config').then((response) => response.ok ? response.json() : null)
+          .then((data) => { if (data?.projectTypes) setAppConfig(data); })
+          .catch(() => {});
+      }, []);
+      useEffect(() => {
         window.localStorage.setItem('arcvista.useModel', options.useModel ? '1' : '0');
         window.localStorage.setItem('arcvista.commit', options.commit ? '1' : '0');
         window.localStorage.setItem('arcvista.modelMaxTokens', String(options.modelMaxTokens || 262144));
@@ -4849,7 +4879,23 @@ window.__ModuleLoader__.load({
         finally { setFolderLoading(false); setFolderBusy(false); }
       };
       const chooseFolder = () => { setFolderBusy(true); loadFolder(); };
-      const openAddProject = () => { descriptionRequest.current += 1; setAddOpen(true); setPath(''); setAddDetection(null); setDraftName(''); setDraftDescription(''); setDescriptionBusy(false); setDescriptionNote(''); descriptionTouched.current = false; setAddError(''); };
+      const openAddProject = () => {
+        descriptionRequest.current += 1;
+        setAddOpen(true);
+        setPath('');
+        setAddDetection(null);
+        setDraftName('');
+        setDraftDescription('');
+        setDraftType('mixed');
+        setDraftTags([]);
+        setDraftTagInput('');
+        configTouched.current = false;
+        modelSuggested.current = false;
+        setDescriptionBusy(false);
+        setDescriptionNote('');
+        descriptionTouched.current = false;
+        setAddError('');
+      };
       const applySelection = (selectedPath, detection) => {
         const requestId = ++descriptionRequest.current;
         descriptionTouched.current = false;
@@ -4857,6 +4903,11 @@ window.__ModuleLoader__.load({
         setAddDetection(detection || null);
         setDraftName(detection?.name || selectedPath.split(/[\\/]/).filter(Boolean).pop() || '');
         setDraftDescription(detection?.description || '');
+        if (!configTouched.current) {
+          setDraftType(typeFromDetection(detection));
+          setDraftTags((detection?.stack || []).filter((tag) => !appConfig?.tags?.length || appConfig.tags.includes(tag)));
+          modelSuggested.current = false;
+        }
         setDescriptionNote('');
         setDescriptionBusy(true);
         fetch('/arcvista/api/directory/describe', {
@@ -4870,6 +4921,11 @@ window.__ModuleLoader__.load({
             if (!response.ok) {
               setDescriptionNote(data?.message || tr('README 模型解析不可用，保留清单/README 摘要。','README model parsing unavailable; keeping the manifest/README summary.'));
               return;
+            }
+            if (!configTouched.current) {
+              if (data?.projectType) setDraftType(data.projectType);
+              if (Array.isArray(data?.tags)) setDraftTags(data.tags);
+              modelSuggested.current = Boolean(data?.available && data?.source === 'readme-llm');
             }
             if (data?.description && !descriptionTouched.current) {
               setDraftDescription(data.description);
@@ -4954,7 +5010,18 @@ window.__ModuleLoader__.load({
         if (!selectedPath) return;
         setBusy('import'); setError('');
         try {
-          const response = await fetch('/arcvista/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: selectedPath, name: metadata.name || draftName.trim() || undefined, description: metadata.description ?? draftDescription.trim() }) });
+          const response = await fetch('/arcvista/api/projects', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              path: selectedPath,
+              name: metadata.name || draftName.trim() || undefined,
+              description: metadata.description ?? draftDescription.trim(),
+              projectType: metadata.projectType || draftType,
+              tags: metadata.tags || draftTags,
+              configSource: metadata.configSource || (configTouched.current ? 'manual' : modelSuggested.current ? 'model' : 'default'),
+            }),
+          });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '导入失败');
           setBusy('analyze');
@@ -4972,7 +5039,19 @@ window.__ModuleLoader__.load({
         if (!path.trim()) { setAddError(tr('请先选择一个项目目录','Choose a project directory first')); return; }
         if (!draftName.trim()) { setAddError(tr('请填写项目名称','Enter a project name')); return; }
         setAddOpen(false);
-        importProject(path, { name: draftName.trim(), description: draftDescription.trim() });
+        importProject(path, { name: draftName.trim(), description: draftDescription.trim(), projectType: draftType, tags: draftTags });
+      };
+
+      const toggleDraftTag = (tag) => {
+        configTouched.current = true;
+        setDraftTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]);
+      };
+      const addDraftTag = () => {
+        const value = draftTagInput.trim().slice(0, 40);
+        if (!value) return;
+        configTouched.current = true;
+        setDraftTags((current) => current.some((item) => item.toLowerCase() === value.toLowerCase()) ? current : [...current, value]);
+        setDraftTagInput('');
       };
 
       const stats = useMemo(() => ({
@@ -5035,6 +5114,43 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-import-meta' },
               h('label', null, h('span', null, tr('项目名称', 'Project name')), h('input', { type: 'text', value: draftName, onChange: (event) => setDraftName(event.target.value), placeholder: tr('从清单解析，可修改', 'Parsed from manifest; editable') })),
               h('label', null, h('span', null, tr('项目描述', 'Project description'), descriptionBusy ? h('em', { className: 'av-desc-busy' }, tr('模型解析中…','Parsing…')) : null), h('textarea', { rows: 3, value: draftDescription, onChange: (event) => { descriptionTouched.current = true; setDraftDescription(event.target.value); }, placeholder: tr('默认从 README.md 经 DSH 模型解析，可修改', 'Generated from README.md by the DSH model; editable') }))),
+            h('div', { className: 'av-import-config' },
+              h('div', { className: 'av-import-field' },
+                h('span', null, tr('项目类型', 'Project type')),
+                h('div', { className: 'av-type-grid' }, (appConfig?.projectTypes || [
+                  { id: 'mixed', label: tr('混合型', 'Mixed'), description: tr('多渠道前端 + 后端微服务', 'Multi-channel frontend + backend services') },
+                  { id: 'backend', label: tr('纯后端', 'Backend'), description: tr('只有服务端代码', 'Server-side code only') },
+                  { id: 'frontend', label: tr('纯前端', 'Frontend'), description: tr('只有客户端/页面代码', 'Client/page code only') },
+                ]).map((type) => h('button', {
+                  key: type.id,
+                  type: 'button',
+                  className: `av-type-card ${draftType === type.id ? 'on' : ''}`,
+                  onClick: () => { configTouched.current = true; setDraftType(type.id); },
+                }, h('b', null, type.label), h('small', null, type.description))))),
+              h('div', { className: 'av-import-field' },
+                h('span', null, tr('技术标签', 'Technology tags')),
+                h('div', { className: 'av-tag-picker' },
+                  (appConfig?.tags || []).map((tag) => h('button', {
+                    key: tag,
+                    type: 'button',
+                    className: `av-tag-chip ${draftTags.includes(tag) ? 'on' : ''}`,
+                    onClick: () => toggleDraftTag(tag),
+                  }, tag)),
+                  draftTags.filter((tag) => !(appConfig?.tags || []).includes(tag)).map((tag) => h('button', {
+                    key: tag,
+                    type: 'button',
+                    className: 'av-tag-chip on custom',
+                    onClick: () => toggleDraftTag(tag),
+                  }, tag)),
+                  h('div', { className: 'av-tag-add' },
+                    h('input', {
+                      type: 'text',
+                      value: draftTagInput,
+                      placeholder: tr('自定义标签', 'Custom tag'),
+                      onChange: (event) => setDraftTagInput(event.target.value),
+                      onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addDraftTag(); } },
+                    }),
+                    h('button', { className: 'av-btn sm', type: 'button', onClick: addDraftTag }, tr('添加', 'Add')))))),
             descriptionNote && h('div', { className: 'av-desc-note' }, descriptionNote),
             h('div', { className: 'av-import-foot' }, h('span', null, tr('只读扫描 · 不上传代码','Read-only scan · no code upload')), h('div', null,
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(false) }, tr('取消','Cancel')),
