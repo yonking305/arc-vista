@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Comet 依赖与 Dashboard
+
+- 修复安装 Comet 后打开 Dashboard 报 `subprocess-local: command "comet" was not found on PATH`，以及启动日志里的“Comet 缺少官方 dsh-hooks-claude-code 依赖”：平台的 Comet tar 包只带了插件代码，而 ArcVista 以 `link:` 方式安装解压目录，pnpm 不会安装被链接包的依赖，导致 `@rpamis/comet`（自带 CLI）与 `@deepseek-ai/dsh-hooks-*` 都不可解析，Comet 只能回退到 PATH。
+- 把 Comet 的生产依赖 vendoring 到 `platform/subplugins/comet/node_modules`，重新构建后 `comet-0.5.7.tgz` 自包含依赖（7 MB → 29.8 MB），解压安装即可用自带 CLI，不再需要全局 `comet` 或联网装依赖。
+- `build-subplugins` 增加依赖校验：`dsh-bundle` 声明的依赖不在源码 `node_modules` 里时直接报错，并给出 `npm install --omit=dev --ignore-scripts` 提示；补充对应测试，插件测试 190/190。
+- `platform/subplugins/README.md` 补充打包前安装依赖的说明。
+
 ### 子插件卸载恢复
 
 - 修复卸载 Comet 等 DSH bundle 时状态卡住的问题：卸载前先确认 DSH 是否仍跟踪该 bundle；DSH 已移除依赖时只清理本地副本与记录，不再报错。

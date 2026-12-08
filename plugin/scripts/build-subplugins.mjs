@@ -4,6 +4,7 @@
  * Run from plugin/: `node scripts/build-subplugins.mjs`
  * Output: ../platform/web/public/plugins/
  */
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -26,6 +27,11 @@ const definitions = [
   { id: 'graphify', kind: 'asset', source: path.join(sourceRoot, 'graphify'), layout: 'graphify' },
 ];
 
+/** Direct dependencies a bundle archive would ship without, because nothing installed them in its source. */
+export function dependencyGaps(source, pkg) {
+  return Object.keys(pkg.dependencies ?? {}).filter((name) => !existsSync(path.join(source, 'node_modules', ...name.split('/'), 'package.json')));
+}
+
 function versionOf(source, id) {
   if (id === 'graphify') return path.join(source, 'runtime', 'node_modules', '@dreamtree-org', 'graphify', 'package.json');
   return path.join(source, 'package.json');
@@ -39,6 +45,13 @@ async function copyPackage(source, destination) {
 async function buildOne(definition) {
   const packageFile = versionOf(definition.source, definition.id);
   const pkg = JSON.parse(await readFile(packageFile, 'utf8'));
+
+  if (definition.kind === 'dsh-bundle') {
+    const gaps = dependencyGaps(definition.source, pkg);
+    if (gaps.length > 0) {
+      throw new Error(`子插件 ${definition.id} 缺少依赖：${gaps.join('、')}；请先在 ${definition.source} 运行 npm install --omit=dev --ignore-scripts 再打包。`);
+    }
+  }
   const version = pkg.version;
   const fileName = `${definition.id}-${version}.tgz`;
   const relative = path.join(definition.id, version, fileName);
@@ -84,4 +97,6 @@ async function main() {
   console.log(JSON.stringify({ outRoot, count: plugins.length, bytes: plugins.reduce((sum, item) => sum + item.size, 0) }, null, 2));
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => { console.error(error); process.exitCode = 1; });
+}
