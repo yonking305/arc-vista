@@ -34,6 +34,13 @@ window.__ModuleLoader__.load({
         .slice(0, 320);
     };
     const tr = (zh, en) => activeLang === 'en' ? en : zh;
+    // A restarted or overloaded host must fail fast instead of leaving the UI
+    // waiting on a socket forever.
+    const fetchWithTimeout = (url, init = {}, ms = 12000) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+    };
 
     const css = `
       .av-page { height:100%; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
@@ -204,6 +211,7 @@ window.__ModuleLoader__.load({
       .av-page .av-tag.ok { color:var(--av-sage); border-color:rgba(174,194,116,.3); }
       .av-page .av-tag.warn { color:var(--av-amber); border-color:rgba(217,168,78,.3); }
       .av-page .av-tag.risk { color:var(--av-danger); border-color:rgba(226,102,74,.3); }
+      .av-page .av-plugin-card .av-tag.ok { border-color:color-mix(in srgb,var(--av-sage) 55%,transparent); background:color-mix(in srgb,var(--av-sage) 12%,transparent); }
       .av-page .av-back { color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; }
       .av-page .av-back:hover { color:var(--av-ink); }
       .av-page .av-project-head { padding:20px; }
@@ -1827,6 +1835,8 @@ window.__ModuleLoader__.load({
       .av-page .av-pc-card-footline { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:auto; padding-top:9px; border-top:1px dashed var(--av-line); }
       .av-page .av-pc-card-footline em { color:var(--av-faint); font:9.5px var(--av-mono); font-style:normal; }
       .av-page .av-pc-open { color:var(--av-muted); font:9.5px var(--av-mono); letter-spacing:.06em; transition:color .15s ease; }
+      .av-page .av-pc-card-del { margin-left:auto; border:0; background:none; padding:0; color:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; cursor:pointer; }
+      .av-page .av-pc-card-del:hover { color:var(--av-danger); text-decoration:underline; }
       .av-page .av-pc-metrics { display:flex; flex-wrap:wrap; gap:16px; align-items:baseline; }
       .av-page .av-pc-metrics span { display:inline-flex; align-items:baseline; gap:4px; color:var(--av-muted); font:9.5px var(--av-mono); }
       .av-page .av-pc-metrics b { color:var(--av-ink); font:400 16px/1 var(--av-serif); }
@@ -1856,114 +1866,95 @@ window.__ModuleLoader__.load({
       .av-page .av-pc-crumbs b { color:var(--av-ink-2); font-weight:400; }
       .av-page .av-pc-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border:1px solid var(--av-line); background:var(--av-panel-2); padding:8px 12px; }
       .av-page .av-pc-toolbar-meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--av-muted); font:10.5px var(--av-mono); }
-      .av-page .av-pc-save-error { color:var(--av-danger); font-style:normal; }
       .av-page .av-pc-toolbar-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
       .av-page .av-pc-gen { display:inline-flex; align-items:center; gap:7px; }
       .av-page .av-pc-gen > span { color:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; }
       .av-page .av-pc-gen .av-segment button { height:26px; padding:0 8px; font-size:10.5px; }
       .av-page .av-pc-body { display:block; min-height:560px; }
-      .av-page .av-pc-canvas-wrap { position:relative; width:100%; border:1px solid var(--av-line); background:var(--av-bg-soft); }
-      .av-page .av-pc-canvas { width:100%; height:100%; overflow:auto; cursor:grab; user-select:none; }
-      .av-page .av-pc-canvas svg { display:block; }
-      .av-page .av-pc-hint { position:absolute; right:12px; top:8px; color:var(--av-faint); font:9.5px var(--av-mono); pointer-events:none; }
-      .av-page .av-pc-lane-box { fill:var(--av-panel); stroke:var(--av-line); stroke-width:1; }
-      .av-page .av-pc-lane-dots { opacity:.5; }
       .av-page .av-pc-dot { fill:var(--av-line-2); }
-      .av-page .av-pc-lane-number { fill:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; }
-      .av-page .av-pc-lane-label { fill:var(--av-muted); font:11px var(--av-mono); letter-spacing:.1em; }
-      .av-page .av-pc-lane.stage-trigger .av-pc-lane-label { fill:#4a7fb5; }
-      .av-page .av-pc-lane.stage-validate .av-pc-lane-label { fill:#a8762a; }
-      .av-page .av-pc-lane.stage-process .av-pc-lane-label { fill:#5f8a64; }
-      .av-page .av-pc-lane.stage-persist .av-pc-lane-label { fill:#7b6ba8; }
-      .av-page .av-pc-lane.stage-notify .av-pc-lane-label { fill:#bf7a3f; }
-      .av-page .av-pc-lane.stage-respond .av-pc-lane-label { fill:#4f8a7d; }
-      .av-page .av-pc-edge { stroke:var(--av-line-3); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
-      .av-page .av-pc-edge.failure { stroke:var(--av-danger); stroke-dasharray:6 4; }
-      .av-page .av-pc-edge.async { stroke:var(--av-amber); stroke-dasharray:3 4; }
       .av-page .av-pc-arrow { fill:var(--av-line-3); }
       .av-page .av-pc-arrow.failure { fill:var(--av-danger); }
       .av-page .av-pc-arrow.async { fill:var(--av-amber); }
-      .av-page .av-pc-edge-chip rect { fill:var(--av-bg-soft); stroke:var(--av-line); }
-      .av-page .av-pc-edge-chip text { fill:var(--av-ink-2); font:10px var(--av-mono); }
       .av-page .av-pc-card { cursor:pointer; }
-      .av-page .av-pc-card-box { fill:color-mix(in srgb, var(--stage-color,#8a8a8a) 8%, var(--av-panel)); stroke:color-mix(in srgb, var(--stage-color,#8a8a8a) 34%, var(--av-line-2)); stroke-width:1; }
+      .av-page .av-pc-card-box { fill:color-mix(in srgb, var(--stage-color,#8a8a8a) 9%, var(--av-panel)); stroke:color-mix(in srgb, var(--stage-color,#8a8a8a) 42%, var(--av-line-2)); stroke-width:1.1; }
       .av-page .av-pc-card:hover .av-pc-card-box { stroke:var(--av-rust); }
       .av-page .av-pc-card.on .av-pc-card-box { stroke:var(--av-rust); stroke-width:2; }
-      .av-page .av-pc-card.stage-trigger { --stage-color:#4a7fb5; }
-      .av-page .av-pc-card.stage-validate { --stage-color:#a8762a; }
-      .av-page .av-pc-card.stage-process { --stage-color:#5f8a64; }
-      .av-page .av-pc-card.stage-persist { --stage-color:#7b6ba8; }
-      .av-page .av-pc-card.stage-notify { --stage-color:#bf7a3f; }
-      .av-page .av-pc-card.stage-respond { --stage-color:#4f8a7d; }
+      .av-page .av-pc-card.kind-frontend { --stage-color:#3f8fb5; }
+      .av-page .av-pc-card.kind-backend { --stage-color:#558a5f; }
+      .av-page .av-pc-card.kind-database { --stage-color:#7a69b0; }
+      .av-page .av-pc-card.kind-security { --stage-color:#bf5b4a; }
+      .av-page .av-pc-card.kind-messagebus { --stage-color:#c07a35; }
+      .av-page .av-pc-card.kind-cloud { --stage-color:#5b7f9e; }
+      .av-page .av-pc-card.kind-external { --stage-color:#8b8676; }
       .av-page .av-pc-card.type-subflow .av-pc-card-box { stroke-dasharray:5 4; }
       .av-page .av-pc-card.type-decision .av-pc-card-box { stroke-width:1.6; }
       .av-page .av-pc-card-glyph-box { fill:color-mix(in srgb, var(--stage-color,#8a8a8a) 16%, transparent); }
       .av-page .av-pc-card-glyph-path { fill:var(--stage-color,#8a8a8a); }
       .av-page .av-pc-card-title { fill:var(--av-ink); font:600 13.5px var(--av-sans); }
       .av-page .av-pc-card-sub { fill:var(--av-muted); font:10.5px var(--av-sans); }
-      .av-page .av-pc-card-kind { fill:var(--av-faint); font:9.5px var(--av-mono); letter-spacing:.06em; }
-      .av-page .av-pc-card-ev { fill:var(--av-faint); font:9.5px var(--av-mono); }
-      .av-page .av-pc-card-req rect { fill:color-mix(in srgb, var(--av-rust) 12%, var(--av-panel)); stroke:color-mix(in srgb, var(--av-rust) 40%, var(--av-line)); }
-      .av-page .av-pc-card-req text { fill:var(--av-rust); font:9.5px var(--av-mono); }
-      .av-page .av-pc-legend { position:absolute; left:12px; bottom:10px; z-index:2; display:flex; gap:12px; align-items:center; padding:5px 10px; border:1px solid var(--av-line); background:color-mix(in srgb, var(--av-panel) 92%, transparent); color:var(--av-muted); font:9.5px var(--av-mono); }
-      .av-page .av-pc-legend span { display:inline-flex; gap:5px; align-items:center; }
-      .av-page .av-pc-legend svg { width:10px; height:10px; }
-      .av-page .av-pc-legend svg path { fill:var(--av-muted); }
-      .av-page .av-pc-zoombar { position:absolute; right:12px; bottom:10px; z-index:2; display:flex; align-items:center; gap:2px; padding:3px 5px; border:1px solid var(--av-line); background:color-mix(in srgb, var(--av-panel) 92%, transparent); color:var(--av-muted); font:10px var(--av-mono); }
-      .av-page .av-pc-zoombar button { border:0; background:transparent; color:var(--av-muted); width:22px; height:22px; cursor:pointer; font:12px var(--av-mono); }
-      .av-page .av-pc-zoombar button:hover { color:var(--av-rust); }
-      .av-page .av-pc-zoombar span { min-width:38px; text-align:center; }
-      .av-page .av-pc-zoombar .av-pc-zoombar-fit { width:auto; padding:0 7px; font-size:9.5px; }
-      .av-page .av-pc-panel { position:absolute; top:12px; right:12px; z-index:3; display:flex; flex-direction:column; width:min(384px, calc(100% - 24px)); max-height:calc(100% - 24px); border:1px solid var(--av-line-2); background:var(--av-panel); box-shadow:0 18px 44px rgba(20,16,10,.22); animation:av-pc-panel-in .14s ease-out; }
-      .av-page .av-pc-panel-head { flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 13px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
-      .av-page .av-pc-panel-head h3 { margin:3px 0 0; color:var(--av-ink); font:400 18px/1.25 var(--av-serif); overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-      .av-page .av-pc-panel-body { flex:1 1 auto; min-height:0; display:grid; gap:10px; padding:12px 13px; overflow:auto; }
-      .av-page .av-pc-panel-foot { flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 13px; border-top:1px solid var(--av-line); background:var(--av-panel-2); }
-      .av-page .av-pc-panel-foot span { color:var(--av-faint); font:9px var(--av-mono); }
-      @keyframes av-pc-panel-in { from { opacity:0; transform:translateX(10px); } to { opacity:1; transform:none; } }
-      .av-page .av-pc-panel-sec { display:grid; gap:6px; border-top:1px solid var(--av-line); padding-top:10px; }
-      .av-page .av-pc-panel-sec > b { color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.06em; }
-      .av-page .av-pc-field { display:grid; gap:4px; min-width:0; }
-      .av-page .av-pc-field > span { color:var(--av-muted); font:10px var(--av-mono); letter-spacing:.06em; }
-      .av-page .av-pc-field input, .av-page .av-pc-field textarea, .av-page .av-pc-field select,
-      .av-page .av-pc-inline input, .av-page .av-pc-inline select, .av-page .av-pc-orphan select {
+            .av-page .av-pd { position:relative; border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pd-viewport { overflow:auto; }
+      .av-page .av-pd-canvas { position:relative; }
+      .av-page .av-pd-svg-host {
+        position:absolute; top:0; left:0; transform-origin:0 0;
+        /* Archify light palette, copied from the delivered artifact */
+        --bg:#f4f5f7; --grid:#e9edf2; --canvas-dot:#e2e7ec;
+        --text:#111827; --text-muted:#5b6474; --text-dim:#9aa3b2; --text-faint:#6b7280;
+        --panel:#ffffff; --panel-border:#e5e7eb;
+        --lane-fill:rgba(248,250,252,.65); --lane-stroke:#cbd5e1; --arrow:#64748b; --arrow-emphasis:#059669; --mask:#ffffff;
+        --frontend-fill:rgba(34,211,238,.15); --frontend-stroke:#0891b2;
+        --backend-fill:rgba(52,211,153,.18); --backend-stroke:#059669;
+        --database-fill:rgba(167,139,250,.2); --database-stroke:#7c3aed;
+        --cloud-fill:rgba(251,191,36,.18); --cloud-stroke:#d97706;
+        --security-fill:rgba(251,113,133,.15); --security-stroke:#e11d48;
+        --messagebus-fill:rgba(251,146,60,.15); --messagebus-stroke:#ea580c;
+        --external-fill:rgba(148,163,184,.18); --external-stroke:#64748b;
+        --toolbar-bg:rgba(255,255,255,.92); --toolbar-border:#cbd5e1; --toolbar-text:#334155; --toolbar-hover:#ffffff; --toolbar-menu-bg:#ffffff;
+      }
+      .av-page .av-pd-svg-host svg { display:block; width:100%; height:100%; }
+      .av-page .av-pd-svg-host [data-node-id] { cursor:pointer; transition:opacity .15s ease; }
+      .av-page .av-pd-svg-host [data-edge-from] { transition:opacity .15s ease; }
+      .av-page .av-pd-svg-host .av-pd-dim { opacity:.2; }
+      .av-page .av-pd-svg-host .av-pd-edge-dim { opacity:.14; }
+      .av-page .av-pd-svg-host .av-pd-hot > rect:not(.c-mask) { stroke-width:2px; }
+      .av-page .av-pd-svg-host .av-pd-edge-hot { stroke-width:2px; }
+      .av-page .av-pd-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 10px; border-top:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pd-legend { display:flex; flex-wrap:wrap; gap:10px; font:9.5px var(--av-mono); color:var(--av-muted); }
+      .av-page .av-pd-legend-item { display:inline-flex; align-items:center; gap:5px; border:0; background:none; cursor:pointer; color:inherit; font:inherit; }
+      .av-page .av-pd-legend-item.off { opacity:.4; }
+      .av-page .av-pd-zoombar { display:flex; align-items:center; gap:2px; padding:3px; border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pc-zoom { display:inline-flex; align-items:center; gap:2px; padding:2px 4px; border:1px solid var(--av-line); background:var(--av-panel); }
+      .av-page .av-pc-zoom button { min-width:22px; height:22px; border:0; background:none; cursor:pointer; color:var(--av-ink-2); font:11px var(--av-mono); }
+      .av-page .av-pc-zoom button:hover { background:var(--av-panel-2); }
+      .av-page .av-pc-zoom span { min-width:40px; text-align:center; font:10px var(--av-mono); color:var(--av-muted); }
+      .av-page .av-pd-zoombar button { width:24px; height:22px; border:0; background:none; cursor:pointer; color:var(--av-ink-2); font:11px var(--av-mono); }
+      .av-page .av-pd-zoombar button:hover { background:var(--av-panel-2); }
+      .av-page .av-pd-zoombar span { min-width:42px; text-align:center; font:10px var(--av-mono); color:var(--av-muted); }
+      .av-page .av-pd-zoombar .av-pd-zoom-fit { width:auto; padding:0 8px; font-size:9.5px; }
+      .av-page .av-pd-detail { position:absolute; right:16px; top:16px; width:252px; padding:12px 14px; border:1px solid var(--av-line); background:var(--av-panel); box-shadow:0 8px 24px rgba(37,40,31,.12); }
+      .av-page .av-pd-detail-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+      .av-page .av-pd-detail-head b { font:600 13px/1.35 var(--av-sans); color:var(--av-ink); }
+      .av-page .av-pd-detail-head button { border:0; background:none; color:var(--av-faint); cursor:pointer; font-size:14px; line-height:1; }
+      .av-page .av-pd-detail p { margin:6px 0 0; font:11px/1.5 var(--av-mono); color:var(--av-muted); }
+      .av-page .av-pd-detail-meta { margin:8px 0 10px; font:9.5px var(--av-mono); color:var(--av-faint); letter-spacing:.06em; }
+      .av-page .av-pc-legend-dot { display:inline-block; width:8px; height:8px; border-radius:2px; border:1px solid currentColor; }
+      .av-page .av-pc-legend-dot.kind-frontend { color:#3f8fb5; background:color-mix(in srgb, #3f8fb5 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-backend { color:#558a5f; background:color-mix(in srgb, #558a5f 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-database { color:#7a69b0; background:color-mix(in srgb, #7a69b0 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-security { color:#bf5b4a; background:color-mix(in srgb, #bf5b4a 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-messagebus { color:#c07a35; background:color-mix(in srgb, #c07a35 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-cloud { color:#5b7f9e; background:color-mix(in srgb, #5b7f9e 25%, transparent); }
+      .av-page .av-pc-legend-dot.kind-external { color:#8b8676; background:color-mix(in srgb, #8b8676 25%, transparent); }
         width:100%; border:1px solid var(--av-line-2); background:var(--av-panel); color:var(--av-ink); font:11px var(--av-mono); padding:6px 8px; outline:0;
       }
-      .av-page .av-pc-field textarea { resize:vertical; line-height:1.6; }
-      .av-page .av-pc-field input:focus, .av-page .av-pc-field textarea:focus, .av-page .av-pc-field select:focus,
-      .av-page .av-pc-inline input:focus, .av-page .av-pc-inline select:focus { border-color:var(--av-rust); }
-      .av-page .av-pc-field small { color:var(--av-faint); font:9px/1.5 var(--av-mono); }
-      .av-page .av-pc-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-      .av-page .av-pc-icon { border:1px solid var(--av-line-2); background:transparent; color:var(--av-muted); width:22px; height:22px; line-height:1; cursor:pointer; font:12px var(--av-mono); }
-      .av-page .av-pc-icon:hover { border-color:var(--av-rust); color:var(--av-rust); }
-      .av-page .av-pc-icon.danger:hover { border-color:var(--av-danger); color:var(--av-danger); }
-      .av-page .av-pc-reqs { display:grid; gap:5px; }
-      .av-page .av-pc-req { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:start; border:1px solid var(--av-line); background:var(--av-panel-2); padding:6px 7px; }
-      .av-page .av-pc-req p { margin:0; color:var(--av-ink-2); font:12px/1.55 var(--av-sans); }
-      .av-page .av-pc-req-kind { padding:0 4px; border:1px solid var(--av-line-2); color:var(--av-muted); font:9px var(--av-mono); }
-      .av-page .av-pc-req-kind.kind-expectation { border-color:var(--av-amber); color:var(--av-amber); }
-      .av-page .av-pc-req-kind.kind-question { border-color:var(--av-line-3); color:var(--av-faint); }
-      .av-page .av-pc-inline { display:flex; gap:6px; align-items:center; }
-      .av-page .av-pc-inline input { flex:1 1 auto; min-width:0; }
-      .av-page .av-pc-inline select { flex:0 0 120px; width:auto; }
-      .av-page .av-pc-edges { display:grid; gap:4px; }
-      .av-page .av-pc-edge-row { display:flex; gap:6px; align-items:center; color:var(--av-muted); font:11px var(--av-mono); }
-      .av-page .av-pc-edge-row em { color:var(--av-faint); font-style:normal; }
-      .av-page .av-pc-edge-kind { color:var(--av-muted); }
-      .av-page .av-pc-edge-kind.failure { color:var(--av-danger); }
-      .av-page .av-pc-edge-kind.async { color:var(--av-amber); }
-      .av-page .av-pc-edge-name { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); }
       .av-page .av-pc-artifact { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--av-line); background:var(--av-panel-2); font:10px var(--av-mono); }
+      .av-page .av-pc-artifact-inline { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:260px; padding:3px 4px 3px 8px; border:1px solid var(--av-line); background:var(--av-panel-2); font:9.5px var(--av-mono); }
+      .av-page .av-pc-artifact-inline code { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); }
+      .av-page .av-pc-artifact-inline .av-pc-artifact-label { flex:0 0 auto; color:var(--av-faint); }
       .av-page .av-pc-artifact-label { flex:0 0 auto; color:var(--av-faint); font:9px var(--av-mono); letter-spacing:.12em; text-transform:uppercase; }
       .av-page .av-pc-artifact code { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-ink-2); font:10px var(--av-mono); }
-      .av-page .av-pc-orphans { border:1px solid var(--av-line); background:var(--av-panel); }
-      .av-page .av-pc-orphans-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:11px 14px; border-bottom:1px solid var(--av-line); }
-      .av-page .av-pc-orphans-head b { color:var(--av-ink-2); font:400 15px var(--av-serif); }
-      .av-page .av-pc-orphans-head span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
-      .av-page .av-pc-orphan-list { display:grid; gap:8px; padding:12px; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
-      .av-page .av-pc-orphan { display:grid; gap:6px; border:1px solid var(--av-line); background:var(--av-panel-2); padding:9px 10px; }
-      .av-page .av-pc-orphan p { margin:0; color:var(--av-ink-2); font:11px/1.55 var(--av-sans); }
-      .av-page .av-pc-orphan > em { color:var(--av-faint); font:9px var(--av-mono); font-style:normal; }
+      .av-page .av-pc-artifact-open { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:28px; height:24px; padding:0; border:1px solid var(--av-line-2); border-radius:3px; background:var(--av-panel); cursor:pointer; }
+      .av-page .av-pc-artifact-open:hover { border-color:var(--av-rust); background:color-mix(in srgb, var(--av-rust) 8%, var(--av-panel)); }
       .av-page .av-pc-dialog { display:flex; flex-direction:column; width:min(560px,94vw); max-height:86vh; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 24px 60px rgba(0,0,0,.3); }
       .av-page .av-pc-dialog-head { padding:18px 20px 10px; border-bottom:1px solid var(--av-line); }
       .av-page .av-pc-dialog-head h2 { margin:4px 0 0; color:var(--av-ink); font:400 24px/1.15 var(--av-serif); }
@@ -3093,8 +3084,7 @@ window.__ModuleLoader__.load({
         if (!host) return;
         const domKinds = new Map();
         for (const element of host.querySelectorAll('[data-node-id]')) domKinds.set(element.getAttribute('data-node-id'), element.getAttribute('data-node-kind'));
-        const kindOf = (id) => byId[id]?.kind || domKinds.get(id) || 'external';
-        for (const element of host.querySelectorAll('[data-node-id]')) {
+          for (const element of host.querySelectorAll('[data-node-id]')) {
           const id = element.getAttribute('data-node-id');
           const hidden = offKinds.has(kindOf(id));
           const active = id === activeId;
@@ -3105,7 +3095,7 @@ window.__ModuleLoader__.load({
           element.classList.toggle('av-af-find', matches.has(id));
           element.classList.toggle('av-af-path', pathNodeIds.has(id));
         }
-        for (const element of host.querySelectorAll('[data-edge-from]')) {
+        for (const element of root.querySelectorAll('[data-edge-from]')) {
           const from = element.getAttribute('data-edge-from');
           const to = element.getAttribute('data-edge-to');
           const hidden = offKinds.has(kindOf(from)) || offKinds.has(kindOf(to));
@@ -3882,6 +3872,223 @@ window.__ModuleLoader__.load({
           h('span', null, tr('点击模块名展开；按 / 快速搜索', 'Click a module to expand; press / to search'))));
     }
 
+    const CURRENT_CSS = `
+      .av-pd-current {
+        fill: none;
+        stroke: #2f7f8f;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-dasharray: 10 90;
+        pathLength: 100;
+        opacity: .85;
+        pointer-events: none;
+        filter: drop-shadow(0 0 3px rgba(47, 127, 143, .55));
+        animation: av-pd-current-flow 1.7s linear infinite;
+      }
+      @keyframes av-pd-current-flow {
+        from { stroke-dashoffset: 100; }
+        to { stroke-dashoffset: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .av-pd-current { animation: none; stroke-dasharray: 0; opacity: 0; }
+      }
+    `;
+
+    function ProcessDiagram({ diagram, artifact, onOpenArtifact, controlsRef, onZoomChange }) {
+      const [zoom, setZoom] = useState(1);
+      const [pan, setPan] = useState({ x: 0, y: 0 });
+      const [selected, setSelected] = useState(null);
+      const [hiddenKinds, setHiddenKinds] = useState(() => new Set());
+      const [renderError, setRenderError] = useState('');
+      const viewportRef = useRef(null);
+      const hostRef = useRef(null);
+      const dragRef = useRef(null);
+      const nodeById = useMemo(() => new Map((diagram.nodes || []).map((node) => [node.id, node])), [diagram.nodes]);
+      const kindLabel = (kind) => ({
+        frontend: tr('用户界面', 'Frontend'),
+        backend: tr('后端服务', 'Backend'),
+        database: tr('数据存储', 'Database'),
+        security: tr('安全权限', 'Security'),
+        messagebus: tr('消息通道', 'Message bus'),
+        cloud: tr('云服务', 'Cloud'),
+        external: tr('外部系统', 'External'),
+      }[kind] || kind || tr('节点', 'Node'));
+
+      // Refuse to mount a broken/huge artifact: injecting an invalid SVG can
+      // freeze the renderer (and the whole app).
+      const styleBytes = (diagram.styles || []).reduce((total, css) => total + css.length, 0);
+      const diagramTooBig = (diagram.svg || '').length > 2_000_000
+        || styleBytes > 1_500_000
+        || (diagram.nodes || []).length > 400;
+
+      const fitPage = () => {
+        const viewport = viewportRef.current;
+        if (!viewport || !diagram.width || !diagram.height) return;
+        const rect = viewport.getBoundingClientRect();
+        const availableHeight = Math.max(320, window.innerHeight - rect.top - 120);
+        const byWidth = (viewport.clientWidth - 8) / diagram.width;
+        const byHeight = availableHeight / diagram.height;
+        // Fit the page, never upscale: a 900px diagram should not blow up to
+        // 170% just because the window is wide.
+        const next = Math.max(0.35, Math.min(1, Math.round(Math.min(byWidth, byHeight) * 100) / 100));
+        setZoom(next);
+        setPan({ x: 0, y: 0 });
+      };
+      // Opens at 100%; the toolbar zoom group can fit the page on demand.
+      useEffect(() => {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [diagram.width, diagram.height, diagram.svg, diagramTooBig]);
+
+      useEffect(() => {
+        const host = hostRef.current;
+        if (!host || !diagram.svg) return;
+        const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
+        const styles = (diagram.styles || []).join('\n');
+        if (diagramTooBig) return;
+        try {
+          shadow.innerHTML = `<style>${styles}</style>`
+            + '<style>svg{display:block;width:100%;height:100%}</style>'
+            + `<style>${CURRENT_CSS}</style>`
+            + `<div data-theme="light" class="av-pd-shadow-body">${diagram.svg}</div>`;
+          // The delivered HTML runs a JS motion layer; without it the wires are
+          // static, so pulse a thin glow along every authored edge instead.
+          for (const path of shadow.querySelectorAll('path[data-edge-from]')) {
+            const pulse = path.cloneNode(false);
+            pulse.removeAttribute('marker-end');
+            pulse.removeAttribute('marker-start');
+            pulse.removeAttribute('id');
+            pulse.setAttribute('class', `${path.getAttribute('class') || ''} av-pd-current`);
+            path.parentNode?.insertBefore(pulse, path.nextSibling);
+          }
+        } catch (error) {
+          setRenderError(String(error?.message || error));
+        }
+      }, [diagram]);
+
+      const neighbors = useMemo(() => {
+        const set = new Set();
+        if (!selected) return set;
+        for (const edge of diagram.edges || []) {
+          if (edge.from === selected) set.add(edge.to);
+          if (edge.to === selected) set.add(edge.from);
+        }
+        return set;
+      }, [diagram.edges, selected]);
+
+      useEffect(() => {
+        const host = hostRef.current;
+        const root = host?.shadowRoot || host;
+        if (!root) return;
+        for (const element of root.querySelectorAll('[data-node-id]')) {
+          const id = element.getAttribute('data-node-id');
+          const kind = element.getAttribute('data-node-kind') || nodeById.get(id)?.kind || '';
+          const hidden = hiddenKinds.has(kind);
+          const near = Boolean(selected) && neighbors.has(id);
+          element.classList.toggle('av-pd-dim', hidden || (Boolean(selected) && id !== selected && !near));
+          element.classList.toggle('av-pd-hot', id === selected);
+        }
+        for (const element of root.querySelectorAll('[data-edge-from]')) {
+          const from = element.getAttribute('data-edge-from');
+          const to = element.getAttribute('data-edge-to');
+          const kindFrom = nodeById.get(from)?.kind || '';
+          const kindTo = nodeById.get(to)?.kind || '';
+          const hidden = hiddenKinds.has(kindFrom) || hiddenKinds.has(kindTo);
+          const incident = Boolean(selected) && (from === selected || to === selected);
+          element.classList.toggle('av-pd-edge-dim', hidden || (Boolean(selected) && !incident));
+          element.classList.toggle('av-pd-edge-hot', incident);
+        }
+      }, [selected, hiddenKinds, neighbors, nodeById, diagram.svg]);
+
+      useEffect(() => {
+        const move = (event) => {
+          const drag = dragRef.current;
+          if (!drag) return;
+          setPan({ x: drag.pan.x + (event.clientX - drag.x), y: drag.pan.y + (event.clientY - drag.y) });
+        };
+        const up = () => { dragRef.current = null; };
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+        return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+      }, []);
+
+      const zoomBy = (delta) => setZoom((value) => Math.max(0.35, Math.min(2.5, Math.round((value + delta) * 100) / 100)));
+      if (controlsRef) controlsRef.current = { fitPage, zoomBy, setZoom };
+      useEffect(() => {
+        onZoomChange?.(zoom);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [zoom]);
+
+      const selectedNode = selected ? nodeById.get(selected) || null : null;
+      if (diagramTooBig || renderError) {
+        return h('div', { className: 'av-pc-empty' },
+          h('p', null, renderError
+            ? tr(`原生图渲染失败：${renderError}`, `Could not render the native diagram: ${renderError}`)
+            : tr(`原生图超出可渲染范围，已停止渲染（${Math.round((diagram.svg || '').length / 1024)} KB · ${(diagram.nodes || []).length} 节点）`, `The native diagram is too large to render (${Math.round((diagram.svg || '').length / 1024)} KB · ${(diagram.nodes || []).length} nodes).`)),
+          h('p', null, tr('产物可能在生成时损坏，点「重新生成」重试。', 'The artifact may be corrupt; try 重新生成.')));
+      }
+      return h('div', { className: 'av-pd' },
+        h('div', {
+          className: 'av-pd-viewport',
+          ref: viewportRef,
+          onClick: (event) => {
+            const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+            const hit = path.map((node) => node?.getAttribute?.('data-node-id')).find(Boolean);
+            setSelected(hit || null);
+          },
+          onMouseDown: (event) => {
+            if (event.button !== 0) return;
+            dragRef.current = { x: event.clientX, y: event.clientY, pan };
+          },
+          onWheel: (event) => {
+            if (!event.altKey && !event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            setZoom((value) => Math.max(0.35, Math.min(2.5, Math.round((value + (event.deltaY < 0 ? 0.08 : -0.08)) * 100) / 100)));
+          },
+        },
+        h('div', { className: 'av-pd-canvas', style: { height: `${Math.round((diagram.height || 600) * zoom) + 8}px`, maxHeight: 'calc(100vh - 40px)', overflow: 'auto' } },
+          h('div', {
+            className: 'av-pd-svg-host',
+            ref: hostRef,
+            'data-diagram': diagram.svg ? 'ready' : 'empty',
+            'data-nodes': String((diagram.nodes || []).length),
+            style: {
+              width: `${diagram.width || 800}px`,
+              height: `${diagram.height || 600}px`,
+              transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom}px)`,
+            },
+          }))),
+        h('div', { className: 'av-pd-foot' },
+          (diagram.legend || []).length ? h('div', { className: 'av-pd-legend' },
+            diagram.legend.map((item) => h('button', {
+              key: item.kind,
+              type: 'button',
+              className: `av-pd-legend-item ${hiddenKinds.has(item.kind) ? 'off' : ''}`,
+              onClick: () => setHiddenKinds((current) => {
+                const next = new Set(current);
+                if (next.has(item.kind)) next.delete(item.kind); else next.add(item.kind);
+                return next;
+              }),
+            }, h('i', { className: `av-pc-legend-dot kind-${item.kind}` }), `${item.label || kindLabel(item.kind)} ${item.count}`))) : h('span'),
+          artifact ? h('div', { className: 'av-pc-artifact-inline', title: artifact },
+            h('span', { className: 'av-pc-artifact-label' }, tr('产物', 'Artifact')),
+            h('code', null, artifact),
+            h('button', {
+              className: 'av-pc-artifact-open',
+              type: 'button',
+              title: tr('用 Chrome 打开 Archify 产物', 'Open the Archify artifact in Chrome'),
+              'aria-label': tr('用 Chrome 打开 Archify 产物', 'Open the Archify artifact in Chrome'),
+              onClick: onOpenArtifact,
+            }, h(ChromeMark, { size: 13 }))) : null),
+        selectedNode ? h('div', { className: 'av-pd-detail' },
+          h('div', { className: 'av-pd-detail-head' },
+            h('b', null, selectedNode.label),
+            h('button', { type: 'button', title: tr('关闭', 'Close'), onClick: () => setSelected(null) }, '×')),
+          selectedNode.sublabel ? h('p', null, selectedNode.sublabel) : null,
+          h('div', { className: 'av-pd-detail-meta' }, `${kindLabel(selectedNode.kind)}${selectedNode.tag ? ` · ${selectedNode.tag}` : ''}`)) : null);
+    }
+
     function ProcessPanel({ project, modelSelection, options }) {
       const base = `/arcvista/api/projects/${encodeURIComponent(project.id)}/process`;
       const [overview, setOverview] = useState(null);
@@ -3895,23 +4102,20 @@ window.__ModuleLoader__.load({
       const [currentId, setCurrentId] = useState(null);
       const [detail, setDetail] = useState(null);
       const [detailLoading, setDetailLoading] = useState(false);
-      const [selectedNodeId, setSelectedNodeId] = useState(null);
-      const [nodeForm, setNodeForm] = useState(null);
-      const [reqForm, setReqForm] = useState({ text: '', kind: 'rule' });
-      const [edgeForm, setEdgeForm] = useState({ to: '', label: '' });
-      const [orphanTarget, setOrphanTarget] = useState({});
-      const [saving, setSaving] = useState(false);
-      const [saveError, setSaveError] = useState('');
       const [confirmRegen, setConfirmRegen] = useState(false);
-      const [confirmDelete, setConfirmDelete] = useState(false);
-      const [zoom, setZoom] = useState(1);
-      const [generator, setGenerator] = useState(() => window.localStorage.getItem('arcvista.processGenerator') || 'archify');
-      const dragRef = useRef(null);
-      const scrollRef = useRef(null);
+      const [deleteTarget, setDeleteTarget] = useState(null);
+      const [diagramZoom, setDiagramZoom] = useState(1);
+      const diagramControls = useRef(null);
+      const [deleteBusy, setDeleteBusy] = useState(false);
+      const [diagram, setDiagram] = useState(null);
+      const [diagramState, setDiagramState] = useState('idle');
+      const [diagramToken, setDiagramToken] = useState(0);
+      const diagramCache = useRef(new Map());
+
       const previousIdentify = useRef(null);
 
       const postJson = async (url, body = {}, method = 'POST') => {
-        const response = await fetch(url, {
+        const response = await fetchWithTimeout(url, {
           method,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
@@ -3924,7 +4128,7 @@ window.__ModuleLoader__.load({
       const loadOverview = async ({ silent = false } = {}) => {
         if (!silent) setLoading(true);
         try {
-          const response = await fetch(base, { cache: 'no-store' });
+          const response = await fetchWithTimeout(base, { cache: 'no-store' });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || '读取业务流程失败');
           setOverview(data);
@@ -3941,11 +4145,10 @@ window.__ModuleLoader__.load({
       const loadDetail = async (id) => {
         setDetailLoading(true);
         try {
-          const response = await fetch(`${base}/businesses/${encodeURIComponent(id)}`, { cache: 'no-store' });
+          const response = await fetchWithTimeout(`${base}/businesses/${encodeURIComponent(id)}`, { cache: 'no-store' });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || '读取流程图失败');
           setDetail(data);
-          setSaveError('');
         } catch (failure) {
           setError(String(failure.message || failure));
         } finally {
@@ -3954,17 +4157,51 @@ window.__ModuleLoader__.load({
       };
 
       useEffect(() => { loadOverview(); }, [project.id]);
+
       useEffect(() => {
-        try { window.localStorage.setItem('arcvista.processGenerator', generator); } catch { /* ignore */ }
-      }, [generator]);
-      useEffect(() => {
-        if (!currentId) { setDetail(null); return; }
-        setSelectedNodeId(null);
-        setEdgeForm({ to: '', label: '' });
-        setZoom(1);
-        setFitToken((value) => value + 1);
+        if (!currentId) { setDetail(null); setDiagram(null); setDiagramState('idle'); return; }
         loadDetail(currentId);
       }, [currentId]);
+
+      useEffect(() => {
+        if (!currentId || !detail?.business?.flow?.artifact) {
+          setDiagram(null);
+          setDiagramState('idle');
+          return undefined;
+        }
+        const revision = detail?.business?.flow?.revision ?? 0;
+        const key = `${currentId}:${revision}`;
+        const cached = diagramCache.current.get(key);
+        if (cached) {
+          setDiagram(cached);
+          setDiagramState('ready');
+          return undefined;
+        }
+        let alive = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        setDiagramState('loading');
+        fetch(`${base}/businesses/${encodeURIComponent(currentId)}/diagram`, { signal: controller.signal })
+          .then((response) => response.json())
+          .then((data) => {
+            if (!alive) return;
+            const next = data?.diagram || null;
+            if (next?.available) diagramCache.current.set(key, next);
+            setDiagram(next?.available ? next : null);
+            setDiagramState(next?.available ? 'ready' : (next?.error || 'missing'));
+          })
+          .catch((error) => {
+            if (!alive || error?.name === 'AbortError') return;
+            setDiagram(null);
+            setDiagramState('failed');
+          })
+          .finally(() => clearTimeout(timer));
+        return () => {
+          alive = false;
+          controller.abort();
+          clearTimeout(timer);
+        };
+      }, [base, currentId, diagramToken, detail?.business?.flow?.artifact, detail?.business?.flow?.revision]);
 
       const identifyStatus = overview?.identify?.status;
       useEffect(() => {
@@ -4067,219 +4304,21 @@ window.__ModuleLoader__.load({
       };
 
       const graph = detail?.business?.graph || { nodes: [], edges: [] };
-      const layout = detail?.layout || null;
-      const orphanRequirements = detail?.business?.orphanRequirements || [];
-      const selectedNode = graph.nodes.find((node) => node.id === selectedNodeId) || null;
       const generation = detail?.generation || null;
       const generating = Boolean(generation && (generation.status === 'queued' || generation.status === 'running'));
-
-      useEffect(() => {
-        if (!selectedNodeId) return undefined;
-        const onKey = (event) => { if (event.key === 'Escape') setSelectedNodeId(null); };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-      }, [selectedNodeId]);
-
-      useEffect(() => {
-        if (!selectedNode) { setNodeForm(null); return; }
-        setNodeForm({
-          title: selectedNode.title,
-          detail: selectedNode.detail || '',
-          owner: selectedNode.owner || '',
-          type: selectedNode.type,
-          stage: selectedNode.stage,
-        });
-      }, [selectedNodeId, detail?.business?.flow?.revision]);
-
-      const saveGraph = async (nodes, edges, orphans) => {
-        if (!currentId) return false;
-        setSaving(true);
-        setSaveError('');
-        try {
-          const body = { nodes, edges };
-          if (Array.isArray(orphans)) body.orphanRequirements = orphans;
-          const data = await postJson(`${base}/businesses/${encodeURIComponent(currentId)}/graph`, body, 'PUT');
-          setDetail((current) => (current ? { ...current, business: data.business, layout: data.layout } : current));
-          loadOverview({ silent: true });
-          return true;
-        } catch (failure) {
-          setSaveError(String(failure.message || failure));
-          return false;
-        } finally {
-          setSaving(false);
-        }
-      };
-
-      const commitNode = async (patch) => {
-        if (!selectedNode) return;
-        const nodes = graph.nodes.map((node) => (node.id === selectedNode.id ? { ...node, ...patch } : node));
-        await saveGraph(nodes, graph.edges);
-      };
-
-      const addNode = async () => {
-        const id = `n${Date.now().toString(36)}`;
-        const node = {
-          id,
-          type: 'step',
-          stage: selectedNode?.stage || 'process',
-          title: tr('新步骤', 'New step'),
-          detail: '',
-          owner: '',
-          evidence: [],
-          requirements: [],
-        };
-        if (await saveGraph([...graph.nodes, node], graph.edges)) setSelectedNodeId(id);
-      };
-
-      const deleteNode = async () => {
-        if (!selectedNode) return;
-        const nodes = graph.nodes.filter((node) => node.id !== selectedNode.id);
-        const edges = graph.edges.filter((edge) => edge.from !== selectedNode.id && edge.to !== selectedNode.id);
-        if (await saveGraph(nodes, edges, orphanRequirements)) setSelectedNodeId(null);
-      };
-
-      const addEdge = async () => {
-        if (!selectedNode || !edgeForm.to) return;
-        const label = edgeForm.label.trim();
-        const duplicate = graph.edges.some((edge) => edge.from === selectedNode.id && edge.to === edgeForm.to && (edge.label || '') === label);
-        if (duplicate) {
-          setSaveError(tr('这条连线已经存在。', 'This connection already exists.'));
-          return;
-        }
-        const ok = await saveGraph(graph.nodes, [...graph.edges, { from: selectedNode.id, to: edgeForm.to, label, kind: 'normal' }]);
-        if (ok) setEdgeForm({ to: '', label: '' });
-      };
-
-      const removeEdge = async (id) => saveGraph(graph.nodes, graph.edges.filter((edge) => edge.id !== id));
-
-      const addRequirement = async () => {
-        const text = reqForm.text.trim();
-        if (!selectedNode || !text) return;
-        const nodes = graph.nodes.map((node) => (
-          node.id === selectedNode.id
-            ? { ...node, requirements: [...(node.requirements || []), { text, kind: reqForm.kind }] }
-            : node
-        ));
-        if (await saveGraph(nodes, graph.edges, orphanRequirements)) setReqForm({ text: '', kind: 'rule' });
-      };
-
-      const removeRequirement = async (requirementId) => {
-        if (!selectedNode) return;
-        const nodes = graph.nodes.map((node) => (
-          node.id === selectedNode.id
-            ? { ...node, requirements: (node.requirements || []).filter((item) => item.id !== requirementId) }
-            : node
-        ));
-        await saveGraph(nodes, graph.edges, orphanRequirements);
-      };
-
-      const assignOrphan = async (index) => {
-        const target = orphanTarget[index];
-        if (!target) return;
-        const orphan = orphanRequirements[index];
-        const nodes = graph.nodes.map((node) => (
-          node.id === target
-            ? { ...node, requirements: [...(node.requirements || []), { text: orphan.text, kind: orphan.kind }] }
-            : node
-        ));
-        const rest = orphanRequirements.filter((_, position) => position !== index);
-        setOrphanTarget((map) => {
-          const next = { ...map };
-          delete next[index];
-          return next;
-        });
-        await saveGraph(nodes, graph.edges, rest);
-      };
-
-      const dropOrphan = async (index) => {
-        await saveGraph(graph.nodes, graph.edges, orphanRequirements.filter((_, position) => position !== index));
-      };
-
-      const regenerate = async () => {
-        setConfirmRegen(false);
-        setSaveError('');
-        try {
-          const data = await postJson(`${base}/businesses/${encodeURIComponent(currentId)}/generate`, {
-            generator,
-            modelSelection,
-            maxTokens: options?.modelMaxTokens,
-            modelTimeoutMs: options?.modelTimeoutMs,
-            contextMode: 'facts',
-          });
-          if (data.job) setDetail((current) => (current ? { ...current, generation: data.job } : current));
-          else await loadDetail(currentId);
-        } catch (failure) {
-          setSaveError(String(failure.message || failure));
-        }
-      };
-
-      // Opens the Archify-rendered workflow HTML with the system browser.
-      const openArtifact = async () => {
-        if (!currentId) return;
-        try {
-          const response = await fetch(`${base}/businesses/${encodeURIComponent(currentId)}/open`, { method: 'POST' });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok || !data.ok) throw new Error(data.message || tr('打开失败', 'Could not open the artifact'));
-        } catch (failure) {
-          setSaveError(String(failure.message || failure));
-        }
-      };
-
-      const onCanvasDown = (event) => {
-        if (event.button !== 0) return;
-        const viewport = scrollRef.current;
-        dragRef.current = { x: event.clientX, y: event.clientY, left: viewport?.scrollLeft || 0, top: viewport?.scrollTop || 0 };
-      };
-      const onCanvasMove = (event) => {
-        const drag = dragRef.current;
-        const viewport = scrollRef.current;
-        if (!drag || !viewport) return;
-        viewport.scrollLeft = drag.left - (event.clientX - drag.x);
-        viewport.scrollTop = drag.top - (event.clientY - drag.y);
-      };
-      const onCanvasUp = () => { dragRef.current = null; };
-      const zoomBy = (delta) => setZoom((value) => Math.round(Math.max(0.5, Math.min(2.5, value + delta)) * 100) / 100);
-      const applyFitWidth = () => {
-        const viewport = scrollRef.current;
-        const target = detail?.layout;
-        if (!viewport || !target?.width) return;
-        const next = Math.max(0.5, Math.min(2.5, Math.round(((viewport.clientWidth - 4) / target.width) * 100) / 100));
-        setZoom(next);
-        viewport.scrollLeft = 0;
-        viewport.scrollTop = 0;
-      };
-      const fitWidth = applyFitWidth;
-      // Opening a business (or regenerating) starts at "fit width"; manual
-      // zoom afterwards is kept until the layout changes size again.
-      const [fitToken, setFitToken] = useState(0);
-      useEffect(() => {
-        applyFitWidth();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [fitToken, detail?.layout?.width, currentId]);
-      const resetView = () => {
-        setFitToken((value) => value + 1);
-      };
-
-      const shortText = (value, limit) => {
-        const text = String(value || '');
-        return text.length > limit ? `${text.slice(0, limit)}…` : text;
-      };
-      const stateLabel = (stageId) => {
-        const stage = (overview?.stages || []).find((item) => item.id === stageId);
-        return stage ? tr(stage.label, stage.labelEn) : String(stageId || '');
-      };
-      const typeLabel = (typeId) => ({
-        start: tr('开始', 'Start'),
-        step: tr('步骤', 'Step'),
-        decision: tr('判断', 'Decision'),
-        end: tr('结束', 'End'),
-        subflow: tr('子流程', 'Subflow'),
-      }[typeId] || String(typeId || ''));
-      const requirementLabel = (kindId) => ({
-        rule: tr('规则', 'Rule'),
-        expectation: tr('期望', 'Expectation'),
-        question: tr('待确认', 'Question'),
-      }[kindId] || String(kindId || ''));
+      const businesses = overview?.businesses || [];
+      const candidates = (overview?.candidates || []).filter((item) => item.state === 'new');
+      const identify = overview?.identify || null;
+      const identifyRunning = Boolean(identify && (identify.status === 'queued' || identify.status === 'running'));
+      const kpi = (label, value) => h('div', { className: 'av-pc-kpi' }, h('b', null, String(value)), h('span', null, label));
+      const identifyBanner = identifyRunning ? h('div', { className: 'av-pc-banner' },
+        h('span', { className: 'av-analysis-dot' }),
+        h('b', null, identify.status === 'queued' ? tr('排队识别业务域', 'Queued') : tr('正在识别可流程化业务', 'Identifying domains')),
+        h('em', null, `${Math.max(0, Math.min(100, Number(identify.progress) || 0))}%`)) : null;
+      const generationBanner = generating ? h('div', { className: 'av-pc-banner' },
+        h('span', { className: 'av-analysis-dot' }),
+        h('b', null, generation.stageLabel || generation.stage || tr('正在生成流程图', 'Generating flow')),
+        h('em', null, `${Math.max(0, Math.min(100, Number(generation.progress) || 0))}%`)) : null;
       const generatorLabel = (value) => {
         if (value === 'archify') return tr('Archify 生成', 'Archify generated');
         if (value === 'manual') return tr('手动编辑', 'Edited manually');
@@ -4292,258 +4331,53 @@ window.__ModuleLoader__.load({
         ready: tr('已就绪', 'Ready'),
         failed: tr('生成失败', 'Failed'),
         interrupted: tr('已中断', 'Interrupted'),
-      }[status] || tr('未生成', 'Not generated'));
+      }[status] || String(status || ''));
 
-      const businesses = overview?.businesses || [];
-      const candidates = (overview?.candidates || []).filter((item) => item.state === 'new');
-      const identify = overview?.identify || null;
-      const identifyRunning = Boolean(identify && (identify.status === 'queued' || identify.status === 'running'));
-      const kpi = (label, value) => h('div', { className: 'av-pc-kpi' }, h('b', null, String(value)), h('span', null, label));
-
-      const identifyBanner = identifyRunning ? h('div', { className: 'av-pc-banner' },
-        h('div', { className: 'av-pc-banner-row' },
-          h('span', { className: 'av-analysis-dot' }),
-          h('b', null, identify.stageLabel || tr('正在识别业务域', 'Identifying business domains')),
-          h('em', null, `${identify.progress || 0}%`)),
-        h('div', { className: 'av-progress' }, h('i', { style: { width: `${identify.progress || 0}%` } })),
-        h('small', null, tr('识别在本地 Host 后台运行，离开页面不会中断。', 'Runs in the local host; leaving the page will not stop it.'))) : null;
-
-      const generationBanner = generating ? h('div', { className: 'av-pc-banner' },
-        h('div', { className: 'av-pc-banner-row' },
-          h('span', { className: 'av-analysis-dot' }),
-          h('b', null, generation.stageLabel || tr('正在生成流程图', 'Generating the flow')),
-          h('em', null, `${generation.progress || 0}%`)),
-        h('div', { className: 'av-progress' }, h('i', { style: { width: `${generation.progress || 0}%` } })),
-        generation.stages?.length ? h('small', null, generation.stages.map((stage) => `${stage.label}${stage.status === 'done' ? ' ✓' : ''}`).join(' · ')) : null) : null;
-
-      const glyphPath = (type) => ({
-        start: 'M2.5 1.5 L11 6.5 L2.5 11.5 Z',
-        step: 'M2 2.5 H11 V10.5 H2 Z',
-        decision: 'M6.5 1 L12 6.5 L6.5 12 L1 6.5 Z',
-        end: 'M2 2.5 H11 V10.5 H2 Z',
-        subflow: 'M1.5 2.5 H6 V10.5 H1.5 Z M7 2.5 H11.5 V10.5 H7 Z',
-      }[type] || 'M2 2.5 H11 V10.5 H2 Z');
-      const wrapText = (value, maxChars, maxLines) => {
-        const text = String(value || '').replace(/\s+/g, ' ').trim();
-        if (!text) return [];
-        const lines = [];
-        let rest = text;
-        while (rest && lines.length < maxLines) {
-          if (rest.length <= maxChars) { lines.push(rest); rest = ''; break; }
-          lines.push(rest.slice(0, maxChars));
-          rest = rest.slice(maxChars);
+      const regenerate = async () => {
+        setConfirmRegen(false);
+        try {
+          const data = await postJson(`${base}/businesses/${encodeURIComponent(currentId)}/generate`, {
+            modelSelection,
+            maxTokens: options?.modelMaxTokens,
+            modelTimeoutMs: options?.modelTimeoutMs,
+            contextMode: 'facts',
+          });
+          if (data.job) setDetail((current) => (current ? { ...current, generation: data.job } : current));
+          else await loadDetail(currentId);
+        } catch (failure) {
+          setError(String(failure.message || failure));
         }
-        if (rest && lines.length) lines[lines.length - 1] = `${lines[lines.length - 1].slice(0, Math.max(1, maxChars - 1))}…`;
-        return lines;
       };
 
-      const canvas = layout ? h('div', {
-        className: 'av-pc-canvas',
-        ref: scrollRef,
-        onMouseDown: onCanvasDown,
-        onMouseMove: onCanvasMove,
-        onMouseUp: onCanvasUp,
-        onMouseLeave: onCanvasUp,
-      },
-        h('svg', {
-          width: Math.round(layout.width * zoom),
-          height: Math.round(layout.height * zoom),
-          viewBox: `0 0 ${layout.width} ${layout.height}`,
-          role: 'img',
-          'aria-label': tr('业务流程图', 'Business process diagram'),
-        },
-          h('defs', null,
-            ['normal', 'failure', 'async'].map((kind) => h('marker', {
-              key: kind,
-              id: `av-pc-arrow-${kind}`,
-              viewBox: '0 0 8 8',
-              refX: 7,
-              refY: 4,
-              markerWidth: 7,
-              markerHeight: 7,
-              orient: 'auto-start-reverse',
-              markerUnits: 'userSpaceOnUse',
-            }, h('path', { className: `av-pc-arrow ${kind}`, d: 'M 0 1 L 7 4 L 0 7 Z' }))),
-            h('pattern', { id: 'av-pc-dots', width: 16, height: 16, patternUnits: 'userSpaceOnUse' },
-              h('circle', { className: 'av-pc-dot', cx: 2, cy: 2, r: 1 }))),
-          h('g', null,
-            (layout.lanes || []).map((lane) => h('g', { key: lane.id, className: `av-pc-lane stage-${lane.id}` },
-              h('rect', { className: 'av-pc-lane-box', x: lane.x, y: lane.y, width: lane.w, height: lane.h, rx: 14 }),
-              h('rect', { className: 'av-pc-lane-dots', x: lane.x + 1, y: lane.y + 1, width: lane.w - 2, height: lane.h - 2, rx: 13, fill: 'url(#av-pc-dots)' }),
-              h('text', { className: 'av-pc-lane-number', x: lane.x + 16, y: lane.y + 22 }, lane.number),
-              h('text', { className: 'av-pc-lane-label', x: lane.x + 44, y: lane.y + 22 }, tr(lane.label, lane.labelEn)))),
-            layout.edges.map((edge) => h('g', { key: edge.id, className: `av-pc-edge-group ${edge.kind}` },
-              h('path', { className: `av-pc-edge ${edge.kind}`, d: edge.d, fill: 'none', markerEnd: `url(#av-pc-arrow-${edge.kind})` }),
-              edge.label ? h('g', { className: 'av-pc-edge-chip' },
-                h('rect', { x: edge.labelX - (edge.labelW || 40) / 2, y: edge.labelY - 12, width: edge.labelW || 40, height: 17, rx: 8.5 }),
-                h('text', { x: edge.labelX, y: edge.labelY }, edge.label)) : null)),
-            layout.nodes.map((position) => {
-              const node = graph.nodes.find((item) => item.id === position.id);
-              if (!node) return null;
-              const subLines = wrapText(node.detail, 19, 2);
-              const reqs = (node.requirements || []).length;
-              const evidence = (node.evidence || []).length;
-              return h('g', {
-                key: node.id,
-                className: `av-pc-card stage-${node.stage} type-${node.type} ${node.id === selectedNodeId ? 'on' : ''}`,
-                transform: `translate(${position.x} ${position.y})`,
-                onClick: () => setSelectedNodeId(node.id),
-              },
-                h('rect', { className: 'av-pc-card-box', width: position.w, height: position.h, rx: node.type === 'decision' ? 14 : 12 }),
-                h('g', { className: 'av-pc-card-glyph', transform: 'translate(13 14)' },
-                  h('rect', { className: 'av-pc-card-glyph-box', width: 18, height: 18, rx: 5 }),
-                  h('path', { className: 'av-pc-card-glyph-path', d: glyphPath(node.type), transform: 'translate(3 3)' })),
-                h('text', { className: 'av-pc-card-title', x: 39, y: 27 }, shortText(node.title, 15)),
-                subLines.length
-                  ? h('text', { className: 'av-pc-card-sub', x: 13, y: 47 },
-                    subLines.map((line, index) => h('tspan', { key: index, x: 13, dy: index === 0 ? 0 : 14 }, line)))
-                  : null,
-                h('text', { className: 'av-pc-card-kind', x: 13, y: position.h - 12 }, typeLabel(node.type)),
-                reqs ? h('g', { className: 'av-pc-card-req' },
-                  h('rect', { x: position.w - 62, y: position.h - 26, width: 49, height: 16, rx: 8 }),
-                  h('text', { x: position.w - 37.5, y: position.h - 14, textAnchor: 'middle' }, `${tr('需求', 'Req')} ${reqs}`)) : null,
-                evidence ? h('text', { className: 'av-pc-card-ev', x: position.w - (reqs ? 70 : 13), y: position.h - 12, textAnchor: 'end' }, `${evidence} ${tr('条证据', 'evidence')}`) : null);
-            })))) : null;
+      const deleteBusiness = async () => {
+        const target = deleteTarget;
+        if (!target || deleteBusy) return;
+        setDeleteBusy(true);
+        setError('');
+        try {
+          await postJson(`${base}/businesses/${encodeURIComponent(target.id)}`, {}, 'DELETE');
+          setDeleteTarget(null);
+          if (currentId === target.id) { setCurrentId(null); setDetail(null); }
+          setNotice(tr(`已删除业务「${target.name}」及其产物。`, `Deleted "${target.name}" and its artifact.`));
+          await loadOverview({ silent: true });
+        } catch (failure) {
+          setError(String(failure?.message || failure));
+        } finally {
+          setDeleteBusy(false);
+        }
+      };
 
-      const edgeRows = selectedNode
-        ? graph.edges.filter((edge) => edge.from === selectedNode.id || edge.to === selectedNode.id)
-        : [];
-
-      const nodePanel = selectedNode ? h('aside', {
-        className: 'av-pc-panel',
-        role: 'dialog',
-        'aria-modal': 'false',
-        'aria-label': tr('节点详情', 'Node details'),
-      },
-        h('div', { className: 'av-pc-panel-head' },
-          h('div', { style: { minWidth: 0 } },
-            h('div', { className: 'av-kicker' }, typeLabel(selectedNode.type)),
-            h('h3', null, selectedNode.title)),
-          h('button', {
-            className: 'av-pc-icon',
-            type: 'button',
-            title: tr('关闭面板（Esc）', 'Close panel (Esc)'),
-            'aria-label': tr('关闭面板', 'Close panel'),
-            onClick: () => setSelectedNodeId(null),
-          }, '×')),
-        h('div', { className: 'av-pc-panel-body' },
-          h('label', { className: 'av-pc-field' },
-            h('span', null, tr('标题', 'Title')),
-            h('input', {
-              value: nodeForm?.title || '',
-              maxLength: 80,
-              disabled: generating,
-              onChange: (event) => setNodeForm((form) => ({ ...form, title: event.target.value })),
-              onBlur: () => { if (nodeForm && nodeForm.title.trim() && nodeForm.title !== selectedNode.title) commitNode({ title: nodeForm.title.trim() }); },
-            })),
-          h('div', { className: 'av-pc-row' },
-            h('label', { className: 'av-pc-field' },
-              h('span', null, tr('类型', 'Type')),
-              h('select', { value: selectedNode.type, disabled: generating, onChange: (event) => commitNode({ type: event.target.value }) },
-                (overview?.nodeTypes || ['start', 'step', 'decision', 'end', 'subflow']).map((type) => h('option', { key: type, value: type }, typeLabel(type))))),
-            h('label', { className: 'av-pc-field' },
-              h('span', null, tr('阶段', 'Stage')),
-              h('select', { value: selectedNode.stage, disabled: generating, onChange: (event) => commitNode({ stage: event.target.value }) },
-                (overview?.stages || []).map((stage) => h('option', { key: stage.id, value: stage.id }, tr(stage.label, stage.labelEn)))))),
-          h('label', { className: 'av-pc-field' },
-            h('span', null, tr('业务说明', 'Description')),
-            h('textarea', {
-              rows: 3,
-              maxLength: 600,
-              value: nodeForm?.detail || '',
-              disabled: generating,
-              onChange: (event) => setNodeForm((form) => ({ ...form, detail: event.target.value })),
-              onBlur: () => { if (nodeForm && nodeForm.detail !== (selectedNode.detail || '')) commitNode({ detail: nodeForm.detail }); },
-            })),
-          h('label', { className: 'av-pc-field' },
-            h('span', null, tr('所属目录', 'Owner directory')),
-            h('input', {
-              value: nodeForm?.owner || '',
-              maxLength: 240,
-              placeholder: 'src/main/java/com/shop/order',
-              disabled: generating,
-              onChange: (event) => setNodeForm((form) => ({ ...form, owner: event.target.value })),
-              onBlur: () => { if (nodeForm && nodeForm.owner !== (selectedNode.owner || '')) commitNode({ owner: nodeForm.owner.trim() }); },
-            })),
-          (selectedNode.evidence || []).length ? h('div', { className: 'av-pc-panel-sec' },
-            h('b', null, tr('证据', 'Evidence')),
-            h('div', { className: 'av-pc-evidence' }, selectedNode.evidence.map((item) => h('div', { key: item.path },
-              h('code', null, item.path),
-              item.label ? h('em', null, item.label) : null)))) : null,
-          h('div', { className: 'av-pc-panel-sec' },
-            h('b', null, `${tr('需求', 'Requirements')} ${selectedNode.requirements?.length || 0}`),
-            h('div', { className: 'av-pc-reqs' }, (selectedNode.requirements || []).map((requirement) => h('div', { key: requirement.id || requirement.text, className: 'av-pc-req' },
-              h('span', { className: `av-pc-req-kind kind-${requirement.kind}` }, requirementLabel(requirement.kind)),
-              h('p', null, requirement.text),
-              h('button', { className: 'av-pc-icon', type: 'button', title: tr('删除需求', 'Delete requirement'), disabled: generating, onClick: () => removeRequirement(requirement.id) }, '×')))),
-            h('div', { className: 'av-pc-inline' },
-              h('input', {
-                value: reqForm.text,
-                maxLength: 400,
-                disabled: generating,
-                placeholder: tr('补充业务需求 / 规则，回车添加', 'Add a business rule, press Enter'),
-                onChange: (event) => setReqForm((form) => ({ ...form, text: event.target.value })),
-                onKeyDown: (event) => { if (event.key === 'Enter') addRequirement(); },
-              }),
-              h('select', { value: reqForm.kind, disabled: generating, onChange: (event) => setReqForm((form) => ({ ...form, kind: event.target.value })) },
-                ['rule', 'expectation', 'question'].map((kind) => h('option', { key: kind, value: kind }, requirementLabel(kind)))),
-              h('button', { className: 'av-btn sm', type: 'button', disabled: generating || !reqForm.text.trim(), onClick: addRequirement }, tr('添加', 'Add')))),
-          h('div', { className: 'av-pc-panel-sec' },
-            h('b', null, tr('连线', 'Connections')),
-            h('div', { className: 'av-pc-edges' }, edgeRows.map((edge) => {
-              const outgoing = edge.from === selectedNode.id;
-              const other = graph.nodes.find((node) => node.id === (outgoing ? edge.to : edge.from));
-              return h('div', { key: edge.id, className: 'av-pc-edge-row' },
-                h('span', { className: `av-pc-edge-kind ${edge.kind}` }, outgoing ? '→' : '←'),
-                h('span', { className: 'av-pc-edge-name' }, other ? shortText(other.title, 16) : '—'),
-                edge.label ? h('em', null, edge.label) : null,
-                h('button', { className: 'av-pc-icon', type: 'button', title: tr('删除连线', 'Delete connection'), disabled: generating, onClick: () => removeEdge(edge.id) }, '×'));
-            })),
-            h('div', { className: 'av-pc-inline' },
-              h('select', { value: edgeForm.to, disabled: generating, onChange: (event) => setEdgeForm((form) => ({ ...form, to: event.target.value })) },
-                [h('option', { key: '', value: '' }, tr('连接到…', 'Connect to…'))].concat(
-                  graph.nodes.filter((node) => node.id !== selectedNode.id).map((node) => h('option', { key: node.id, value: node.id }, shortText(node.title, 20))),
-                )),
-              h('input', {
-                value: edgeForm.label,
-                maxLength: 40,
-                disabled: generating,
-                placeholder: tr('条件，如「成功」', 'Condition, e.g. success'),
-                onChange: (event) => setEdgeForm((form) => ({ ...form, label: event.target.value })),
-                onKeyDown: (event) => { if (event.key === 'Enter') addEdge(); },
-              }),
-              h('button', { className: 'av-btn sm', type: 'button', disabled: generating || !edgeForm.to, onClick: addEdge }, tr('连线', 'Connect'))
-            )
-          )
-        ),
-        h('div', { className: 'av-pc-panel-foot' },
-          h('button', { className: 'av-btn sm danger', type: 'button', disabled: generating, onClick: () => setConfirmDelete(true) }, tr('删除节点', 'Delete node')),
-          h('span', null, saving ? tr('保存中…', 'Saving…') : tr('改完失焦自动保存', 'Saved on blur'))
-        )
-      ) : null;
-
-      const artifactBar = detail?.business?.flow?.artifact ? h('div', { className: 'av-pc-artifact' },
-        h('span', { className: 'av-pc-artifact-label' }, tr('产物', 'Artifact')),
-        h('code', { title: detail.business.flow.artifact }, detail.business.flow.artifact),
-        h('button', { className: 'av-btn sm', type: 'button', onClick: openArtifact }, tr('用浏览器打开', 'Open in browser'))) : null;
-
-      const orphanSection = orphanRequirements.length ? h('div', { className: 'av-pc-orphans' },
-        h('div', { className: 'av-pc-orphans-head' },
-          h('b', null, tr('未挂载需求', 'Unassigned requirements')),
-          h('span', null, tr('重新生成后没能自动挂上的需求，可以指派到节点或删除。', 'Requirements that could not be re-attached after regeneration.'))),
-        h('div', { className: 'av-pc-orphan-list' }, orphanRequirements.map((requirement, index) => h('div', { key: `${requirement.text}-${index}`, className: 'av-pc-orphan' },
-          h('p', null, requirement.text),
-          requirement.fromNodeTitle ? h('em', null, tr(`原属「${requirement.fromNodeTitle}」`, `was on "${requirement.fromNodeTitle}"`)) : null,
-          h('div', { className: 'av-pc-inline' },
-            h('select', {
-              value: orphanTarget[index] || '',
-              onChange: (event) => setOrphanTarget((map) => ({ ...map, [index]: event.target.value })),
-            },
-              [h('option', { key: '', value: '' }, tr('指派到节点…', 'Assign to node…'))].concat(
-                graph.nodes.map((node) => h('option', { key: node.id, value: node.id }, shortText(node.title, 20))),
-              )),
-            h('button', { className: 'av-btn sm', type: 'button', disabled: !orphanTarget[index], onClick: () => assignOrphan(index) }, tr('指派', 'Assign')),
-            h('button', { className: 'av-btn sm', type: 'button', onClick: () => dropOrphan(index) }, tr('删除', 'Delete'))))))) : null;
+      // Opens the Archify-rendered workflow HTML with the system browser.
+      const openArtifact = async () => {
+        if (!currentId) return;
+        try {
+          const response = await fetch(`${base}/businesses/${encodeURIComponent(currentId)}/open`, { method: 'POST' });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.ok) throw new Error(data.message || tr('打开失败', 'Could not open the artifact'));
+        } catch (failure) {
+          setError(String(failure.message || failure));
+        }
+      };
 
       const addDialog = addOpen ? h('div', {
         className: 'av-import-scrim',
@@ -4590,19 +4424,10 @@ window.__ModuleLoader__.load({
       const confirmRegenDialog = h(ConfirmDialog, {
         open: confirmRegen,
         title: tr('重新生成流程图？', 'Regenerate the flow?'),
-        message: tr('模型会替换节点与连线；你添加的需求会按节点标题尽量保留，挂不上的会进入「未挂载需求」。', 'The model replaces nodes and connections; your requirements are kept by node title and leftovers move to unassigned.'),
+        message: tr('Archify 会重新编排节点与连线，当前图形会被替换。', 'Archify re-authors the nodes and connections; the current diagram is replaced.'),
         confirmLabel: tr('重新生成', 'Regenerate'),
         onConfirm: regenerate,
         onCancel: () => setConfirmRegen(false),
-      });
-      const confirmDeleteDialog = h(ConfirmDialog, {
-        open: confirmDelete,
-        danger: true,
-        title: tr('删除节点？', 'Delete node?'),
-        message: tr(`将删除「${selectedNode?.title || ''}」以及它的所有连线。`, 'The node and all of its connections are removed.'),
-        confirmLabel: tr('删除', 'Delete'),
-        onConfirm: async () => { setConfirmDelete(false); await deleteNode(); },
-        onCancel: () => setConfirmDelete(false),
       });
 
       if (!currentId) {
@@ -4613,7 +4438,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-pc-title' },
               h('div', { className: 'av-kicker' }, 'ARCVISTA · PROCESS'),
               h('h2', null, tr('业务流程', 'Business process')),
-              h('p', null, tr('从业务方向看系统：先识别可流程化的业务域，再为每个业务生成并编辑流程图。', 'A business-first view: identify candidate domains, then generate and edit a flow for each.'))),
+              h('p', null, tr('从业务方向看系统：先识别可流程化的业务域，再为每个业务生成 Archify 流程图。', 'A business-first view: identify candidate domains, then generate an Archify flow for each.'))),
             h('div', { className: 'av-pc-actions' },
               h('button', { className: 'av-btn sm', type: 'button', disabled: identifyRunning, onClick: startIdentify }, identifyRunning ? tr('识别中…', 'Identifying…') : tr('识别可流程化业务', 'Identify domains')),
               h('button', { className: 'av-btn sm primary', type: 'button', onClick: () => { setAddError(''); setAddOpen(true); } }, tr('+ 添加业务', '+ Add business')))),
@@ -4659,11 +4484,15 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-pc-section-head' },
               h('b', null, tr('业务域', 'Business domains')),
               h('span', null, tr(`${businesses.length} 个`, `${businesses.length}`))),
-            h('div', { className: 'av-pc-grid' }, businesses.map((business) => h('button', {
+            h('div', { className: 'av-pc-grid' }, businesses.map((business) => h('div', {
               key: business.id,
               className: 'av-pc-card business',
-              type: 'button',
+              role: 'button',
+              tabIndex: 0,
               onClick: () => setCurrentId(business.id),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCurrentId(business.id); }
+              },
             },
               h('div', { className: 'av-pc-card-head' },
                 h('div', { className: 'av-pc-card-title' }, h('h3', null, business.name)),
@@ -4678,14 +4507,41 @@ window.__ModuleLoader__.load({
                   business.orphanCount ? h('span', { className: 'warn' }, h('b', null, String(business.orphanCount)), tr('未挂载', 'unassigned')) : null),
               h('div', { className: 'av-pc-card-footline' },
                 h('em', null, business.updatedAt ? `${tr('更新', 'Updated')} ${new Date(business.updatedAt).toLocaleString('zh-CN')}` : ''),
+                h('button', {
+                  className: 'av-pc-card-del',
+                  type: 'button',
+                  title: tr('删除业务及产物', 'Delete business and artifact'),
+                  onClick: (event) => { event.stopPropagation(); setDeleteTarget(business); },
+                }, tr('删除', 'Delete')),
                 h('span', { className: 'av-pc-open' }, tr('打开 →', 'Open →'))))))) : h('div', { className: 'av-pc-empty' },
             h('p', null, businesses.length || candidates.length ? '' : tr('还没有业务域。先点「识别可流程化业务」，或者手动添加一个。', 'No business domains yet. Identify candidates or add one manually.')),
             businesses.length || candidates.length ? null : h('div', { className: 'av-pc-empty-actions' },
               h('button', { className: 'av-btn primary', type: 'button', onClick: startIdentify }, tr('识别可流程化业务', 'Identify domains')),
               h('button', { className: 'av-btn', type: 'button', onClick: () => setAddOpen(true) }, tr('+ 添加业务', '+ Add business')))),
-          addDialog);
+          addDialog,
+          h(ConfirmDialog, {
+            open: Boolean(deleteTarget),
+            danger: true,
+            title: tr('删除业务及其产物？', 'Delete business and artifact?'),
+            message: tr(`将删除「${deleteTarget?.name || ''}」的节点、需求，以及 .arcvista/process 下的 Archify 产物，无法恢复。`, `Deletes "${deleteTarget?.name || ''}", its nodes, requirements and the Archify artifact under .arcvista/process. This cannot be undone.`),
+            confirmLabel: deleteBusy ? tr('删除中…', 'Deleting…') : tr('删除', 'Delete'),
+            busy: deleteBusy,
+            onConfirm: deleteBusiness,
+            onCancel: () => { if (!deleteBusy) setDeleteTarget(null); },
+          }));
       }
 
+      const diagramErrorLabel = (() => {
+        if (!diagramState || ['idle', 'loading', 'ready', 'missing', 'timeout'].includes(diagramState)) return '';
+        return ({
+          artifact_missing: tr('产物文件不存在', 'artifact file is missing'),
+          svg_missing: tr('产物里没有 SVG', 'the artifact has no SVG'),
+          artifact_invalid_viewbox: tr('SVG 尺寸不合法', 'invalid SVG viewBox'),
+          artifact_too_large: tr('产物过大', 'the artifact is too large'),
+          artifact_too_many_nodes: tr('节点数量超出上限', 'too many nodes'),
+          failed: tr('读取请求失败', 'the read request failed'),
+        }[diagramState] || String(diagramState));
+      })();
       const businessName = detail?.business?.name || '';
       return h('div', { className: 'av-pc' },
         h('div', { className: 'av-pc-crumbs' },
@@ -4697,53 +4553,46 @@ window.__ModuleLoader__.load({
             h('span', null, `${graph.nodes.length} ${tr('节点', 'nodes')} · ${graph.edges.length} ${tr('连线', 'edges')} · ${tr('修订', 'rev')} ${detail?.business?.flow?.revision ?? 0}`),
             detail?.business?.flow?.generator ? h('em', null, generatorLabel(detail.business.flow.generator)) : null,
             detail?.business?.flow?.model ? h('em', null, `${detail.business.flow.model.provider}/${detail.business.flow.model.model}`) : null,
-            saving ? h('em', null, tr('保存中…', 'Saving…')) : null,
-            saveError ? h('em', { className: 'av-pc-save-error' }, saveError) : null,
-            h('em', null, `${tr('缩放', 'Zoom')} ${Math.round(zoom * 100)}%`),
             detailLoading ? h('em', null, tr('读取中…', 'Loading…')) : null),
           h('div', { className: 'av-pc-toolbar-actions' },
-            h('div', { className: 'av-pc-gen', title: tr('生成方式', 'Generator') },
-              h('span', null, tr('生成方式', 'Generator')),
-              h('div', { className: 'av-segment' },
-                [['archify', 'Archify'], ['model', tr('模型直出', 'Model')]].map(([value, label]) => h('button', {
-                  key: value,
-                  type: 'button',
-                  className: generator === value ? 'on' : '',
-                  disabled: generating,
-                  onClick: () => setGenerator(value),
-                }, label)))),
-            detail?.business?.flow?.artifact ? h('button', { className: 'av-btn sm', type: 'button', onClick: openArtifact }, tr('打开 Archify HTML', 'Open Archify HTML')) : null,
             h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: () => setConfirmRegen(true) }, generating ? tr('生成中…', 'Generating…') : tr('重新生成', 'Regenerate')),
-            h('button', { className: 'av-btn sm', type: 'button', disabled: generating, onClick: addNode }, tr('+ 节点', '+ Node')),
-            h('button', { className: 'av-btn sm', type: 'button', title: tr('复位视图', 'Reset view'), onClick: resetView }, tr('复位视图', 'Reset view')))),
+            h('div', { className: 'av-pc-zoom' },
+              h('button', { type: 'button', title: tr('缩小', 'Zoom out'), 'aria-label': tr('缩小', 'Zoom out'), onClick: () => diagramControls.current?.zoomBy(-0.1) }, '−'),
+              h('span', null, `${Math.round((Number.isFinite(diagramZoom) ? diagramZoom : 1) * 100)}%`),
+              h('button', { type: 'button', title: tr('放大', 'Zoom in'), 'aria-label': tr('放大', 'Zoom in'), onClick: () => diagramControls.current?.zoomBy(0.1) }, '+'),
+              h('button', { className: 'av-btn sm', type: 'button', onClick: () => diagramControls.current?.fitPage() }, tr('适应画面', 'Fit'))))),
+        error ? h('div', { className: 'av-error' }, error) : null,
+        !detail && !detailLoading
+          ? h('div', { className: 'av-pc-empty' },
+            h('p', null, tr('读取业务信息失败。', 'Could not read the business.')),
+            h('button', { className: 'av-btn primary', type: 'button', onClick: () => loadDetail(currentId) }, tr('重试读取', 'Retry')))
+          : null,
         detail?.business?.flow?.warning ? h('div', { className: 'av-sync-note' }, detail.business.flow.warning) : null,
         generationBanner,
         generation?.status === 'failed' && !generating ? h('div', { className: 'av-error' }, `${tr('生成失败', 'Generation failed')}：${generation.error || ''}`) : null,
         generation?.status === 'interrupted' ? h('div', { className: 'av-error' }, tr('上次生成被宿主重启中断，请重新生成。', 'The last run was interrupted by a host restart; regenerate.')) : null,
-        !graph.nodes.length && !generating
-          ? h('div', { className: 'av-pc-empty' },
-            h('p', null, tr('这个业务还没有流程图。', 'This business has no flow yet.')),
-            h('button', { className: 'av-btn primary', type: 'button', onClick: regenerate }, tr('生成流程图', 'Generate flow')))
-          : h('div', { className: 'av-pc-body' },
-            h('div', {
-              className: 'av-pc-canvas-wrap',
-              style: { height: `${Math.min(880, Math.max(340, Math.round((layout?.height || 320) * zoom) + 24))}px` },
-            }, canvas,
-              h('div', { className: 'av-pc-hint' }, tr('点击节点编辑；拖拽平移画布。', 'Click a node to edit; drag the canvas to pan.')),
-              h('div', { className: 'av-pc-legend' },
-                [['start', tr('开始', 'Start')], ['step', tr('步骤', 'Step')], ['decision', tr('判断', 'Decision')], ['end', tr('结束', 'End')], ['subflow', tr('子流程', 'Subflow')]].map(([type, label]) => h('span', { key: type },
-                  h('svg', { width: 10, height: 10, viewBox: '0 0 13 13', 'aria-hidden': true }, h('path', { d: glyphPath(type) })),
-                  label))),
-              h('div', { className: 'av-pc-zoombar' },
-                h('button', { type: 'button', title: tr('缩小', 'Zoom out'), 'aria-label': tr('缩小', 'Zoom out'), onClick: () => zoomBy(-0.1) }, '−'),
-                h('span', null, `${Math.round(zoom * 100)}%`),
-                h('button', { type: 'button', title: tr('放大', 'Zoom in'), 'aria-label': tr('放大', 'Zoom in'), onClick: () => zoomBy(0.1) }, '+'),
-                h('button', { className: 'av-pc-zoombar-fit', type: 'button', title: tr('适应宽度', 'Fit width'), onClick: fitWidth }, tr('适应宽度', 'Fit'))),
-              nodePanel)),
-        artifactBar,
-        orphanSection,
-        confirmRegenDialog,
-        confirmDeleteDialog);
+        diagram?.available
+          ? h(ProcessDiagram, {
+            diagram,
+            artifact: detail?.business?.flow?.artifact || '',
+            onOpenArtifact: openArtifact,
+            controlsRef: diagramControls,
+            onZoomChange: setDiagramZoom,
+          })
+          : h('div', { className: 'av-pc-empty' },
+            h('p', null, diagramState === 'loading'
+              ? tr('正在读取 Archify 产物…', 'Loading the Archify artifact…')
+              : diagramState === 'timeout'
+                ? tr('读取原生图超时，Host 可能正在忙。', 'Reading the native diagram timed out; the host may be busy.')
+                : diagramErrorLabel
+                  ? tr(`原生图读取失败：${diagramErrorLabel}。`, `Could not read the native diagram: ${diagramErrorLabel}.`)
+                  : tr('还没有可用的原生图，生成一次即可。', 'No native diagram yet; generate one first.')),
+            diagramState === 'timeout' || diagramErrorLabel
+              ? h('div', { className: 'av-pc-empty-actions' },
+                h('button', { className: 'av-btn', type: 'button', onClick: () => { diagramCache.current.delete(`${currentId}:${detail?.business?.flow?.revision ?? 0}`); setDiagramToken((value) => value + 1); } }, tr('重试读取', 'Retry')),
+                h('button', { className: 'av-btn primary', type: 'button', disabled: generating, onClick: regenerate }, tr('重新生成', 'Regenerate')))
+              : h('button', { className: 'av-btn primary', type: 'button', disabled: generating, onClick: regenerate }, tr('生成流程图', 'Generate flow'))),
+        confirmRegenDialog);
     }
 
     function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken, appConfig = null }) {
@@ -4847,7 +4696,7 @@ window.__ModuleLoader__.load({
       const loadDetail = async (preferLatest = false) => {
         setLoading(true); setError('');
         try {
-          const response = await fetch(`/arcvista/api/projects/${encodeURIComponent(project.id)}`);
+          const response = await fetchWithTimeout(`/arcvista/api/projects/${encodeURIComponent(project.id)}`, {}, 15000);
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || data.error || '读取项目失败');
           setDetail(data);

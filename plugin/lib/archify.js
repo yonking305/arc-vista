@@ -18,7 +18,7 @@ const ENTITIES = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
 };
 
-function decodeEntities(value) {
+export function decodeEntities(value) {
   return String(value || '').replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, code) => {
     if (code[0] === '#') {
       const hex = code[1] === 'x' || code[1] === 'X';
@@ -29,11 +29,11 @@ function decodeEntities(value) {
   });
 }
 
-function plainText(html) {
+export function plainText(html) {
   return decodeEntities(String(html || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
-function readAttribute(tag, name) {
+export function readAttribute(tag, name) {
   const match = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
   return match ? decodeEntities(match[1]) : '';
 }
@@ -75,7 +75,7 @@ export function architectureArtifactPaths(project, version) {
   };
 }
 
-function stripLegend(svg) {
+export function stripLegend(svg, { shrink = true } = {}) {
   const start = svg.search(/<g\b[^>]*\bdata-legend(?:\s*=\s*"[^"]*")?(?=\s|>)/);
   if (start < 0) return svg;
   const tagRe = /<\/?g\b[^>]*>/g;
@@ -103,7 +103,7 @@ function stripLegend(svg) {
   }
   const box = svg.match(/viewBox="([^"]+)"/);
   let out = svg.slice(0, start) + svg.slice(end);
-  if (box) {
+  if (box && shrink) {
     const [x, y, width, height] = box[1].trim().split(/[\s,]+/).map(Number);
     if (Number.isFinite(top) && top > height * 0.6 && top > 20) {
       const nextHeight = Math.round((top - 12) * 10) / 10;
@@ -113,7 +113,7 @@ function stripLegend(svg) {
   return out;
 }
 
-function sanitizeSvg(svg) {
+export function sanitizeSvg(svg) {
   return String(svg)
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
     .replace(/<style\b[\s\S]*?<\/style>/gi, '')
@@ -122,7 +122,7 @@ function sanitizeSvg(svg) {
     .replace(/\s(href|xlink:href)\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, '');
 }
 
-function extractSvg(html) {
+export function extractSvg(html) {
   const start = html.indexOf('<svg');
   const end = html.indexOf('</svg>', start);
   if (start < 0 || end < 0) return null;

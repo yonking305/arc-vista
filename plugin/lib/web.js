@@ -54,7 +54,10 @@ export async function startArcVistaWeb({ root, getHandler, host = '127.0.0.1', p
     const pathname = url.pathname;
     const protectedPath = pathname === '/arcvista/health' || pathname.startsWith('/arcvista/api');
     if (protectedPath) {
-      if (!tokenMatches(req.headers['x-arcvista-token'], token)) {
+      // The panel authenticates with a header; an <iframe> (native Archify
+      // artifact) can only pass the token as a query parameter.
+      const provided = req.headers['x-arcvista-token'] || url.searchParams.get('token') || '';
+      if (!tokenMatches(provided, token)) {
         sendJson(res, 401, { error: 'token_required' });
         return;
       }

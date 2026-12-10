@@ -37,6 +37,8 @@ import {
   startFlowJob,
   startIdentifyJob,
 } from './process/jobs.js';
+import { renderArtifactFromGraph } from './process/archify-flow.js';
+import { readProcessDiagram } from './process/artifacts.js';
 
 const JSON_LIMIT = 1_000_000;
 const REMOVABLE_ARTIFACT_DIRS = new Set(['.arcvista', '.comet', 'graphify-out']);
@@ -289,7 +291,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token, workflow = 
 }
 
 export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, subplugins = null, openExternal = openExternalUrl, getWeb = () => null }) {
-  return async function handleArcVista(req, res) {
+  const handleArcVista = async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -761,7 +763,14 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                 if (req.method === 'DELETE' && segments.length === 6) {
                   clearFlowJob(project.id, businessId);
                   const removed = await store.remove(businessId);
-                  send(res, removed ? 200 : 404, { ok: removed, removed });
+                  // The Archify artifact owns its whole directory; deleting the
+                  // business must not leave a 1MB flow.html orphan behind.
+                  let artifactRemoved = false;
+                  if (removed) {
+                    const dir = path.join(project.path, '.arcvista', 'process', 'archify', businessId);
+                    artifactRemoved = await rm(dir, { recursive: true, force: true }).then(() => true).catch(() => false);
+                  }
+                  send(res, removed ? 200 : 404, { ok: removed, removed, artifactRemoved });
                   return;
                 }
 
@@ -776,7 +785,48 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                     edges: body.edges,
                     ...(Object.prototype.hasOwnProperty.call(body, 'orphanRequirements') ? { orphanRequirements: body.orphanRequirements } : {}),
                   });
-                  send(res, 200, { ok: true, business, layout: layoutGraph(business.graph) });
+                  let rendered = null;
+                  if (business.flow?.artifact) {
+                    try {
+                      rendered = await renderArtifactFromGraph({ project, business });
+                    } catch (error) {
+                      rendered = { ok: false, error: String(error?.message || error) };
+                    }
+                  }
+                  send(res, 200, { ok: true, business, layout: layoutGraph(business.graph), rendered });
+                  return;
+                }
+
+                if (segments[6] === 'diagram' && req.method === 'GET' && segments.length === 7) {
+                  const diagram = await readProcessDiagram(project, current);
+                  send(res, 200, { ok: true, diagram });
+                  return;
+                }
+
+                if (segments[6] === 'artifact' && req.method === 'GET' && segments.length === 7) {
+                  const artifact = current.flow?.artifact;
+                  if (!artifact) {
+                    send(res, 404, { ok: false, error: 'artifact_missing', message: '这个业务还没有 Archify 产物。' });
+                    return;
+                  }
+                  const root = path.resolve(project.path);
+                  const file = path.join(root, artifact);
+                  if (file !== root && !file.startsWith(`${root}${path.sep}`)) {
+                    send(res, 400, { ok: false, error: 'invalid_artifact', message: '产物路径不安全。' });
+                    return;
+                  }
+                  try {
+                    const html = await readFile(file);
+                    res.writeHead(200, {
+                      'content-type': 'text/html; charset=utf-8',
+                      'cache-control': 'no-store',
+                      'x-content-type-options': 'nosniff',
+                      'referrer-policy': 'no-referrer',
+                    });
+                    res.end(html);
+                  } catch {
+                    send(res, 404, { ok: false, error: 'artifact_missing', message: '产物文件不存在，请重新生成。' });
+                  }
                   return;
                 }
 
@@ -1621,5 +1671,17 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
         message: String(error?.message || error),
       });
     }
+  };
+
+  return async function timedHandleArcVista(req, res) {
+    const started = Date.now();
+    const label = `${req.method} ${req.url}`;
+    res.on('finish', () => {
+      const ms = Date.now() - started;
+      // A stalled panel looks like a frozen app; keep a breadcrumb so the host
+      // log shows which request blocked.
+      if (ms > 1500) console.warn(`[arcvista] slow request ${label} ${ms}ms`);
+    });
+    return handleArcVista(req, res);
   };
 }

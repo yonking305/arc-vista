@@ -7,10 +7,10 @@
  * lossless and the canvas keeps full structural editing.
  */
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { compactDiagnostics, parseReceipt, runArchifyCli } from '../archify-cli.js';
-import { NODE_TYPES, PROCESS_STAGES, STAGE_IDS, normalizeGraph, safeRelativePath } from './flow.js';
+import { COMPONENT_KINDS, NODE_TYPES, PROCESS_STAGES, STAGE_IDS, normalizeGraph, safeRelativePath } from './flow.js';
 import { buildArchifyFlowPrompt } from './prompts.js';
 
 const DIAGRAM_TYPE = 'workflow';
@@ -18,6 +18,7 @@ const ARCHIFY_NODE_TYPES = new Set(['frontend', 'backend', 'database', 'cloud', 
 const VARIANTS = new Set(['default', 'emphasis', 'security', 'dashed']);
 const STAGE_SET = new Set(STAGE_IDS);
 const TYPE_SET = new Set(NODE_TYPES);
+const KIND_SET = new Set(COMPONENT_KINDS);
 const MAX_COL = 5;
 
 export function processArchifyPaths(projectRoot, businessId) {
@@ -32,6 +33,17 @@ export function processArchifyPaths(projectRoot, businessId) {
 
 function text(value, max) {
   return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+// Archify lays labels out inside a fixed node width (200px for the label,
+// 192px for the sublabel at its legibility floor). A 16-character Chinese
+// label already measures ~218px, which fails the layout gate and aborts the
+// whole generation — clip both lines instead.
+export function clipChars(value, max) {
+  const source = String(value ?? '').replace(/\s+/g, ' ').trim();
+  const chars = [...source];
+  if (chars.length <= max) return source;
+  return `${chars.slice(0, Math.max(1, max - 1)).join('').trimEnd()}…`;
 }
 
 function idOf(value, fallback) {
@@ -70,8 +82,8 @@ export function normalizeCandidate(parsed, { business, output = 'flow.html' } = 
       lane,
       col,
       type: ARCHIFY_NODE_TYPES.has(node.type) ? node.type : 'backend',
-      label: text(node.label, 60) || id,
-      sublabel: text(node.sublabel, 120),
+      label: clipChars(node.label, 12) || id,
+      sublabel: clipChars(node.sublabel, 24),
       ...(TYPE_SET.has(node.tag) ? { tag: node.tag } : {}),
     });
   });
@@ -156,6 +168,9 @@ export function graphFromCandidate(candidate) {
       owner: '',
       evidence: [],
       requirements: [],
+      // Keep Archify's semantic type and column so the canvas reproduces it.
+      ...(node.type ? { kind: node.type } : {}),
+      ...(Number.isInteger(node.col) ? { col: node.col } : {}),
     };
   });
   const edges = candidate.edges.map((edge) => ({
@@ -189,6 +204,10 @@ export async function writeCandidate(file, candidate) {
 }
 
 export async function finalizeCandidate({ dir, run = runArchifyCli, timeoutMs = 240_000, quality = 'standard' }) {
+  // Archify refuses to overwrite evidence it does not own, so a leftover
+  // review/ directory from an earlier attempt aborts the whole generation
+  // ("browser-check will not replace the existing unowned evidence path").
+  await rm(path.join(dir, 'review'), { recursive: true, force: true });
   const result = await run({
     cwd: dir,
     args: ['finalize', DIAGRAM_TYPE, 'candidate.json', 'flow.html', '--json', '--quality', quality, '--out-dir', 'review'],
@@ -218,7 +237,7 @@ export async function generateWithArchify({
   runModel,
   run = runArchifyCli,
   onStage = () => {},
-  maxRepairs = 2,
+  maxRepairs = 8,
 }) {
   const paths = processArchifyPaths(project.path, business.id);
   await mkdir(paths.dir, { recursive: true });
@@ -229,7 +248,11 @@ export async function generateWithArchify({
 
   for (let round = 0; round <= maxRepairs; round += 1) {
     attempts += 1;
-    await onStage({ key: 'candidate', label: round === 0 ? '模型编写 Archify 图' : '按诊断修正 Archify 图', progress: 40 + round * 6 });
+    await onStage({
+      key: 'candidate',
+      label: round === 0 ? '模型编写 Archify 图' : `按诊断修正 Archify 图（第 ${round} 次）`,
+      progress: Math.min(52, 40 + round * 2),
+    });
     const result = await runModel(llm, {
       prompt: round === 0 ? buildArchifyFlowPrompt(facts) : repairPrompt({ facts, candidate, diagnostics }),
       system: '你是严谨的业务流程建模助手，只输出请求的 JSON 对象。',
@@ -246,7 +269,7 @@ export async function generateWithArchify({
     if (!candidate.nodes.length) throw new Error('模型没有给出可用的业务流程节点，请重试或改用模型直出。');
     await writeCandidate(paths.candidateFile, candidate);
 
-    await onStage({ key: 'archify', label: 'Archify 校验与渲染', progress: 58 + round * 8 });
+    await onStage({ key: 'archify', label: `Archify 校验与渲染（第 ${round + 1} 次）`, progress: Math.min(92, 58 + round * 4) });
     const finalized = await finalizeCandidate({
       dir: paths.dir,
       run,
@@ -275,3 +298,86 @@ export async function generateWithArchify({
 }
 
 export { DIAGRAM_TYPE as ARCHIFY_DIAGRAM_TYPE };
+
+const STAGE_TO_TYPE = {
+  trigger: 'frontend',
+  validate: 'backend',
+  process: 'backend',
+  persist: 'database',
+  notify: 'messagebus',
+  respond: 'backend',
+};
+const KIND_TO_VARIANT = { failure: 'security', async: 'dashed' };
+
+/**
+ * Rebuild an Archify workflow candidate from the editable graph so the native
+ * artifact can be re-rendered after every save.
+ */
+export function candidateFromGraph(business) {
+  const graph = business?.graph || { nodes: [], edges: [] };
+  const used = new Set();
+  const nodes = (graph.nodes || []).map((node, index) => {
+    let col = Number.isInteger(node.col) ? Math.max(0, Math.min(40, node.col)) : Math.min(5, index);
+    // Bound the search: clamping at 40 without a guard would spin forever once
+    // a stage holds more than 41 nodes on the same column.
+    let guard = 0;
+    while (used.has(`${node.stage}:${col}`) && guard < 400) {
+      col += 1;
+      guard += 1;
+    }
+    used.add(`${node.stage}:${col}`);
+    return {
+      id: node.id,
+      lane: STAGE_SET.has(node.stage) ? node.stage : 'process',
+      col,
+      type: KIND_SET.has(node.kind) ? node.kind : (STAGE_TO_TYPE[node.stage] || 'backend'),
+      label: clipChars(node.title, 12) || node.id,
+      ...(node.detail ? { sublabel: clipChars(node.detail, 24) } : {}),
+      tag: TYPE_SET.has(node.type) ? node.type : 'step',
+    };
+  });
+  const ids = new Set(nodes.map((node) => node.id));
+  const edges = (graph.edges || [])
+    .filter((edge) => ids.has(edge.from) && ids.has(edge.to))
+    .map((edge, index) => ({
+      id: edge.id || `e${index + 1}`,
+      from: edge.from,
+      to: edge.to,
+      ...(edge.label ? { label: edge.label } : {}),
+      variant: KIND_TO_VARIANT[edge.kind] || 'default',
+    }));
+  return {
+    schema_version: 2,
+    diagram_type: 'workflow',
+    meta: {
+      title: business?.name || '业务流程',
+      output: 'flow.html',
+      locale: 'zh-CN',
+      quality_profile: 'standard',
+    },
+    lanes: PROCESS_STAGES.map((stage) => ({ id: stage.id, label: stage.label })),
+    nodes,
+    edges,
+  };
+}
+
+/** Re-render flow.html from the current graph (fast; no delivery gates). */
+export async function renderArtifactFromGraph({ project, business, run = runArchifyCli, timeoutMs = 120_000 }) {
+  const paths = processArchifyPaths(project.path, business.id);
+  await mkdir(paths.dir, { recursive: true });
+  const candidate = candidateFromGraph(business);
+  await writeCandidate(paths.candidateFile, candidate);
+  const started = Date.now();
+  const result = await run({
+    cwd: paths.dir,
+    args: ['render', 'workflow', 'candidate.json', 'flow.html', '--quality', 'standard'],
+    timeoutMs,
+  });
+  const ok = !result?.error && existsSync(paths.outputFile);
+  return {
+    ok,
+    artifact: paths.artifactRelative,
+    durationMs: Date.now() - started,
+    error: result?.error ? String(result.error?.message || result.error) : null,
+  };
+}

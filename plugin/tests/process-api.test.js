@@ -336,3 +336,128 @@ test('identify retries with a larger budget when the model output is truncated',
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('diagram endpoint returns the authored SVG with parsed nodes and legend', async () => {
+  const root = await fixtureProject();
+  const server = await startServer({ root, llm: fakeLlm() });
+  try {
+    const { ProcessStore } = await import('../lib/process/store.js');
+    const store = new ProcessStore(root);
+    const record = await store.add({ name: '订单交易', summary: '下单链路' });
+    const dir = path.join(root, '.arcvista', 'process', 'archify', record.id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'flow.html'), `<!doctype html><html><body>
+      <svg viewBox="0 0 600 300">
+        <style>[data-node-id] rect { fill: var(--backend-fill); }</style>
+        <g data-node-id="n1" data-node-kind="frontend" data-node-label="提交订单"><rect/></g>
+        <g data-node-id="n2" data-node-kind="backend" data-node-label="校验库存"><rect/></g>
+        <path data-edge-id="e1" data-edge-from="n1" data-edge-to="n2"></path>
+        <g data-legend-kind="backend" data-legend-label="后端服务" y="120"></g>
+      </svg></body></html>`, 'utf8');
+    const stored = await store.read(record.id);
+    stored.flow = { ...(stored.flow || {}), artifact: `.arcvista/process/archify/${record.id}/flow.html`, revision: 1 };
+    await store.save(stored);
+
+    const response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${record.id}/diagram`);
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.diagram.available, true);
+    assert.equal(data.diagram.width, 600);
+    // the legend is removed but the viewBox stays whole, otherwise edges drawn
+    // below the legend's top edge would be clipped
+    assert.equal(data.diagram.height, 300);
+    assert.deepEqual(data.diagram.nodes.map((node) => node.id), ['n1', 'n2']);
+    assert.equal(data.diagram.edges[0].from, 'n1');
+    assert.ok(data.diagram.svg.includes('<style>'), 'authored styles are kept for native colours');
+    assert.equal(data.diagram.svg.includes('<script'), false);
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test('diagram endpoint reports a missing SVG instead of throwing', async () => {
+  const root = await fixtureProject();
+  const server = await startServer({ root, llm: fakeLlm() });
+  try {
+    const { ProcessStore } = await import('../lib/process/store.js');
+    const store = new ProcessStore(root);
+    const record = await store.add({ name: '坏产物', summary: '无 svg' });
+    const dir = path.join(root, '.arcvista', 'process', 'archify', record.id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'flow.html'), '<!doctype html><html><body><p>no svg here</p></body></html>', 'utf8');
+    const stored = await store.read(record.id);
+    stored.flow = { ...(stored.flow || {}), artifact: `.arcvista/process/archify/${record.id}/flow.html`, revision: 1 };
+    await store.save(stored);
+
+    const response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${record.id}/diagram`);
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.diagram.available, false);
+    assert.equal(data.diagram.error, 'svg_missing');
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test('deleting a business removes its Archify artifact directory', async () => {
+  const root = await fixtureProject();
+  const server = await startServer({ root, llm: fakeLlm() });
+  try {
+    const { ProcessStore } = await import('../lib/process/store.js');
+    const { existsSync } = await import('node:fs');
+    const store = new ProcessStore(root);
+    const record = await store.add({ name: '带产物的业务', summary: '' });
+    const dir = path.join(root, '.arcvista', 'process', 'archify', record.id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'flow.html'), '<html></html>', 'utf8');
+
+    const response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${record.id}`, { method: 'DELETE' });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.removed, true);
+    assert.equal(data.artifactRemoved, true);
+    assert.equal(existsSync(dir), false);
+    assert.equal(await store.read(record.id), null);
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test('diagram endpoint refuses oversized or malformed artifacts', async () => {
+  const root = await fixtureProject();
+  const server = await startServer({ root, llm: fakeLlm() });
+  try {
+    const { ProcessStore } = await import('../lib/process/store.js');
+    const store = new ProcessStore(root);
+    const record = await store.add({ name: '坏图', summary: '' });
+    const dir = path.join(root, '.arcvista', 'process', 'archify', record.id);
+    await mkdir(dir, { recursive: true });
+    const stored = await store.read(record.id);
+    stored.flow = { ...(stored.flow || {}), artifact: `.arcvista/process/archify/${record.id}/flow.html`, revision: 1 };
+    await store.save(stored);
+
+    await writeFile(path.join(dir, 'flow.html'), '<svg viewBox="0 0 0 0"><g data-node-id="a"></g></svg>', 'utf8');
+    let response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${record.id}/diagram`);
+    assert.equal(response.status, 200);
+    let data = await response.json();
+    assert.equal(data.diagram.available, false);
+    assert.equal(data.diagram.error, 'artifact_invalid_viewbox');
+
+    const manyNodes = Array.from({ length: 700 }, (_, index) => `<g data-node-id="n${index}"></g>`).join('');
+    await writeFile(path.join(dir, 'flow.html'), `<svg viewBox="0 0 600 300">${manyNodes}</svg>`, 'utf8');
+    response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${record.id}/diagram`);
+    data = await response.json();
+    assert.equal(data.diagram.available, false);
+    assert.equal(data.diagram.error, 'artifact_too_many_nodes');
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

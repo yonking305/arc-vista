@@ -103,13 +103,24 @@ const TOKEN_CEILING = 32000;
  * A model that runs out of output budget returns partial JSON. Retrying once
  * with a doubled budget is far cheaper than making the user guess a number.
  */
-async function callModelWithBudget(llm, { prompt, system, maxTokens, options, run = callModel }) {
+export async function callModelWithBudget(llm, { prompt, system, maxTokens, options, run = callModel }) {
   let budget = Number(maxTokens) || IDENTIFY_TOKEN_BUDGET;
   let result = await run(llm, { prompt, system, maxTokens: budget, options });
   let attempts = 1;
   while (!result?.ok && TRUNCATION.test(String(result?.meta?.error || '')) && budget < TOKEN_CEILING) {
     budget = Math.min(budget * 2, TOKEN_CEILING);
     result = await run(llm, { prompt, system, maxTokens: budget, options });
+    attempts += 1;
+  }
+  // A model that answers in prose or returns an empty reply usually succeeds
+  // on a second try; one retry beats making the user press 生成 again.
+  if (!result?.ok && !TRUNCATION.test(String(result?.meta?.error || '')) && attempts < 2) {
+    result = await run(llm, {
+      prompt,
+      system: `${system}\n只输出一个完整 JSON 对象，不要 markdown 代码块、不要解释或前言。`,
+      maxTokens: budget,
+      options,
+    });
     attempts += 1;
   }
   return { result, attempts, budget };
@@ -362,7 +373,7 @@ export function startFlowJob({ project, store, businessId, llm, options = {}, de
         options,
         runModel,
         run: deps.runArchify,
-        maxRepairs: Number.isInteger(options.repairs) ? options.repairs : 2,
+        maxRepairs: Number.isInteger(options.repairs) ? options.repairs : 8,
         onStage: async ({ key, label, progress }) => {
           closeRunningStage();
           beginStage(job, key, label, progress);

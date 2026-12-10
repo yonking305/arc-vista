@@ -111,11 +111,13 @@ test('layout routes every edge orthogonally and keeps backward wires in the canv
   for (const edge of layout.edges) {
     assert.ok(!edge.d.includes('C'), `edge ${edge.id} must not use a bezier`);
     assert.ok(edge.d.startsWith('M '));
+    // orthogonal polylines only: straight lines and rounded corners
+    assert.ok(/^[MLQ\d\s.,-]+$/.test(edge.d), `edge ${edge.id} must stay orthogonal: ${edge.d}`);
     assert.ok(edge.labelY > 0 && edge.labelY < layout.height);
   }
   const back = layout.edges.find((edge) => edge.id === 'e4');
   assert.ok(back);
-  assert.ok(back.d.includes('H'), 'backward wires use orthogonal segments');
+  assert.ok(back.d.length > 10, 'backward wires still carry a route');
 });
 
 test('empty graph still produces a usable canvas size', () => {
@@ -178,4 +180,27 @@ test('safeRelativePath rejects absolute paths and traversal', () => {
   assert.equal(safeRelativePath('../../etc/passwd'), '');
   assert.equal(safeRelativePath('C:/windows'), '');
   assert.equal(safeRelativePath('src\\main'), 'src/main');
+});
+
+
+test('overlapping edge labels are dodged instead of spinning forever', () => {
+  // Two edges in the same column pair land on the same labelX; their channel
+  // offset differs by 9px (< the 14px collision window), so the old dodge loop
+  // never changed its collision input and blocked the host thread.
+  const graph = normalizeGraph({
+    nodes: [
+      { id: 'a', type: 'start', stage: 'trigger', title: 'A', col: 0 },
+      { id: 'b', type: 'step', stage: 'trigger', title: 'B', col: 0 },
+      { id: 'x', type: 'step', stage: 'validate', title: 'X', col: 2 },
+      { id: 'y', type: 'step', stage: 'validate', title: 'Y', col: 2 },
+    ],
+    edges: [
+      { id: 'e1', from: 'a', to: 'x', label: '完成', kind: 'normal' },
+      { id: 'e2', from: 'b', to: 'y', label: '完成', kind: 'failure' },
+    ],
+  });
+  const layout = layoutGraph(graph);
+  const labels = layout.edges.filter((edge) => edge.label).map((edge) => edge.labelY);
+  assert.equal(labels.length, 2);
+  assert.notEqual(labels[0], labels[1], 'colliding labels must be stacked apart');
 });

@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { ProjectRegistry } from '../lib/registry.js';
 import { createArcVistaHandler } from '../lib/http.js';
-import { graphFromCandidate, normalizeCandidate } from '../lib/process/archify-flow.js';
+import { candidateFromGraph, clipChars, graphFromCandidate, normalizeCandidate, renderArtifactFromGraph } from '../lib/process/archify-flow.js';
 
 const CANDIDATE = {
   schema_version: 2,
@@ -277,4 +277,160 @@ test('falls back to the direct model path when Archify is not installed', async 
     await server.close();
     await rm(root, { recursive: true, force: true });
   }
+});
+
+
+test('graph edits rebuild a workflow candidate for the native artifact', () => {
+  const candidate = candidateFromGraph({
+    name: '订单交易',
+    graph: {
+      nodes: [
+        { id: 'n1', type: 'start', stage: 'trigger', title: '提交订单', detail: '结算页提交', requirements: [], evidence: [] },
+        { id: 'n2', type: 'decision', stage: 'validate', title: '校验库存', detail: '', requirements: [], evidence: [] },
+        { id: 'n3', type: 'end', stage: 'respond', title: '返回结果', detail: '', requirements: [], evidence: [] },
+      ],
+      edges: [
+        { id: 'e1', from: 'n1', to: 'n2', label: '提交', kind: 'normal' },
+        { id: 'e2', from: 'n2', to: 'n3', label: '不足', kind: 'failure' },
+      ],
+    },
+  });
+  assert.equal(candidate.diagram_type, 'workflow');
+  assert.deepEqual(candidate.lanes.map((lane) => lane.id), ['trigger', 'validate', 'process', 'persist', 'notify', 'respond']);
+  assert.equal(candidate.nodes.find((node) => node.id === 'n2').tag, 'decision');
+  assert.equal(candidate.nodes.find((node) => node.id === 'n1').type, 'frontend');
+  assert.equal(candidate.edges.find((edge) => edge.id === 'e2').variant, 'security');
+  const seats = new Set(candidate.nodes.map((node) => `${node.lane}:${node.col}`));
+  assert.equal(seats.size, candidate.nodes.length);
+});
+
+test('renderArtifactFromGraph writes the candidate and reports the artifact path', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-render-'));
+  try {
+    const calls = [];
+    const result = await renderArtifactFromGraph({
+      project: { path: root },
+      business: {
+        id: 'order',
+        name: '订单交易',
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'start', stage: 'trigger', title: '提交订单', detail: '', requirements: [], evidence: [] },
+            { id: 'n2', type: 'end', stage: 'respond', title: '结束', detail: '', requirements: [], evidence: [] },
+          ],
+          edges: [{ id: 'e1', from: 'n1', to: 'n2', label: '', kind: 'normal' }],
+        },
+      },
+      run: async ({ cwd, args }) => {
+        calls.push(args);
+        await writeFile(join(cwd, 'flow.html'), '<html>native</html>', 'utf8');
+        return { stdout: JSON.stringify({ ok: true }), stderr: '' };
+      },
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.artifact, '.arcvista/process/archify/order/flow.html');
+    assert.deepEqual(calls[0].slice(0, 3), ['render', 'workflow', 'candidate.json']);
+    const candidate = JSON.parse(await readFile(join(root, '.arcvista', 'process', 'archify', 'order', 'candidate.json'), 'utf8'));
+    assert.equal(candidate.diagram_type, 'workflow');
+    assert.equal(candidate.nodes.length, 2);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test('long labels are clipped so the Archify layout gate cannot fail', () => {
+  assert.equal(clipChars('按月汇总，接口为 /cli/stat/quotation/top-commodity-month', 24), '按月汇总，接口为 /cli/stat/quot…');
+  assert.equal(clipChars('短标题', 12), '短标题');
+  const { candidate } = normalizeCandidate({
+    nodes: [
+      { id: 'n1', lane: 'trigger', col: 0, type: 'frontend', label: '提交订单并校验用户身份与门店范围', sublabel: '按月汇总，接口为 /cli/stat/quotation/top-commodity-month', tag: 'start' },
+      { id: 'n2', lane: 'respond', col: 3, type: 'backend', label: '返回订单结果', tag: 'end' },
+    ],
+    edges: [{ id: 'e1', from: 'n1', to: 'n2', label: '完成', variant: 'default' }],
+  }, { business: { id: 'order', name: '订单交易' } });
+  assert.equal([...candidate.nodes[0].label].length, 12);
+  assert.equal([...candidate.nodes[0].sublabel].length, 24);
+  assert.ok(candidate.nodes[0].label.endsWith('…'));
+  assert.ok(candidate.nodes[0].sublabel.endsWith('…'));
+});
+
+
+test('finalize clears stale review evidence before calling Archify', async () => {
+  const { mkdtemp, mkdir, writeFile, stat } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const pathMod = await import('node:path');
+  const dir = await mkdtemp(pathMod.join(os.tmpdir(), 'arcvista-finalize-'));
+  try {
+    await mkdir(pathMod.join(dir, 'review'), { recursive: true });
+    await writeFile(pathMod.join(dir, 'review', 'flow.browser-check.json'), '{}', 'utf8');
+    let reviewExisted = true;
+    const { finalizeCandidate } = await import('../lib/process/archify-flow.js');
+    const result = await finalizeCandidate({
+      dir,
+      run: async ({ cwd }) => {
+        reviewExisted = await stat(pathMod.join(cwd, 'review')).then(() => true).catch(() => false);
+        await writeFile(pathMod.join(cwd, 'flow.html'), '<html></html>', 'utf8');
+        return { stdout: JSON.stringify({ ok: true }), stderr: '' };
+      },
+    });
+    assert.equal(reviewExisted, false);
+    assert.equal(result.ok, true);
+  } finally {
+    const { rm } = await import('node:fs/promises');
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+
+test('flow generation keeps repairing up to the portrait budget (8 rounds)', async () => {
+  const { generateWithArchify } = await import('../lib/process/archify-flow.js');
+  let modelCalls = 0;
+  let finalizeCalls = 0;
+  await assert.rejects(
+    generateWithArchify({
+      project: { path: '/tmp' },
+      business: { id: 'order', name: '订单' },
+      facts: { business: { name: '订单' } },
+      llm: {},
+      options: {},
+      runModel: async () => {
+        modelCalls += 1;
+        return {
+          ok: true,
+          parsed: {
+            nodes: [
+              { id: 'n1', lane: 'trigger', col: 0, type: 'frontend', label: '提交订单', sublabel: '', tag: 'start' },
+              { id: 'n2', lane: 'respond', col: 3, type: 'backend', label: '返回结果', tag: 'end' },
+            ],
+            edges: [{ id: 'e1', from: 'n1', to: 'n2', label: '完成', variant: 'default' }],
+          },
+          meta: { model: { provider: 't', model: 'm' } },
+        };
+      },
+      run: async () => {
+        finalizeCalls += 1;
+        return { stdout: JSON.stringify({ ok: false, diagnostics: ['label overlaps node'] }), stderr: '' };
+      },
+    }),
+    /Archify 校验未通过/,
+  );
+  assert.equal(modelCalls, 9, 'one initial attempt plus eight repairs');
+  assert.equal(finalizeCalls, 9);
+});
+
+
+test('rebuilding a candidate cannot spin on crowded stages', () => {
+  const nodes = Array.from({ length: 60 }, (_, index) => ({
+    id: `n${index + 1}`,
+    type: 'step',
+    stage: 'process',
+    title: `节点 ${index + 1}`,
+    detail: '',
+    requirements: [],
+    evidence: [],
+  }));
+  const candidate = candidateFromGraph({ name: '挤爆的业务', graph: { nodes, edges: [] } });
+  assert.equal(candidate.nodes.length, 60);
+  assert.equal(new Set(candidate.nodes.map((node) => `${node.lane}:${node.col}`)).size, 60);
 });
