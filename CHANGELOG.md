@@ -19,6 +19,12 @@
 - DSH 返回失败但依赖已经消失时（例如 pnpm 已删除、reload 失败），继续完成本地清理并标记 `recovered`；确实无法卸载时把 DSH 的错误码/诊断带出来（如 bundle 仍在运行、需重启 DSH），不再只有一句“DSH 插件卸载失败”。
 - 新增 4 个卸载回归测试（DSH 已不再跟踪、仍在跟踪被拒绝、诊断透出、失败后依赖已消失），插件测试 189/189。
 
+### 修复系统画像 kindOf 未定义
+
+- 清理业务流程编辑代码时误删了 `ArchifyArtifactView`（系统画像）effect 里的局部 `kindOf` 辅助函数，并把手写 `host.querySelectorAll` 改成了未定义的 `root`；打开系统画像会抛 `ReferenceError: kindOf is not defined` 并白屏。
+- 已恢复该 effect（`kindOf` 定义 + `host` 查询），新增静态回归测试：系统画像组件源码里必须保留局部 `kindOf` 与 `host.querySelectorAll('[data-edge-from]')`。
+- 插件测试 206 个通过。
+
 ### 修复打开业务流程时 Host 死循环卡死
 
 - 根因：`layoutGraph` 的标签避让循环里条件是 `Math.abs(item.y - edge.labelY) < 14`，而循环体只递增 `row`、不改 `labelY`。只要两条连线标签的坐标靠得很近（<14px），条件恒真，`row += 1` 永不停止；这段同步代码在 Host 主线程执行，打开业务详情（`GET /process/businesses/:id` 会算 layout）即把整个 DSH 卡死，前端一直停在「读取中…」。

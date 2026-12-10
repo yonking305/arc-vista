@@ -3084,7 +3084,8 @@ window.__ModuleLoader__.load({
         if (!host) return;
         const domKinds = new Map();
         for (const element of host.querySelectorAll('[data-node-id]')) domKinds.set(element.getAttribute('data-node-id'), element.getAttribute('data-node-kind'));
-          for (const element of host.querySelectorAll('[data-node-id]')) {
+        const kindOf = (id) => byId[id]?.kind || domKinds.get(id) || 'external';
+        for (const element of host.querySelectorAll('[data-node-id]')) {
           const id = element.getAttribute('data-node-id');
           const hidden = offKinds.has(kindOf(id));
           const active = id === activeId;
@@ -3095,7 +3096,7 @@ window.__ModuleLoader__.load({
           element.classList.toggle('av-af-find', matches.has(id));
           element.classList.toggle('av-af-path', pathNodeIds.has(id));
         }
-        for (const element of root.querySelectorAll('[data-edge-from]')) {
+        for (const element of host.querySelectorAll('[data-edge-from]')) {
           const from = element.getAttribute('data-edge-from');
           const to = element.getAttribute('data-edge-to');
           const hidden = offKinds.has(kindOf(from)) || offKinds.has(kindOf(to));

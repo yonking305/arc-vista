@@ -286,3 +286,16 @@ test('oversized native diagrams are not mounted into the shadow root', () => {
   assert.match(html, /超出可渲染范围/);
   assert.doesNotMatch(html, /av-pd-svg-host/);
 });
+
+
+test('the portrait component keeps its local kindOf helper', () => {
+  // The process module's cleanup once deleted this helper by accident; the
+  // portrait then crashed at runtime with "kindOf is not defined".
+  const source = readFileSync(CLIENT_FILE, 'utf8');
+  const start = source.indexOf('function ArchifyArtifactView(');
+  const end = source.indexOf('\n    function ', start + 10);
+  assert.ok(start > 0 && end > start);
+  const block = source.slice(start, end);
+  assert.match(block, /const kindOf = \(id\) =>/);
+  assert.match(block, /host\.querySelectorAll\('\[data-edge-from\]'\)/);
+});
