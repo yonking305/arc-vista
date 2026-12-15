@@ -49,7 +49,9 @@ export function resolveArchifyCli() {
   if (existsSync(devBundled)) return devBundled;
   const legacy = path.join(ROOT, 'skills', 'archify', 'bin', 'archify.mjs');
   if (existsSync(legacy)) return legacy;
-  throw new Error('未找到 Archify：请先在 ArcVista 生态圈安装 Archify 子插件，或设置 ARCVISTA_ARCHIFY_BIN 指向 archify.mjs。');
+  const error = new Error('未找到 Archify：请先在 ArcVista 生态圈安装 Archify 子插件，或设置 ARCVISTA_ARCHIFY_BIN 指向 archify.mjs。');
+  error.code = 'archify_missing';
+  throw error;
 }
 
 /** Run the CLI with the current Node binary. Never throws for CLI failures. */

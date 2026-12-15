@@ -198,6 +198,9 @@ function toolCallbacks(ctx) {
 
 async function runArchitecture(ctx, snapshot, llm, modelSelection) {
   try {
+    // Fail before building the facts pack when the Archify sub-plugin is not
+    // installed; the portrait cannot be produced without it.
+    resolveArchifyCli();
     await beginStage(ctx, 'context', '收集架构上下文', 6, {
       note: '读取快照与项目文件，生成模型可用的事实包；这一步不调用模型。',
       input: `快照 ${ctx.version} · 模块 ${snapshot?.payload?.modules?.length || 0} · 接口 ${snapshot?.payload?.endpoints?.length || 0} · 模式 ${ctx.options?.contextMode === 'sources' ? '扫描事实 + 源码片段' : '扫描事实'}`,
@@ -272,6 +275,10 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
     });
   } catch (error) {
     const message = String(error?.message || error);
+    if (error?.code === 'archify_missing') {
+      await failJob(ctx, message);
+      return;
+    }
     const fallback = await runScanFallback({ dir: ctx.dir, project: ctx.project, snapshot, version: ctx.version })
       .catch((failure) => ({ ok: false, error: String(failure?.message || failure) }));
     if (fallback.ok) {
@@ -294,6 +301,7 @@ async function runArchitecture(ctx, snapshot, llm, modelSelection) {
 
 async function runDrilldown(ctx, snapshot, llm, modelSelection, nodeId, nodePath = []) {
   try {
+    resolveArchifyCli();
     await beginStage(ctx, 'context', '读取主架构与节点上下文', 8);
     let parent = await readArchifyArtifact(ctx.project, { version: ctx.version });
     if (nodePath.length) {

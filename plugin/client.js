@@ -43,8 +43,9 @@ window.__ModuleLoader__.load({
     };
 
     const css = `
-      .av-page { height:100%; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; padding:20px 22px 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
+      .av-page { --av-pad-x:22px; height:100%; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; padding:0 var(--av-pad-x) 12px; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#0b0d12); color:var(--dsw-alias-label-primary,#eef1f7); }
       .av-wrap { width:100%; max-width:none; margin:0; flex:1; display:flex; flex-direction:column; }
+      .av-page .av-wrap > :first-child { margin-top:20px; }
       .av-kicker { color:var(--dsw-alias-label-secondary,#98a2b3); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
       .av-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin:6px 0 4px; }
       .av-heading h1 { margin:0; font-size:26px; line-height:1.25; font-weight:650; letter-spacing:-.02em; }
@@ -158,7 +159,7 @@ window.__ModuleLoader__.load({
       .av-change.del { color:var(--dsw-alias-state-error-primary,#e5484d); }
       @media (max-width:760px) { .av-impact-body, .av-compare-kpis { grid-template-columns:repeat(2,1fr); } .av-compare-cols { grid-template-columns:1fr; } }
       .av-loading { padding:38px; text-align:center; color:var(--dsw-alias-label-secondary,#98a2b3); font-size:12px; }
-      @media (max-width:760px) { .av-page { padding:18px; } .av-stats { grid-template-columns:repeat(2,1fr); } .av-row { grid-template-columns:1fr 80px; } .av-row > :nth-child(3), .av-row > :nth-child(4) { display:none; } .av-project-head { flex-direction:column; } .av-kv { grid-template-columns:repeat(2,1fr); } }
+      @media (max-width:760px) { .av-page { --av-pad-x:18px; padding:0 var(--av-pad-x) 12px; } .av-stats { grid-template-columns:repeat(2,1fr); } .av-row { grid-template-columns:1fr 80px; } .av-row > :nth-child(3), .av-row > :nth-child(4) { display:none; } .av-project-head { flex-direction:column; } .av-kv { grid-template-columns:repeat(2,1fr); } }
       /* ArcVista prototype visual language: warm night atlas, brass rules, instrument type */
       .av-page {
         --av-bg:#0c0e0a; --av-bg-soft:#0a0c08; --av-panel:#131710; --av-panel-2:#171c14; --av-panel-3:#1d2319;
@@ -218,11 +219,12 @@ window.__ModuleLoader__.load({
       .av-page .av-project-head h1 { font:400 39px/1.1 var(--av-serif); letter-spacing:-.03em; color:var(--av-ink); }
       .av-page .av-project-head p { color:var(--av-faint); font:10px var(--av-mono); }
       .av-page .av-chip { color:var(--av-muted); border-color:var(--av-line-2); border-radius:1px; font:10px var(--av-mono); }
-      .av-page .av-tabs { border-bottom:1px solid var(--av-line); gap:0; margin:18px 0 14px; }
+      .av-page .av-tabs { position:sticky; top:0; z-index:30; width:auto; background:var(--av-panel); border-bottom:1px solid var(--av-line); gap:0; margin:14px 0 14px; padding:6px 0 0; align-items:center; box-shadow:0 10px 16px -14px rgba(20,16,10,.4); }
+      .av-page .av-tabs.is-stuck { margin-left:calc(var(--av-pad-x) * -1); margin-right:calc(var(--av-pad-x) * -1); padding-left:var(--av-pad-x); padding-right:var(--av-pad-x); }
       .av-page .av-tab { padding:9px 13px; color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; border-bottom:2px solid transparent; }
       .av-page .av-tab:hover { color:var(--av-ink-2); }
       .av-page .av-tab.on { color:var(--av-ink); border-bottom-color:var(--av-rust); }
-      .av-page .av-tabs-actions { position:relative; margin-left:auto; display:flex; align-items:center; }
+      .av-page .av-tabs-actions { position:relative; margin-left:auto; display:flex; align-items:center; align-self:center; }
       .av-page .av-modules-btn { white-space:nowrap; }
       .av-page .av-module-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:320px; padding:14px; background:var(--av-panel); border:1px solid var(--av-line); box-shadow:0 18px 40px rgba(0,0,0,.35); }
       .av-page .av-module-pop-head { display:grid; gap:4px; margin-bottom:10px; }
@@ -1194,7 +1196,7 @@ window.__ModuleLoader__.load({
       .av-page .av-import-recent b { display:block; font:400 13px var(--av-sans); color:var(--av-ink-2); }
       .av-page .av-import-recent small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-faint); font:10px var(--av-mono); margin-top:2px; }
       .av-page .av-import-pickers { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; color:var(--av-faint); font:10px var(--av-mono); }
-      .av-page .av-import-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:26px; padding-top:14px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-import-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:26px; padding:14px 0 18px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px var(--av-mono); position:sticky; bottom:0; background:var(--av-panel); z-index:2; }
       .av-page .av-import-foot > div { display:flex; gap:9px; }
       .av-page .av-import-foot .av-btn { height:38px; padding:0 16px; }
       .av-page .av-import-foot .av-btn.primary { min-width:112px; }
@@ -4605,6 +4607,8 @@ window.__ModuleLoader__.load({
         return stored === 'modules' ? 'portrait' : stored || 'overview';
       });
       const [loading, setLoading] = useState(true);
+      const [tabsStuck, setTabsStuck] = useState(false);
+      const tabsRef = useRef(null);
       const [busy, setBusy] = useState(false);
       const [syncing, setSyncing] = useState(false);
       const [syncMessage, setSyncMessage] = useState('');
@@ -4641,6 +4645,22 @@ window.__ModuleLoader__.load({
         tags: Array.isArray(project.tags) ? project.tags : [],
         enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
       });
+      useEffect(() => {
+        const tabs = tabsRef.current;
+        const page = tabs?.closest('.av-page');
+        if (!tabs || !page) return undefined;
+        const sync = () => {
+          const stuck = tabs.getBoundingClientRect().top <= page.getBoundingClientRect().top + 1;
+          setTabsStuck((previous) => (previous === stuck ? previous : stuck));
+        };
+        sync();
+        page.addEventListener('scroll', sync, { passive: true });
+        window.addEventListener('resize', sync);
+        return () => {
+          page.removeEventListener('scroll', sync);
+          window.removeEventListener('resize', sync);
+        };
+      }, [reportView]);
       const [moduleOpen, setModuleOpen] = useState(false);
       const [moduleDraft, setModuleDraft] = useState(config.enabledModules);
       const [moduleSaving, setModuleSaving] = useState(false);
@@ -5949,7 +5969,7 @@ window.__ModuleLoader__.load({
           h('em', null, `${archifyProgress}% · ${afDuration(archifyElapsed)}${archifyForVersion?.stageLabel ? ` · ${archifyForVersion.stageLabel}` : ''}`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setTab('portrait') }, tr('查看', 'Open'))),
         syncMessage && h('div', { className: 'av-sync-note' }, syncMessage),
-        h('div', { className: 'av-tabs' },
+        h('div', { className: `av-tabs${tabsStuck ? ' is-stuck' : ''}`, ref: tabsRef },
           tabs.map(([key, label]) => h('button', { type: 'button', className: `av-tab ${tab === key ? 'on' : ''}`, key, onClick: () => setTab(key) }, label)),
           h('div', { className: 'av-tabs-actions' },
             h('button', {

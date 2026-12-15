@@ -345,18 +345,23 @@ export function startFlowJob({ project, store, businessId, llm, options = {}, de
     await persist({ status: 'running', stages: job.stages });
 
     const requested = options.generator === 'model' ? 'model' : 'archify';
-    let archifyReady = false;
+    // A module that depends on a missing sub-plugin must end here with a clear
+    // error instead of silently degrading to another generator.
     if (requested === 'archify') {
+      let archifyReady = false;
+      let archifyError = null;
       try {
         archifyReady = typeof deps.archifyAvailable === 'function' ? Boolean(deps.archifyAvailable()) : Boolean(resolveArchifyCli());
-      } catch {
+      } catch (error) {
         archifyReady = false;
+        archifyError = String(error?.message || error);
+      }
+      if (!archifyReady) {
+        throw new Error(archifyError || '未安装 Arcvista 的 Archify 子插件，无法生成流程图。请在「插件」里安装并启用 archify 后重试。');
       }
     }
-    const useArchify = requested === 'archify' && archifyReady;
-    const fallbackWarning = requested === 'archify' && !archifyReady
-      ? '未找到 Archify 子插件，已退回模型直出。'
-      : null;
+    const useArchify = requested === 'archify';
+    const fallbackWarning = null;
     const closeRunningStage = (detail = null) => {
       const current = job.stages[job.stages.length - 1];
       if (current?.status === 'running') endStage(job, 'done', detail);

@@ -461,3 +461,30 @@ test('diagram endpoint refuses oversized or malformed artifacts', async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test('generate stops immediately with an error when Archify is missing', async () => {
+  const root = await fixtureProject();
+  const server = await startServer({ root, llm: fakeLlm() });
+  const previous = process.env.ARCVISTA_ARCHIFY_BIN;
+  process.env.ARCVISTA_ARCHIFY_BIN = '/nonexistent/archify.mjs';
+  try {
+    const { ProcessStore } = await import('../lib/process/store.js');
+    const store = new ProcessStore(root);
+    const business = await store.add({ name: '订单交易' });
+    const response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${business.id}/generate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(response.status, 412);
+    const data = await response.json();
+    assert.equal(data.error, 'archify_missing');
+    assert.match(data.message, /archify/i);
+  } finally {
+    if (previous === undefined) delete process.env.ARCVISTA_ARCHIFY_BIN;
+    else process.env.ARCVISTA_ARCHIFY_BIN = previous;
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -38,6 +38,7 @@ import {
   startIdentifyJob,
 } from './process/jobs.js';
 import { renderArtifactFromGraph } from './process/archify-flow.js';
+import { resolveArchifyCli } from './archify-cli.js';
 import { readProcessDiagram } from './process/artifacts.js';
 
 const JSON_LIMIT = 1_000_000;
@@ -858,6 +859,19 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
                       return;
                     }
                     const body = await readBody(req);
+                    const wantedGenerator = body.generator === 'model' ? 'model' : 'archify';
+                    if (wantedGenerator === 'archify') {
+                      try {
+                        resolveArchifyCli();
+                      } catch (error) {
+                        send(res, 412, {
+                          ok: false,
+                          error: 'archify_missing',
+                          message: String(error?.message || '未安装 Archify 子插件，无法生成流程图。请在「插件」里安装并启用 archify 后重试。'),
+                        });
+                        return;
+                      }
+                    }
                     const result = startFlowJob({
                       project,
                       store,

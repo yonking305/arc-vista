@@ -246,7 +246,7 @@ test('POST generate defaults to Archify and stores the candidate and artifact', 
   }
 });
 
-test('falls back to the direct model path when Archify is not installed', async () => {
+test('ends the flow with an error when Archify is not installed', async () => {
   const root = await fixtureProject();
   const llm = fakeLlm();
   const server = await startServer({ root, llm });
@@ -267,18 +267,17 @@ test('falls back to the direct model path when Archify is not installed', async 
       const response = await fetch(`${server.base}/api/projects/${server.id}/process/businesses/${business.id}/generate`);
       return (await response.json()).job;
     }, ['ready', 'failed']);
-    assert.equal(job.status, 'ready', job.error || '');
-    assert.equal(job.generator, 'model');
+    assert.equal(job.status, 'failed');
+    assert.match(job.error, /Archify/i);
     const record = await store.read(business.id);
-    assert.equal(record.flow.generator, 'model');
-    assert.match(record.flow.warning || '', /退回模型直出/);
-    assert.equal(record.graph.nodes.length, 2);
+    assert.equal(record.flow.status, 'failed');
+    assert.match(record.flow.error || '', /Archify/i);
+    assert.equal(record.graph.nodes.length, 0, 'no fallback flow is produced');
   } finally {
     await server.close();
     await rm(root, { recursive: true, force: true });
   }
 });
-
 
 test('graph edits rebuild a workflow candidate for the native artifact', () => {
   const candidate = candidateFromGraph({

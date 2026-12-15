@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile, access } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { aggregateGraphify, buildGraphify } from '../lib/graphify.js';
+import { aggregateGraphify, buildGraphify, resolveGraphify } from '../lib/graphify.js';
 
 const UNITS = [
   { id: 'u-a', type: 'frontend', name: 'A', path: 'a' },
@@ -27,7 +27,18 @@ test('aggregates Graphify file edges into units', () => {
   assert.equal(graph.imports, 2);
 });
 
-test('builds a Graphify index in a temp project and keeps graphify-out', async () => {
+test('builds a Graphify index in a temp project and keeps graphify-out', async (t) => {
+  // Graphify is an optional sub-plugin; skip instead of failing the suite on a
+  // machine where it is not installed.
+  try {
+    await resolveGraphify();
+  } catch (error) {
+    if (error?.code === 'graphify_missing') {
+      t.skip('Graphify sub-plugin is not installed');
+      return;
+    }
+    throw error;
+  }
   const root = await mkdtemp(path.join(os.tmpdir(), 'arcvista-graphify-'));
   try {
     await mkdir(path.join(root, 'a'));
