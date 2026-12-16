@@ -40,6 +40,7 @@ import {
 import { renderArtifactFromGraph } from './process/archify-flow.js';
 import { resolveArchifyCli } from './archify-cli.js';
 import { readProcessDiagram } from './process/artifacts.js';
+import { impactJobView, listImpactBranches, listImpactGraph, readImpactReport, startImpactJob } from './impact.js';
 
 const JSON_LIMIT = 1_000_000;
 const REMOVABLE_ARTIFACT_DIRS = new Set(['.arcvista', '.comet', 'graphify-out']);
@@ -894,6 +895,93 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
               message: String(error?.message || error),
             });
           }
+          return;
+        }
+
+
+        // --- Branch impact analysis module ------------------------------
+        if (segments[3] === 'impact') {
+          const enabled = Array.isArray(project.enabledModules)
+            ? project.enabledModules.includes('impact')
+            : true;
+          if (req.method === 'GET' && segments.length === 4) {
+            let repo = { isRepo: false, branches: [], currentBranch: null };
+            let repoError = null;
+            try {
+              repo = await listImpactBranches(project.path);
+            } catch (error) {
+              repoError = { code: error?.code || 'git_failed', message: String(error?.message || error) };
+            }
+            const baseRef = url.searchParams.get('base') || '';
+            const headRef = url.searchParams.get('head') || '';
+            let graph = { commits: [], total: 0, truncated: false, maxLane: 0 };
+            let graphError = null;
+            if (repo.isRepo) {
+              try {
+                const result = await listImpactGraph(project.path);
+                graph = {
+                  commits: result.commits || [],
+                  total: result.total || 0,
+                  truncated: Boolean(result.truncated),
+                  maxLane: result.maxLane || 0,
+                  currentBranch: result.currentBranch || null,
+                };
+              } catch (error) {
+                graphError = { code: error?.code || 'git_failed', message: String(error?.message || error) };
+              }
+            }
+            let report = null;
+            if (repo.isRepo && baseRef && headRef) {
+              report = await readImpactReport(project.path, { base: baseRef, head: headRef });
+            } else if (repo.isRepo) {
+              report = await readImpactReport(project.path);
+            }
+            send(res, 200, {
+              ok: true,
+              enabled,
+              repo: { isRepo: repo.isRepo },
+              branches: repo.branches || [],
+              currentBranch: repo.currentBranch || null,
+              repoError,
+              graph,
+              graphError,
+              job: impactJobView(project.id),
+              report,
+            });
+            return;
+          }
+
+          if (req.method === 'GET' && segments[4] === 'job' && segments.length === 5) {
+            send(res, 200, { ok: true, job: impactJobView(project.id) });
+            return;
+          }
+
+          if (req.method === 'POST' && segments[4] === 'analyze' && segments.length === 5) {
+            const body = await readBody(req);
+            try {
+              const result = startImpactJob({
+                project,
+                base: body.base,
+                head: body.head,
+                llm,
+                options: {
+                  modelSelection: body.modelSelection || null,
+                  maxTokens: tokenLimit(body.maxTokens),
+                  modelTimeoutMs: timeoutLimit(body.modelTimeoutMs),
+                },
+              });
+              send(res, 202, { ok: true, ...result });
+            } catch (error) {
+              send(res, error?.code === 'running' ? 409 : 400, {
+                ok: false,
+                error: error?.code || 'impact_failed',
+                message: String(error?.message || error),
+              });
+            }
+            return;
+          }
+
+          send(res, 404, { ok: false, error: 'not_found', message: '未知的影响分析接口。' });
           return;
         }
 

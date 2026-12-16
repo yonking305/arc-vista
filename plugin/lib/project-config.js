@@ -38,13 +38,14 @@ export const MODULE_CATALOG = [
   { id: 'conventions', label: '规范', labelEn: 'Conventions', description: '按语言的静态规则', descriptionEn: 'Static rules by language', removable: true, analysis: 'conventions' },
   { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', description: '业务 Wiki 条目', descriptionEn: 'Business Wiki entries', removable: true, analysis: 'wiki' },
   { id: 'process', label: '业务流程', labelEn: 'Business process', description: '业务域与流程图', descriptionEn: 'Business domains and flow graphs', removable: true, analysis: 'process' },
-  { id: 'workflow', label: '工作流', labelEn: 'Workflow', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true, analysis: 'workflow' },
+  { id: 'impact', label: '影响分析', labelEn: 'Impact analysis', description: '分支差异影响分析报告', descriptionEn: 'Branch diff impact report', removable: true, analysis: null, onDemand: true },
+  { id: 'workflow', label: '工作流 (Comet)', labelEn: 'Workflow (Comet)', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true, analysis: 'workflow' },
 ];
 
 export const DEFAULT_MODULES = {
-  mixed: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
-  backend: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
-  frontend: ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow'],
+  mixed: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'impact', 'workflow'],
+  backend: ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'impact', 'workflow'],
+  frontend: ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'impact', 'workflow'],
 };
 
 export const TAG_CATALOG = [
@@ -153,8 +154,13 @@ export function normalizeProjectConfig(input = {}, { detected = null } = {}) {
   const requestedModules = Array.isArray(source.enabledModules)
     ? source.enabledModules.filter((id) => isKnownModule(id))
     : null;
+  // Defaults/model configs pick up newly introduced modules (such as impact
+  // analysis) automatically; only a manual selection is kept verbatim.
+  const mergeDefaults = source.configSource === 'default' || source.configSource === 'model';
   const enabledModules = requestedModules?.length
-    ? MODULE_ORDER.filter((id) => id === 'overview' || requestedModules.includes(id))
+    ? MODULE_ORDER.filter((id) => id === 'overview'
+      || requestedModules.includes(id)
+      || (mergeDefaults && DEFAULT_MODULES[projectType].includes(id)))
     : [...DEFAULT_MODULES[projectType]];
 
   return {

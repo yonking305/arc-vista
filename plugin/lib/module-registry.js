@@ -49,7 +49,7 @@ export const MODULE_DEFINITIONS = [
   },
   { id: 'conventions', label: '规范', group: 'contract', description: '检查工程规范', model: 'fast', status: 'planned' },
   { id: 'wiki', label: '业务 Wiki', group: 'knowledge', description: '生成业务 Wiki', model: 'strong', status: 'planned' },
-  { id: 'workflow', label: '工作流', group: 'knowledge', description: '识别 Comet / OpenSpec 工作流', model: 'fast', status: 'planned' },
+  { id: 'workflow', label: '工作流 (Comet)', group: 'knowledge', description: '识别 Comet / OpenSpec 工作流', model: 'fast', status: 'planned' },
 ];
 
 export function listModules() {

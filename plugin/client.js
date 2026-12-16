@@ -1965,6 +1965,137 @@ window.__ModuleLoader__.load({
       .av-page .av-pc-dialog-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px 16px; border-top:1px solid var(--av-line); }
       .av-page .av-pc-dialog-foot > span { color:var(--av-faint); font:10px/1.5 var(--av-mono); }
       .av-page .av-pc-dialog-foot > div { display:flex; gap:8px; }
+      .av-page .av-impact-toolbar { display:flex; flex-direction:column; gap:14px; padding:18px 20px 16px; border:1px solid var(--av-line); border-radius:3px; background:linear-gradient(135deg,var(--av-panel),var(--av-panel-2)); }
+      .av-page .av-impact-toolbar-head { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; }
+      .av-page .av-impact-toolbar-head h2 { margin:6px 0; color:var(--av-ink); font:400 30px/1.15 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-impact-toolbar-head p { margin:0; max-width:720px; color:var(--av-muted); font-size:12px; line-height:1.6; }
+      .av-page .av-impact-controls { display:flex; align-items:stretch; gap:10px; flex-wrap:wrap; }
+      .av-page .av-impact-slot { flex:1 1 240px; min-width:220px; display:grid; gap:4px; padding:8px 12px 9px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+      .av-page .av-impact-slot:hover { border-color:var(--av-rust); background:var(--av-panel-2); }
+      .av-page .av-impact-slot.filled { border-color:var(--av-line-3); box-shadow:inset 2px 0 0 var(--av-rust); }
+      .av-page .av-impact-slot-label { color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-impact-slot-value { display:flex; align-items:center; gap:8px; min-width:0; }
+      .av-page .av-impact-slot-value code { flex:0 0 auto; color:var(--av-rust); font:12px var(--av-mono); }
+      .av-page .av-impact-slot-value small { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--av-muted); font:11px var(--av-sans); }
+      .av-page .av-impact-slot-empty { color:var(--av-faint); font:11px var(--av-sans); }
+      .av-page .av-impact-swap { flex:0 0 auto; width:36px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-muted); cursor:pointer; }
+      .av-page .av-impact-swap:hover { color:var(--av-ink); border-color:var(--av-rust); }
+      .av-page .av-impact-branchmeta { display:flex; flex-wrap:wrap; gap:14px; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-graph-card { border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel); overflow:hidden; margin-top:14px; }
+      .av-page .av-impact-graph-head { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-impact-graph-head b { display:block; color:var(--av-ink); font:500 14px var(--av-serif); }
+      .av-page .av-impact-graph-head small { display:block; margin-top:3px; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-graph-search { width:280px; max-width:100%; height:32px; padding:0 10px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); color:var(--av-ink); font:11px var(--av-sans); }
+      .av-page .av-impact-graph-list { max-height:330px; overflow-y:auto; }
+      .av-page .av-impact-commit { display:flex; align-items:center; gap:12px; width:100%; padding:4px 16px 4px 8px; border:0; border-bottom:1px solid var(--av-line); background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
+      .av-page .av-impact-commit:last-child { border-bottom:0; }
+      .av-page .av-impact-commit:hover { background:var(--av-panel-2); }
+      .av-page .av-impact-commit:disabled { cursor:default; }
+      .av-page .av-impact-commit.is-base { background:color-mix(in srgb, var(--av-rust) 10%, var(--av-panel)); box-shadow:inset 2px 0 0 var(--av-rust); }
+      .av-page .av-impact-commit.is-head { background:color-mix(in srgb, var(--av-sage) 13%, var(--av-panel)); box-shadow:inset 2px 0 0 var(--av-sage); }
+      .av-page .av-impact-commit-graph { flex:0 0 auto; display:flex; align-items:center; }
+      .av-page .av-impact-graph-svg { display:block; }
+      .av-page .av-impact-commit-main { flex:1; min-width:0; display:grid; gap:1px; }
+      .av-page .av-impact-commit-top { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }
+      .av-page .av-impact-commit-subject { color:var(--av-ink-2); font:12px/1.5 var(--av-sans); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-impact-ref { flex:0 0 auto; padding:1px 6px; border:1px solid var(--av-line-2); border-radius:2px; color:var(--av-muted); font:9px var(--av-mono); white-space:nowrap; }
+      .av-page .av-impact-ref.ref-head { border-color:var(--av-rust); color:var(--av-rust); background:var(--av-rust-soft); }
+      .av-page .av-impact-ref.ref-branch { border-color:var(--av-line-3); color:var(--av-ink-2); }
+      .av-page .av-impact-ref.ref-remote { border-style:dashed; }
+      .av-page .av-impact-ref.ref-tag { color:var(--av-amber); border-color:color-mix(in srgb, var(--av-amber) 55%, var(--av-line)); }
+      .av-page .av-impact-commit-meta { color:var(--av-faint); font:10px var(--av-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .av-page .av-impact-commit-mark { flex:0 0 auto; min-width:46px; text-align:right; color:var(--av-rust); font:10px var(--av-mono); }
+      .av-page .av-impact-commit.is-head .av-impact-commit-mark { color:var(--av-sage); }
+      .av-page .av-impact-graph-empty { padding:20px; color:var(--av-faint); font:11px var(--av-mono); text-align:center; }
+      .av-page .av-pc-dialog.av-impact-picker { width:min(920px,94vw); }
+      .av-page .av-impact-picker-body { display:flex; flex-direction:column; gap:0; padding:0; overflow:auto; }
+      .av-page .av-impact-picker-bar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:12px 20px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); }
+      .av-page .av-impact-picker-selected { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .av-page .av-impact-picker-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel); }
+      .av-page .av-impact-picker-chip em { color:var(--av-rust); font:10px var(--av-mono); font-style:normal; }
+      .av-page .av-impact-picker-chip code { color:var(--av-ink); font:11px var(--av-mono); }
+      .av-page .av-impact-picker-chip small { color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-picker .av-impact-graph-list { max-height:min(46vh,460px); }
+      .av-page .av-impact-picker .av-impact-swap { height:30px; }
+      .av-page .av-impact-progress { padding:12px 14px; border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel); }
+      .av-page .av-impact-progress-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; color:var(--av-ink-2); font:12px var(--av-sans); }
+      .av-page .av-impact-progress-head em { color:var(--av-rust); font:11px var(--av-mono); font-style:normal; }
+      .av-page .av-impact-layout { display:grid; grid-template-columns:212px minmax(0,1fr); gap:18px; align-items:stretch; margin-top:16px; }
+      .av-page .av-impact-nav-wrap { min-width:0; }
+      .av-page .av-impact-nav { position:sticky; top:64px; display:flex; flex-direction:column; gap:2px; padding:12px 10px 10px; border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel); }
+      .av-page .av-impact-nav-title { padding:2px 8px 10px; color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.14em; text-transform:uppercase; }
+      .av-page .av-impact-nav-item { --sec:var(--av-rust); display:flex; align-items:center; gap:8px; width:100%; padding:8px 9px; border:0; border-left:2px solid transparent; border-radius:2px; background:transparent; color:var(--av-muted); font:inherit; text-align:left; cursor:pointer; transition:background .15s ease, color .15s ease, border-color .15s ease; }
+      .av-page .av-impact-nav-item:hover { color:var(--av-ink); background:var(--av-panel-2); }
+      .av-page .av-impact-nav-item.on { color:var(--av-ink); border-left-color:var(--sec); background:var(--av-panel-2); }
+      .av-page .av-impact-nav-item::before { content:""; flex:0 0 auto; width:5px; height:5px; border-radius:50%; background:var(--sec); opacity:.45; }
+      .av-page .av-impact-nav-item.on::before { opacity:1; }
+      .av-page .av-impact-nav-num { flex:0 0 auto; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-nav-item.on .av-impact-nav-num { color:var(--sec); }
+      .av-page .av-impact-nav-item b { flex:1; min-width:0; font:12px var(--av-sans); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .av-page .av-impact-nav-item em { flex:0 0 auto; min-width:18px; text-align:right; color:var(--av-faint); font:10px var(--av-mono); font-style:normal; }
+      .av-page .av-impact-nav-foot { display:grid; gap:4px; margin-top:10px; padding:10px 8px 2px; border-top:1px solid var(--av-line); color:var(--av-faint); font:10px/1.55 var(--av-mono); }
+      .av-page .av-impact-nav-foot .warn { color:var(--av-amber); }
+      .av-page .av-impact-main { min-width:0; display:flex; flex-direction:column; gap:14px; }
+      .av-page .av-impact-hero { position:relative; overflow:hidden; padding:24px 26px 22px; border-radius:4px; background:radial-gradient(circle at 88% 12%, rgba(226,108,61,.36), transparent 46%), repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 28px), linear-gradient(120deg,#24130d,#3a2114 55%,#1c120e); color:#f4ead9; box-shadow:0 18px 40px -30px rgba(40,20,10,.8); }
+      .av-page .av-impact-hero-kicker { display:block; color:#e9b48f; font:10px var(--av-mono); letter-spacing:.16em; text-transform:uppercase; }
+      .av-page .av-impact-hero h2 { margin:8px 0 12px; color:#fff7ea; font:400 clamp(26px,3vw,34px)/1.1 var(--av-serif); letter-spacing:-.02em; }
+      .av-page .av-impact-hero-branch { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .av-page .av-impact-hero-branch code { padding:4px 9px; border:1px solid rgba(244,234,217,.28); border-radius:2px; background:rgba(255,255,255,.06); color:#f6e7d2; font:11px var(--av-mono); }
+      .av-page .av-impact-hero-branch > span { color:#e9b48f; }
+      .av-page .av-impact-hero-branch small { color:rgba(244,234,217,.6); font:10px var(--av-mono); }
+      .av-page .av-impact-hero-label { color:#e9b48f; font:10px var(--av-mono); letter-spacing:.08em; text-transform:uppercase; }
+      .av-page .av-impact-hero-subject { max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgba(244,234,217,.78)!important; font:11px var(--av-sans)!important; }
+      .av-page .av-impact-hero p { margin:14px 0 0; max-width:900px; color:rgba(250,240,224,.88); font:13px/1.8 var(--av-sans); }
+      .av-page .av-impact-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+      .av-page .av-impact-kpi { padding:13px 15px 12px; border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel); }
+      .av-page .av-impact-kpi span { display:block; color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.07em; text-transform:uppercase; }
+      .av-page .av-impact-kpi b { display:block; margin:5px 0 3px; color:var(--av-ink); font:400 26px/1.05 var(--av-serif); }
+      .av-page .av-impact-kpi small { color:var(--av-muted); font:10px var(--av-mono); }
+      .av-page .av-impact-kpi.add b { color:var(--av-sage); }
+      .av-page .av-impact-kpi.del b { color:var(--av-danger); }
+      .av-page .av-impact-kpi.risk b { color:var(--av-rust); }
+      .av-page .av-impact-note { padding:11px 14px; border:1px solid var(--av-line); border-left:3px solid var(--av-amber); border-radius:0 3px 3px 0; background:color-mix(in srgb, var(--av-amber) 8%, var(--av-panel)); color:var(--av-muted); font:11px/1.7 var(--av-mono); }
+      .av-page .av-impact-section { --sec:var(--av-rust); border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel); overflow:hidden; scroll-margin-top:76px; }
+      .av-page .av-impact-sec-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--av-line); background:linear-gradient(90deg, color-mix(in srgb, var(--sec) 11%, transparent), transparent 72%); }
+      .av-page .av-impact-sec-num { flex:0 0 auto; display:grid; place-items:center; width:30px; height:30px; border-radius:3px; background:var(--sec); color:#fff9ef; font:11px var(--av-mono); }
+      .av-page .av-impact-sec-title { flex:1; min-width:0; }
+      .av-page .av-impact-sec-title h3 { margin:0; color:var(--av-ink); font:500 16px/1.25 var(--av-serif); letter-spacing:-.01em; }
+      .av-page .av-impact-sec-title p { margin:3px 0 0; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-sec-count { flex:0 0 auto; padding:2px 9px; border:1px solid color-mix(in srgb, var(--sec) 55%, var(--av-line)); border-radius:99px; color:var(--sec); font:10px var(--av-mono); }
+      .av-page .av-impact-table-wrap { overflow-x:auto; }
+      .av-page .av-impact-table { width:100%; border-collapse:collapse; font:12px/1.65 var(--av-sans); }
+      .av-page .av-impact-table th { padding:9px 14px; border-bottom:1px solid var(--av-line); background:var(--av-panel-2); color:var(--av-faint); font:10px var(--av-mono); letter-spacing:.06em; text-align:left; text-transform:uppercase; white-space:nowrap; }
+      .av-page .av-impact-table td { padding:11px 14px; border-bottom:1px solid var(--av-line); color:var(--av-muted); vertical-align:top; }
+      .av-page .av-impact-table tr:last-child td { border-bottom:0; }
+      .av-page .av-impact-table tbody tr:hover td { background:color-mix(in srgb, var(--sec) 4%, var(--av-panel)); }
+      .av-page .av-impact-td-num { width:44px; color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-cell-title { width:25%; min-width:150px; color:var(--av-ink-2)!important; font-weight:600; }
+      .av-page .av-impact-cell-files { width:34%; min-width:180px; }
+      .av-page .av-impact-files { display:flex; flex-wrap:wrap; gap:6px; }
+      .av-page .av-impact-files code { padding:2px 6px; border:1px solid var(--av-line-2); border-radius:2px; background:var(--av-panel-2); color:var(--av-faint); font:10px var(--av-mono); max-width:100%; overflow-wrap:anywhere; }
+      .av-page .av-impact-no-file { color:var(--av-faint); }
+      .av-page .av-impact-risk-list, .av-page .av-impact-actions { display:grid; gap:10px; padding:14px 16px; }
+      .av-page .av-impact-risk { --riskc:var(--av-amber); position:relative; padding:12px 14px 11px 17px; border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel-2); }
+      .av-page .av-impact-risk::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--riskc); border-radius:3px 0 0 3px; }
+      .av-page .av-impact-risk.risk-high { --riskc:var(--av-danger); }
+      .av-page .av-impact-risk.risk-medium { --riskc:var(--av-amber); }
+      .av-page .av-impact-risk.risk-low { --riskc:var(--av-sage); }
+      .av-page .av-impact-risk-head, .av-page .av-impact-action-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .av-page .av-impact-risk-head b, .av-page .av-impact-action-head b { color:var(--av-ink); font:500 13px/1.4 var(--av-sans); }
+      .av-page .av-impact-risk p, .av-page .av-impact-action p { margin:6px 0 8px; color:var(--av-muted); font:12px/1.7 var(--av-sans); white-space:pre-wrap; }
+      .av-page .av-impact-action { position:relative; padding:12px 14px 11px 17px; border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel-2); }
+      .av-page .av-impact-action::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--av-rust); border-radius:3px 0 0 3px; }
+      .av-page .av-impact-action.priority-high::before { background:var(--av-danger); }
+      .av-page .av-impact-action.priority-low::before { background:var(--av-sage); }
+      .av-page .av-impact-action-seq { color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-empty { margin:0; padding:14px 18px; color:var(--av-faint); font:11px var(--av-mono); }
+      .av-page .av-impact-empty-state { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:16px; padding:38px 20px; border:1px dashed var(--av-line-2); border-radius:3px; background:var(--av-panel); color:var(--av-muted); text-align:center; }
+      .av-page .av-impact-empty-state b { color:var(--av-ink-2); font:400 18px var(--av-serif); }
+      .av-page .av-impact-empty-state p { margin:0; max-width:560px; font:12px/1.7 var(--av-sans); }
+      .av-page .av-impact-empty-hints { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:8px; }
+      .av-page .av-impact-empty-hints span { padding:3px 9px; border:1px solid var(--av-line-2); border-radius:99px; background:var(--av-panel-2); color:var(--av-faint); font:10px var(--av-mono); }
+      @media (max-width:1080px) { .av-page .av-impact-layout { grid-template-columns:1fr; } .av-page .av-impact-nav { position:static; flex-direction:row; flex-wrap:wrap; } .av-page .av-impact-nav-title, .av-page .av-impact-nav-foot { display:none; } .av-page .av-impact-nav-item { width:auto; } }
+      @media (max-width:760px) { .av-page .av-impact-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
@@ -4598,6 +4729,447 @@ window.__ModuleLoader__.load({
         confirmRegenDialog);
     }
 
+
+    const IMPACT_GRAPH_COLORS = ['#b34c25', '#3b7f8c', '#5f7a48', '#97701f', '#7a5a8c', '#5c6fa8', '#a9553d', '#4f7b70'];
+
+    const IMPACT_SECTIONS = [
+      { key: 'features', label: '需求功能点', labelEn: 'Functional changes', hint: '从分支差异梳理出的功能点', hintEn: 'Functional points inferred from the diff', color: '#b34c25' },
+      { key: 'frontend', label: '前端改动清单', labelEn: 'Frontend changes', hint: '页面 / 组件 / 状态 / 样式 / 路由', hintEn: 'Pages, components, state, styles, routes', color: '#3b7f8c' },
+      { key: 'backend', label: '后端改动清单', labelEn: 'Backend changes', hint: 'Controller / Service / Mapper / 任务 / 配置', hintEn: 'Controllers, services, mappers, jobs, configuration', color: '#5f7a48' },
+      { key: 'database', label: '数据库与 SQL 变更', labelEn: 'Database & SQL', hint: '迁移脚本 / 表结构 / 索引 / 数据修复', hintEn: 'Migrations, schema, indexes, data fixes', color: '#8a6f5a' },
+      { key: 'endpoints', label: '接口清单', labelEn: 'API changes', hint: '新增 / 修改 / 删除的接口与出入参', hintEn: 'Added, changed and removed endpoints', color: '#5c6fa8' },
+      { key: 'risks', label: '风险与注意事项', labelEn: 'Risks & notes', hint: '兼容性 / 数据 / 权限 / 发布 / 回滚', hintEn: 'Compatibility, data, security, rollout, rollback', color: '#b0412c', risk: true },
+      { key: 'recommendations', label: '实施建议', labelEn: 'Recommendations', hint: '按优先级排序的行动项', hintEn: 'Prioritized actions', color: '#97701f' },
+      { key: 'process', label: '业务流程变更', labelEn: 'Process changes', hint: '可能受影响的业务流程', hintEn: 'Business processes that may be affected', color: '#7a5a8c' },
+    ];
+
+    function impactLevelClass(level) {
+      return level === 'high' ? 'risk' : level === 'low' ? 'ok' : 'warn';
+    }
+
+    function impactLevelLabel(level) {
+      return level === 'high' ? tr('高', 'High') : level === 'low' ? tr('低', 'Low') : tr('中', 'Medium');
+    }
+
+    function ImpactPanel({ project, modelSelection }) {
+      const base = `/arcvista/api/projects/${encodeURIComponent(project.id)}/impact`;
+      const [loading, setLoading] = useState(true);
+      const [graph, setGraph] = useState({ commits: [], total: 0, truncated: false, maxLane: 0, currentBranch: null });
+      const [graphError, setGraphError] = useState(null);
+      const [graphFilter, setGraphFilter] = useState('');
+      const [repo, setRepo] = useState(null);
+      const [repoError, setRepoError] = useState(null);
+      const [enabled, setEnabled] = useState(true);
+      const [baseRef, setBaseRef] = useState('');
+      const [headRef, setHeadRef] = useState('');
+      const [job, setJob] = useState(null);
+      const [report, setReport] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState('');
+      const [notice, setNotice] = useState('');
+      const [activeSection, setActiveSection] = useState('overview');
+      const [pickerOpen, setPickerOpen] = useState(false);
+      const pollTimer = useRef(null);
+      const panelRef = useRef(null);
+
+      const fetchOverview = async ({ silent = false, baseName = '', headName = '' } = {}) => {
+        if (!silent) setLoading(true);
+        try {
+          const params = new URLSearchParams();
+          if (baseName) params.set('base', baseName);
+          if (headName) params.set('head', headName);
+          const query = params.toString();
+          const response = await fetchWithTimeout(`${base}${query ? `?${query}` : ''}`, { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || '读取影响分析失败');
+          const graphData = data.graph || { commits: [], total: 0, truncated: false, maxLane: 0 };
+          const commits = graphData.commits || [];
+          const reportBase = data.report?.base?.commit || '';
+          const reportHead = data.report?.head?.commit || '';
+          setGraph({ ...graphData, commits });
+          setGraphError(data.graphError || null);
+          setRepo(data.repo || null);
+          setRepoError(data.repoError || null);
+          setEnabled(data.enabled !== false);
+          setBaseRef((previous) => (previous && commits.some((row) => row.hash === previous) ? previous : (commits.some((row) => row.hash === reportBase) ? reportBase : '')));
+          setHeadRef((previous) => (previous && commits.some((row) => row.hash === previous) ? previous : (commits.some((row) => row.hash === reportHead) ? reportHead : '')));
+          if (data.job) setJob(data.job);
+          if (data.report) setReport(data.report);
+          return data;
+        } catch (failure) {
+          setError(String(failure?.message || failure));
+          return null;
+        } finally {
+          if (!silent) setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        setError('');
+        fetchOverview();
+      }, [project.id]);
+
+      useEffect(() => {
+        if (job?.status !== 'running') return undefined;
+        pollTimer.current = setTimeout(async () => {
+          try {
+            const response = await fetchWithTimeout(`${base}/job`, { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || '读取分析进度失败');
+            const next = data.job || null;
+            setJob(next);
+            if (next?.status === 'ready') {
+              setNotice(tr('分析完成，报告已更新。', 'Analysis finished; the report is now updated.'));
+              await fetchOverview({ silent: true, baseName: baseRef, headName: headRef });
+            } else if (next?.status === 'failed') {
+              setError(next.error || tr('影响分析失败。', 'Impact analysis failed.'));
+            }
+          } catch (failure) {
+            setError(String(failure?.message || failure));
+          }
+        }, 1400);
+        return () => clearTimeout(pollTimer.current);
+      }, [job, baseRef, headRef]);
+
+      useEffect(() => {
+        if (!report) return undefined;
+        const scroller = panelRef.current?.closest('.av-page');
+        if (!scroller) return undefined;
+        const update = () => {
+          let current = 'overview';
+          for (const section of IMPACT_SECTIONS) {
+            const element = document.getElementById(`impact-${section.key}`);
+            if (element && element.getBoundingClientRect().top <= 150) current = section.key;
+          }
+          setActiveSection((previous) => (previous === current ? previous : current));
+        };
+        update();
+        scroller.addEventListener('scroll', update, { passive: true });
+        return () => scroller.removeEventListener('scroll', update);
+      }, [report]);
+
+      const analyze = async () => {
+        if (!baseRef || !headRef) {
+          setError(tr('请先在提交图中选择两个 commit 作为基准与目标。', 'Pick two commits from the graph as base and head.'));
+          return;
+        }
+        if (baseRef === headRef) {
+          setError(tr('基准 commit 和目标 commit 不能相同。', 'Choose two different commits.'));
+          return;
+        }
+        setBusy(true);
+        setError('');
+        setNotice('');
+        setReport(null);
+        setActiveSection('overview');
+        setPickerOpen(false);
+        setJob({ status: 'running', stage: '准备分析', progress: 2, base: baseRef, head: headRef });
+        try {
+          const response = await fetchWithTimeout(`${base}/analyze`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ base: baseRef, head: headRef, modelSelection: modelSelection || null }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || data.error || '启动分析失败');
+          if (data.job) setJob(data.job);
+        } catch (failure) {
+          setError(String(failure?.message || failure));
+          setJob(null);
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const swapSelection = () => {
+        const previous = baseRef;
+        setBaseRef(headRef);
+        setHeadRef(previous);
+      };
+
+      const clearSelection = () => {
+        setBaseRef('');
+        setHeadRef('');
+      };
+
+      const pickCommit = (hash) => {
+        if (job?.status === 'running') return;
+        setError('');
+        setNotice('');
+        if (baseRef === hash) { setBaseRef(''); return; }
+        if (headRef === hash) { setHeadRef(''); return; }
+        if (!baseRef) { setBaseRef(hash); return; }
+        if (!headRef) { setHeadRef(hash); return; }
+        setBaseRef(hash);
+        setHeadRef('');
+      };
+
+      const commitMeta = (hash) => graph.commits.find((row) => row.hash === hash) || null;
+
+      const formatCommitDate = (value) => {
+        const text = String(value || '');
+        return text ? text.slice(0, 16).replace('T', ' ') : '';
+      };
+
+      const commitFilter = graphFilter.trim().toLowerCase();
+      const filteredCommits = commitFilter
+        ? graph.commits.filter((row) => `${row.hash} ${row.short} ${row.subject} ${row.author} ${(row.refs || []).map((ref) => ref.name).join(' ')}`.toLowerCase().includes(commitFilter))
+        : graph.commits;
+      const graphLaneGap = 14;
+      const graphMaxLanes = 8;
+      const graphWidth = Math.min(graphMaxLanes, Math.max(1, Number(graph.maxLane || 0) + 1)) * graphLaneGap + 4;
+      const laneX = (lane) => Math.min(graphMaxLanes - 1, Math.max(0, Number(lane) || 0)) * graphLaneGap + 8;
+      const renderCommitGraph = (row) => {
+        const graphHeight = 32;
+        const midY = graphHeight / 2;
+        const shapes = [];
+        for (const lane of row.linesBefore || []) {
+          if (lane >= graphMaxLanes) continue;
+          shapes.push(h('line', { key: `b${lane}`, x1: laneX(lane), y1: 0, x2: laneX(lane), y2: midY, stroke: IMPACT_GRAPH_COLORS[lane % IMPACT_GRAPH_COLORS.length], strokeWidth: 1.5 }));
+        }
+        for (const lane of row.linesAfter || []) {
+          if (lane >= graphMaxLanes) continue;
+          shapes.push(h('line', { key: `a${lane}`, x1: laneX(lane), y1: midY, x2: laneX(lane), y2: graphHeight, stroke: IMPACT_GRAPH_COLORS[lane % IMPACT_GRAPH_COLORS.length], strokeWidth: 1.5 }));
+        }
+        for (const link of row.links || []) {
+          if (link.from >= graphMaxLanes && link.to >= graphMaxLanes) continue;
+          if (link.from === link.to) continue;
+          const x1 = laneX(link.from);
+          const x2 = laneX(link.to);
+          shapes.push(h('path', {
+            key: `l${link.from}-${link.to}`,
+            d: `M ${x1} ${midY} C ${x1} ${midY + 7} ${x2} ${graphHeight - 7} ${x2} ${graphHeight}`,
+            fill: 'none',
+            stroke: IMPACT_GRAPH_COLORS[Math.min(link.from, link.to) % IMPACT_GRAPH_COLORS.length],
+            strokeWidth: 1.5,
+          }));
+        }
+        const lane = Math.min(graphMaxLanes - 1, Math.max(0, Number(row.lane) || 0));
+        const selected = baseRef === row.hash || headRef === row.hash;
+        shapes.push(h('circle', { key: 'dot', cx: laneX(lane), cy: midY, r: selected ? 5 : 3.6, fill: IMPACT_GRAPH_COLORS[lane % IMPACT_GRAPH_COLORS.length], stroke: selected ? 'var(--av-ink)' : 'var(--av-panel)', strokeWidth: selected ? 1.5 : 1 }));
+        return h('svg', { className: 'av-impact-graph-svg', width: graphWidth, height: graphHeight, viewBox: `0 0 ${graphWidth} ${graphHeight}`, 'aria-hidden': true }, shapes);
+      };
+
+      const renderCommitRow = (row) => {
+        const isBase = baseRef === row.hash;
+        const isHead = headRef === row.hash;
+        return h('button', {
+          key: row.hash,
+          type: 'button',
+          className: `av-impact-commit${isBase ? ' is-base' : ''}${isHead ? ' is-head' : ''}`,
+          disabled: job?.status === 'running',
+          onClick: () => pickCommit(row.hash),
+          title: `${row.hash}\n${row.subject || ''}`,
+        },
+          h('span', { className: 'av-impact-commit-graph' }, renderCommitGraph(row)),
+          h('span', { className: 'av-impact-commit-main' },
+            h('span', { className: 'av-impact-commit-top' },
+              (row.refs || []).map((ref, index) => h('span', { key: `${ref.name}-${index}`, className: `av-impact-ref ref-${ref.type}` }, ref.name)),
+              h('b', { className: 'av-impact-commit-subject' }, row.subject || '(no message)')),
+            h('span', { className: 'av-impact-commit-meta' }, `${row.author || ''} · ${formatCommitDate(row.date)} · ${row.short || row.hash.slice(0, 7)}`)),
+          h('span', { className: 'av-impact-commit-mark' }, isBase ? tr('基准 A', 'Base A') : isHead ? tr('目标 B', 'Head B') : ''));
+      };
+
+      const jumpToSection = (key) => {
+        const node = document.getElementById(`impact-${key}`);
+        if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActiveSection(key);
+      };
+
+      const renderFiles = (files) => (files?.length
+        ? h('div', { className: 'av-impact-files' }, files.slice(0, 12).map((file) => h('code', { key: file }, file)))
+        : h('span', { className: 'av-impact-no-file' }, '—'));
+
+      const renderSection = (section, index) => {
+        const items = report?.report?.[section.key] || [];
+        let body;
+        if (!items.length) {
+          body = h('p', { className: 'av-impact-empty' }, tr('本部分未发现相关变更。', 'No related changes found in this section.'));
+        } else if (section.risk) {
+          body = h('div', { className: 'av-impact-risk-list' }, items.map((item, itemIndex) => h('article', {
+            key: itemIndex,
+            className: `av-impact-risk risk-${item.severity || 'medium'}`,
+          },
+            h('div', { className: 'av-impact-risk-head' },
+              h('span', { className: `av-tag ${impactLevelClass(item.severity)}` }, impactLevelLabel(item.severity)),
+              h('b', null, item.title)),
+            item.detail ? h('p', null, item.detail) : null,
+            item.files?.length ? renderFiles(item.files) : null)));
+        } else if (section.key === 'recommendations') {
+          body = h('div', { className: 'av-impact-actions' }, items.map((item, itemIndex) => h('article', {
+            key: itemIndex,
+            className: `av-impact-action priority-${item.priority || 'medium'}`,
+          },
+            h('div', { className: 'av-impact-action-head' },
+              h('span', { className: 'av-impact-action-seq' }, String(itemIndex + 1).padStart(2, '0')),
+              item.priority ? h('span', { className: `av-tag ${impactLevelClass(item.priority)}` }, impactLevelLabel(item.priority)) : null,
+              h('b', null, item.title)),
+            item.detail ? h('p', null, item.detail) : null,
+            item.files?.length ? renderFiles(item.files) : null)));
+        } else {
+          body = h('div', { className: 'av-impact-table-wrap' },
+            h('table', { className: 'av-impact-table' },
+              h('thead', null, h('tr', null,
+                h('th', null, '#'),
+                h('th', null, tr('事项', 'Item')),
+                h('th', null, tr('说明', 'Detail')),
+                h('th', null, tr('涉及文件', 'Files')))),
+              h('tbody', null, items.map((item, itemIndex) => h('tr', { key: itemIndex },
+                h('td', { className: 'av-impact-td-num' }, String(itemIndex + 1).padStart(2, '0')),
+                h('td', { className: 'av-impact-cell-title' }, item.title),
+                h('td', null, item.detail || '—'),
+                h('td', { className: 'av-impact-cell-files' }, renderFiles(item.files)))))));
+        }
+        return h('section', { key: section.key, id: `impact-${section.key}`, className: `av-impact-section ${section.risk ? 'is-risk' : ''}`, style: { '--sec': section.color } },
+          h('header', { className: 'av-impact-sec-head' },
+            h('span', { className: 'av-impact-sec-num' }, String(index + 1).padStart(2, '0')),
+            h('div', { className: 'av-impact-sec-title' },
+              h('h3', null, tr(section.label, section.labelEn)),
+              h('p', null, tr(section.hint, section.hintEn))),
+            h('span', { className: 'av-impact-sec-count' }, String(items.length))),
+          body);
+      };
+
+      const riskItems = report?.report?.risks || [];
+      const highRisk = riskItems.filter((item) => item.severity === 'high').length;
+      const kpis = report ? [
+        { label: tr('改动文件', 'Files'), value: report.diff?.stats?.files ?? 0, sub: `${report.diff?.commits?.length ?? 0} ${tr('个提交', 'commits')}` },
+        { label: tr('新增代码', 'Added'), value: `+${report.diff?.stats?.additions ?? 0}`, sub: tr('行', 'lines'), tone: 'add' },
+        { label: tr('删除代码', 'Removed'), value: `-${report.diff?.stats?.deletions ?? 0}`, sub: tr('行', 'lines'), tone: 'del' },
+        { label: tr('风险项', 'Risks'), value: riskItems.length, sub: highRisk ? `${highRisk} ${tr('项高危', 'high')}` : tr('无高危', 'none high'), tone: highRisk ? 'risk' : '' },
+        { label: tr('接口变更', 'Endpoints'), value: (report.report?.endpoints || []).length, sub: tr('个接口', 'endpoints') },
+        { label: tr('数据库变更', 'Database'), value: (report.report?.database || []).length, sub: tr('项', 'items') },
+        { label: tr('业务流程', 'Process'), value: (report.report?.process || []).length, sub: tr('项', 'items') },
+        { label: tr('实施建议', 'Actions'), value: (report.report?.recommendations || []).length, sub: tr('条', 'items') },
+      ] : [];
+
+      const reportLayout = report ? h('div', { className: 'av-impact-layout' },
+        h('div', { className: 'av-impact-nav-wrap' }, h('nav', { className: 'av-impact-nav', 'aria-label': tr('报告导航', 'Report navigation') },
+          h('div', { className: 'av-impact-nav-title' }, tr('报告导航', 'Report sections')),
+          h('button', { type: 'button', className: `av-impact-nav-item ${activeSection === 'overview' ? 'on' : ''}`, onClick: () => jumpToSection('overview') },
+            h('span', { className: 'av-impact-nav-num' }, '00'), h('b', null, tr('总览', 'Overview')), h('em', null, '·')),
+          IMPACT_SECTIONS.map((section, index) => h('button', {
+            key: section.key,
+            type: 'button',
+            className: `av-impact-nav-item ${activeSection === section.key ? 'on' : ''}`,
+            style: { '--sec': section.color },
+            onClick: () => jumpToSection(section.key),
+          },
+            h('span', { className: 'av-impact-nav-num' }, String(index + 1).padStart(2, '0')),
+            h('b', null, tr(section.label, section.labelEn)),
+            h('em', null, String((report.report?.[section.key] || []).length)))),
+          h('div', { className: 'av-impact-nav-foot' },
+            h('span', null, `+${report.diff?.stats?.additions ?? 0} / -${report.diff?.stats?.deletions ?? 0} ${tr('行', 'lines')}`),
+            report.model?.model ? h('span', null, [report.model.provider, report.model.model].filter(Boolean).join(' · ')) : null,
+            report.diff?.truncated ? h('span', { className: 'warn' }, tr('差异已截断，结果需人工复核', 'Diff truncated; review manually')) : null))),
+        h('div', { className: 'av-impact-main' },
+          h('section', { id: 'impact-overview', className: 'av-impact-hero' },
+            h('span', { className: 'av-impact-hero-kicker' }, `IMPACT REPORT${report.createdAt ? ` · ${new Date(report.createdAt).toLocaleString('zh-CN')}` : ''}`),
+            h('h2', null, tr('提交影响分析报告', 'Commit impact report')),
+            h('div', { className: 'av-impact-hero-branch' },
+              h('span', { className: 'av-impact-hero-label' }, tr('基准', 'Base')),
+              h('code', { title: report.base.commit || '' }, report.base.short || String(report.base.name || '').slice(0, 8)),
+              report.base.subject ? h('small', { className: 'av-impact-hero-subject', title: report.base.subject }, report.base.subject) : null,
+              h('span', null, '→'),
+              h('span', { className: 'av-impact-hero-label' }, tr('目标', 'Head')),
+              h('code', { title: report.head.commit || '' }, report.head.short || String(report.head.name || '').slice(0, 8)),
+              report.head.subject ? h('small', { className: 'av-impact-hero-subject', title: report.head.subject }, report.head.subject) : null,
+              report.mergeBase ? h('small', null, `merge-base ${String(report.mergeBase).slice(0, 8)}`) : null),
+            report.report?.summary ? h('p', null, report.report.summary) : null),
+          h('div', { className: 'av-impact-kpis' }, kpis.map((kpi) => h('div', { key: kpi.label, className: `av-impact-kpi ${kpi.tone || ''}` },
+            h('span', null, kpi.label),
+            h('b', null, String(kpi.value)),
+            h('small', null, kpi.sub)))),
+          report.notes?.length ? h('div', { className: 'av-impact-note' }, report.notes.join(' · ')) : null,
+          IMPACT_SECTIONS.map(renderSection))) : h('div', { className: 'av-impact-empty-state' },
+        h('b', null, tr('还没有影响分析报告', 'No impact report yet')),
+        h('p', null, tr('点击 A / B 选择框，在弹窗的提交图中依次选择基准 A、目标 B，再点击「开始对比」；报告会按 8 个部分展示改动范围、风险与实施建议。', 'Click the A / B slots, pick base A and head B in the commit graph dialog, then press Compare; the report covers scope, risks and recommendations in eight sections.')),
+        h('div', { className: 'av-impact-empty-hints' }, IMPACT_SECTIONS.map((section) => h('span', { key: section.key }, tr(section.label, section.labelEn)))));
+
+      if (loading) return h('div', { className: 'av-loading' }, tr('读取提交图…', 'Reading the commit graph…'));
+
+      if (!enabled) {
+        return h('div', { className: 'av-section' },
+          h('div', { className: 'av-sync-note' }, tr('当前项目没有启用「影响分析」模块，可以在页签右侧的「模块」里打开。', 'The impact analysis module is not enabled for this project; enable it from the Modules menu.')));
+      }
+
+      if (repo && !repo.isRepo) {
+        return h('div', { className: 'av-empty' },
+          h('p', null, tr('当前项目不是 Git 仓库，无法比较分支。', 'This project is not a Git repository, so branches cannot be compared.')),
+          repoError?.message ? h('code', null, repoError.message) : null);
+      }
+
+      return h('div', { className: 'av-impact-panel', ref: panelRef },
+        h('div', { className: 'av-impact-toolbar' },
+          h('div', { className: 'av-impact-toolbar-head' },
+            h('div', null,
+              h('div', { className: 'av-kicker' }, 'COMMIT IMPACT'),
+              h('h2', null, tr('提交对比影响分析', 'Commit impact analysis')),
+              h('p', null, tr('点击 A / B 选择框打开提交图，选择两次 commit 作为基准与目标，根据差异代码生成影响分析报告，提示本次改动可能带来的风险。', 'Click the A / B slots to open the commit graph, choose two commits as base and head, then generate an impact report that highlights the risks of the diff.'))),
+            h('button', { className: 'av-btn sm', type: 'button', disabled: job?.status === 'running', onClick: () => fetchOverview({ baseName: baseRef, headName: headRef }) }, tr('刷新提交', 'Refresh commits'))),
+          h('div', { className: 'av-impact-controls' },
+            h('button', { type: 'button', className: `av-impact-slot${baseRef ? ' filled' : ''}`, disabled: job?.status === 'running', onClick: () => setPickerOpen(true) },
+              h('span', { className: 'av-impact-slot-label' }, `A · ${tr('基准 commit', 'Base commit')}`),
+              baseRef
+                ? h('span', { className: 'av-impact-slot-value' }, h('code', null, baseRef.slice(0, 8)), h('small', null, commitMeta(baseRef)?.subject || ''))
+                : h('span', { className: 'av-impact-slot-empty' }, tr('点击选择 commit…', 'Click to choose a commit…'))),
+            h('button', { className: 'av-impact-swap', type: 'button', title: tr('交换基准与目标', 'Swap base and head'), disabled: job?.status === 'running' || (!baseRef && !headRef), onClick: swapSelection }, '⇄'),
+            h('button', { type: 'button', className: `av-impact-slot${headRef ? ' filled' : ''}`, disabled: job?.status === 'running', onClick: () => setPickerOpen(true) },
+              h('span', { className: 'av-impact-slot-label' }, `B · ${tr('目标 commit', 'Head commit')}`),
+              headRef
+                ? h('span', { className: 'av-impact-slot-value' }, h('code', null, headRef.slice(0, 8)), h('small', null, commitMeta(headRef)?.subject || ''))
+                : h('span', { className: 'av-impact-slot-empty' }, tr('点击选择 commit…', 'Click to choose a commit…'))),
+            h('button', { className: 'av-btn primary', type: 'button', disabled: busy || !baseRef || !headRef || baseRef === headRef || job?.status === 'running', onClick: analyze },
+              job?.status === 'running' ? tr('分析中…', 'Analyzing…') : tr('开始对比', 'Compare')),
+            baseRef || headRef ? h('button', { className: 'av-btn sm', type: 'button', disabled: job?.status === 'running', onClick: clearSelection }, tr('清除选择', 'Clear')) : null),
+          h('div', { className: 'av-impact-branchmeta' },
+            report?.base?.commit ? h('span', null, `${tr('已生成报告', 'Report')} ${String(report.base.commit).slice(0, 8)} → ${String(report.head.commit).slice(0, 8)}`) : null,
+            graph.total ? h('span', null, `${tr('全部提交', 'Commits')} ${graph.total}${graph.truncated ? ` · ${tr('仅显示最近', 'showing latest')} ${graph.commits.length}` : ''}`) : null,
+            graph.currentBranch ? h('span', null, `${tr('当前分支', 'Current branch')} ${graph.currentBranch}`) : null)),
+        graphError ? h('div', { className: 'av-error' }, tr(`读取提交图失败：${graphError.message || graphError.code}`, `Could not read the commit graph: ${graphError.message || graphError.code}`)) : null,
+        error ? h('div', { className: 'av-error' }, error) : null,
+        notice ? h('div', { className: 'av-sync-note' }, notice) : null,
+        job?.status === 'running' ? h('div', { className: 'av-impact-progress' },
+          h('div', { className: 'av-impact-progress-head' }, h('b', null, job.stage || tr('分析中', 'Analyzing')), h('em', null, `${job.progress || 0}%`)),
+          h('div', { className: 'av-progress' }, h('i', { style: { width: `${Math.max(4, Math.min(100, job.progress || 0))}%` } }))) : null,
+        reportLayout,
+        pickerOpen ? h('div', {
+          className: 'av-import-scrim',
+          onMouseDown: (event) => { if (event.target === event.currentTarget) setPickerOpen(false); },
+        },
+          h('section', { className: 'av-pc-dialog av-impact-picker', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('选择对比提交', 'Select commits') },
+            h('div', { className: 'av-pc-dialog-head' },
+              h('div', { className: 'av-kicker' }, 'COMMIT PICKER'),
+              h('h2', null, tr('选择两个提交', 'Select two commits')),
+              h('p', null, tr('先点击基准 commit（A），再点击目标 commit（B）；再次点击已选的 commit 可以取消。', 'Click the base commit (A), then the head commit (B). Click a selected commit again to clear it.'))),
+            h('div', { className: 'av-pc-dialog-body av-impact-picker-body' },
+              h('div', { className: 'av-impact-picker-bar' },
+                h('div', { className: 'av-impact-picker-selected' },
+                  h('span', { className: 'av-impact-picker-chip' },
+                    h('em', null, 'A'),
+                    baseRef ? h('code', null, baseRef.slice(0, 8)) : h('small', null, tr('未选择', 'not selected'))),
+                  h('button', { className: 'av-impact-swap', type: 'button', title: tr('交换 A / B', 'Swap A / B'), disabled: (!baseRef && !headRef) || job?.status === 'running', onClick: swapSelection }, '⇄'),
+                  h('span', { className: 'av-impact-picker-chip' },
+                    h('em', null, 'B'),
+                    headRef ? h('code', null, headRef.slice(0, 8)) : h('small', null, tr('未选择', 'not selected')))),
+                h('input', {
+                  className: 'av-impact-graph-search',
+                  value: graphFilter,
+                  placeholder: tr('搜索提交信息 / 作者 / hash / 分支', 'Search message, author, hash or branch'),
+                  onChange: (event) => setGraphFilter(event.target.value),
+                })),
+              h('div', { className: 'av-impact-graph-list' },
+                filteredCommits.length
+                  ? filteredCommits.map(renderCommitRow)
+                  : h('div', { className: 'av-impact-graph-empty' }, graph.commits.length ? tr('没有匹配的提交。', 'No matching commits.') : tr('仓库还没有提交。', 'The repository has no commits yet.'))),
+            h('div', { className: 'av-pc-dialog-foot' },
+              h('span', null, tr('仅比较已提交的 commit，差异方向为 基准 → 目标。', 'Only committed changes are compared, from base to head.')),
+              h('div', null,
+                h('button', { className: 'av-btn', type: 'button', onClick: () => setPickerOpen(false) }, tr('取消', 'Cancel')),
+                h('button', { className: 'av-btn primary', type: 'button', disabled: busy || !baseRef || !headRef || baseRef === headRef || job?.status === 'running', onClick: analyze },
+                  busy ? tr('分析中…', 'Analyzing…') : tr('开始对比', 'Compare'))))))) : null);
+    }
+
     function ProjectDetailView({ project, onChanged, onSubpage, options, platformUrl, modelSelection, modelCatalog, syncEnabled, platformHealth, refreshToken, appConfig = null }) {
       const [detail, setDetail] = useState(null);
       const [version, setVersion] = useState(null);
@@ -4643,7 +5215,7 @@ window.__ModuleLoader__.load({
       const [config, setConfig] = useState({
         projectType: project.projectType || 'mixed',
         tags: Array.isArray(project.tags) ? project.tags : [],
-        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
+        enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'impact', 'workflow'],
       });
       useEffect(() => {
         const tabs = tabsRef.current;
@@ -4731,7 +5303,7 @@ window.__ModuleLoader__.load({
         const next = {
           projectType: project.projectType || 'mixed',
           tags: Array.isArray(project.tags) ? project.tags : [],
-          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'],
+          enabledModules: Array.isArray(project.enabledModules) && project.enabledModules.length ? project.enabledModules : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'impact', 'workflow'],
         };
         setConfig(next);
         setModuleDraft(next.enabledModules);
@@ -5133,7 +5705,9 @@ window.__ModuleLoader__.load({
         { id: 'endpoints', label: '接口清单', labelEn: 'Endpoints', description: '接口、服务与鉴权', descriptionEn: 'Routes, services and auth', removable: true },
         { id: 'conventions', label: '规范', labelEn: 'Conventions', description: '按语言的静态规则', descriptionEn: 'Static rules by language', removable: true },
         { id: 'wiki', label: '业务 Wiki', labelEn: 'Business Wiki', description: '业务 Wiki 条目', descriptionEn: 'Business Wiki entries', removable: true },
-        { id: 'workflow', label: '工作流', labelEn: 'Workflow', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true },
+        { id: 'process', label: '业务流程', labelEn: 'Business process', description: '业务域与流程图', descriptionEn: 'Business domains and flow graphs', removable: true },
+        { id: 'impact', label: '影响分析', labelEn: 'Impact analysis', description: '分支差异影响分析报告', descriptionEn: 'Branch diff impact report', removable: true },
+        { id: 'workflow', label: '工作流 (Comet)', labelEn: 'Workflow (Comet)', description: 'Comet / OpenSpec 工作流', descriptionEn: 'Comet / OpenSpec workflows', removable: true },
       ];
       const fallbackTypes = [
         { id: 'mixed', label: '混合型', labelEn: 'Mixed', description: '多渠道前端 + 后端微服务', descriptionEn: 'Multi-channel frontend + backend services' },
@@ -5150,8 +5724,8 @@ window.__ModuleLoader__.load({
         const defaults = appConfig?.defaults?.[typeId];
         if (Array.isArray(defaults) && defaults.length) return defaults;
         return typeId === 'frontend'
-          ? ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'workflow']
-          : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'workflow'];
+          ? ['overview', 'portrait', 'codegraph', 'conventions', 'wiki', 'process', 'impact', 'workflow']
+          : ['overview', 'portrait', 'codegraph', 'endpoints', 'conventions', 'wiki', 'process', 'impact', 'workflow'];
       };
       const tabs = moduleCatalog
         .filter((module) => module.id === 'overview' || config.enabledModules.includes(module.id))
@@ -6004,7 +6578,7 @@ window.__ModuleLoader__.load({
           tr(`已启用 ${reanalysis.length} 个模块，需要重新分析补齐数据。`, `${reanalysis.length} module(s) enabled; re-analyze to fill their data.`),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => { setReanalysis([]); analyze(); } }, tr('立即分析', 'Analyze now')),
           h('button', { className: 'av-btn sm', type: 'button', onClick: () => setReanalysis([]) }, tr('稍后', 'Later'))),
-        tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : tab === 'process' ? h(ProcessPanel, { project, modelSelection, options }) : workflowShell), compareDialog, archifyDialog, configDialog, typeConfirmDialog, workflowDrawerEl, workflowLightboxEl);
+        tab === 'impact' ? h(ImpactPanel, { project, modelSelection }) : tab === 'workflow' ? workflowShell : loading ? h('div', { className: 'av-loading' }, '读取快照…') : detail?.analysisStatus === 'running' && !payload ? h('div', { className: 'av-analysis-empty' }, h('div', { className: 'av-analysis-dot' }), h('b', null, detail.analysisStage || '正在分析'), h('p', null, '正在扫描目录、生成系统画像。完成后会自动出现快照。')) : !payload ? h('div', { className: 'av-empty' }, tr('还没有快照。点击「重新分析」生成第一份系统画像。','No snapshot yet. Re-analyze to generate the first system portrait.')) : tab === 'overview' ? overview : tab === 'portrait' ? portraitView : tab === 'codegraph' ? codeGraphView : tab === 'endpoints' ? endpointsView : tab === 'conventions' ? conventionsView : tab === 'wiki' ? wikiView : tab === 'process' ? h(ProcessPanel, { project, modelSelection, options }) : workflowShell), compareDialog, archifyDialog, configDialog, typeConfirmDialog, workflowDrawerEl, workflowLightboxEl);
     }
 
     const PageStyle = () => h('style', { key: 'av-css' }, css);
