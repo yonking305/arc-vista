@@ -1,6 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#131710"/>
-  <circle cx="32" cy="32" r="17" fill="none" stroke="#e26c3d" stroke-width="2"/>
-  <circle cx="32" cy="32" r="6" fill="none" stroke="#e26c3d" stroke-width="2"/>
-  <path d="M32 10v9M32 45v9M10 32h9M45 32h9" stroke="#e26c3d" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="ArcVista">
+  <defs>
+    <clipPath id="arcvista-squircle">
+      <rect x="4" y="4" width="120" height="120" rx="28.5" ry="28.5"/>
+    </clipPath>
+    <linearGradient id="arcvista-bg" x1="16" y1="8" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2AAEFF"/>
+      <stop offset=".38" stop-color="#3E7DFF"/>
+      <stop offset=".68" stop-color="#6C63F2"/>
+      <stop offset="1" stop-color="#C055F2"/>
+    </linearGradient>
+    <radialGradient id="arcvista-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(29 20) rotate(46) scale(82 68)">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".58"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="arcvista-warm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(111 116) rotate(-137) scale(84 72)">
+      <stop offset="0" stop-color="#FFD60A" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#FFD60A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arcvista-depth" x1="64" y1="64" x2="64" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1B1F9E" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1B1F9E" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="arcvista-ring" x1="38" y1="30" x2="94" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4EAFF"/>
+    </linearGradient>
+    <radialGradient id="arcvista-core" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 59) rotate(52) scale(20)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#BFCBFF"/>
+    </radialGradient>
+    <filter id="arcvista-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2.6" stdDeviation="3.4" flood-color="#20188F" flood-opacity=".38"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#arcvista-squircle)">
+    <rect x="4" y="4" width="120" height="120" fill="url(#arcvista-bg)"/>
+    <rect x="4" y="4" width="120" height="120" fill="url(#arcvista-glow)"/>
+    <rect x="4" y="4" width="120" height="120" fill="url(#arcvista-warm)"/>
+    <path d="M4 58C4 28 26 4 58 4h30C54 11 21 32 12 68Z" fill="#FFFFFF" opacity=".13"/>
+    <rect x="4" y="4" width="120" height="120" fill="url(#arcvista-depth)"/>
+  </g>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.8" ry="27.8" fill="none" stroke="#FFFFFF" stroke-opacity=".32" stroke-width="1.5"/>
+
+  <g filter="url(#arcvista-shadow)">
+    <circle cx="64" cy="64" r="29.5" fill="none" stroke="url(#arcvista-ring)" stroke-width="7"/>
+    <circle cx="64" cy="64" r="12.5" fill="#FFFFFF" fill-opacity=".2" stroke="#FFFFFF" stroke-width="5.5"/>
+    <circle cx="64" cy="64" r="4.8" fill="url(#arcvista-core)"/>
+    <path d="M64 23V15M64 105v8M23 64h-8M105 64h8" fill="none" stroke="#FFFFFF" stroke-width="6.2" stroke-linecap="round"/>
+  </g>
+
+  <path d="M98.5 18.5c1.15 5.55 3.05 7.45 8.6 8.6-5.55 1.15-7.45 3.05-8.6 8.6-1.15-5.55-3.05-7.45-8.6-8.6 5.55-1.15 7.45-3.05 8.6-8.6Z" fill="#FFFFFF"/>
+  <circle cx="108.5" cy="12.5" r="2.1" fill="#FFFFFF" fill-opacity=".9"/>
 </svg>
