@@ -2638,6 +2638,61 @@ window.__ModuleLoader__.load({
       .av-page.av-ios .av-import-meta label > span { display: block; margin-bottom: 1px; font-size: 11px; font-weight: 600; color: var(--ios-secondary); }
       .av-page.av-ios .av-wf-grid { gap: 12px !important; }
 
+      /* ===== dialogs: centered iOS modals ===== */
+      .av-page.av-ios .av-import-scrim, .av-page.av-ios .av-folder-scrim { display: flex !important; align-items: center !important; justify-content: center !important; padding: 24px !important; background: rgba(20,20,30,.32) !important; -webkit-backdrop-filter: blur(10px) saturate(120%) !important; backdrop-filter: blur(10px) saturate(120%) !important; overflow-y: auto !important; }
+      .av-page.av-ios .av-wf-drawer-scrim { display: flex !important; align-items: stretch !important; justify-content: flex-end !important; padding: 0 !important; background: rgba(20,20,30,.32) !important; -webkit-backdrop-filter: blur(10px) saturate(120%) !important; backdrop-filter: blur(10px) saturate(120%) !important; }
+      .av-page.av-ios .av-folder-scrim > *, .av-page.av-ios .av-import-scrim > * { align-self: center !important; margin-top: 0 !important; margin-bottom: 0 !important; flex-shrink: 0; }
+      .av-page.av-ios .av-wf-drawer { align-self: stretch !important; height: 100% !important; max-height: 100% !important; border-radius: 24px 0 0 24px !important; margin: 0 !important; }
+      .av-page.av-ios .av-import-modal { width: min(720px, calc(100vw - 32px)) !important; height: auto !important; max-height: calc(100vh - 64px) !important; margin: 0 !important; border-radius: 28px !important; border: .5px solid rgba(255,255,255,.92) !important; background: rgba(248,248,252,.985) !important; box-shadow: 0 30px 70px -24px rgba(10,20,60,.45), 0 2px 8px rgba(0,0,0,.06) !important; overflow: hidden !important; }
+      .av-page.av-ios .av-import-main { padding: 20px 22px 16px !important; max-height: calc(100vh - 64px) !important; overflow-y: auto !important; background: transparent !important; }
+      .av-page.av-ios .av-import-foot { display: flex !important; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px !important; padding: 12px 0 0 !important; border-top: .5px solid var(--ios-hair) !important; background: transparent !important; color: var(--ios-tertiary) !important; font-size: 10.5px !important; }
+      .av-page.av-ios .av-import-foot > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+      .av-page.av-ios .av-import-main .av-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px !important; padding: 10px 12px !important; border-radius: 14px !important; }
+      .av-page.av-ios .av-import-main .av-error .av-btn { background: rgba(255,255,255,.85) !important; color: var(--ios-label2) !important; }
+      .av-page.av-ios .av-desc-note { margin-top: 8px; padding: 9px 11px; border-radius: 12px; background: rgba(0,122,255,.07); color: #0A6FE0; font-size: 11px; line-height: 1.6; }
+      .av-page.av-ios .av-folder, .av-page.av-ios .av-confirm-dialog, .av-page.av-ios .av-remove-dialog, .av-page.av-ios .av-compare-dialog, .av-page.av-ios .av-config-dialog, .av-page.av-ios .av-arch-dialog, .av-page.av-ios .av-pc-dialog, .av-page.av-ios .av-drill-prompt-dialog { align-self: center !important; margin: 0 auto !important; max-height: calc(100vh - 64px) !important; overflow-y: auto !important; background: rgba(248,248,252,.985) !important; color: var(--ios-label) !important; border: .5px solid rgba(255,255,255,.92) !important; border-radius: 24px !important; box-shadow: 0 30px 70px -24px rgba(10,20,60,.45), 0 2px 8px rgba(0,0,0,.06) !important; }
+      .av-page.av-ios .av-folder { width: min(600px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-confirm-dialog { width: min(450px, calc(100vw - 32px)) !important; padding: 22px !important; }
+      .av-page.av-ios .av-remove-dialog { width: min(560px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-compare-dialog { width: min(720px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-config-dialog { width: min(640px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-arch-dialog { width: min(640px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-pc-dialog { width: min(700px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-pc-dialog.av-impact-picker { width: min(920px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-drill-prompt-dialog { width: min(600px, calc(100vw - 32px)) !important; }
+      .av-page.av-ios .av-confirm-head h2 { margin: 3px 0 0 !important; font-family: inherit !important; font-size: 19px !important; font-weight: 700 !important; line-height: 1.3 !important; letter-spacing: -.015em !important; color: var(--ios-label) !important; }
+      .av-page.av-ios .av-confirm-message { margin: 10px 0 0 !important; color: var(--ios-secondary) !important; font-size: 12px !important; line-height: 1.72 !important; }
+      .av-page.av-ios .av-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px !important; }
+      .av-page.av-ios .av-confirm-foot .av-btn.danger, .av-page.av-ios .av-remove-foot .av-btn.danger { background: rgba(255,59,48,.11) !important; color: #C4160C !important; box-shadow: none !important; }
+      .av-page.av-ios .av-remove-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 20px 8px !important; }
+      .av-page.av-ios .av-remove-head h2 { margin: 3px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.015em; color: var(--ios-label); }
+      .av-page.av-ios .av-remove-copy { margin: 0 !important; padding: 0 20px 12px; color: var(--ios-secondary) !important; font-size: 12px !important; line-height: 1.72 !important; }
+      .av-page.av-ios .av-remove-options { display: flex; flex-direction: column; gap: 8px; padding: 0 18px 14px !important; }
+      .av-page.av-ios .av-remove-option { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px !important; border: .5px solid var(--ios-hair) !important; border-radius: 14px !important; background: rgba(118,118,128,.055) !important; cursor: pointer; transition: background .2s ease, border-color .2s ease; }
+      .av-page.av-ios .av-remove-option:has(input:checked) { background: rgba(255,59,48,.065) !important; border-color: rgba(255,59,48,.28) !important; }
+      .av-page.av-ios .av-remove-option input { flex: 0 0 auto; width: 18px !important; height: 18px !important; margin: 1px 0 0 !important; accent-color: var(--ios-red); }
+      .av-page.av-ios .av-remove-option code { color: var(--ios-label) !important; font-family: inherit !important; font-size: 11.5px !important; font-weight: 600; background: transparent !important; }
+      .av-page.av-ios .av-remove-option small { display: block; margin-top: 2px !important; color: var(--ios-tertiary) !important; font-size: 10.5px !important; line-height: 1.55 !important; }
+      .av-page.av-ios .av-remove-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 20px 16px !important; border-top: .5px solid var(--ios-hair) !important; }
+      .av-page.av-ios .av-remove-foot > span { color: var(--ios-tertiary) !important; font-size: 10.5px !important; }
+      .av-page.av-ios .av-remove-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+      .av-page.av-ios .av-remove-head .av-af-close, .av-page.av-ios .av-folder-head .av-af-close { width: 30px; height: 30px; border: none; border-radius: 50%; background: rgba(118,118,128,.12); color: var(--ios-label2); font-size: 18px; line-height: 1; display: grid; place-items: center; }
+      .av-page.av-ios .av-folder-head h2, .av-page.av-ios .av-config-head h2, .av-page.av-ios .av-compare-dialog-head h2, .av-page.av-ios .av-arch-dialog-head h2, .av-page.av-ios .av-pc-dialog-head h2 { font-family: inherit !important; font-size: 19px !important; font-weight: 700 !important; letter-spacing: -.015em !important; color: var(--ios-label) !important; margin: 3px 0 0 !important; }
+      .av-page.av-ios .av-config-foot .av-btn, .av-page.av-ios .av-compare-dialog-foot .av-btn, .av-page.av-ios .av-arch-dialog-foot .av-btn, .av-page.av-ios .av-pc-dialog-foot .av-btn { height: 36px; }
+      @media (max-width: 760px) {
+        .av-page.av-ios .av-import-scrim, .av-page.av-ios .av-folder-scrim { padding: 12px !important; }
+        .av-page.av-ios .av-import-modal { width: 100% !important; max-height: calc(100dvh - 24px) !important; border-radius: 24px !important; }
+        .av-page.av-ios .av-import-main { padding: 16px 14px 12px !important; max-height: calc(100dvh - 24px) !important; }
+        .av-page.av-ios .av-folder, .av-page.av-ios .av-confirm-dialog, .av-page.av-ios .av-remove-dialog, .av-page.av-ios .av-compare-dialog, .av-page.av-ios .av-config-dialog, .av-page.av-ios .av-arch-dialog, .av-page.av-ios .av-pc-dialog, .av-page.av-ios .av-drill-prompt-dialog { width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px) !important; }
+      }
+
+      .av-page.av-ios .av-import-modal, .av-page.av-ios .av-folder, .av-page.av-ios .av-confirm-dialog, .av-page.av-ios .av-remove-dialog, .av-page.av-ios .av-compare-dialog, .av-page.av-ios .av-config-dialog, .av-page.av-ios .av-arch-dialog, .av-page.av-ios .av-pc-dialog, .av-page.av-ios .av-drill-prompt-dialog { position: relative !important; }
+      .av-page.av-ios .av-config-head .av-import-close, .av-page.av-ios .av-compare-dialog-head .av-import-close { position: absolute !important; top: 18px !important; right: 20px !important; }
+      .av-page.av-ios .av-impact-graph-search, .av-page.av-ios .av-impact-graph-search input { height: 34px; border: none !important; border-radius: 12px !important; background: rgba(118,118,128,.10) !important; color: var(--ios-label) !important; font-size: 11.5px !important; padding: 0 11px !important; outline: none; }
+      .av-page.av-ios .av-impact-picker-bar { border-radius: 0 0 14px 14px; }
+      .av-page.av-ios .av-impact-graph-list { padding: 4px 10px; }
+      .av-page.av-ios .av-impact-graph-list .av-impact-commit { border-radius: 12px; border-bottom: none !important; margin-bottom: 2px; }
+
     `;
 
     function ArcVistaIcon({ size = 18, active = false }) {
