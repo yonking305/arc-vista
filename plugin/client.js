@@ -7606,7 +7606,7 @@ window.__ModuleLoader__.load({
       const pickSystemFolder = async () => {
         setNativeBusy(true); setAddError('');
         try {
-          const response = await fetch('/arcvista/api/directory/native');
+          const response = await fetch(`/arcvista/api/directory/native${activeLang === 'en' ? '?lang=en' : ''}`);
           const data = await response.json();
           if (!response.ok) {
             if (data.error === 'picker_cancelled') return;

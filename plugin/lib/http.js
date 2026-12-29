@@ -292,7 +292,7 @@ async function syncSnapshot({ project, snapshot, platformUrl, token, workflow = 
   }
 }
 
-export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, subplugins = null, openExternal = openExternalUrl, getWeb = () => null }) {
+export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = null, subplugins = null, openExternal = openExternalUrl, getWeb = () => null, pickDirectory = pickNativeDirectory }) {
   const handleArcVista = async function handleArcVista(req, res) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -1648,8 +1648,33 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
 
       if (req.method === 'GET' && segments[0] === 'api' && segments[1] === 'directory' && segments[2] === 'native') {
         try {
-          // Prefer the host directory picker. In DSH this is the native
-          // platform dialog and avoids spawning a hidden PowerShell window.
+          const english = url.searchParams.get('lang') === 'en';
+          const prompt = english ? 'Choose an ArcVista project directory' : '选择 ArcVista 项目目录';
+          const okLabel = english ? 'Select this folder' : '选择此文件夹';
+          // macOS (choose folder) and Windows (IFileOpenDialog folder mode)
+          // always use their own native dialogs. DSH's in-app directory
+          // browser is only a fallback when no OS picker is available.
+          const result = await pickDirectory(prompt, { okLabel });
+          if (result.available) {
+            if (result.error) {
+              send(res, 502, { error: 'native_picker_failed', message: result.error });
+              return;
+            }
+            if (result.cancelled || !result.path) {
+              send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
+              return;
+            }
+            if (!(await isDirectoryPath(result.path))) {
+              send(res, 422, { error: 'picker_path_not_found', message: '所选目录不存在或路径编码异常，请重新选择' });
+              return;
+            }
+            send(res, 200, { kind: 'native', path: result.path });
+            return;
+          }
+          if (result.error && (process.platform === 'darwin' || process.platform === 'win32')) {
+            send(res, 502, { error: 'native_picker_failed', message: result.error });
+            return;
+          }
           if (picker?.kind === 'native' && typeof picker.pick === 'function') {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), 120_000);
@@ -1670,20 +1695,7 @@ export function createArcVistaHandler({ registry, llm, dataDir, picker, dsh = nu
             send(res, 409, { error: 'native_picker', message: '使用 DSH 界面选择目录' });
             return;
           }
-          const result = await pickNativeDirectory();
-          if (!result.available) {
-            send(res, 501, { error: 'native_picker_unavailable', message: result.error || '当前操作系统没有可用的原生目录选择器' });
-            return;
-          }
-          if (result.cancelled || !result.path) {
-            send(res, 409, { error: 'picker_cancelled', message: '没有选择目录' });
-            return;
-          }
-          if (!(await isDirectoryPath(result.path))) {
-            send(res, 422, { error: 'picker_path_not_found', message: '所选目录不存在或路径编码异常，请重新选择' });
-            return;
-          }
-          send(res, 200, { kind: 'native', path: result.path });
+          send(res, 501, { error: 'native_picker_unavailable', message: result.error || '当前操作系统没有可用的原生目录选择器' });
         } catch (error) {
           send(res, 502, { error: 'native_picker_failed', message: String(error?.message || error) });
         }
