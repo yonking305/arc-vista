@@ -2094,6 +2094,26 @@ window.__ModuleLoader__.load({
       .av-page .av-impact-empty-state p { margin:0; max-width:560px; font:12px/1.7 var(--av-sans); }
       .av-page .av-impact-empty-hints { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:8px; }
       .av-page .av-impact-empty-hints span { padding:3px 9px; border:1px solid var(--av-line-2); border-radius:99px; background:var(--av-panel-2); color:var(--av-faint); font:10px var(--av-mono); }
+      .av-page .av-impact-kpi.sql b { color:#a9553d; }
+      .av-page .av-impact-sql-wrap { display:grid; gap:14px; padding:14px 16px 16px; }
+      .av-page .av-impact-sql-group { display:grid; gap:8px; }
+      .av-page .av-impact-sql-group-head { display:flex; align-items:center; gap:8px; }
+      .av-page .av-impact-sql-kind { display:inline-grid; place-items:center; min-width:40px; padding:2px 7px; border-radius:2px; background:var(--sec, var(--av-rust)); color:#fff9ef; font:10px var(--av-mono); letter-spacing:.08em; }
+      .av-page .av-impact-sql-group-head b { color:var(--av-ink-2); font:500 12px var(--av-sans); }
+      .av-page .av-impact-sql-group-head em { margin-left:auto; color:var(--av-faint); font:10px var(--av-mono); font-style:normal; }
+      .av-page .av-impact-sql-list { display:grid; gap:10px; }
+      .av-page .av-impact-sql-card { border:1px solid var(--av-line); border-radius:3px; background:var(--av-panel-2); overflow:hidden; }
+      .av-page .av-impact-sql-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; background:var(--av-panel); border-bottom:1px solid var(--av-line); flex-wrap:wrap; }
+      .av-page .av-impact-sql-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+      .av-page .av-impact-sql-title b { color:var(--av-ink); font:500 13px var(--av-sans); }
+      .av-page .av-impact-sql-title code { padding:2px 7px; border:1px solid var(--av-line-2); border-radius:2px; color:var(--av-ink-2); font:10px var(--av-mono); background:var(--av-panel-2); }
+      .av-page .av-impact-sql-desc { margin:10px 12px 0; color:var(--av-muted); font:12px/1.7 var(--av-sans); white-space:pre-wrap; }
+      .av-page .av-impact-sql-code { margin:10px 12px 12px; padding:12px 14px; max-height:320px; overflow:auto; border-radius:3px; background:#1d1612; color:#f3e7d3; font:11px/1.65 var(--av-mono); white-space:pre; tab-size:2; }
+      .av-page .av-impact-sql-code code { font:inherit; }
+      .av-page .av-impact-sql-card .av-impact-files { margin:0 12px 12px; }
+      .av-page .av-impact-scope-area { white-space:nowrap; color:var(--av-ink-2)!important; font-weight:500; }
+      .av-page .av-impact-scope-target { display:block; color:var(--av-ink-2); font:600 12px/1.6 var(--av-sans); }
+      .av-page .av-impact-scope-detail { margin:4px 0 0; color:var(--av-muted); font:12px/1.65 var(--av-sans); white-space:pre-wrap; }
       @media (max-width:1080px) { .av-page .av-impact-layout { grid-template-columns:1fr; } .av-page .av-impact-nav { position:static; flex-direction:row; flex-wrap:wrap; } .av-page .av-impact-nav-title, .av-page .av-impact-nav-foot { display:none; } .av-page .av-impact-nav-item { width:auto; } }
       @media (max-width:760px) { .av-page .av-impact-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     `;
@@ -4741,6 +4761,8 @@ window.__ModuleLoader__.load({
       { key: 'risks', label: '风险与注意事项', labelEn: 'Risks & notes', hint: '兼容性 / 数据 / 权限 / 发布 / 回滚', hintEn: 'Compatibility, data, security, rollout, rollback', color: '#b0412c', risk: true },
       { key: 'recommendations', label: '实施建议', labelEn: 'Recommendations', hint: '按优先级排序的行动项', hintEn: 'Prioritized actions', color: '#97701f' },
       { key: 'process', label: '业务流程变更', labelEn: 'Process changes', hint: '可能受影响的业务流程', hintEn: 'Business processes that may be affected', color: '#7a5a8c' },
+      { key: 'sql', label: '升级 SQL 脚本（DDL / DML）', labelEn: 'Upgrade SQL (DDL / DML)', hint: '本次升级需要执行的 DDL 与 DML 脚本，标注来源或推断', hintEn: 'DDL and DML scripts to run for this upgrade, marked confirmed or inferred', color: '#a9553d' },
+      { key: 'scope', label: '影响范围', labelEn: 'Impact scope', hint: '数据库对象 / 服务 / 接口 / 前端 / 配置 / 业务流程', hintEn: 'Data objects, services, APIs, frontend, config, processes', color: '#2f7d8c' },
     ];
 
     function impactLevelClass(level) {
@@ -4769,6 +4791,7 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState('');
       const [activeSection, setActiveSection] = useState('overview');
       const [pickerOpen, setPickerOpen] = useState(false);
+      const [copiedSql, setCopiedSql] = useState('');
       const pollTimer = useRef(null);
       const panelRef = useRef(null);
 
@@ -4980,10 +5003,92 @@ window.__ModuleLoader__.load({
         ? h('div', { className: 'av-impact-files' }, files.slice(0, 12).map((file) => h('code', { key: file }, file)))
         : h('span', { className: 'av-impact-no-file' }, '—'));
 
+      const copySql = async (key, sql) => {
+        if (!sql) return;
+        try {
+          await navigator.clipboard.writeText(sql);
+          setCopiedSql(key);
+          setTimeout(() => setCopiedSql((current) => (current === key ? '' : current)), 1600);
+        } catch {
+          setNotice(tr('复制失败，请手动选择 SQL 文本复制。', 'Copy failed; select the SQL text manually.'));
+        }
+      };
+
+      const sectionCount = (section) => {
+        if (section.key === 'sql') return (report?.report?.ddl?.length || 0) + (report?.report?.dml?.length || 0);
+        if (section.key === 'scope') return report?.report?.scope?.length || 0;
+        return (report?.report?.[section.key] || []).length;
+      };
+
+      const SCOPE_AREA_LABELS = {
+        database: tr('数据库', 'Database'),
+        backend: tr('后端', 'Backend'),
+        frontend: tr('前端', 'Frontend'),
+        api: tr('接口', 'API'),
+        process: tr('业务流程', 'Process'),
+        config: tr('配置', 'Config'),
+        deployment: tr('部署', 'Deployment'),
+        other: tr('其他', 'Other'),
+      };
+
+      const renderSqlList = (kind, items) => h('div', { className: 'av-impact-sql-group' },
+        h('div', { className: 'av-impact-sql-group-head' },
+          h('span', { className: 'av-impact-sql-kind' }, kind === 'ddl' ? 'DDL' : 'DML'),
+          h('b', null, kind === 'ddl' ? tr('结构变更脚本', 'Schema scripts') : tr('数据变更脚本', 'Data scripts')),
+          h('em', null, String(items.length))),
+        items.length ? h('div', { className: 'av-impact-sql-list' }, items.map((item, itemIndex) => {
+          const key = `${kind}-${itemIndex}`;
+          return h('article', { key, className: 'av-impact-sql-card' },
+            h('div', { className: 'av-impact-sql-head' },
+              h('div', { className: 'av-impact-sql-title' },
+                h('b', null, item.title || `${kind.toUpperCase()} ${itemIndex + 1}`),
+                item.object ? h('code', null, item.object) : null,
+                h('span', { className: `av-tag ${item.confidence === 'confirmed' ? 'ok' : 'warn'}` }, item.confidence === 'confirmed' ? tr('来自迁移文件', 'From migration') : tr('模型推断 · 需确认', 'Inferred · verify'))),
+              h('button', { className: 'av-btn sm av-impact-copy', type: 'button', disabled: !item.sql, onClick: () => copySql(key, item.sql || '') }, copiedSql === key ? tr('已复制', 'Copied') : tr('复制 SQL', 'Copy SQL'))),
+            item.description ? h('p', { className: 'av-impact-sql-desc' }, item.description) : null,
+            item.sql ? h('pre', { className: 'av-impact-sql-code' }, h('code', null, item.sql)) : h('p', { className: 'av-impact-empty' }, tr('未提供 SQL 文本。', 'No SQL provided.')),
+            item.files?.length ? renderFiles(item.files) : null);
+        })) : h('p', { className: 'av-impact-empty' }, kind === 'ddl' ? tr('未给出 DDL 脚本。', 'No DDL scripts provided.') : tr('未给出 DML 脚本。', 'No DML scripts provided.')));
+
+      const renderSqlSection = () => {
+        const ddls = report?.report?.ddl || [];
+        const dmls = report?.report?.dml || [];
+        const noSqlFiles = (report?.notes || []).some((note) => /未包含 .sql/.test(note)) || !(report?.diff?.sqlFiles || []).length;
+        return h('div', { className: 'av-impact-sql-wrap' },
+          noSqlFiles ? h('div', { className: 'av-impact-note' }, tr('本次差异未包含 .sql/.ddl/.dml 文件：以下 DDL/DML 由模型根据实体、Mapper 与代码变更推断，执行前请人工确认表名、字段类型与数据范围。', 'This diff contains no .sql/.ddl/.dml files: the DDL/DML below is inferred from entity, mapper and code changes; verify table names, column types and data scope before executing.')) : null,
+          renderSqlList('ddl', ddls),
+          renderSqlList('dml', dmls));
+      };
+
+      const renderScopeSection = () => {
+        const scopes = report?.report?.scope || [];
+        if (!scopes.length) return h('p', { className: 'av-impact-empty' }, tr('未给出影响范围，请重新生成报告或人工确认。', 'No impact scope provided; regenerate the report or verify manually.'));
+        return h('div', { className: 'av-impact-table-wrap' },
+          h('table', { className: 'av-impact-table' },
+            h('thead', null, h('tr', null,
+              h('th', null, '#'),
+              h('th', null, tr('领域', 'Area')),
+              h('th', null, tr('影响对象与说明', 'Target & impact')),
+              h('th', null, tr('等级', 'Level')),
+              h('th', null, tr('涉及文件', 'Files')))),
+            h('tbody', null, scopes.map((item, itemIndex) => h('tr', { key: itemIndex },
+              h('td', { className: 'av-impact-td-num' }, String(itemIndex + 1).padStart(2, '0')),
+              h('td', { className: 'av-impact-scope-area' }, SCOPE_AREA_LABELS[item.area] || item.area),
+              h('td', null,
+                h('b', { className: 'av-impact-scope-target' }, item.target),
+                item.detail ? h('p', { className: 'av-impact-scope-detail' }, item.detail) : null),
+              h('td', null, h('span', { className: `av-tag ${impactLevelClass(item.level)}` }, impactLevelLabel(item.level))),
+              h('td', { className: 'av-impact-cell-files' }, renderFiles(item.files)))))));
+      };
+
       const renderSection = (section, index) => {
         const items = report?.report?.[section.key] || [];
         let body;
-        if (!items.length) {
+        if (section.key === 'sql') {
+          body = renderSqlSection();
+        } else if (section.key === 'scope') {
+          body = renderScopeSection();
+        } else if (!items.length) {
           body = h('p', { className: 'av-impact-empty' }, tr('本部分未发现相关变更。', 'No related changes found in this section.'));
         } else if (section.risk) {
           body = h('div', { className: 'av-impact-risk-list' }, items.map((item, itemIndex) => h('article', {
@@ -5026,7 +5131,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'av-impact-sec-title' },
               h('h3', null, tr(section.label, section.labelEn)),
               h('p', null, tr(section.hint, section.hintEn))),
-            h('span', { className: 'av-impact-sec-count' }, String(items.length))),
+            h('span', { className: 'av-impact-sec-count' }, String(sectionCount(section)))),
           body);
       };
 
@@ -5039,6 +5144,7 @@ window.__ModuleLoader__.load({
         { label: tr('风险项', 'Risks'), value: riskItems.length, sub: highRisk ? `${highRisk} ${tr('项高危', 'high')}` : tr('无高危', 'none high'), tone: highRisk ? 'risk' : '' },
         { label: tr('接口变更', 'Endpoints'), value: (report.report?.endpoints || []).length, sub: tr('个接口', 'endpoints') },
         { label: tr('数据库变更', 'Database'), value: (report.report?.database || []).length, sub: tr('项', 'items') },
+        { label: tr('升级 SQL 脚本', 'SQL scripts'), value: (report.report?.ddl || []).length + (report.report?.dml || []).length, sub: `DDL ${(report.report?.ddl || []).length} · DML ${(report.report?.dml || []).length}`, tone: (report.report?.ddl || []).length + (report.report?.dml || []).length ? 'sql' : '' },
         { label: tr('业务流程', 'Process'), value: (report.report?.process || []).length, sub: tr('项', 'items') },
         { label: tr('实施建议', 'Actions'), value: (report.report?.recommendations || []).length, sub: tr('条', 'items') },
       ] : [];
@@ -5057,7 +5163,7 @@ window.__ModuleLoader__.load({
           },
             h('span', { className: 'av-impact-nav-num' }, String(index + 1).padStart(2, '0')),
             h('b', null, tr(section.label, section.labelEn)),
-            h('em', null, String((report.report?.[section.key] || []).length)))),
+            h('em', null, String(sectionCount(section))))),
           h('div', { className: 'av-impact-nav-foot' },
             h('span', null, `+${report.diff?.stats?.additions ?? 0} / -${report.diff?.stats?.deletions ?? 0} ${tr('行', 'lines')}`),
             report.model?.model ? h('span', null, [report.model.provider, report.model.model].filter(Boolean).join(' · ')) : null,
@@ -5083,7 +5189,7 @@ window.__ModuleLoader__.load({
           report.notes?.length ? h('div', { className: 'av-impact-note' }, report.notes.join(' · ')) : null,
           IMPACT_SECTIONS.map(renderSection))) : h('div', { className: 'av-impact-empty-state' },
         h('b', null, tr('还没有影响分析报告', 'No impact report yet')),
-        h('p', null, tr('点击 A / B 选择框，在弹窗的提交图中依次选择基准 A、目标 B，再点击「开始对比」；报告会按 8 个部分展示改动范围、风险与实施建议。', 'Click the A / B slots, pick base A and head B in the commit graph dialog, then press Compare; the report covers scope, risks and recommendations in eight sections.')),
+        h('p', null, tr('点击 A / B 选择框，在弹窗的提交图中依次选择基准 A、目标 B，再点击「开始对比」；报告会展示改动范围、DDL/DML 升级脚本、影响范围、风险与实施建议。', 'Click the A / B slots, pick base A and head B in the commit graph dialog, then press Compare; the report covers changes, DDL/DML scripts, impact scope, risks and recommendations.')),
         h('div', { className: 'av-impact-empty-hints' }, IMPACT_SECTIONS.map((section) => h('span', { key: section.key }, tr(section.label, section.labelEn)))));
 
       if (loading) return h('div', { className: 'av-loading' }, tr('读取提交图…', 'Reading the commit graph…'));

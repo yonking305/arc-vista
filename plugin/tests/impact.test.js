@@ -60,6 +60,12 @@ function fakeImpactLlm(parsed = null) {
           risks: [{ severity: 'high', title: '老数据缺少 total', detail: '迁移未回填历史订单，统计可能为空。', files: ['db/migration/V2__order_total.sql'] }],
           recommendations: [{ title: '先执行迁移再发布', detail: '按 SQL → 后端 → 前端顺序发布。', files: [] }],
           process: [{ title: '下单流程增加金额统计', detail: '下单链路需要计算并保存订单总额。', files: [] }],
+          ddl: [{ title: '订单表新增 total 列', object: 'orders', description: '来自 V2 迁移脚本。', sql: 'ALTER TABLE orders ADD COLUMN total INT;', files: ['db/migration/V2__order_total.sql'], confidence: 'confirmed' }],
+          dml: [{ title: '回填历史订单金额', object: 'orders', description: '历史订单 total 回填为 0（推断，需确认）。', sql: 'UPDATE orders SET total = 0 WHERE total IS NULL;', files: ['db/migration/V2__order_total.sql'], confidence: 'inferred' }],
+          scope: [
+            { area: 'database', target: 'orders 表', detail: '新增 total 列，历史数据需回填。', level: 'high', files: ['db/migration/V2__order_total.sql'] },
+            { area: 'api', target: '订单金额统计', detail: '订单相关接口返回金额统计。', level: 'medium', files: [] },
+          ],
         },
         meta: { used: true, provider: 'test', model: 'fake-model', status: 'ok' },
       };
@@ -106,7 +112,9 @@ test('compares two branches and collects the diff', async () => {
     assert.ok(diff.diff.files.find((file) => file.path === 'README.md').status === 'M');
     assert.equal(diff.diff.commits.length, 1);
     assert.match(diff.diff.commits[0].subject, /order total/);
-    assert.match(diff.diff.patch, /ADD COLUMN total/);
+    assert.ok(diff.diff.sqlFiles.includes('db/migration/V2__order_total.sql'));
+    assert.match(diff.diff.keyPatch, /ADD COLUMN total/);
+    assert.ok(diff.diff.keyFilesCount >= 1);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -137,6 +145,32 @@ test('sanitizes the model report into the eight sections', () => {
   assert.deepEqual(report.database, []);
 });
 
+test('sanitizes DDL/DML scripts and impact scope', () => {
+  const report = sanitizeImpactReport({
+    summary: 's',
+    ddl: [
+      { title: 'add column', object: 'orders', sql: 'ALTER TABLE orders ADD COLUMN total INT;', files: ['db/V2.sql'], confidence: 'confirmed' },
+      'CREATE INDEX idx_orders_total ON orders(total);',
+    ],
+    dml: [{ title: 'backfill', object: 'orders', sql: 'UPDATE orders SET total = 0 WHERE total IS NULL;', description: 'inferred' }],
+    scope: [
+      { area: 'database', target: 'orders', detail: 'new column', level: 'high', files: ['db/V2.sql'] },
+      { area: 'unknown-area', target: 'weird', level: 'urgent' },
+      'plain scope',
+    ],
+  });
+  assert.equal(report.ddl.length, 2);
+  assert.equal(report.ddl[0].confidence, 'confirmed');
+  assert.equal(report.ddl[1].confidence, 'inferred');
+  assert.match(report.ddl[1].sql, /CREATE INDEX/);
+  assert.equal(report.dml[0].confidence, 'inferred');
+  assert.equal(report.scope[0].area, 'database');
+  assert.equal(report.scope[0].level, 'high');
+  assert.equal(report.scope[1].area, 'other');
+  assert.equal(report.scope[1].level, 'medium');
+  assert.equal(report.scope[2].target, 'plain scope');
+});
+
 test('runs an impact job and saves the report', async () => {
   const root = await gitRepo();
   try {
@@ -154,6 +188,15 @@ test('runs an impact job and saves the report', async () => {
     assert.equal(report.report.frontend[0].files[0], 'web/App.tsx');
     assert.equal(report.report.risks[0].severity, 'high');
     assert.equal(report.report.process.length, 1);
+    assert.equal(report.report.ddl.length, 1);
+    assert.match(report.report.ddl[0].sql, /ALTER TABLE orders ADD COLUMN total INT/);
+    assert.equal(report.report.ddl[0].confidence, 'confirmed');
+    assert.equal(report.report.dml.length, 1);
+    assert.equal(report.report.dml[0].confidence, 'inferred');
+    assert.equal(report.report.scope.length, 2);
+    assert.equal(report.report.scope[0].area, 'database');
+    assert.equal(report.report.scope[0].level, 'high');
+    assert.ok(report.diff.sqlFiles.includes('db/migration/V2__order_total.sql'));
     assert.equal(report.diff.stats.files, 4);
     const raw = JSON.parse(await readFile(path.join(root, '.arcvista', 'impact', 'latest.json'), 'utf8'));
     assert.equal(raw.report.recommendations.length, 1);
